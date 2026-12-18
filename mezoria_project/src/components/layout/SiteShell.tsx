@@ -61,7 +61,7 @@ export default function SiteShell({ children, user }: Props) {
           <div className="footer-brand-column">
             <Link to="/" className="brand-lockup footer-brand" onClick={close}><span className="brand-wordmark">MÉZORIA</span><span className="brand-subline">LEARN · CREATE · GROW</span></Link>
             <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
-            <a className="footer-email" href="mailto:hello@mezoria.com">hello@mezoria.com <ArrowUpRight size={14}/></a>
+            <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
           <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link><Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
