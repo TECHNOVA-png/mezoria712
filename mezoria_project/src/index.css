@@ -420,3 +420,13 @@ html { scroll-behavior: smooth; }
 .rack-delivery{text-align:center;color:#846f68;font-size:10px;line-height:1.8;margin:25px 18px 0}
 .home-cta .hero-actions{margin-top:0}
 @media(max-width:700px){.editorial-hero{padding:27px 22px 20px}.editorial-grid{grid-template-columns:1fr auto;gap:12px;padding:56px 0 55px}.editorial-side-label{grid-column:1/-1;order:2}.editorial-copy{grid-column:1;grid-row:2}.editorial-copy h1{font-size:clamp(47px,12vw,68px)}.editorial-copy>p{font-size:11px}.editorial-mark{grid-column:2;grid-row:1;align-self:start}.editorial-bottomline{font-size:7px}.rack-heading{align-items:flex-start;flex-direction:column;padding-inline:22px}.rack-track{padding-inline:22px;gap:17px}.rack-garment{width:68vw;max-width:270px}.rack-quick-view{opacity:1;transform:none}.rack-footnote{padding-inline:22px;font-size:7px}}
+
+/* Product photography: show the complete garment, not a cropped mockup */
+.hero-visual>img{object-fit:contain!important;filter:none!important;background:linear-gradient(145deg,#eee4d9,#dfcfc1);border-radius:50%}
+.hoodie-product-card .product-image{height:310px;background:#eee5dc}
+.hoodie-product-card .product-image img{object-fit:contain;padding:10px;background:#eee5dc}
+.hoodie-product-card .product-info h3{min-height:48px}
+.hoodie-product-card .product-bottom{align-items:center}
+.detail-image{min-height:420px;background:#eee5dc}
+.detail-image img{object-fit:contain!important;padding:18px;background:#eee5dc}
+@media(max-width:760px){.hoodie-product-card .product-image{height:220px}.detail-image{min-height:300px}}
