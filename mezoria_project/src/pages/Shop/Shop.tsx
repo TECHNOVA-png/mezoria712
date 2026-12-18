@@ -1,3 +1,111 @@
-import {useEffect,useMemo,useState} from 'react';import {Link,useSearchParams} from 'react-router-dom';import {getPublishedProducts} from '../../services/productService';import type {Product,ProductCategory} from '../../types';
-type Props={add:(product:Product)=>void};const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n??0));
-export default function Shop({add}:Props){const [params]=useSearchParams();const [products,setProducts]=useState<Product[]>([]),[categories,setCategories]=useState<ProductCategory[]>([]),[search,setSearch]=useState(''),[type,setType]=useState(params.get('type')==='digital'?'digital':params.get('type')==='physical'?'physical':'all'),[category,setCategory]=useState('all'),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{let active=true;getPublishedProducts().then(r=>{if(!active)return;setProducts(r.products);setCategories(r.categories);setError(r.error??'');setLoading(false)}).catch(e=>{if(!active)return;setError(e instanceof Error?e.message:'Products could not be loaded.');setLoading(false)});return()=>{active=false}},[]);const filtered=useMemo(()=>products.filter(p=>p.title.replace(' — Mockups','').replace(' - Mockups','').replace(' Mockups','').toLowerCase().includes(search.trim().toLowerCase())&&(type==='all'||p.product_type===type)&&(category==='all'||p.category_id===category)),[products,search,type,category]);return <><section className="page-intro"><span className="eyebrow">THE MÉZORIA STORE</span><h1>Find your next <em>favourite.</em></h1><p>Explore MÉZORIA hoodies, printable planners and digital resources.</p></section><section className="content-section"><div className="glass-panel filter-bar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, templates and guides..."/><span>{filtered.length} PRODUCTS</span></div><div className="shop-filters"><div className="filter-chips">{[['all','All products'],['digital','Digital'],['physical','Physical']].map(([v,l])=><button key={v} className={type===v?'filter-chip active':'filter-chip'} onClick={()=>setType(v)}>{l}</button>)}</div><select aria-label="Filter by category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>{error&&<div className="notice">{error}</div>}{loading?<p>Loading products…</p>:filtered.length?<div className="product-grid">{filtered.map(p=><article className={`glass-card product-card ${p.product_type==='physical'?'hoodie-product-card':''}`} key={p.id}><Link to={`/product/${p.slug}`} className="product-image">{p.image_url?<img src={p.image_url} alt={`${p.title.replace(' — Mockups','').replace(' - Mockups','').replace(' Mockups','')} hoodie`} loading="lazy"/>:<div className="product-placeholder">MÉZORIA<br/>DIGITAL EDITION</div>}</Link><div className="product-info"><span className="eyebrow">{p.product_type==='physical'?'HOODIE · PAKISTAN':'DIGITAL PRODUCT'}</span><h3><Link to={`/product/${p.slug}`}>{p.title.replace(' — Mockups','').replace(' - Mockups','').replace(' Mockups','')}</Link></h3><p>{p.short_description||p.description||'A practical resource created to help you move forward.'}</p><div className="product-bottom"><strong>{money(p.sale_price??p.price,p.currency)}</strong>{p.product_type==='physical'||p.download_object_path?<button className="small-button" onClick={()=>add(p)}>Add to cart</button>:<button className="small-button" disabled title="Digital download becomes available after payment approval">Download after approval</button>}</div></div></article>)}</div>:<div className="notice">{error?'Products are unavailable until the connection is fixed.':'No published products match this filter yet.'}</div>}</section></>}
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { getPublishedProducts } from '../../services/productService';
+import type { Product, ProductCategory } from '../../types';
+
+type Props = { add: (product: Product) => void };
+const money = (n: number | null | undefined, currency = 'USD') =>
+  new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(n ?? 0));
+const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
+
+export default function Shop({ add }: Props) {
+  const [params] = useSearchParams();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState('featured');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [added, setAdded] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getPublishedProducts().then((result) => {
+      if (!active) return;
+      setProducts(result.products);
+      setCategories(result.categories);
+      setError(result.error ?? '');
+      setLoading(false);
+    }).catch((err) => {
+      if (!active) return;
+      setError(err instanceof Error ? err.message : 'Products could not be loaded.');
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const list = products.filter((product) => {
+      const title = cleanTitle(product.title).toLowerCase();
+      const matchesSearch = title.includes(search.trim().toLowerCase()) ||
+        (product.short_description ?? '').toLowerCase().includes(search.trim().toLowerCase());
+      return matchesSearch && (type === 'all' || product.product_type === type) &&
+        (category === 'all' || product.category_id === category);
+    });
+    if (sort === 'price-low') list.sort((a, b) => Number(a.sale_price ?? a.price ?? 0) - Number(b.sale_price ?? b.price ?? 0));
+    if (sort === 'price-high') list.sort((a, b) => Number(b.sale_price ?? b.price ?? 0) - Number(a.sale_price ?? a.price ?? 0));
+    if (sort === 'newest') list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)));
+    return list;
+  }, [products, search, type, category, sort]);
+
+  return (
+    <div className="shop-page">
+      <section className="shop-hero">
+        <div className="shop-hero-copy">
+          <span className="shop-eyebrow">THE MÉZORIA STORE · 01 / SHOP</span>
+          <h1>Good things,<br/><em>chosen with care.</em></h1>
+          <p>Signature pieces and useful digital essentials for the way you live, learn and create.</p>
+          <a href="#shop-products" className="shop-scroll-link">EXPLORE THE EDIT <ArrowRight size={14}/></a>
+        </div>
+        <div className="shop-hero-side">
+          <span>THE COLLECTION</span>
+          <strong>Made for<br/>your next.</strong>
+          <small>PHYSICAL · DIGITAL · MÉZORIA</small>
+        </div>
+      </section>
+
+      <section className="shop-catalogue" id="shop-products">
+        <div className="shop-catalogue-heading">
+          <div><span className="shop-eyebrow">CURATED FOR YOU</span><h2>Explore the <em>collection.</em></h2></div>
+          <span className="shop-count">{filtered.length.toString().padStart(2, '0')} PRODUCTS</span>
+        </div>
+
+        <div className="shop-toolbar">
+          <div className="shop-search"><Search size={16}/><input aria-label="Search products" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the collection"/></div>
+          <div className="shop-filter-group" aria-label="Product type">
+            {[['all', 'Everything'], ['physical', 'Hoodies'], ['digital', 'Digital']].map(([value, label]) =>
+              <button key={value} type="button" className={type === value ? 'shop-filter is-active' : 'shop-filter'} onClick={() => setType(value)}>{label}</button>
+            )}
+          </div>
+          <label className="shop-sort"><SlidersHorizontal size={14}/><select aria-label="Sort products" value={sort} onChange={(e) => setSort(e.target.value)}><option value="featured">Featured</option><option value="newest">Latest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+        </div>
+        <div className="shop-subfilters">
+          <span>SHOWING {filtered.length} ITEMS</span>
+          <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        </div>
+
+        {error && <div className="notice">{error}</div>}
+        {loading ? <div className="shop-loading"><span className="shop-loader"/>Preparing the collection…</div> :
+          filtered.length ? <div className="shop-product-grid">{filtered.map((product, index) => {
+            const title = cleanTitle(product.title);
+            const isPhysical = product.product_type === 'physical';
+            return <article className="shop-product-card" key={product.id}>
+              <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
+                {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> :
+                  <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>DIGITAL EDITION</small></div>}
+                <span className="shop-image-index">0{index + 1}</span>
+                {product.is_new && <span className="shop-product-label">NEW EDITION</span>}
+              </Link>
+              <div className="shop-product-meta">
+                <Link to={`/product/${product.slug}`} className="shop-product-title">{title}</Link>
+                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}</strong><button type="button" onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}><ShoppingBag size={15}/><span>{added === product.id ? 'Added' : 'Add to bag'}</span></button></div>
+              </div>
+            </article>;
+          })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
+      </section>
+    </div>
+  );
+}
