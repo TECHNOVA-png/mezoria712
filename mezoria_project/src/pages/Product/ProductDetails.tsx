@@ -1,18 +1,122 @@
-import {useEffect,useState} from 'react';
-import {Link,useParams} from 'react-router-dom';
-import {getPublishedProductBySlug,getPublishedProducts} from '../../services/productService';
-import type {Product} from '../../types';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, Truck } from 'lucide-react';
+import { supabase } from '../../config/supabase';
+import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
+import type { Product } from '../../types';
 
-type Props={add:(product:Product)=>void};
-const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-PK',{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(n??0));
-export default function ProductDetails({add}:Props){
- const {slug}=useParams();
- const [product,setProduct]=useState<Product|null>(null),[related,setRelated]=useState<Product[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
- useEffect(()=>{let active=true;setLoading(true);setProduct(null);setError('');if(!slug){setError('Product link is invalid.');setLoading(false);return}
-  Promise.all([getPublishedProductBySlug(slug),getPublishedProducts()]).then(([r,all])=>{if(!active)return;setProduct(r.product);setRelated((all.products||[]).filter(p=>p.slug!==slug&&p.product_type==='physical').slice(0,4));setError(r.error??all.error??'');if(r.product){document.title=`${r.product.title} | MÉZORIA`;const desc=r.product.short_description||r.product.description||'Shop MÉZORIA.';let meta=document.querySelector('meta[name=description]');if(!meta){meta=document.createElement('meta');meta.setAttribute('name','description');document.head.appendChild(meta)}meta.setAttribute('content',desc)}setLoading(false)}).catch(e=>{if(!active)return;setError(e instanceof Error?e.message:'Product could not be loaded.');setLoading(false)});return()=>{active=false}},[slug]);
- if(loading)return <section className="content-section"><div className="notice">Loading product…</div></section>;
- if(error||!product)return <section className="content-section"><div className="notice">{error||'This product is not available or has not been published.'}</div><Link className="small-button" to="/shop">← Back to Shop</Link></section>;
- const isPhysical=product.product_type==='physical';
- const displayTitle=product.title.replace(/\\s*[—-]?\\s*mockups?/gi,'');
- return <><section className="page-intro"><span className="eyebrow">MÉZORIA · {isPhysical?'HOODIE COLLECTION':'DIGITAL EDITION'}</span><h1>{displayTitle}</h1><p>{product.short_description||'A considered piece from MÉZORIA.'}</p></section><section className="content-section"><Link className="back-link" to="/shop">← Back to Shop</Link></section><section className="content-section product-detail"><div className="detail-image">{product.image_url?<img src={product.image_url} alt={product.title}/>:<div className="product-placeholder">MÉZORIA</div>}</div><div className="detail-copy"><span className="eyebrow">{isPhysical?'MÉZORIA HOODIE · MADE FOR EVERYDAY':'INSTANT DIGITAL RESOURCE'}</span><h2>{money(product.sale_price??product.price,product.currency)}</h2><p>{product.description||product.short_description}</p>{isPhysical&&<ul className="product-points"><li>Available in multiple sizes — choose your size at checkout/order confirmation</li><li>Free delivery across Pakistan</li><li>Thank-you card and chocolate included</li></ul>}<button className="pill-button" onClick={()=>add(product)}>Add to cart ↗</button><p className="product-assurance">{isPhysical?'Free delivery across Pakistan · Thank-you card + chocolate included':'Secure digital delivery after payment approval'}</p></div></section>{related.length>0&&<section className="content-section related-section"><div className="section-heading"><span className="eyebrow">KEEP EXPLORING</span><h2>More from the <em>collection.</em></h2></div><div className="product-grid">{related.map(p=><article className="glass-card product-card" key={p.id}><Link to={`/product/${p.slug}`} className="product-image">{p.image_url?<img src={p.image_url} alt={p.title}/>:<div className="product-placeholder">MÉZORIA</div>}</Link><div className="product-info"><span className="eyebrow">HOODIE COLLECTION</span><h3><Link to={`/product/${p.slug}`}>{p.title.replace(/\\s*[—-]?\\s*mockups?/gi,'')}</Link></h3><div className="product-bottom"><strong>{money(p.sale_price??p.price,p.currency)}</strong><Link className="small-button" to={`/product/${p.slug}`}>View product</Link></div></div></article>)}</div></section>}</>
+type Props = { add: (product: Product) => void };
+type GalleryImage = { src: string; alt: string };
+const money = (n: number | null | undefined, currency = 'USD') =>
+  new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(n ?? 0));
+const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
+
+export default function ProductDetails({ add }: Props) {
+  const { slug } = useParams();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [related, setRelated] = useState<Product[]>([]);
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [activeImage, setActiveImage] = useState(0);
+  const [tab, setTab] = useState<'details' | 'delivery' | 'access'>('details');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setProduct(null); setGallery([]); setActiveImage(0); setError('');
+    if (!slug) { setError('Product link is invalid.'); setLoading(false); return; }
+
+    Promise.all([getPublishedProductBySlug(slug), getPublishedProducts()]).then(async ([result, all]) => {
+      if (!active) return;
+      const current = result.product;
+      setProduct(current);
+      setRelated((all.products ?? []).filter((item) => item.slug !== slug &&
+        (current?.category_id ? item.category_id === current.category_id : item.product_type === current?.product_type)).slice(0, 4));
+      setError(result.error ?? all.error ?? '');
+      if (current) {
+        const images: GalleryImage[] = current.image_url ? [{ src: current.image_url, alt: cleanTitle(current.title) }] : [];
+        if (supabase) {
+          const { data, error: galleryError } = await supabase.from('product_images')
+            .select('image_url,object_path,alt_text,sort_order').eq('product_id', current.id).order('sort_order', { ascending: true });
+          if (galleryError) console.warn('Product gallery:', galleryError.message);
+          (data ?? []).forEach((image: any) => {
+            const src = image.image_url || (image.object_path ? supabase.storage.from('product-images').getPublicUrl(image.object_path).data.publicUrl : '');
+            if (src && !images.some((existing) => existing.src === src)) images.push({ src, alt: image.alt_text || cleanTitle(current.title) });
+          });
+        }
+        if (current.slug === 'skull-roses-hoodie-couple-mockups') {
+          const womenImage = '/product-covers/skull-roses-women.jpg';
+          if (!images.some((image) => image.src === womenImage)) images.push({ src: womenImage, alt: 'Skull and Roses hoodie — second view' });
+        }
+        if (active) setGallery(images);
+        document.title = `${cleanTitle(current.title)} | MÉZORIA`;
+        const description = current.short_description || current.description || 'Shop MÉZORIA.';
+        let meta = document.querySelector('meta[name=description]');
+        if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); }
+        meta.setAttribute('content', description);
+      }
+      if (active) setLoading(false);
+    }).catch((err) => {
+      if (!active) return;
+      setError(err instanceof Error ? err.message : 'Product could not be loaded.');
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [slug]);
+
+  const isPhysical = product?.product_type === 'physical';
+  const title = product ? cleanTitle(product.title) : '';
+  const price = product ? money(product.sale_price ?? product.price, product.currency) : '';
+  const selectedImage = gallery[activeImage] ?? gallery[0];
+  const detailCopy = useMemo(() => product?.description || product?.short_description || 'Thoughtfully selected for your everyday.', [product]);
+
+  if (loading) return <section className="content-section"><div className="notice">Loading product…</div></section>;
+  if (error || !product) return <section className="content-section"><div className="notice">{error || 'This product is not available or has not been published.'}</div><Link className="small-button" to="/shop">← Back to Shop</Link></section>;
+
+  return <div className="product-page">
+    <div className="product-breadcrumb"><Link to="/shop"><ArrowLeft size={14}/> Back to shop</Link><span>COLLECTION / {isPhysical ? 'HOODIES' : 'DIGITAL'}</span></div>
+    <section className="product-detail-editorial">
+      <div className="product-gallery">
+        <div className={`product-gallery-main ${isPhysical ? 'is-physical' : 'is-digital'}`}>
+          {selectedImage ? <img src={selectedImage.src} alt={selectedImage.alt}/> : <div className="product-gallery-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>DIGITAL EDITION</small></div>}
+          {product.is_new && <span className="gallery-edition-label">NEW EDITION</span>}
+        </div>
+        {gallery.length > 1 && <div className="product-gallery-thumbs" aria-label="Product images">{gallery.map((image, index) =>
+          <button key={image.src} type="button" className={activeImage === index ? 'is-active' : ''} onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`}><img src={image.src} alt=""/></button>
+        )}</div>}
+      </div>
+      <div className="product-detail-copy">
+        <span className="product-detail-kicker">MÉZORIA / {isPhysical ? 'THE HOODIE EDIT' : 'DIGITAL LIBRARY'}</span>
+        <h1>{title}</h1>
+        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
+        <p className="product-detail-description">{product.short_description || detailCopy}</p>
+        <div className="product-detail-actions"><button type="button" className="product-add-button" onClick={() => { add(product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
+        <div className="product-service-notes">
+          {isPhysical ? <><div><Truck size={17}/><span><strong>Pakistan delivery</strong><small>Physical hoodie orders within Pakistan.</small></span></div><div><ShieldCheck size={17}/><span><strong>Carefully packed</strong><small>Includes a little thank-you from MÉZORIA.</small></span></div></> :
+            <><div><ShieldCheck size={17}/><span><strong>Secure checkout</strong><small>Manual payment verification before access.</small></span></div><div><Check size={17}/><span><strong>Digital access</strong><small>Available in your account after approval.</small></span></div></>}
+        </div>
+        <div className="product-info-tabs">
+          <div className="product-tab-buttons" role="tablist" aria-label="Product information">
+            <button type="button" className={tab === 'details' ? 'is-active' : ''} onClick={() => setTab('details')}>Details</button>
+            <button type="button" className={tab === 'delivery' ? 'is-active' : ''} onClick={() => setTab('delivery')}>Delivery</button>
+            <button type="button" className={tab === 'access' ? 'is-active' : ''} onClick={() => setTab('access')}>{isPhysical ? 'Care' : 'Access'}</button>
+          </div>
+          <div className="product-tab-content">
+            {tab === 'details' && <p>{detailCopy}</p>}
+            {tab === 'delivery' && <p>{isPhysical ? 'Physical products are currently delivered within Pakistan. Shipping details and any applicable charges are confirmed with your order.' : 'This is a digital product. No physical parcel is shipped. Once payment is approved, your secure download appears in your MÉZORIA account.'}</p>}
+            {tab === 'access' && <p>{isPhysical ? 'For the best life from your hoodie, follow the garment care instructions included with your order.' : 'Your download remains connected to your account. Please do not share or redistribute purchased files.'}</p>}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {related.length > 0 && <section className="related-products-editorial">
+      <div className="related-heading"><div><span className="shop-eyebrow">MORE TO DISCOVER</span><h2>You may also <em>love.</em></h2></div><Link to="/shop">View all <ArrowUpRight size={15}/></Link></div>
+      <div className="related-product-grid">{related.map((item) => <article className="related-product-card" key={item.id}>
+        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>DIGITAL EDITION</small></div>}</Link>
+        <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
+      </article>)}</div>
+    </section>}
+  </div>;
 }
