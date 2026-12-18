@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowUpRight, Instagram, Menu, ShoppingBag, X } from 'lucide-react';
+
+type Props = { children: React.ReactNode; user: { id: string } | null };
+const links = [
+  { label: 'Home', to: '/' },
+  { label: 'Shop', to: '/shop' },
+  { label: 'Academy', to: '/academy' },
+  { label: 'Services', to: '/services' },
+  { label: 'Journal', to: '/blog' },
+  { label: 'Affiliate', to: '/affiliate' },
+];
+
+export default function SiteShell({ children, user }: Props) {
+  const [open, setOpen] = useState(false);
+  const accountPath = user ? '/dashboard' : '/login';
+  const close = () => setOpen(false);
+
+  return (
+    <div className="mezoria-site">
+      <div className="announcement-bar">A WORLD OF IDEAS, MADE TANGIBLE <span>—</span> WELCOME TO MÉZORIA</div>
+      <header className="site-header">
+        <Link to="/" className="brand-lockup" aria-label="MÉZORIA home" onClick={close}>
+          <span className="brand-wordmark">MÉZORIA</span>
+          <span className="brand-subline">LEARN · CREATE · GROW</span>
+        </Link>
+
+        <nav className="desktop-nav" aria-label="Main navigation">
+          {links.map((link) => <NavLink key={link.to} to={link.to} end={link.to === '/'}>{link.label}</NavLink>)}
+        </nav>
+
+        <div className="header-tools">
+          <Link to="/cart" className="header-cart" aria-label="Shopping cart"><ShoppingBag size={17} strokeWidth={1.5}/><span>Bag</span></Link>
+          <Link to={accountPath} className="header-account">{user ? 'My account' : 'Sign in'} <ArrowUpRight size={14}/></Link>
+          <button className="mobile-menu-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span className={open ? 'menu-line line-one active' : 'menu-line line-one'} />
+            <span className={open ? 'menu-line line-two active' : 'menu-line line-two'} />
+            <span className={open ? 'menu-line line-three active' : 'menu-line line-three'} />
+          </button>
+        </div>
+      </header>
+
+      <div className={open ? 'mobile-drawer is-open' : 'mobile-drawer'} aria-hidden={!open}>
+        <div className="drawer-topline"><span>EXPLORE MÉZORIA</span><button type="button" onClick={close} aria-label="Close navigation"><X size={19}/></button></div>
+        <nav className="drawer-nav" aria-label="Mobile navigation">
+          {links.map((link, index) => <NavLink key={link.to} to={link.to} end={link.to === '/'} onClick={close}><small>0{index + 1}</small>{link.label}<ArrowUpRight size={17}/></NavLink>)}
+        </nav>
+        <div className="drawer-account-actions">
+          <Link to={user ? '/dashboard' : '/login'} onClick={close}>Sign in <ArrowUpRight size={15}/></Link>
+          {!user && <Link to="/register" onClick={close}>Create account <ArrowUpRight size={15}/></Link>}
+        </div>
+        <p className="drawer-note">A global community for learning, creating and growing.</p>
+      </div>
+      {open && <button className="drawer-backdrop" aria-label="Close menu" onClick={close}/>}
+
+      <main>{children}</main>
+
+      <footer className="site-footer editorial-footer">
+        <div className="footer-main">
+          <div className="footer-brand-column">
+            <Link to="/" className="brand-lockup footer-brand" onClick={close}><span className="brand-wordmark">MÉZORIA</span><span className="brand-subline">LEARN · CREATE · GROW</span></Link>
+            <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
+            <a className="footer-email" href="mailto:hello@mezoria.com">hello@mezoria.com <ArrowUpRight size={14}/></a>
+          </div>
+          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link><Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link></div>
+        </div>
+        <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={15}/></a></div>
+      </footer>
+    </div>
+  );
+}
