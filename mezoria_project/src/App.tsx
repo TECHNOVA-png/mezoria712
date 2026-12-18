@@ -23,34 +23,13 @@ function Home(){
   {title:'Speed Hoodie',slug:'speed-hoodie-mockups',image:'/product-covers/speed-car.jpg',price:'From PKR 3,000',tag:'STREET EDIT'}
  ];
  return <>
-  <section className="editorial-hero">
-   <div className="editorial-meta"><span>THE MÉZORIA EDIT</span><span>01 — 04 / HOODIE COLLECTION</span></div>
-   <div className="editorial-grid">
-    <div className="editorial-side-label">DESIGNED TO<br/>FEEL LIKE YOU</div>
-    <div className="editorial-copy">
-     <span className="eyebrow">NEW SEASON · MÉZORIA HOODIES</span>
-     <h1>Made to move.<br/><em>Made to be yours.</em></h1>
-     <p>Everyday comfort, expressive details and designs with a little more personality. Find the piece that feels like you.</p>
-     <div className="hero-actions"><Link className="pill-button" to="/shop?type=physical">Explore the collection ↗</Link><a className="editorial-text-link" href="https://whatsapp.com/channel/0029Vb9fo4W3GJOvcZ4iRh2Z" target="_blank" rel="noreferrer">Join our community ↗</a></div>
-    </div>
-    <div className="editorial-mark" aria-hidden="true">✦<small>EST.<br/>MÉZORIA</small></div>
-   </div>
-   <div className="editorial-bottomline"><span>FREE DELIVERY ACROSS PAKISTAN</span><span>THANK-YOU CARD + CHOCOLATE WITH EVERY ORDER</span></div>
-  </section>
-  <section className="rack-section">
-   <div className="rack-heading"><div><span className="eyebrow">THE HOODIE COLLECTION</span><h2>Find your <em>favourite.</em></h2></div><Link to="/shop?type=physical" className="editorial-text-link">Shop all hoodies ↗</Link></div>
-   <div className="rack-track-wrap"><div className="rack-rod" aria-hidden="true"></div><motion.div className="rack-track" drag="x" dragConstraints={{left:-260,right:0}} dragElastic={0.08} dragTransition={{bounceStiffness:220,bounceDamping:24}}>
-    {hoodieItems.map((item,index)=><motion.article className="rack-garment" key={item.slug} whileHover={{y:-10,rotate:1,scale:1.025}} transition={{type:'spring',stiffness:220,damping:18}}>
-     <span className="rack-hanger" aria-hidden="true"></span><Link to={`/product/${item.slug}`} className="rack-image"><img src={item.image} alt={item.title} loading="lazy"/><span className="rack-quick-view">VIEW DESIGN ↗</span></Link><div className="rack-caption"><span>{String(index+1).padStart(2,'0')} / {item.tag}</span><h3>{item.title}</h3><strong>{item.price}</strong></div>
-    </motion.article>)}
-   </motion.div></div>
-   <div className="rack-footnote"><span>DRAG TO EXPLORE THE RACK</span><span>01 — 04 / MÉZORIA</span></div>
-   <p className="rack-delivery">Free delivery across Pakistan · Every hoodie arrives with a little thank-you card and chocolate.</p>
-  </section>
+  <section className="home-hero"><div className="hero-copy"><span className="eyebrow">A DIGITAL ECOSYSTEM FOR WHAT'S NEXT</span><h1>Ideas become<br/><em>possibilities.</em></h1><p>Global community of learners. Digital products. Creative possibilities.</p><div className="hero-actions"><Link className="pill-button" to="/shop">Explore the shop ↗</Link><Link className="pill-button glass-button" to="/academy">Discover Academy</Link></div><span className="hero-footnote">LEARN SOMETHING. CREATE SOMETHING. GROW.</span></div><div className="hero-visual glass-panel"><img src={heroImage} alt="MÉZORIA hoodie collection"/><div className="floating-glass"><span>THE MÉZORIA EDIT</span><strong>Make room<br/>for what's next.</strong></div><div className="round-stamp">MÉZ<br/>ORIA</div></div></section>
+  <section className="home-highlight"><span>THE MÉZORIA COLLECTION</span><strong>Designed to feel like you.</strong><span>SHOP THE EDIT ↗</span></section>
+  <section className="rack-section"><div className="rack-heading"><div><span className="eyebrow">THE HOODIE COLLECTION</span><h2>Find your <em>favourite.</em></h2></div><Link to="/shop?type=physical" className="editorial-text-link">Shop all hoodies ↗</Link></div><div className="rack-track-wrap"><div className="rack-rod" aria-hidden="true"></div><motion.div className="rack-track" drag="x" dragConstraints={{left:-260,right:0}} dragElastic={0.08} dragTransition={{bounceStiffness:220,bounceDamping:24}}>{hoodieItems.map((item,index)=><motion.article className="rack-garment" key={item.slug} whileHover={{y:-10,rotate:1,scale:1.025}} transition={{type:'spring',stiffness:220,damping:18}}><span className="rack-hanger" aria-hidden="true"></span><Link to={`/product/${item.slug}`} className="rack-image"><img src={item.image} alt={item.title} loading="lazy"/><span className="rack-quick-view">VIEW HOODIE ↗</span></Link><div className="rack-caption"><span>{String(index+1).padStart(2,'0')} / {item.tag}</span><h3>{item.title}</h3><strong>{item.price}</strong></div></motion.article>)}</motion.div></div><div className="rack-footnote"><span>DRAG TO EXPLORE THE RACK</span><span>01 — 04 / MÉZORIA</span></div><p className="rack-delivery">Free delivery across Pakistan · Every hoodie includes a thank-you card and chocolate.</p></section>
   <section className="content-section home-digital"><div className="section-heading"><span className="eyebrow">DIGITAL PRODUCTS</span><h2>Tools for your <em>everyday.</em></h2><p>Printable planners and digital resources, delivered after payment approval.</p></div><div className="digital-feature-grid"><Link className="glass-card digital-feature" to="/shop?type=digital"><span>01 / PRINTABLE PLANNERS</span><h3>2027 Yearly Planner</h3><p>Plan your goals, routines and year ahead.</p><b>Explore digital products ↗</b></Link><Link className="glass-card digital-feature" to="/shop?type=digital"><span>02 / TEACHER RESOURCES</span><h3>Teacher Planner 2027–2028</h3><p>Keep lessons, classes and teaching tasks organised.</p><b>Explore digital products ↗</b></Link></div></section>
   <section className="content-section"><div className="section-heading"><span className="eyebrow">EXPLORE THE ECOSYSTEM</span><h2>One place. <em>Many possibilities.</em></h2></div><div className="feature-grid">{[['01','The Shop','Digital products and physical collections.','/shop'],['02','The Academy','Courses, learning paths and mentorship.','/academy'],['03','Creative Services','Bring your ideas and brand to life.','/services'],['04','The Community','Connect, share and grow together.','/community']].map(([n,t,d,p])=><Link to={p} className="glass-card feature-card" key={n}><span>{n} / MÉZORIA</span><h3>{t}</h3><p>{d}</p><b>Explore ↗</b></Link>)}</div></section>
   <section className="home-cta glass-panel"><span className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>Build something<br/><em>worth sharing.</em></h2><div className="hero-actions"><Link to="/register" className="pill-button">Create your account ↗</Link><a className="pill-button glass-button" href="https://whatsapp.com/channel/0029Vb9fo4W3GJOvcZ4iRh2Z" target="_blank" rel="noreferrer">Follow on WhatsApp ↗</a></div></section>
- </>
+ </>;
 }
 function Notice({children}:{children:React.ReactNode}){return <div className="notice">{children}</div>}
 function useCart(){const [items,setItems]=useState<Product[]>(()=>{try{return JSON.parse(localStorage.getItem('mezoria_cart')||'[]')}catch{return []}});useEffect(()=>localStorage.setItem('mezoria_cart',JSON.stringify(items)),[items]);return {items,add:(p:Product)=>setItems(old=>old.some(x=>x.id===p.id)?old:[...old,p]),remove:(id:string)=>setItems(old=>old.filter(x=>x.id!==id)),clear:()=>setItems([])}}
