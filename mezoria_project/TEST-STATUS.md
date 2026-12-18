@@ -1,0 +1,28 @@
+# MÉZORIA repair and test status — 7 December 2026
+
+## Repaired in this project package
+- Restored the empty Shop page, Product Details page, product service and Product type module.
+- Shop fetches only `published` products and shows database errors distinctly from an empty catalogue.
+- Product details show loading, unavailable and backend-error states instead of staying on a false loading message.
+- Digital products without a private customer download file cannot be added to cart.
+- Checkout now sends country, the payment method accepted by the backend, and the saved affiliate referral code. It validates the transaction reference, handles upload/function errors and shows server-returned payment instructions.
+- Added referral click tracking from `?ref=CODE` and a dedicated `/downloads` page using short-lived signed URLs.
+- Preserved an existing download object path when an admin edits a draft without replacing its file.
+- Added `.env.local` for this connected project using only the public Supabase publishable key.
+- Supabase `create-order` Edge Function deployed as version 7. It checks payment methods against the configured payment settings, validates every digital product's private file before creating an order, passes approved referral metadata through to the order and returns payment instructions.
+
+## Checks actually performed
+- Supabase project database queried: 19 products total (16 draft, 3 published); none of the 3 published digital products has a download object path.
+- Storage queried: `product-files` currently has 0 objects; `payment-proofs` has 4 objects.
+- Existing `admin-review-order` is active at version 6. It checks admin role, uploaded payment proof, verified transaction reference and existence of every digital product file before creating download rows and setting the order paid.
+- Existing `get-my-downloads` is active at version 2 and creates 5-minute signed URLs.
+- Existing affiliate click function is active at version 4. Database trigger `record_mezoria_affiliate_commission()` records commission when an eligible referred order transitions to `paid`.
+- TypeScript/TSX syntax transpilation check: 43 source files, 0 syntax errors.
+
+## Not yet verified / blockers
+- A full `npm ci`, `npm run build`, `npm run lint`, Vite browser run and responsive visual QA could not be completed in this environment: npm dependency download timed out and the container cannot resolve the Supabase hostname directly. Install dependencies locally and run the commands in README.
+- Authenticated customer/admin end-to-end tests require actual test accounts and a real manual-payment verification. No fake payment or approval was performed.
+- The three currently published digital products have no private download files. They are deliberately blocked from cart/checkout until the files are uploaded.
+- The cute bear sticker product is still draft and its customer ZIP is not uploaded to the private `product-files` bucket. Do not publish it until that upload is completed.
+- Bank transfer / Payoneer payment instructions are not fully configured in site settings; the order endpoint returns the configured message, and checkout displays it. Confirm the payment destination details before accepting payment.
+- Do not deploy the frontend publicly until local build and the manual payment/download flow have been tested.
