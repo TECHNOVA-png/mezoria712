@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck, Truck } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
 import type { Product } from '../../types';
