@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowUpRight, Instagram, Menu, ShoppingBag, X } from 'lucide-react';
+import { ArrowUpRight, ShoppingBag, X } from 'lucide-react';
 
 type Props = { children: React.ReactNode; user: { id: string } | null };
 const links = [
@@ -67,7 +67,7 @@ export default function SiteShell({ children, user }: Props) {
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link><Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
           <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link></div>
         </div>
-        <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={15}/></a></div>
+        <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
       </footer>
     </div>
   );
