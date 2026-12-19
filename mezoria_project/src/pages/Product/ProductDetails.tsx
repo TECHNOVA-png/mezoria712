@@ -36,12 +36,13 @@ export default function ProductDetails({ add }: Props) {
       setError(result.error ?? all.error ?? '');
       if (current) {
         const images: GalleryImage[] = current.image_url ? [{ src: current.image_url, alt: cleanTitle(current.title) }] : [];
-        if (supabase) {
-          const { data, error: galleryError } = await supabase.from('product_images')
+        const client = supabase;
+        if (client) {
+          const { data, error: galleryError } = await client.from('product_images')
             .select('image_url,object_path,alt_text,sort_order').eq('product_id', current.id).order('sort_order', { ascending: true });
           if (galleryError) console.warn('Product gallery:', galleryError.message);
           (data ?? []).forEach((image: any) => {
-            const src = image.image_url || (image.object_path ? supabase.storage.from('product-images').getPublicUrl(image.object_path).data.publicUrl : '');
+            const src = image.image_url || (image.object_path ? client.storage.from('product-images').getPublicUrl(image.object_path).data.publicUrl : '');
             if (src && !images.some((existing) => existing.src === src)) images.push({ src, alt: image.alt_text || cleanTitle(current.title) });
           });
         }
