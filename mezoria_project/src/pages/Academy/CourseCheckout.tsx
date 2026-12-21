@@ -1,0 +1,89 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type Course = { id: string; title: string; price: number | null; currency: string; status: string };
+const money = (value: number, currency: string) => new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+
+export default function CourseCheckout() {
+  const { slug = '' } = useParams();
+  const [course, setCourse] = useState<Course | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState('jazzcash');
+  const [orderId, setOrderId] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [reference, setReference] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase) { setMessage('Supabase is not configured.'); setLoading(false); return; }
+      const { data, error } = await supabase.from('courses').select('id,title,price,currency,status').eq('slug', slug).eq('status', 'published').maybeSingle();
+      if (!active) return;
+      if (error) setMessage(error.message);
+      else setCourse(data as Course | null);
+      setLoading(false);
+    }
+    void load();
+    return () => { active = false; };
+  }, [slug]);
+
+  async function createOrder(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || !course) return;
+    setBusy(true); setMessage('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in before enrolling.');
+      const { data, error } = await supabase.functions.invoke('create-course-order', { body: { course_id: course.id, payment_method: method, country_code: 'PK' } });
+      if (error || data?.error) throw new Error(error?.message || data.error);
+      setOrderId(data.order_id);
+      setInstructions(data.payment_instructions || 'Follow the payment instructions from MÉZORIA support.');
+      setMessage('Order created. Complete payment, then submit your proof below.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not create course order.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submitProof(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || !orderId || !file) return;
+    if (reference.trim().length < 4) { setMessage('Enter your payment transaction/reference number.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const { data: { user, session } } = await supabase.auth.getUser().then(async result => ({ data: { user: result.data.user, session: (await supabase.auth.getSession()).data.session } }));
+      if (!user || !session?.access_token) throw new Error('Please sign in again.');
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = user.id + '/' + orderId + '/' + crypto.randomUUID() + '.' + ext;
+      const upload = await supabase.storage.from('payment-proofs').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
+      if (upload.error) throw upload.error;
+      const { data, error } = await supabase.functions.invoke('submit-payment-proof', { body: { order_id: orderId, proof_path: path, reference: reference.trim() } });
+      if (error || data?.error) throw new Error(error?.message || data.error);
+      setMessage('Payment proof submitted. Course access will appear in My Learning only after admin verifies your payment.');
+      setFile(null); setReference('');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not submit payment proof.'); }
+    finally { setBusy(false); }
+  }
+
+  if (loading) return <section className="content-section"><p>Loading course…</p></section>;
+  if (!course) return <section className="content-section"><div className="glass-panel info-panel"><p>{message || 'This course is not currently available.'}</p><Link to="/academy">Back to Academy</Link></div></section>;
+  return <>
+    <section className="page-intro"><span className="eyebrow">MÉZORIA ACADEMY · ENROLMENT</span><h1>Join {course.title}.</h1><p>Manual payment verification. Your course access is activated only after approval.</p></section>
+    <section className="content-section"><div className="glass-panel form-panel">
+      <h2>{course.title}</h2><p>Course fee: <strong>{money(Number(course.price || 0), course.currency || 'PKR')}</strong></p>
+      {!orderId ? <form onSubmit={createOrder}>
+        <label>Payment method<select value={method} onChange={e=>setMethod(e.target.value)}><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option><option value="bank_transfer">Bank transfer</option></select></label>
+        <button className="pill-button" disabled={busy}>{busy ? 'Creating order…' : 'Create enrolment order'}</button>
+      </form> : <form onSubmit={submitProof}>
+        <div className="notice"><strong>Order:</strong> {orderId}<p>{instructions}</p></div>
+        <label>Transaction/reference number<input required minLength={4} value={reference} onChange={e=>setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
+        <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
+        <button className="pill-button" disabled={busy || !file || reference.trim().length < 4}>{busy ? 'Submitting…' : 'Submit payment proof'}</button>
+      </form>}
+      {message && <div className="notice" role="status">{message}</div>}
+      <p><Link to="/academy">Back to Academy</Link> · <Link to="/dashboard">My dashboard</Link></p>
+    </div></section>
+  </>;
+}
