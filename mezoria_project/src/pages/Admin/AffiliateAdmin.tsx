@@ -24,8 +24,8 @@ export function AffiliateAdmin(){
  useEffect(()=>{void load()},[]);
  async function decide(id:string,status:'approved'|'rejected'){
   if(!supabase)return;setBusy(id);setMessage('');
-  const {error}=await supabase.from('affiliates').update({status,approved_at:status==='approved'?new Date().toISOString():null}).eq('id',id);
-  setBusy('');if(error)setMessage(error.message);else{setMessage('Affiliate application '+status+'.');await load();}
+  const {data,error}=await supabase.functions.invoke('admin-review-affiliate',{body:{affiliate_id:id,decision:status==='approved'?'approve':'reject'}});
+  setBusy('');if(error||data?.error)setMessage(error?.message||data?.error||'Affiliate review failed.');else{setMessage('Affiliate application '+status+'.');await load();}
  }
  async function saveRate(id:string){const value=Number(rates[id]);if(!supabase||!Number.isFinite(value)||value<0||value>100){setMessage('Commission rate must be between 0 and 100%.');return;}setBusy(id);setMessage('');const {error}=await supabase.from('affiliates').update({commission_rate:value}).eq('id',id);setBusy('');if(error)setMessage(error.message);else{setMessage('Commission rate updated. This applies to future eligible commissions.');await load();}}
  return <section className="admin-module"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{message&&<p role="status">{message}</p>}
