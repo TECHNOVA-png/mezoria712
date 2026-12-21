@@ -2,17 +2,17 @@
 
 Free self-hosted n8n starter for local Windows development with Docker Desktop.
 
-## First-time setup (PowerShell)
+## First-time setup (Windows)
 
-1. Install Docker Desktop and start it.
-2. Open PowerShell in this folder.
-3. Generate a local encryption key and create `.env`:
+1. Install Docker Desktop for Windows and open it once.
+2. Download the repository and open PowerShell in its root folder.
+3. Run the helper:
 
 ```powershell
-$key = -join ((1..48) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
-"N8N_ENCRYPTION_KEY=$key" | Set-Content -Encoding ascii .env
-docker compose up -d
+powershell -ExecutionPolicy Bypass -File ".\START-MEZORIA-N8N.ps1"
 ```
+
+The helper creates a private encryption key if one does not exist, starts Docker Desktop when it can, waits for the engine, and starts n8n. It does not overwrite an existing key.
 
 4. Open http://localhost:5678 and create the local n8n owner account.
 
