@@ -49,17 +49,18 @@ export default function CourseCheckout() {
 
   async function submitProof(e: FormEvent) {
     e.preventDefault();
-    if (!supabase || !orderId || !file) return;
+    const client = supabase;
+    if (!client || !orderId || !file) return;
     if (reference.trim().length < 4) { setMessage('Enter your payment transaction/reference number.'); return; }
     setBusy(true); setMessage('');
     try {
-      const { data: { user, session } } = await supabase.auth.getUser().then(async result => ({ data: { user: result.data.user, session: (await supabase.auth.getSession()).data.session } }));
+      const { data: { user, session } } = await client.auth.getUser().then(async result => ({ data: { user: result.data.user, session: (await client.auth.getSession()).data.session } }));
       if (!user || !session?.access_token) throw new Error('Please sign in again.');
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const path = user.id + '/' + orderId + '/' + crypto.randomUUID() + '.' + ext;
-      const upload = await supabase.storage.from('payment-proofs').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
+      const upload = await client.storage.from('payment-proofs').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
       if (upload.error) throw upload.error;
-      const { data, error } = await supabase.functions.invoke('submit-payment-proof', { body: { order_id: orderId, proof_path: path, reference: reference.trim() } });
+      const { data, error } = await client.functions.invoke('submit-payment-proof', { body: { order_id: orderId, proof_path: path, reference: reference.trim() } });
       if (error || data?.error) throw new Error(error?.message || data.error);
       setMessage('Payment proof submitted. Course access will appear in My Learning only after admin verifies your payment.');
       setFile(null); setReference('');
