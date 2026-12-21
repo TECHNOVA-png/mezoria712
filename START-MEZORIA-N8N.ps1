@@ -10,7 +10,8 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 
 if (-not (Test-Path $EnvFile)) {
   $bytes = New-Object byte[] 48
-  [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
   $key = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','A').Replace('/','B')
   "N8N_ENCRYPTION_KEY=$key" | Set-Content -Path $EnvFile -Encoding ascii
   Write-Host "Created a private local n8n encryption key." -ForegroundColor Green
