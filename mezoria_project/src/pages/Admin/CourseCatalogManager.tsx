@@ -1,7 +1,7 @@
 import { useEffect,useState,type FormEvent } from 'react';
 import { supabase } from '../../config/supabase';
 type Course={id:string;title:string;slug:string;description:string|null;image_url:string|null;price:number|null;currency:string;status:'draft'|'published'|'archived';learning_outcomes:string|null;prerequisites:string|null;target_audience:string|null;estimated_duration:string|null;course_level:string|null};
-const blank={title:'',slug:'',description:'',image_url:'',price:'',currency:'PKR',status:'draft' as const,learning_outcomes:'',prerequisites:'',target_audience:'',estimated_duration:'',course_level:'Beginner'};
+const blank={title:'',slug:'',description:'',image_url:'',price:'',currency:'PKR',status:'draft' as 'draft'|'published'|'archived',learning_outcomes:'',prerequisites:'',target_audience:'',estimated_duration:'',course_level:'Beginner'};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export function CourseCatalogManager(){
  const [rows,setRows]=useState<Course[]>([]);const [selected,setSelected]=useState('');const [form,setForm]=useState(blank);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
