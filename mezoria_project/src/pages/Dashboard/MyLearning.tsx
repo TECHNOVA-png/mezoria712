@@ -1,52 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect,useState } from 'react';
 import { supabase } from '../../config/supabase';
-
-type Lesson = { id: string; title: string; description: string | null; content_url: string | null; sort_order: number; is_preview: boolean };
-type Enrollment = {
-  id: string;
-  status: string;
-  enrolled_at: string;
-  courses: { id: string; title: string; slug: string; image_url: string | null; lessons: Lesson[] } | null;
-};
-
-export function MyLearning({ userId }: { userId: string }) {
-  const [rows, setRows] = useState<Enrollment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    if (!supabase) { setLoading(false); setError('Supabase is not configured.'); return; }
-    async function load() {
-      const { data, error } = await supabase!
-        .from('enrollments')
-        .select('id,status,enrolled_at,courses(id,title,slug,image_url,lessons(id,title,description,content_url,sort_order,is_preview))')
-        .eq('user_id', userId)
-        .order('enrolled_at', { ascending: false });
-      if (!active) return;
-      if (error) setError(error.message);
-      else setRows((data || []) as unknown as Enrollment[]);
-      setLoading(false);
-    }
-    void load();
-    return () => { active = false; };
-  }, [userId]);
-
-  return <section className="admin-module">
-    <h2>My learning</h2>
-    {loading ? <p>Loading your courses…</p> : error ? <p role="alert">{error}</p> :
-      rows.length ? rows.map((row) => <article className="order-card" key={row.id}>
-        <div>
-          <strong>{row.courses?.title || 'MÉZORIA course'}</strong>
-          <p>Access: {row.status} · Joined {new Date(row.enrolled_at).toLocaleDateString()}</p>
-          {row.status === 'active' && row.courses?.lessons?.length ? <div className="learning-lessons">
-            <strong>Course lessons</strong>
-            {row.courses.lessons.sort((a,b)=>a.sort_order-b.sort_order).map(lesson=><div className="cart-row" key={lesson.id}>
-              <div><strong>{lesson.title}</strong>{lesson.description&&<p>{lesson.description}</p>}</div>
-              {lesson.content_url ? <a className="small-button" href={lesson.content_url} target="_blank" rel="noreferrer">Open lesson ↗</a> : <span className="eyebrow">Coming soon</span>}
-            </div>)}
-          </div> : <p>Course lessons will appear here after your enrolment is active and lessons are published.</p>}
-        </div>
-      </article>) : <p>No active course enrolments yet. After your payment is approved, your course will appear here.</p>}
-  </section>;
+type Lesson={id:string;title:string;description:string|null;content_url:string|null;content_text:string|null;lecture_script:string|null;video_url:string|null;audio_url:string|null;duration_minutes:number|null;sort_order:number;is_preview:boolean;module_id:string|null};
+type Module={id:string;title:string;description:string|null;sort_order:number};
+type Enrollment={id:string;status:string;enrolled_at:string;courses:{id:string;title:string;slug:string;image_url:string|null;lessons:Lesson[];course_modules:Module[]}|null};
+export function MyLearning({userId}:{userId:string}){
+ const [rows,setRows]=useState<Enrollment[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ useEffect(()=>{let active=true;if(!supabase){setLoading(false);setError('Supabase is not configured.');return;}async function load(){const {data,error}=await supabase!.from('enrollments').select('id,status,enrolled_at,courses(id,title,slug,image_url,lessons(id,title,description,content_url,content_text,lecture_script,video_url,audio_url,duration_minutes,sort_order,is_preview,module_id),course_modules(id,title,description,sort_order))').eq('user_id',userId).order('enrolled_at',{ascending:false});if(!active)return;if(error)setError(error.message);else setRows((data||[]) as unknown as Enrollment[]);setLoading(false);}void load();return()=>{active=false}},[userId]);
+ return <section className="admin-module"><h2>My learning</h2>{loading?<p>Loading your courses…</p>:error?<p role="alert">{error}</p>:rows.length?rows.map(row=>{const course=row.courses;const lessons=(course?.lessons||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);const modules=(course?.course_modules||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);return <article className="order-card" key={row.id}><div><strong>{course?.title||'MÉZORIA course'}</strong><p>Access: {row.status} · Joined {new Date(row.enrolled_at).toLocaleDateString()}</p>{row.status==='active'?modules.length?modules.map(m=><section key={m.id} className="learning-lessons"><h3>{m.sort_order+1}. {m.title}</h3>{m.description&&<p>{m.description}</p>}{lessons.filter(l=>l.module_id===m.id).map(l=><article key={l.id} className="cart-row"><div><strong>{l.title}</strong>{l.description&&<p>{l.description}</p>}{l.duration_minutes!==null&&<small>{l.duration_minutes} min</small>}{l.content_text&&<details><summary>Read lecture</summary><div style={{whiteSpace:'pre-wrap'}}>{l.content_text}</div></details>}{l.lecture_script&&<details><summary>Lecture notes</summary><div style={{whiteSpace:'pre-wrap'}}>{l.lecture_script}</div></details>}{l.video_url&&<p><a href={l.video_url} target="_blank" rel="noreferrer">Watch lesson ↗</a></p>}{l.audio_url&&<p><a href={l.audio_url} target="_blank" rel="noreferrer">Listen to lesson ↗</a></p>}{l.content_url&&<p><a href={l.content_url} target="_blank" rel="noreferrer">Open lesson resource ↗</a></p>}</div></article>)}</section>):lessons.map(l=><article key={l.id} className="cart-row"><div><strong>{l.title}</strong>{l.description&&<p>{l.description}</p>}{l.content_text&&<details><summary>Read lecture</summary><div style={{whiteSpace:'pre-wrap'}}>{l.content_text}</div></details>}{l.video_url&&<p><a href={l.video_url} target="_blank" rel="noreferrer">Watch lesson ↗</a></p>}{l.audio_url&&<p><a href={l.audio_url} target="_blank" rel="noreferrer">Listen ↗</a></p>}{l.content_url&&<a href={l.content_url} target="_blank" rel="noreferrer">Open resource ↗</a>}</div></article>):<p>Lessons will appear after your enrolment is active and the instructor adds course content.</p>}</div></article>}):<p>No active course enrolments yet. After payment approval, your course will appear here.</p>}</section>;
 }
