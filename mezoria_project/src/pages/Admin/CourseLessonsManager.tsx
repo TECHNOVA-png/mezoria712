@@ -1,71 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect,useState,type FormEvent } from 'react';
 import { supabase } from '../../config/supabase';
-
-type Course = { id: string; title: string; status: string };
-type Lesson = { id: string; course_id: string; title: string; description: string | null; content_url: string | null; sort_order: number; is_preview: boolean };
-
-export function CourseLessonsManager() {
-  const [courses,setCourses]=useState<Course[]>([]);
-  const [lessons,setLessons]=useState<Lesson[]>([]);
-  const [courseId,setCourseId]=useState('');
-  const [lessonId,setLessonId]=useState('');
-  const [title,setTitle]=useState('');
-  const [description,setDescription]=useState('');
-  const [contentUrl,setContentUrl]=useState('');
-  const [sortOrder,setSortOrder]=useState('0');
-  const [preview,setPreview]=useState(false);
-  const [message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false);
-
-  async function loadCourses() {
-    if(!supabase)return;
-    const {data,error}=await supabase.from('courses').select('id,title,status').order('created_at',{ascending:false});
-    if(error){setMessage(error.message);return;}
-    setCourses((data||[]) as Course[]);
-    if(!courseId && data?.[0])setCourseId(data[0].id);
-  }
-  async function loadLessons(id=courseId) {
-    if(!supabase||!id)return;
-    const {data,error}=await supabase.from('lessons').select('*').eq('course_id',id).order('sort_order');
-    if(error){setMessage(error.message);return;}
-    setLessons((data||[]) as Lesson[]);
-  }
-  useEffect(()=>{void loadCourses();},[]);
-  useEffect(()=>{if(courseId)void loadLessons(courseId);},[courseId]);
-
-  function edit(lesson:Lesson){
-    setLessonId(lesson.id);setTitle(lesson.title);setDescription(lesson.description||'');
-    setContentUrl(lesson.content_url||'');setSortOrder(String(lesson.sort_order));setPreview(lesson.is_preview);
-  }
-  function reset(){setLessonId('');setTitle('');setDescription('');setContentUrl('');setSortOrder('0');setPreview(false);}
-  async function save(e:FormEvent){
-    e.preventDefault();if(!supabase||!courseId)return;
-    setBusy(true);setMessage('');
-    const payload={course_id:courseId,title:title.trim(),description:description.trim()||null,content_url:contentUrl.trim()||null,sort_order:Math.max(0,Number(sortOrder)||0),is_preview:preview};
-    const result=lessonId?await supabase.from('lessons').update(payload).eq('id',lessonId):await supabase.from('lessons').insert(payload);
-    setBusy(false);
-    if(result.error)setMessage(result.error.message);
-    else{setMessage('Lesson saved. Enrolled students can now see it in My Learning.');reset();await loadLessons();}
-  }
-  async function remove(id:string){
-    if(!supabase||!window.confirm('Delete this lesson?'))return;
-    const {error}=await supabase.from('lessons').delete().eq('id',id);
-    if(error)setMessage(error.message);else{setMessage('Lesson deleted.');await loadLessons();}
-  }
-  return <section className="admin-module">
-    <h2>Course lessons</h2>
-    <p>Add lesson details and a secure content URL. Only preview lessons or active enrolled users can read lesson records.</p>
-    <label>Course<select value={courseId} onChange={e=>{setCourseId(e.target.value);reset();}}><option value="">Choose a course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.title} · {c.status}</option>)}</select></label>
-    {lessons.map(lesson=><article className="order-card" key={lesson.id}><div><strong>{lesson.sort_order+1}. {lesson.title}</strong><p>{lesson.is_preview?'Preview lesson':'Enrolled students only'}</p></div><div className="admin-actions"><button type="button" className="small-button" onClick={()=>edit(lesson)}>Edit</button><button type="button" className="small-button" onClick={()=>void remove(lesson.id)}>Delete</button></div></article>)}
-    <form className="form-panel" onSubmit={save}>
-      <h3>{lessonId?'Edit lesson':'Add lesson'}</h3>
-      <label>Lesson title<input required value={title} onChange={e=>setTitle(e.target.value)}/></label>
-      <label>Description<textarea rows={2} value={description} onChange={e=>setDescription(e.target.value)}/></label>
-      <label>Lesson content URL<input type="url" value={contentUrl} onChange={e=>setContentUrl(e.target.value)} placeholder="Secure hosted video or resource URL"/></label>
-      <label>Sort order<input type="number" min="0" step="1" value={sortOrder} onChange={e=>setSortOrder(e.target.value)}/></label>
-      <label><input type="checkbox" checked={preview} onChange={e=>setPreview(e.target.checked)}/> Public preview lesson</label>
-      <div className="admin-actions"><button className="pill-button" disabled={busy||!courseId}>{busy?'Saving…':lessonId?'Update lesson':'Add lesson'}</button><button type="button" className="small-button" onClick={reset}>Clear</button></div>
-      {message&&<p role="status">{message}</p>}
-    </form>
-  </section>;
+type Course={id:string;title:string;status:string};
+type Module={id:string;title:string;sort_order:number};
+type Lesson={id:string;course_id:string;module_id:string|null;title:string;description:string|null;content_url:string|null;content_text:string|null;lecture_script:string|null;video_url:string|null;audio_url:string|null;duration_minutes:number|null;sort_order:number;is_preview:boolean};
+export function CourseLessonsManager(){
+ const [courses,setCourses]=useState<Course[]>([]);const [modules,setModules]=useState<Module[]>([]);const [lessons,setLessons]=useState<Lesson[]>([]);
+ const [courseId,setCourseId]=useState('');const [lessonId,setLessonId]=useState('');const [moduleId,setModuleId]=useState('');
+ const [title,setTitle]=useState('');const [description,setDescription]=useState('');const [contentText,setContentText]=useState('');const [script,setScript]=useState('');const [contentUrl,setContentUrl]=useState('');const [videoUrl,setVideoUrl]=useState('');const [audioUrl,setAudioUrl]=useState('');const [duration,setDuration]=useState('');const [sort,setSort]=useState('0');const [preview,setPreview]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ async function loadCourses(){if(!supabase)return;const {data,error}=await supabase.from('courses').select('id,title,status').order('created_at',{ascending:false});if(error){setMessage(error.message);return;}setCourses(data||[]);if(!courseId&&data?.[0])setCourseId(data[0].id);}
+ async function load(id=courseId){if(!supabase||!id)return;const [m,l]=await Promise.all([supabase.from('course_modules').select('id,title,sort_order').eq('course_id',id).order('sort_order'),supabase.from('lessons').select('*').eq('course_id',id).order('sort_order')]);if(m.error||l.error){setMessage(m.error?.message||l.error?.message||'Could not load syllabus.');return;}setModules(m.data||[]);setLessons((l.data||[]) as Lesson[]);}
+ useEffect(()=>{void loadCourses()},[]);useEffect(()=>{if(courseId)void load(courseId);else{setModules([]);setLessons([])}},[courseId]);
+ function reset(){setLessonId('');setModuleId('');setTitle('');setDescription('');setContentText('');setScript('');setContentUrl('');setVideoUrl('');setAudioUrl('');setDuration('');setSort('0');setPreview(false);}
+ function edit(l:Lesson){setLessonId(l.id);setModuleId(l.module_id||'');setTitle(l.title);setDescription(l.description||'');setContentText(l.content_text||'');setScript(l.lecture_script||'');setContentUrl(l.content_url||'');setVideoUrl(l.video_url||'');setAudioUrl(l.audio_url||'');setDuration(String(l.duration_minutes??''));setSort(String(l.sort_order));setPreview(l.is_preview);}
+ async function save(e:FormEvent){e.preventDefault();if(!supabase||!courseId)return;setBusy(true);setMessage('');const payload={course_id:courseId,module_id:moduleId||null,title:title.trim(),description:description.trim()||null,content_text:contentText.trim()||null,lecture_script:script.trim()||null,content_url:contentUrl.trim()||null,video_url:videoUrl.trim()||null,audio_url:audioUrl.trim()||null,duration_minutes:duration===''?null:Math.max(0,Number(duration)||0),sort_order:Math.max(0,Number(sort)||0),is_preview:preview};const result=lessonId?await supabase.from('lessons').update(payload).eq('id',lessonId):await supabase.from('lessons').insert(payload);setBusy(false);if(result.error)setMessage(result.error.message);else{setMessage('Lesson and lecture content saved. Course PDFs remain in the local delivery package, not Supabase Storage.');reset();await load();}}
+ async function remove(id:string){if(!supabase||!window.confirm('Delete this lesson?'))return;const {error}=await supabase.from('lessons').delete().eq('id',id);if(error)setMessage(error.message);else{setMessage('Lesson deleted.');await load();}}
+ return <section className="admin-module"><h2>Course lessons & lecture builder</h2><p>Add structured lesson text, lecture scripts, video/audio links and lesson order. Keep course PDF files in the local/package delivery path.</p><label>Course<select value={courseId} onChange={e=>{setCourseId(e.target.value);reset()}}><option value="">Choose a course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.title} · {c.status}</option>)}</select></label>{lessons.map(l=><article className="order-card" key={l.id}><div><strong>{l.sort_order+1}. {l.title}</strong><p>{modules.find(m=>m.id===l.module_id)?.title||'Unassigned module'} · {l.is_preview?'Public preview':'Enrolled students'} · {l.duration_minutes??'—'} min</p></div><div className="admin-actions"><button type="button" className="small-button" onClick={()=>edit(l)}>Edit</button><button type="button" className="small-button" onClick={()=>void remove(l.id)}>Delete</button></div></article>)}<form className="form-panel" onSubmit={save}><h3>{lessonId?'Edit lesson':'Add lesson'}</h3><label>Module<select value={moduleId} onChange={e=>setModuleId(e.target.value)}><option value="">No module / standalone</option>{modules.map(m=><option key={m.id} value={m.id}>{m.sort_order+1}. {m.title}</option>)}</select></label><label>Lesson title<input required value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Short description<textarea rows={2} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Complete lecture content<textarea rows={8} value={contentText} onChange={e=>setContentText(e.target.value)} placeholder="Write the full lesson, examples, explanations and activities…"/></label><label>Voice narration script<textarea rows={6} value={script} onChange={e=>setScript(e.target.value)} placeholder="Prepare a natural spoken script for your recorded or authorised narrated lesson…"/></label><label>Video URL<input type="url" value={videoUrl} onChange={e=>setVideoUrl(e.target.value)}/></label><label>Audio URL<input type="url" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)}/></label><label>Additional lesson/resource URL<input type="url" value={contentUrl} onChange={e=>setContentUrl(e.target.value)}/></label><label>Duration (minutes)<input type="number" min="0" value={duration} onChange={e=>setDuration(e.target.value)}/></label><label>Lesson order<input type="number" min="0" value={sort} onChange={e=>setSort(e.target.value)}/></label><label><input type="checkbox" checked={preview} onChange={e=>setPreview(e.target.checked)}/> Public preview lesson</label><div className="admin-actions"><button className="pill-button" disabled={busy||!courseId}>{busy?'Saving…':lessonId?'Update lesson':'Add lesson'}</button><button type="button" className="small-button" onClick={reset}>Clear</button></div>{message&&<p role="status">{message}</p>}</form></section>;
 }
