@@ -18,7 +18,7 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command 
 }
 
 $NodeVersion = (& node --version 2>$null | Out-String).Trim()
-if ($NodeVersion -notmatch '^v?22\\.') {
+if ($NodeVersion -notmatch '^v?22\.') {
   throw "Is project ke CI ke saath Node 22 use ho raha hai. Detected version: $NodeVersion. Node 22 LTS install karo aur terminal reopen karke dobara run karo."
 }
 
