@@ -17,9 +17,9 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command 
   throw "Node.js 22 LTS install karo, terminal reopen karo, phir dobara run karo."
 }
 
-$NodeMajor = [int]((node -p "process.versions.node.Split('.')[0]") | Out-String).Trim()
-if ($NodeMajor -ne 22) {
-  throw "Is project ke CI ke saath Node 22 use ho raha hai. Current Node major: $NodeMajor. Node 22 LTS install karke dobara run karo."
+$NodeVersion = (& node --version 2>$null | Out-String).Trim()
+if ($NodeVersion -notmatch '^v?22\\.') {
+  throw "Is project ke CI ke saath Node 22 use ho raha hai. Detected version: $NodeVersion. Node 22 LTS install karo aur terminal reopen karke dobara run karo."
 }
 
 if (Test-Path (Join-Path $Root ".git")) {
