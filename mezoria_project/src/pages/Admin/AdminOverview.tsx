@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../config/supabase';
 
 type OrderRow = { created_at: string; total: number | string | null; currency: string | null; status: string };
 type ActivityRow = { created_at: string; status?: string };
+type RegistrationRow = { created_at: string };
 type Stats = {
   products: number; courses: number; orders: number; pendingOrders: number; paidOrders: number;
-  newMessages: number; affiliates: number; clicks30d: number; conversions30d: number;
+  registrations: number; newMessages: number; affiliates: number; clicks30d: number; conversions30d: number;
   revenueByCurrency: Record<string, number>;
 };
-type Point = { label: string; orders: number; clicks: number; conversions: number };
+type Point = { label: string; orders: number; clicks: number; conversions: number; registrations: number };
 
 const initial: Stats = {
-  products: 0, courses: 0, orders: 0, pendingOrders: 0, paidOrders: 0,
+  products: 0, courses: 0, orders: 0, pendingOrders: 0, paidOrders: 0, registrations: 0,
   newMessages: 0, affiliates: 0, clicks30d: 0, conversions30d: 0, revenueByCurrency: {},
 };
 const paidStatuses = ['paid', 'processing', 'fulfilled'];
@@ -22,51 +23,51 @@ export function AdminOverview() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [clickRows, setClickRows] = useState<ActivityRow[]>([]);
   const [conversionRows, setConversionRows] = useState<ActivityRow[]>([]);
+  const [registrationRows, setRegistrationRows] = useState<RegistrationRow[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
+  const load = useCallback(async () => {
     if (!supabase) { setBusy(false); setError('Supabase is not configured.'); return; }
-    async function load() {
-      setBusy(true); setError('');
-      const since = new Date(); since.setDate(since.getDate() - 29); since.setHours(0, 0, 0, 0);
-      const [products, courses, allOrders, pending, paid, messages, affiliates, orderRows, clicks, conversions] = await Promise.all([
-        supabase!.from('products').select('id', { count: 'exact', head: true }),
-        supabase!.from('courses').select('id', { count: 'exact', head: true }),
-        supabase!.from('orders').select('id', { count: 'exact', head: true }),
-        supabase!.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase!.from('orders').select('id', { count: 'exact', head: true }).in('status', paidStatuses),
-        supabase!.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-        supabase!.from('affiliates').select('id', { count: 'exact', head: true }),
-        supabase!.from('orders').select('created_at,total,currency,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
-        supabase!.from('affiliate_clicks').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
-        supabase!.from('affiliate_conversions').select('created_at,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
-      ]);
-      if (!active) return;
-      const failed = [products, courses, allOrders, pending, paid, messages, affiliates, orderRows, clicks, conversions].find(x => x.error);
-      if (failed?.error) setError('Some analytics could not be loaded: ' + failed.error.message);
-      const recentOrders = (orderRows.data || []) as OrderRow[];
-      const recentClicks = (clicks.data || []) as ActivityRow[];
-      const recentConversions = (conversions.data || []) as ActivityRow[];
-      const revenueByCurrency: Record<string, number> = {};
-      recentOrders.filter(o => paidStatuses.includes(o.status)).forEach(o => {
-        const currency = o.currency || 'PKR';
-        revenueByCurrency[currency] = (revenueByCurrency[currency] || 0) + Number(o.total || 0);
-      });
-      setOrders(recentOrders); setClickRows(recentClicks); setConversionRows(recentConversions);
-      setStats({
-        products: products.count || 0, courses: courses.count || 0, orders: allOrders.count || 0,
-        pendingOrders: pending.count || 0, paidOrders: paid.count || 0, newMessages: messages.count || 0,
-        affiliates: affiliates.count || 0, clicks30d: recentClicks.length,
-        conversions30d: recentConversions.filter(x => !x.status || ['paid', 'approved', 'completed'].includes(x.status)).length,
-        revenueByCurrency,
-      });
-      setBusy(false);
-    }
-    void load();
-    return () => { active = false; };
+    setBusy(true); setError('');
+    const since = new Date(); since.setDate(since.getDate() - 29); since.setHours(0, 0, 0, 0);
+    const [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity] = await Promise.all([
+      supabase.from('products').select('id', { count: 'exact', head: true }),
+      supabase.from('courses').select('id', { count: 'exact', head: true }),
+      supabase.from('orders').select('id', { count: 'exact', head: true }),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', paidStatuses),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+      supabase.from('affiliates').select('id', { count: 'exact', head: true }),
+      supabase.from('orders').select('created_at,total,currency,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
+      supabase.from('affiliate_clicks').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+      supabase.from('affiliate_conversions').select('created_at,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
+      supabase.from('profiles').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+    ]);
+    const failed = [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity].find(x => x.error);
+    if (failed?.error) setError('Some analytics could not be loaded: ' + failed.error.message);
+    const recentOrders = (orderRows.data || []) as OrderRow[];
+    const recentClicks = (clicks.data || []) as ActivityRow[];
+    const recentConversions = (conversions.data || []) as ActivityRow[];
+    const recentRegistrations = (registrationActivity.data || []) as RegistrationRow[];
+    const revenueByCurrency: Record<string, number> = {};
+    recentOrders.filter(o => paidStatuses.includes(o.status)).forEach(o => {
+      const currency = o.currency || 'PKR';
+      revenueByCurrency[currency] = (revenueByCurrency[currency] || 0) + Number(o.total || 0);
+    });
+    setOrders(recentOrders); setClickRows(recentClicks); setConversionRows(recentConversions); setRegistrationRows(recentRegistrations);
+    setStats({
+      products: products.count || 0, courses: courses.count || 0, orders: allOrders.count || 0,
+      pendingOrders: pending.count || 0, paidOrders: paid.count || 0, registrations: registrations.count || 0,
+      newMessages: messages.count || 0, affiliates: affiliates.count || 0, clicks30d: recentClicks.length,
+      conversions30d: recentConversions.filter(x => !x.status || ['paid', 'approved', 'completed'].includes(x.status)).length,
+      revenueByCurrency,
+    });
+    setBusy(false);
   }, []);
+
+  useEffect(() => { void load(); }, [load]);
 
   const points = useMemo<Point[]>(() => {
     const result: Point[] = [];
@@ -78,22 +79,24 @@ export function AdminOverview() {
       result.push({
         label: day.toLocaleDateString(undefined, { weekday: 'short' }),
         orders: count(orders), clicks: count(clickRows), conversions: count(conversionRows),
+        registrations: registrationRows.filter(row => row.created_at.slice(0, 10) === key).length,
       });
     }
     return result;
-  }, [orders, clickRows, conversionRows]);
-  const maxActivity = Math.max(1, ...points.flatMap(p => [p.orders, p.clicks, p.conversions]));
+  }, [orders, clickRows, conversionRows, registrationRows]);
+  const maxActivity = Math.max(1, ...points.flatMap(p => [p.orders, p.clicks, p.conversions, p.registrations]));
   const cards: [string, number][] = [
     ['Products', stats.products], ['Courses', stats.courses], ['All orders', stats.orders],
     ['Pending orders', stats.pendingOrders], ['Paid / processing', stats.paidOrders],
-    ['New enquiries', stats.newMessages], ['Affiliate partners', stats.affiliates],
-    ['Affiliate clicks · 30 days', stats.clicks30d], ['Conversions · 30 days', stats.conversions30d],
+    ['Registered learners', stats.registrations], ['New enquiries', stats.newMessages],
+    ['Affiliate partners', stats.affiliates], ['Affiliate clicks · 30 days', stats.clicks30d],
+    ['Conversions · 30 days', stats.conversions30d],
   ];
 
   return <section className="admin-module">
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-      <div><h2>Business overview</h2><p>Live totals and the latest 30-day activity from your connected records.</p></div>
-      <button type="button" className="small-button" onClick={() => window.location.reload()}>Refresh overview</button>
+      <div><h2>Business overview</h2><p>Live totals and the latest 30-day activity from connected records.</p></div>
+      <button type="button" className="small-button" onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh overview'}</button>
     </div>
     {error && <p role="alert">{error}</p>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 12 }}>
@@ -103,18 +106,18 @@ export function AdminOverview() {
       </article>)}
     </div>
     <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
-      <h3>Traffic & sales · last 7 days</h3>
-      <p style={{ opacity: .7, fontSize: 12 }}>Daily recorded orders, affiliate clicks and conversions. No estimated or fabricated activity.</p>
+      <h3>Registrations, traffic & sales · last 7 days</h3>
+      <p style={{ opacity: .7, fontSize: 12 }}>Daily recorded orders, new learner profiles, affiliate clicks and conversions. Visitor/page-view analytics are not yet instrumented, so no visitor totals are fabricated.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 8, alignItems: 'end', minHeight: 175, marginTop: 18 }}>
         {points.map(point => <div key={point.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, minWidth: 0 }}>
-          <div title={`Orders: ${point.orders} · Clicks: ${point.clicks} · Conversions: ${point.conversions}`} style={{ height: 125, width: '100%', display: 'flex', alignItems: 'end', justifyContent: 'center', gap: 3 }}>
-            {(['orders', 'clicks', 'conversions'] as const).map((key, index) => <div key={key} style={{ flex: 1, maxWidth: 16, height: `${Math.max(point[key] ? 5 : 2, point[key] / maxActivity * 100)}%`, borderRadius: '5px 5px 1px 1px', background: index === 0 ? '#4B1024' : index === 1 ? '#C5A477' : '#887A8A', opacity: point[key] ? 1 : .22 }} />)}
+          <div title={`Orders: ${point.orders} · Registrations: ${point.registrations} · Clicks: ${point.clicks} · Conversions: ${point.conversions}`} style={{ height: 125, width: '100%', display: 'flex', alignItems: 'end', justifyContent: 'center', gap: 3 }}>
+            {(['orders', 'registrations', 'clicks', 'conversions'] as const).map((key, index) => <div key={key} style={{ flex: 1, maxWidth: 16, height: `${Math.max(point[key] ? 5 : 2, point[key] / maxActivity * 100)}%`, borderRadius: '5px 5px 1px 1px', background: ['#4B1024', '#B88B62', '#C5A477', '#887A8A'][index], opacity: point[key] ? 1 : .22 }} />)}
           </div>
           <small style={{ fontSize: 10 }}>{point.label}</small>
         </div>)}
       </div>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, marginTop: 12 }}>
-        <span>■ Orders</span><span style={{ color: '#C5A477' }}>■ Affiliate clicks</span><span style={{ color: '#887A8A' }}>■ Conversions</span>
+        <span>■ Orders</span><span>■ Registrations</span><span style={{ color: '#C5A477' }}>■ Affiliate clicks</span><span style={{ color: '#887A8A' }}>■ Conversions</span>
       </div>
     </article>
     <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
