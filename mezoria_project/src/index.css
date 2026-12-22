@@ -534,3 +534,29 @@ html { scroll-behavior: smooth; }
 .cart-drawer-foot .pill-button{width:100%;text-align:center}
 .cart-quantity{display:flex;align-items:center;gap:12px}
 @media(max-width:760px){.cart-drawer{width:100%;min-width:0;padding:24px 20px}.cart-drawer-head h2{font-size:32px}}
+
+/* MEZORIA verified course certificate */
+.certificate-page{max-width:1040px;margin:0 auto;padding-top:42px;padding-bottom:80px}
+.certificate-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.certificate-paper{background:#fbf7ef;color:#28141c;border:1px solid #c5a477;padding:clamp(18px,4vw,42px);box-shadow:0 24px 70px rgba(35,12,22,.12)}
+.certificate-inner{position:relative;min-height:560px;border:3px double #c5a477;padding:clamp(24px,5vw,60px);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.certificate-brand{font:700 25px/1 var(--sans);letter-spacing:5px;color:#4b1024}
+.certificate-kicker{font-size:10px;letter-spacing:4px;color:#a27d50;margin:28px 0 4px}
+.certificate-inner h1{font:500 clamp(42px,7vw,76px)/1.1 var(--serif);color:#4b1024;margin:0}
+.certificate-intro{font-size:13px;color:#77676b;line-height:1.8;margin:18px 0 8px}
+.certificate-inner h2{font:500 clamp(28px,5vw,44px)/1.2 var(--serif);color:#4b1024;border-bottom:1px solid #c5a477;padding:0 16px 12px;margin:8px 0}
+.certificate-inner h3{font:500 clamp(20px,3vw,30px)/1.35 var(--serif);color:#28141c;max-width:650px}
+.certificate-bottom{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-top:32px;text-align:left}
+.certificate-bottom>div:first-child{display:grid;gap:7px}
+.certificate-bottom small,.certificate-qr small{font-size:9px;letter-spacing:1.8px;color:#987c70}
+.certificate-bottom strong{font-size:12px;color:#4b1024;margin-bottom:10px}
+.certificate-qr{display:grid;justify-items:center;gap:7px}
+.certificate-qr img{width:112px;height:112px;object-fit:contain;background:#fff;padding:5px}
+.certificate-footer{font-size:9px;letter-spacing:3px;color:#987c70;margin-top:30px}
+.certificate-verification{margin:26px auto 0;max-width:650px;padding:26px;background:#f5ebdd;border:1px solid rgba(75,16,36,.14);border-radius:18px}
+.certificate-verification h2{font:500 30px var(--serif);color:#4b1024;margin:12px 0}
+.certificate-verification p{font-size:13px;line-height:1.7;color:#67565c}
+.status-indicator{display:inline-block;padding:8px 13px;border-radius:30px;background:#e4efe3;color:#285b35;font-size:10px;letter-spacing:1.2px;font-weight:700}
+.certificate-student-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+@media(max-width:600px){.certificate-toolbar{align-items:flex-start;flex-direction:column}.certificate-inner{min-height:500px;padding:24px 16px}.certificate-bottom{gap:10px}.certificate-qr img{width:88px;height:88px}.certificate-footer{letter-spacing:1.5px}}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:#fff!important}.certificate-page{max-width:none;padding:0}.certificate-toolbar,.certificate-verification,.no-print{display:none!important}.certificate-paper{box-shadow:none;border:0;padding:0}.certificate-inner{min-height:175mm;break-inside:avoid}.certificate-brand,.certificate-inner h1,.certificate-inner h2,.certificate-inner h3{color:#4b1024!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
