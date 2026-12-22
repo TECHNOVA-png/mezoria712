@@ -7,7 +7,7 @@ on:
   pull_request:
     paths:
       - "mezoria_project/**"
-      - ".github/workflows/mezoria-build-check.yml"
+      - ".github/workflows/mezoria-feature-build.yml"
 
 permissions:
   contents: read
