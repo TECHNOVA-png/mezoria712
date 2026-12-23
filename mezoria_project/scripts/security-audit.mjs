@@ -14,6 +14,7 @@ const certificateVerification = read("../supabase/functions/verify-course-certif
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const quizManager = read("src/pages/Admin/CourseQuizManager.tsx");
 const atomicQuizQuestion = read("../supabase/migrations/20261223170000_atomic_admin_quiz_question.sql");
+const quizAnswerValidation = read("../supabase/migrations/20261223210000_harden_quiz_answer_validation.sql");
 const adminCertificates = read("src/pages/Admin/AdminCertificates.tsx");
 const certificateAuditMigration = read("../supabase/migrations/20261223180000_certificate_lifecycle_audit.sql");
 const versionedCertificateMigration = read("../supabase/migrations/20261223190000_versioned_course_certificate_reissue.sql");
@@ -131,6 +132,9 @@ const checks = [
   ["Certificate reapplication authenticates the learner session", certificateReapply.includes("auth.getUser(token)") && certificateReapply.includes("eq(\"user_id\", user.id)")],
   ["Quiz submission derives learner identity from the verified access token", quizSubmit.includes("auth.getUser(token)") && quizSubmit.includes("p_user_id: user.id")],
   ["Quiz submission validates payload shape and delegates grading to the protected RPC", quizSubmit.includes("Array.isArray(answers)") && quizSubmit.includes("admin.rpc(\"submit_course_quiz_for_user\"")],
+  ["Quiz grading rejects null/non-array answer payloads and malformed answer objects", quizAnswerValidation.includes("p_answers is null") && quizAnswerValidation.includes("jsonb_typeof(p_answers) is distinct from 'array'") && quizAnswerValidation.includes("jsonb_typeof(v_answer) is distinct from 'object'")],
+  ["Quiz grading rejects missing, fractional, negative and out-of-range selected options", quizAnswerValidation.includes("jsonb_typeof(v_answer->'selected_option') is distinct from 'number'") && quizAnswerValidation.includes("v_selected_numeric <> trunc(v_selected_numeric)") && quizAnswerValidation.includes("v_selected_numeric < 0") && quizAnswerValidation.includes("v_selected_numeric > 7") && quizAnswerValidation.includes("v_selected >= v_options_count")],
+  ["Hardened quiz grading remains service-role-only behind the verified-token Edge Function", quizAnswerValidation.includes("revoke all on function public.submit_course_quiz_for_user") && quizAnswerValidation.includes("to service_role") && quizSubmit.includes("auth.getUser(token)") && quizSubmit.includes("p_user_id: user.id")],
   ["Admin quiz publishing verifies the selected quiz question count from the database instead of stale selected-question state", quizManager.includes("count:'exact',head:true") && quizManager.includes(".eq('quiz_id',q.id)") && quizManager.includes("Add at least one question to this quiz before publishing.")],
   ["Admin quiz creation validates whole-number pass marks and time limits", quizManager.includes("Number.isInteger(passingScore)") && quizManager.includes("passingScore>100") && quizManager.includes("Number.isInteger(timeLimit)") && quizManager.includes("timeLimit>240")],
   ["Admin quiz question creation validates bounded whole-number points", quizManager.includes("Number.isSafeInteger(pointValue)") && quizManager.includes("pointValue<1||pointValue>100")],
