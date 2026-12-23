@@ -54,7 +54,10 @@ function makePdf(jpeg: Uint8Array, width: number, height: number): Blob {
   for (const offset of offsets.slice(1)) xref.push(`${String(offset).padStart(10, '0')} 00000 n `);
   xref.push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
   chunks.push(encoder.encode(xref.join('\n')));
-  return new Blob([concatBytes(chunks)], { type: 'application/pdf' });
+  const bytes = concatBytes(chunks);
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return new Blob([buffer], { type: 'application/pdf' });
 }
 
 export async function downloadCertificatePdf(input: CertificatePdfInput): Promise<void> {
