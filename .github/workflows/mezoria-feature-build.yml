@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         working-directory: mezoria_project
         run: npm ci
+      - name: Commerce security smoke checks
+        working-directory: mezoria_project
+        run: node scripts/security-audit.mjs
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
