@@ -127,18 +127,36 @@ export function AdminActivityFeed() {
     const channel = client.channel('admin-operations-inbox')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => { const row = payload.new as { total?: number; currency?: string; status?: string }; announce('New sale / order', [row.total != null ? new Intl.NumberFormat('en').format(Number(row.total)) + ' ' + (row.currency || 'PKR') : '', row.status || ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string; provider?: string }; announce('Payment activity', [row.provider || '', row.status || 'Payment update'].filter(Boolean).join(' · ')); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
+        const row = payload.new as { status?: string; fulfilment_status?: string; tracking_number?: string; total?: number; currency?: string };
+        const previous = payload.old as { status?: string; fulfilment_status?: string };
+        if (row.status !== previous.status && row.status) {
+          const status = row.status.toLowerCase();
+          const title = ['paid', 'completed', 'succeeded', 'confirmed'].includes(status) ? 'Payment confirmed' :
+            ['cancelled', 'canceled', 'failed', 'rejected'].includes(status) ? 'Order status changed' : 'Order updated';
+          announce(title, status.replaceAll('_', ' '));
+        } else if (row.fulfilment_status && row.fulfilment_status !== previous.fulfilment_status) {
+          announce('Order fulfilment updated', row.fulfilment_status.replaceAll('_', ' '));
+        }
+        void load();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, (payload) => { const row = payload.new as { name?: string; subject?: string }; announce('New enquiry', [row.name || 'Visitor', row.subject || ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_messages' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliates' }, (payload) => { const row = payload.new as { display_name?: string; email?: string }; announce('New affiliate application', row.display_name || row.email || 'New applicant'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'refund_requests' }, () => { announce('New refund request', 'Admin review required'); void load(); })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string }; announce('Payment status updated', row.status || 'Payment changed'); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'refund_requests' }, (payload) => { const row = payload.new as { status?: string }; const previous = payload.old as { status?: string }; if (row.status && row.status !== previous.status) announce('Refund status updated', row.status.replaceAll('_', ' ')); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string; amount?: number; currency?: string }; const previous = payload.old as { status?: string }; if (row.status && row.status !== previous.status) announce('Payment status updated', [row.status.replaceAll('_', ' '), row.amount != null ? new Intl.NumberFormat('en').format(Number(row.amount)) + ' ' + (row.currency || 'PKR') : ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'enrollments' }, () => { announce('New course enrollment', 'A student enrolled in a course'); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'memberships' }, () => { announce('New membership', 'A membership was created'); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'memberships' }, (payload) => { const row = payload.new as { status?: string }; const previous = payload.old as { status?: string }; if (row.status && row.status !== previous.status) announce('Membership status updated', row.status.replaceAll('_', ' ')); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliate_commissions' }, () => { announce('Affiliate commission earned', 'A new commission was recorded'); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliate_payouts' }, () => { announce('Affiliate payout request', 'A payout needs review'); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'affiliate_payouts' }, (payload) => { const row = payload.new as { status?: string; amount?: number; currency?: string }; const previous = payload.old as { status?: string }; if (row.status && row.status !== previous.status) announce('Affiliate payout updated', [row.status.replaceAll('_', ' '), row.amount != null ? new Intl.NumberFormat('en').format(Number(row.amount)) + ' ' + (row.currency || 'PKR') : ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'course_certificate_requests' }, () => { announce('Certificate request', 'A student requested a certificate'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'course_certificates' }, () => { announce('Certificate issued', 'A course certificate was issued'); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lesson_progress' }, (payload) => { const row = payload.new as { is_completed?: boolean }; const previous = payload.old as { is_completed?: boolean }; if (row.is_completed && !previous.is_completed) announce('Lesson completed', 'A learner completed a lesson'); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talent_applications' }, () => { announce('New talent application', 'A new application was submitted'); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'newsletter_subscribers' }, () => { announce('New newsletter subscriber', 'A visitor subscribed'); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inventory_movements' }, () => { announce('Inventory updated', 'A stock movement was recorded'); void load(); })
