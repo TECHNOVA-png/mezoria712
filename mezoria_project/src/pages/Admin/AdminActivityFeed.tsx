@@ -133,6 +133,15 @@ export function AdminActivityFeed() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliates' }, (payload) => { const row = payload.new as { display_name?: string; email?: string }; announce('New affiliate application', row.display_name || row.email || 'New applicant'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'refund_requests' }, () => { announce('New refund request', 'Admin review required'); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string }; announce('Payment status updated', row.status || 'Payment changed'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'enrollments' }, () => { announce('New course enrollment', 'A student enrolled in a course'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'memberships' }, () => { announce('New membership', 'A membership was created'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliate_commissions' }, () => { announce('Affiliate commission earned', 'A new commission was recorded'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliate_payouts' }, () => { announce('Affiliate payout request', 'A payout needs review'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'course_certificate_requests' }, () => { announce('Certificate request', 'A student requested a certificate'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talent_applications' }, () => { announce('New talent application', 'A new application was submitted'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'newsletter_subscribers' }, () => { announce('New newsletter subscriber', 'A visitor subscribed'); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inventory_movements' }, () => { announce('Inventory updated', 'A stock movement was recorded'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications' }, () => void load())
       .subscribe();
     return () => { void client.removeChannel(channel); };
