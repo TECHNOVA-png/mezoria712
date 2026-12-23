@@ -231,7 +231,7 @@ export function AdminActivityFeed() {
       <p role="status" aria-live="polite" style={{ fontSize: 12, opacity: .75 }}>{latestAlert || 'Turn on alerts to hear a sound and receive desktop notifications for new activity.'} · Desktop permission: {browserPermission}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: 16, alignItems: 'start' }}>
         <div>
-          <h3>Action queue</h3><p style={{ fontSize: 12, opacity: .7 }}>Pending payments, new enquiries and affiliate applications.</p>
+          <h3>Action queue</h3><p style={{ fontSize: 12, opacity: .7 }}>Pending payments, new enquiries, affiliate applications and open support tickets.</p>
           {busy ? <p>Loading operations…</p> : items.length ? items.map(item => (
             <a key={item.kind + item.id} href={item.href} className="order-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, color: 'inherit', textDecoration: 'none' }}>
               <div><strong>{item.title}</strong><p style={{ margin: '5px 0' }}>{item.detail}</p><small>{dateLabel(item.created_at)}</small></div><span className="small-button">Review →</span>
