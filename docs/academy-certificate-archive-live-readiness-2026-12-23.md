@@ -2,7 +2,7 @@
 
 Date: 2026-12-23  
 Repository branch: `feature/mezoria-chatbot-panels-20261221`  
-Reviewed repository head: `45ae80e4`.
+Reviewed repository head at this documentation update: `d0d7c6aa`.
 
 This is a read-only production review plus repository-only fixes. No migration, Edge Function deployment, storage change, or production data update was performed.
 
@@ -58,7 +58,7 @@ Important sequencing: apply and validate the secure lesson-progress RPC before l
 A second catalog/data review was performed after the dependency map:
 
 - **Quiz attempts:** live `course_quiz_attempts` contains 0 rows; a direct validation query found 0 rows violating the proposed score bounds. The score CHECK in `20261223123000` is therefore currently data-safe, subject to rechecking immediately before application.
-- **Quiz submission integration:** live `submit-course-quiz` v1 verifies the bearer token with `auth.getUser(token)`, derives `p_user_id` from that user, and calls the grading RPC through a service-role client. Repository hardening now also requires `application/json`, caps the streamed request body at 64 KiB (not just the declared Content-Length), cancels oversized streams, rejects non-object top-level payloads, and rejects answer indexes above 7 before the RPC. Static security-audit assertions cover the streaming cap and index bounds. This is compatible with `20261223123000` revoking browser execution and granting service_role. The existing deployed SQL grading RPC accepts a JSON answer object where `selected_option` can be null: its comparison checks do not reject NULL, potentially recording a malformed answer as incorrect. Added `20261223210000_harden_quiz_answer_validation.sql` to reject non-object answers, missing/non-numeric/fractional/negative/out-of-range options before an attempt is stored. Static security-audit assertions cover these cases.
+- **Quiz submission integration:** live `submit-course-quiz` v1 verifies the bearer token with `auth.getUser(token)`, derives `p_user_id` from that user, and calls the grading RPC through a service-role client. Repository hardening now also requires `application/json`, caps the streamed request body at 64 KiB (not just the declared Content-Length), cancels oversized streams, rejects non-object top-level payloads, and rejects answer indexes above 7 before the RPC. Static security-audit assertions cover the streaming cap and index bounds. The endpoint now maps internal RPC failures to safe client messages, logs only the database error code and mapped status, returns 415 for unsupported content types, and avoids returning parser details. CI now runs `deno check` against this Edge Function using Deno 2. This is compatible with `20261223123000` revoking browser execution and granting service_role. The existing deployed SQL grading RPC accepts a JSON answer object where `selected_option` can be null: its comparison checks do not reject NULL, potentially recording a malformed answer as incorrect. Added `20261223210000_harden_quiz_answer_validation.sql` to reject non-object answers, missing/non-numeric/fractional/negative/out-of-range options before an attempt is stored. Static security-audit assertions cover these cases.
 - **Lesson progress:** live `lesson_progress` contains 0 rows. Current learner dashboard source writes progress through `save_lesson_progress` RPC and does not directly upsert/update the table. The admin lesson manager edits `lessons`, not learner progress. This supports the intended `20261223133000` then `20261223160000` sequence; still recheck other custom clients before removing direct grants.
 - **Payment proof:** live database has 4 orders and 4 matching payment rows, exactly one payment per order. Three orders are `failed` with `rejected` payments; one is `paid` with an `approved` payment. The atomic RPC allows the rejected failed orders to resubmit and rejects the paid order. The live event-source CHECK permits `order`, matching the new RPC audit event.
 - **Payment Edge Function deployment gate:** live `submit-payment-proof` v6 still performs separate order and payment updates (not atomic). Repository source now validates the stored proof and calls `submit_payment_proof_atomic`. Apply and verify `20261223110000` before deploying that repository Edge Function; deploying it first will fail because the RPC does not yet exist. Do not treat the live v6 endpoint as atomic.
@@ -83,3 +83,11 @@ Do not enable the archive UI in production until all gates pass:
 ## Current release decision
 
 **Not ready for production archive release.** The database archive objects and Edge Function are absent live, and the repository's updated verification function depends on a not-yet-live `revoked_at` column. Repository changes are committed for CI validation only. No live migrations, function deployments, or PR merge were performed.
+
+
+## Quiz Edge Function validation update
+
+- The client no longer receives raw SQL/RPC error messages. The function logs the RPC error code and mapped status server-side and returns a stable, generic message to the learner.
+- Unsupported request media types return HTTP 415; oversized streamed bodies return HTTP 413; malformed JSON and invalid request bodies return a generic HTTP 400 response.
+- GitHub Actions now installs Deno 2 and runs `deno check supabase/functions/submit-course-quiz/index.ts` before the existing security smoke checks and production build.
+- Static regression assertions cover safe error mapping, content-type rejection, and suppression of parser/database details. These checks do not replace a deployed endpoint integration test.
