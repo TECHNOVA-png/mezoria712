@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 
 type Enquiry = {
@@ -22,26 +23,36 @@ const money = (amount: number, currency: string) => new Intl.NumberFormat(undefi
 
 export function MyServiceEnquiries() {
   const [rows, setRows] = useState<Enquiry[]>([]);
+  const [userId, setUserId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      if (!supabase) { setError('Your service workspace is temporarily unavailable.'); setLoading(false); return; }
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) { setError('Please sign in to view your service enquiries.'); setLoading(false); return; }
-      const { data, error: queryError } = await supabase.from('contact_messages')
-        .select('id,subject,message,status,project_stage,quoted_amount,quoted_currency,target_delivery_date,created_at,updated_at')
-        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
-      if (!active) return;
-      if (queryError) setError(queryError.message);
-      else setRows((data || []) as Enquiry[]);
-      setLoading(false);
-    }
-    void load();
-    return () => { active = false; };
+  const load = useCallback(async () => {
+    if (!supabase) { setError('Your service workspace is temporarily unavailable.'); setLoading(false); return; }
+    setLoading(true);
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) { setError('Please sign in to view your service enquiries.'); setLoading(false); return; }
+    setUserId(user.id);
+    const { data, error: queryError } = await supabase.from('contact_messages')
+      .select('id,subject,message,status,project_stage,quoted_amount,quoted_currency,target_delivery_date,created_at,updated_at')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
+    if (queryError) setError(queryError.message);
+    else { setRows((data || []) as Enquiry[]); setError(''); }
+    setLoading(false);
   }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const client = supabase;
+    const channel = client.channel('customer-service-enquiries-' + userId)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'contact_messages', filter: 'user_id=eq.' + userId,
+      }, () => { void load(); })
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [load, userId]);
 
   return (
     <main className="content-section">
@@ -49,7 +60,10 @@ export function MyServiceEnquiries() {
         <div><span className="eyebrow">YOUR MÉZORIA STUDIO</span><h1>My service enquiries</h1>
           <p>Follow your project enquiry, review the latest stage and see any quote or target delivery date shared by the team.</p>
         </div>
-        <Link className="pill-button" to="/services">Start a new enquiry</Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="small-button" onClick={() => void load()} disabled={loading}><RefreshCw size={14}/>{loading ? 'Refreshing…' : 'Refresh status'}</button>
+          <Link className="pill-button" to="/services">Start a new enquiry</Link>
+        </div>
       </div>
       {loading ? <p>Loading your project enquiries…</p> : error ? <div className="notice" role="alert">{error}</div> : rows.length ? (
         <div style={{ display: 'grid', gap: 14 }}>
