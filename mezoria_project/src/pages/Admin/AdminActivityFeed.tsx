@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Check, RefreshCw } from 'lucide-react';
+import { Bell, Check, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 
 type Item = {
@@ -28,6 +28,37 @@ export function AdminActivityFeed() {
   const [busy, setBusy] = useState(true);
   const [marking, setMarking] = useState('');
   const [error, setError] = useState('');
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission>(typeof Notification === 'undefined' ? 'denied' : Notification.permission);
+  const [latestAlert, setLatestAlert] = useState('');
+
+  const playAlert = useCallback(() => {
+    if (!soundEnabled || typeof window === 'undefined') return;
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(880, context.currentTime); oscillator.frequency.setValueAtTime(660, context.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.0001, context.currentTime); gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.32);
+      oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + 0.34); oscillator.onended = () => { void context.close(); };
+    } catch { /* Audio may be blocked until a user gesture. */ }
+  }, [soundEnabled]);
+
+  const announce = useCallback((title: string, body: string) => {
+    setLatestAlert(title + (body ? ': ' + body : '')); playAlert();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try { new Notification(title, { body, icon: '/favicon.ico', tag: 'mezoria-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-') }); } catch { /* Browser notification unavailable. */ }
+    }
+  }, [playAlert]);
+
+  const enableAlerts = async () => {
+    setSoundEnabled(true);
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') setBrowserPermission(await Notification.requestPermission());
+    else if (typeof Notification !== 'undefined') setBrowserPermission(Notification.permission);
+    playAlert();
+  };
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -94,13 +125,18 @@ export function AdminActivityFeed() {
     if (!supabase) return;
     const client = supabase;
     const channel = client.channel('admin-operations-inbox')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => { const row = payload.new as { total?: number; currency?: string; status?: string }; announce('New sale / order', [row.total != null ? new Intl.NumberFormat('en').format(Number(row.total)) + ' ' + (row.currency || 'PKR') : '', row.status || ''].filter(Boolean).join(' · ')); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string; provider?: string }; announce('Payment activity', [row.provider || '', row.status || 'Payment update'].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, (payload) => { const row = payload.new as { name?: string; subject?: string }; announce('New enquiry', [row.name || 'Visitor', row.subject || ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_messages' }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliates' }, (payload) => { const row = payload.new as { display_name?: string; email?: string }; announce('New affiliate application', row.display_name || row.email || 'New applicant'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'refund_requests' }, () => { announce('New refund request', 'Admin review required'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications' }, () => void load())
       .subscribe();
     return () => { void client.removeChannel(channel); };
-  }, [load]);
+  }, [load, announce]);
 
   const markRead = async (notification: AdminNotification) => {
     if (!supabase || notification.read_at || marking) return;
@@ -128,9 +164,13 @@ export function AdminActivityFeed() {
     <section className="admin-module">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div><h2>Operations &amp; notifications</h2><p>Live operational queues and private notifications for the signed-in administrator.</p></div>
-        <button type="button" className="small-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} /> {busy ? 'Refreshing…' : 'Refresh'}</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="small-button" onClick={() => soundEnabled ? setSoundEnabled(false) : void enableAlerts()} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />} {soundEnabled ? 'Alerts on' : 'Enable sound & desktop alerts'}</button>
+          <button type="button" className="small-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} /> {busy ? 'Refreshing…' : 'Refresh'}</button>
+        </div>
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
+      <p role="status" aria-live="polite" style={{ fontSize: 12, opacity: .75 }}>{latestAlert || 'Turn on alerts to hear a sound and receive desktop notifications for new activity.'} · Desktop permission: {browserPermission}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: 16, alignItems: 'start' }}>
         <div>
           <h3>Action queue</h3><p style={{ fontSize: 12, opacity: .7 }}>Pending payments, new enquiries and affiliate applications.</p>
