@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const referralCode = clean(body?.referral_code, 64);
-    if (!referralCode || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
+    if (!referralCode || referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
       return json({ error: "A valid referral code is required." }, 400);
     }
 
