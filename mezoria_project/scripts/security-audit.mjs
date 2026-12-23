@@ -16,6 +16,7 @@ const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const lessonResourceFunction = read("../supabase/functions/lesson-resource-url/index.ts");
 const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
 const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_down_lesson_progress_writes.sql");
+const learnerProgressSummary = read("../supabase/migrations/20261223130000_learner_course_progress_summary.sql");
 const paymentProofRpc = read("../supabase/migrations/20261223110000_atomic_payment_proof_submission.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
@@ -39,6 +40,9 @@ const checks = [
   ["Academy payment proof enforces a 10 MB limit", academyCheckout.includes("10 * 1024 * 1024")],
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
   ["Lesson progress writes use the authenticated RPC", learning.includes("rpc('save_lesson_progress'") && !learning.includes(".from('lesson_progress').upsert") && !learning.includes(".from('lesson_progress').update")],
+  ["Learner course summary view uses security invoker to preserve underlying RLS", learnerProgressSummary.includes("with (security_invoker = true)") && learnerProgressSummary.includes("where e.user_id = (select auth.uid()) or (select private.is_admin())")],
+  ["Learner course summary view exposes only authenticated SELECT", learnerProgressSummary.includes("grant select on public.learner_course_progress to authenticated") && !learnerProgressSummary.includes("to anon")],
+  ["Learner course summary calculates lesson, quiz and certificate eligibility", learnerProgressSummary.includes("completed_lessons") && learnerProgressSummary.includes("passed_required_quizzes") && learnerProgressSummary.includes("completion_eligible") && learnerProgressSummary.includes("certificate_code")],
   ["Lesson resource endpoint authenticates the bearer token with Supabase Auth", lessonResourceFunction.includes("auth.getUser(token)") && lessonResourceFunction.includes("if (authError || !user)")],
   ["Lesson resource endpoint permits only video, audio and resource asset selectors", lessonResourceFunction.includes('["video", "audio", "resource"].includes(kind)') && lessonResourceFunction.includes("lesson.video_url") && lessonResourceFunction.includes("lesson.audio_url") && lessonResourceFunction.includes("lesson.resource_path")],
   ["Private lesson assets require active enrollment unless explicitly marked preview", lessonResourceFunction.includes("if (!lesson.is_preview)") && lessonResourceFunction.includes('.eq("status", "active")') && lessonResourceFunction.includes("if (!enrollment)")],
