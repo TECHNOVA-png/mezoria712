@@ -25,6 +25,12 @@ jobs:
       - name: Install dependencies
         working-directory: mezoria_project
         run: npm ci
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check quiz Edge Function
+        run: deno check supabase/functions/submit-course-quiz/index.ts
       - name: Commerce security smoke checks
         working-directory: mezoria_project
         run: node scripts/security-audit.mjs
