@@ -6,9 +6,51 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
 };
+const MAX_BODY_BYTES = 64 * 1024;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+class PayloadTooLarge extends Error {}
+
+async function readBoundedJson(req: Request): Promise<unknown> {
+  const contentType = req.headers.get("Content-Type") || "";
+  if (!/^application\/json(?:;|$)/i.test(contentType)) {
+    throw new Error("Content-Type must be application/json.");
+  }
+
+  const declaredLength = Number(req.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    throw new PayloadTooLarge("Request body is too large.");
+  }
+  if (!req.body) throw new Error("Request body is required.");
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new PayloadTooLarge("Request body is too large.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -25,7 +67,11 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await auth.auth.getUser(token);
     if (authError || !user) return json({ error: "Session expired. Sign in again." }, 401);
 
-    const body = await req.json();
+    const parsed = await readBoundedJson(req);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Invalid quiz submission." }, 400);
+    }
+    const body = parsed as Record<string, unknown>;
     const quizId = String(body.quiz_id ?? "");
     const answers = body.answers;
     if (!uuid.test(quizId)) return json({ error: "Invalid quiz ID." }, 400);
@@ -33,10 +79,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Submit between 1 and 100 quiz answers." }, 400);
     }
     if (answers.some((answer) =>
-      !answer || typeof answer !== "object" ||
-      !uuid.test(String(answer.question_id ?? "")) ||
-      !Number.isSafeInteger(answer.selected_option) ||
-      answer.selected_option < 0 || answer.selected_option > 1000
+      !answer || typeof answer !== "object" || Array.isArray(answer) ||
+      !uuid.test(String((answer as Record<string, unknown>).question_id ?? "")) ||
+      !Number.isSafeInteger((answer as Record<string, unknown>).selected_option) ||
+      Number((answer as Record<string, unknown>).selected_option) < 0 ||
+      Number((answer as Record<string, unknown>).selected_option) > 7
     )) return json({ error: "One or more answers are invalid." }, 400);
 
     const admin = createClient(url, service);
@@ -55,6 +102,7 @@ Deno.serve(async (req: Request) => {
     }
     return json(data);
   } catch (error) {
+    if (error instanceof PayloadTooLarge) return json({ error: error.message }, 413);
     return json({ error: error instanceof Error ? error.message : "Unexpected error." }, 400);
   }
 });
