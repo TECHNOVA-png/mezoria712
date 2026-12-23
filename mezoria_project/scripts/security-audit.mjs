@@ -23,6 +23,8 @@ const checks = [
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
   ["Academy checkout forwards referral code to its order endpoint", academyCheckout.includes("referral_code: referralCode") && academyCheckout.includes("mezoria_referral_code")],
+  ["Store checkout forwards referral code to its order endpoint", app.includes("referral_code:referralCode") && app.includes("mezoria_referral_code")],
+  ["Click tracker only records clicks and never issues commissions", read("../supabase/functions/affiliate-track-click/index.ts").includes(".eq(\"status\", \"approved\")") && !read("../supabase/functions/affiliate-track-click/index.ts").includes("affiliate_commissions").toLowerCase()],
   ["Inventory manager uses stock quantity tracking", inventory.includes("stock_quantity")],
   ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
