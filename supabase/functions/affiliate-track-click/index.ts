@@ -17,6 +17,11 @@ const clean = (value: unknown, max: number): string | null => {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > 4096) return json({ error: "Tracking request is too large." }, 413);
+  if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    return json({ error: "Content-Type must be application/json." }, 415);
+  }
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
@@ -24,7 +29,8 @@ Deno.serve(async (req: Request) => {
     if (!url || !serviceKey) return json({ error: "Affiliate tracking is not configured." }, 503);
 
     const body = await req.json();
-    const referralCode = clean(body?.referral_code, 64);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400);
+    const referralCode = clean(body.referral_code, 64);
     if (!referralCode || referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
       return json({ error: "A valid referral code is required." }, 400);
     }
@@ -46,9 +52,10 @@ Deno.serve(async (req: Request) => {
     // Unknown, pending and rejected codes are deliberately not attributed.
     if (!partner) return json({ tracked: false });
 
-    const landingPath = clean(body?.landing_path, 500) || "/";
-    const utmSource = clean(body?.utm_source, 120);
-    const utmCampaign = clean(body?.utm_campaign, 160);
+    const requestedPath = clean(body.landing_path, 500) || "/";
+    const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\\\\\\u0000-\\u001f]/.test(requestedPath) ? requestedPath : "/";
+    const utmSource = clean(body.utm_source, 120);
+    const utmCampaign = clean(body.utm_campaign, 160);
     const { error: insertError } = await admin.from("affiliate_clicks").insert({
       affiliate_id: partner.id,
       landing_path: landingPath.startsWith("/") ? landingPath : "/",
