@@ -13,5 +13,8 @@ if (-not (Test-Path "node_modules")) {
 Write-Host "Running TypeScript check..." -ForegroundColor Magenta
 npm run typecheck
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Host "Building production bundle..." -ForegroundColor Magenta
+npm run build
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "Starting MÉZORIA Vite server..." -ForegroundColor Magenta
 npm run dev -- --host 127.0.0.1
