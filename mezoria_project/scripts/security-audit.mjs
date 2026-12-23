@@ -15,6 +15,7 @@ const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const quizManager = read("src/pages/Admin/CourseQuizManager.tsx");
 const atomicQuizQuestion = read("../supabase/migrations/20261223170000_atomic_admin_quiz_question.sql");
 const adminCertificates = read("src/pages/Admin/AdminCertificates.tsx");
+const certificateAuditMigration = read("../supabase/migrations/20261223180000_certificate_lifecycle_audit.sql");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const lessonResourceFunction = read("../supabase/functions/lesson-resource-url/index.ts");
 const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
@@ -117,6 +118,10 @@ const checks = [
   ["Admin certificate lists distinguish query failures from legitimate empty states", adminCertificates.includes("requestError ? <p>Request list is unavailable") && adminCertificates.includes("certificateError ? <p>Issued certificate list is unavailable") && adminCertificates.includes("Certificate requests could not be loaded") && adminCertificates.includes("Issued certificates could not be loaded")],
   ["Admin certificate summary metrics do not show stale counts after query failures", adminCertificates.includes("{requestError ? '—' : pendingCount}") && adminCertificates.includes("{certificateError ? '—' : issuedCount}")],
   ["Admin certificate request rows expose reviewer identity and review timestamp", adminCertificates.includes("reviewed_at,reviewed_by") && adminCertificates.includes("Reviewed {new Date(r.reviewed_at).toLocaleString()}")],
+  ["Certificate lifecycle audit table is append-only for browser roles and admin-readable", certificateAuditMigration.includes("create table if not exists public.course_certificate_events") && certificateAuditMigration.includes("revoke all on public.course_certificate_events from public, anon, authenticated") && certificateAuditMigration.includes("grant select on public.course_certificate_events to authenticated") && certificateAuditMigration.includes("private.is_admin()")],
+  ["Certificate lifecycle events are captured by database triggers", certificateAuditMigration.includes("after insert or update on public.course_certificate_requests") && certificateAuditMigration.includes("after insert or update on public.course_certificates") && certificateAuditMigration.includes("security definer")],
+  ["Certificate revocation stores actor and timestamp and reissue clears them", certificateAuditMigration.includes("new.revoked_at := now()") && certificateAuditMigration.includes("new.revoked_by := auth.uid()") && certificateAuditMigration.includes("new.revoked_at := null") && certificateAuditMigration.includes("new.revoked_by := null")],
+  ["Admin certificate centre displays recent lifecycle events and revocation metadata", adminCertificates.includes("from('course_certificate_events')") && adminCertificates.includes("Recent certificate activity") && adminCertificates.includes("c.revoked_at") && adminCertificates.includes("c.revoked_by")],
   ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
   ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
   ["Certificate reapplication only reopens rejected requests", certificateReapply.includes(".eq(\"status\", \"rejected\")") && certificateReapply.includes("status: \"pending\"")],
