@@ -2,13 +2,13 @@
 
 Date: 2026-12-23  
 Repository branch: `feature/mezoria-chatbot-panels-20261221`  
-Reviewed repository head: `ef3a8011`.
+Reviewed repository head: `45ae80e4`.
 
 This is a read-only production review plus repository-only fixes. No migration, Edge Function deployment, storage change, or production data update was performed.
 
 ## Review outcomes
 
-1. **CI:** latest GitHub Actions build verification for `ef3a8011` completed successfully. The two earlier checks for `ca3fce0d` also completed successfully (2/2).
+1. **CI:** latest code build verification for `ef3a8011` completed successfully (2/2). The subsequent documentation-only commit `45ae80e4` did not trigger a workflow run.
 2. **Migration ledger:** live migration history ends at `20261223115730`. The repository contains 12 Academy/payment/support migrations after or around that point which are not recorded in live history. Treat these as pending until each effect is reconciled; do not bulk-push or fabricate ledger entries.
 3. **Certificate schema:** live `course_certificates` has the original identity columns, `UNIQUE(enrollment_id)`, unique certificate code, and status check `issued|revoked`. It does not yet have `revoked_at`, `revoked_by`, `certificate_version`, or `reissued_from_certificate_id`. The live table therefore cannot yet support immutable multi-version reissue.
 4. **Archive schema:** live `course_certificate_archives` table and `course-certificates` Storage bucket are absent. The existing `course-files` and `payment-proofs` buckets are private; neither is a substitute for the certificate archive.
@@ -16,6 +16,7 @@ This is a read-only production review plus repository-only fixes. No migration, 
 6. **Archive endpoint regex hardening:** code review found incorrectly double-escaped regular-expression delimiters in the repository archive function. They would fail to recognize normal Bearer and multipart/JSON content-type headers. Fixed the source to use the intended patterns: `/^Bearer\s+/i`, `/^multipart\/form-data(?:;|$)/i`, and `/^application\/json(?:;|$)/i`.
 7. **Regression coverage:** security audit now checks those exact header/content-type patterns alongside bounded bodies, field validation, PDF signature, object path, stored size, owner/status checks and 60-second signed URL expiry.
 8. **Live verification function compatibility:** inspected the deployed `verify-course-certificate` v4 source. It selects `certificate_code,status,issued_at,user_id,courses(title)` and does not reference `revoked_at`, so the currently deployed function is compatible with the current live certificate schema. The repository version selects `revoked_at`; deploying that repository version before the lifecycle migration adds the column would cause the verification query to fail. Apply and verify the schema prerequisite before deploying the updated verifier. The deployed function has `verify_jwt=false` and performs its own public certificate-code validation; preserve this behavior unless a separately reviewed auth design replaces it.
+9. **Live unique-constraint name:** queried `pg_constraint` read-only. The enrollment uniqueness constraint is exactly `course_certificates_enrollment_unique`, matching the name dropped by the versioned reissue migration. The migration does not accidentally leave the original unique constraint in place.
 
 ## Live certificate schema facts
 
@@ -24,10 +25,32 @@ Verified from the linked project's read-only catalog and deployed function sourc
 - `course_certificate_requests` is unique by enrollment and has statuses pending/approved/rejected.
 - `course_certificates` is unique by enrollment and certificate code, with statuses issued/revoked.
 - Existing certificate identity columns include id, user_id, course_id, enrollment_id, certificate_code, issued_at, issued_by, status and created_at.
+- The exact existing enrollment constraint is `course_certificates_enrollment_unique`; the versioned reissue migration targets this name.
 - `course_certificate_events` and `course_certificate_archives` were not present in the selected public-table catalog check.
 - The `course-certificates` bucket was not present in Storage bucket inventory.
-- The `course-certificates` archive bucket was not present. Existing `course-files` is private with a 100 MiB limit and no MIME allowlist. Existing `payment-proofs` is private with a 10 MiB limit and PNG/JPEG/WEBP/PDF allowlist.
+- Existing `course-files` is private with a 100 MiB limit and no MIME allowlist. Existing `payment-proofs` is private with a 10 MiB limit and PNG/JPEG/WEBP/PDF allowlist.
 - Deployed `verify-course-certificate` v4 is active, uses service-role access internally, and currently does not select `revoked_at`.
+
+## Migration dependency review (source inspection)
+
+The 12 pending files were inspected to identify safe relative ordering. This is a source-level dependency map, not approval to apply them:
+
+| Migration | Required dependency / rollout note |
+|---|---|
+| `20261223110000_atomic_payment_proof_submission` | Existing orders, payments, and payment_audit_log schema; function locks order/payment rows and writes a customer proof-submission audit event. |
+| `20261223113000_membership_lifecycle` | Existing memberships and audit_logs; expiry RPC is service_role-only. Renewal view is also service_role-only. |
+| `20261223120000_ai_tutor_persistent_quota` | Creates its own quota table; service_role-only RPCs. Purge is not scheduled automatically—requires a trusted scheduler. |
+| `20261223123000_academy_quiz_integrity` | Requires existing course_quiz_attempts and submit_course_quiz_for_user(uuid,uuid,jsonb); locks that RPC to service_role. |
+| `20261223130000_learner_course_progress_summary` | Requires enrollments, courses, lessons, lesson_progress, quiz tables, course_certificates and course_certificate_requests. Security-invoker view preserves base-table RLS. |
+| `20261223133000_secure_lesson_progress_rpc` | Requires lessons, active enrollments, and unique lesson_progress(user_id,lesson_id); creates the secure learner write RPC. |
+| `20261223150000_customer_service_enquiry_tracking` | Requires contact_messages and its existing insert model; adds account ownership and customer-only reads. Review existing policies before applying because it replaces named policies. |
+| `20261223160000_lock_down_lesson_progress_writes` | Must follow and test `20261223133000`; removes direct learner writes after the secure RPC is available. |
+| `20261223170000_atomic_admin_quiz_question` | Requires course_quizzes, course_quiz_questions, course_quiz_answer_keys, and private.is_admin(); invoker-security RPC checks admin status. |
+| `20261223180000_certificate_lifecycle_audit` | Adds revoked_at/revoked_by and creates append-only certificate event history; must precede the repository verifier that selects revoked_at. |
+| `20261223190000_versioned_course_certificate_reissue` | Depends on the lifecycle columns/event table from `20261223180000`; drops the confirmed enrollment unique constraint and adds versioned history. |
+| `20261223200000_private_certificate_pdf_archive` | Adds the private bucket and archive table; should follow certificate lifecycle/reissue reconciliation and be tested with the archive Edge Function. |
+
+Important sequencing: apply and validate the secure lesson-progress RPC before locking down direct writes; apply certificate lifecycle audit before versioned reissue; apply those certificate prerequisites before deploying the updated verifier. Migration timestamps alone are not sufficient evidence that all dependencies and current live objects are aligned.
 
 ## Required rollout order
 
