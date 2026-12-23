@@ -47,7 +47,8 @@ export default function SiteShell({ children, user }: Props) {
           {links.map((link, index) => <NavLink key={link.to} to={link.to} end={link.to === '/'} onClick={close}><small>0{index + 1}</small>{link.label}<ArrowUpRight size={17}/></NavLink>)}
         </nav>
         <div className="drawer-account-actions">
-          <Link to={user ? '/dashboard' : '/login'} onClick={close}>Sign in <ArrowUpRight size={15}/></Link>
+          <Link to={user ? '/dashboard' : '/login'} onClick={close}>{user ? 'My account' : 'Sign in'} <ArrowUpRight size={15}/></Link>
+          {user && <Link to="/my-services" onClick={close}>My service enquiries <ArrowUpRight size={15}/></Link>}
           {!user && <Link to="/register" onClick={close}>Create account <ArrowUpRight size={15}/></Link>}
         </div>
         <p className="drawer-note">A global community for learning, creating and growing.</p>
@@ -64,7 +65,7 @@ export default function SiteShell({ children, user }: Props) {
             <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
           <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
-          <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link><Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
           <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
