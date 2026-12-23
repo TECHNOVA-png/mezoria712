@@ -51,7 +51,10 @@ export default function CourseCheckout() {
     e.preventDefault();
     const client = supabase;
     if (!client || !orderId || !file) return;
-    if (reference.trim().length < 4) { setMessage('Enter your payment transaction/reference number.'); return; }
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) { setMessage('Upload a PNG, JPG, WEBP or PDF payment proof.'); return; }
+    if (file.size > 10 * 1024 * 1024) { setMessage('Payment proof must be 10 MB or smaller.'); return; }
+    if (reference.trim().length < 4 || reference.trim().length > 120) { setMessage('Enter a transaction reference between 4 and 120 characters.'); return; }
     setBusy(true); setMessage('');
     try {
       const { data: { user, session } } = await client.auth.getUser().then(async result => ({ data: { user: result.data.user, session: (await client.auth.getSession()).data.session } }));
@@ -80,7 +83,7 @@ export default function CourseCheckout() {
       </form> : <form onSubmit={submitProof}>
         <div className="notice"><strong>Order:</strong> {orderId}<p>{instructions}</p></div>
         <label>Transaction/reference number<input required minLength={4} value={reference} onChange={e=>setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
-        <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
+        <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>{const selected=e.target.files?.[0]||null;if(selected&&(!['image/png','image/jpeg','image/webp','application/pdf'].includes(selected.type)||selected.size>10*1024*1024)){setFile(null);setMessage('Choose a PNG, JPG, WEBP or PDF file up to 10 MB.');e.target.value='';return;}setFile(selected);setMessage('');}}/></label>
         <button className="pill-button" disabled={busy || !file || reference.trim().length < 4}>{busy ? 'Submitting…' : 'Submit payment proof'}</button>
       </form>}
       {message && <div className="notice" role="status">{message}</div>}
