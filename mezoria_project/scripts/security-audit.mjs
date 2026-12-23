@@ -8,6 +8,9 @@ const academyCheckout = read("src/pages/Academy/CourseCheckout.tsx");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
+const support = read("src/pages/Dashboard/CustomerSupport.tsx");
+const refundAdmin = read("src/pages/Admin/RefundRequestsAdmin.tsx");
+const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
 
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
@@ -17,6 +20,11 @@ const checks = [
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
   ["Inventory manager uses stock quantity tracking", inventory.includes("stock_quantity")],
+  ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
+  ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
+  ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
+  ["Dashboard exposes refund history", app.result.content.includes("refund-history")],
+  ["Admin dashboard connects COD and refund panels", app.result.content.includes("<CodReconciliation/>") && app.result.content.includes("<RefundRequestsAdmin/>")],
 ];
 
 for (const [name, passed] of checks) {
