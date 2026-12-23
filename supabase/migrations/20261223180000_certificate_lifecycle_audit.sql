@@ -14,7 +14,7 @@ create table if not exists public.course_certificate_events (
     'request_submitted','request_reviewed','request_reopened','certificate_issued',
     'certificate_reissued','certificate_updated','certificate_revoked'
   )),
-  actor_id uuid references auth.users(id) on delete set null,
+  actor_id uuid,
   old_status text,
   new_status text,
   occurred_at timestamptz not null default now(),
@@ -25,6 +25,24 @@ create index if not exists course_certificate_events_entity_time_idx
   on public.course_certificate_events(entity_type, entity_id, occurred_at desc);
 create index if not exists course_certificate_events_user_time_idx
   on public.course_certificate_events(user_id, occurred_at desc);
+
+
+create or replace function private.prevent_course_certificate_event_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  raise exception 'Certificate lifecycle events are immutable';
+end;
+$function$;
+
+drop trigger if exists course_certificate_events_immutable on public.course_certificate_events;
+create trigger course_certificate_events_immutable
+  before update or delete on public.course_certificate_events
+  for each row execute function private.prevent_course_certificate_event_mutation();
+
+revoke all on function private.prevent_course_certificate_event_mutation() from public, anon, authenticated;
 
 alter table public.course_certificate_events enable row level security;
 revoke all on public.course_certificate_events from public, anon, authenticated;
