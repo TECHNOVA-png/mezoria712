@@ -17,7 +17,7 @@ const checks = [
   ['Customer notification actions always clear their busy state', (notifications.match(/finally\s*\{\s*setBusy\(false\);\s*\}/g) || []).length >= 2],
   ['Support ticket loading catches failures and clears loading state', support.includes('Could not load support tickets.') && /finally\s*\{\s*setLoadingTickets\(false\);\s*\}/s.test(support)],
   ['Support conversation loading catches failures and clears loading state', support.includes('Could not load this conversation.') && /finally\s*\{\s*setLoadingMessages\(false\);\s*\}/s.test(support)],
-  ['Support ticket updates prevent duplicate submissions', support.includes('if(!supabase||!selected||updating)return;') && support.includes('finally{setUpdating(false);}')),
+  ['Support ticket updates prevent duplicate submissions', support.includes('if(!supabase||!selected||updating)return;') && support.includes('finally{setUpdating(false);}')],
   ['Support ticket layout adapts to narrow screens', support.includes('repeat(auto-fit,minmax(min(100%,320px),1fr))')],
   ['Customer order loading catches failures and always clears loading state', orders.includes('Could not load your orders. Please try again.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(orders)],
   ['Empty payment proof files are rejected', orders.includes("The selected payment proof file is empty.")],
