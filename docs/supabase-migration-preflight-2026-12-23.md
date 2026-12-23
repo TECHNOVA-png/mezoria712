@@ -6,8 +6,8 @@ Read-only audit of repository migrations against the linked Supabase project's m
 
 - Branch: `feature/mezoria-chatbot-panels-20261221`
 - Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
-- The two CI runs for `4f8bb1d8` completed successfully.
-- The latest follow-up commits in this update still require their own CI completion.
+- The two CI runs for `d8631ef1` completed successfully.
+- Payment-proof hardening commits `fcce7886`, `f4605571` and `61dcdd08` are newer; their CI runs must complete before release.
 - PR #2 remains draft and unmerged.
 
 ## Migration history divergence
@@ -18,7 +18,7 @@ The live migration history contains `20261223115730`, while repository migration
 
 | Area | Live state | Rollout note |
 |---|---|---|
-| Payment proof | Required order/payment/audit columns exist. Exactly one payment row was found per order at audit time. | Migration's audit event source must use an allowed live CHECK value. Repository fix classifies the event as `order`, not `customer`. |
+| Payment proof | Required order/payment/audit columns exist. Exactly one payment row was found per order at audit time. Live `payment-proofs` bucket is private, limited to 10 MiB, and allows PNG/JPEG/WEBP/PDF. | Migration's audit event source must use an allowed live CHECK value. Repository fix classifies the event as `order`, not `customer`. The Edge Function now validates the exact stored object, stored MIME metadata and stored size before calling the atomic RPC. |
 | Membership lifecycle | Referenced membership and audit columns exist. No memberships currently exist; no overdue active rows. | Expiry RPC and renewal view are absent. |
 | AI Tutor quota | `ai_tutor_usage` and `consume_ai_tutor_quota` are absent. | Current live `mezoria-assistant` is version 5 and does not call the quota RPC. Repository source now includes persistent quota calls. Apply the quota migration and verify it before deploying the repository Edge Function; deploying the function first will make requests fail with a quota-service 503. |
 | Quiz integrity | Required score fields exist and are NOT NULL. `course_quiz_attempts` had 0 rows at audit time. | Existing live RPC is SECURITY DEFINER and executable only by `postgres` and `service_role`; keep browser roles denied. Existing indexes already cover quiz-attempt and quiz-question lookup prefixes, so the migration no longer creates duplicate indexes under new names. |
@@ -40,6 +40,8 @@ Counts are point-in-time observations, not guarantees about later data.
 
 - Payment-proof migration now writes an audit source accepted by the live `payment_audit_log_event_source_check`.
 - Added a regression assertion for that allowed event source.
+- Verified the live `payment-proofs` bucket is private, with a 10 MiB limit and PNG/JPEG/WEBP/PDF allowlist.
+- Hardened `submit-payment-proof` to reject unsafe object names and verify the exact stored object has an allowed stored MIME type and a positive size no greater than 10 MiB; added static security regression checks.
 - Corrected AI Tutor quota endpoint URL construction in `mezoria-assistant`; the previous regex literal was malformed. It now uses `new URL(supabaseUrl).origin`.
 - Added a static security audit check that the AI Tutor function signs a subject hash and calls the persistent quota RPC.
 - Removed duplicate Academy quiz indexes from the quiz integrity migration.
