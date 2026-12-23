@@ -91,14 +91,16 @@ export default function CertificateVerification() {
   useEffect(() => {
     let active = true;
     async function checkArchive() {
+      setArchiveExists(false);
+      setIsSignedIn(false);
       if (!supabase || !record?.valid || !record.certificate_code) return;
-      const { data: authData } = await supabase.auth.getUser();
-      if (!active || !authData.user) return;
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (!active || authError || !authData.user) return;
       setIsSignedIn(true);
-      const { data } = await supabase.functions.invoke('archive-course-certificate', {
+      const { data, error } = await supabase.functions.invoke('archive-course-certificate', {
         body: { action: 'download', certificate_code: record.certificate_code },
       });
-      if (active && data?.success) setArchiveExists(true);
+      if (active) setArchiveExists(!error && Boolean(data?.success && data?.signed_url));
     }
     void checkArchive();
     return () => { active = false; };
