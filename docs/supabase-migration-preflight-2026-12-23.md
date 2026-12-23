@@ -5,10 +5,9 @@ Read-only audit of repository migrations against the linked Supabase project's m
 ## CI baseline
 
 - Branch: `feature/mezoria-chatbot-panels-20261221`
-- Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
-- The two CI runs for `2e2cf1df` completed successfully.
-- Both runs for `233972ab` completed successfully; the latest path-hardening checks are still in progress as of this audit.
-- Payment-proof signature validation and static security checks completed successfully in CI.
+- Latest audited head: `1f4a34f16eeee8a56e038e714e244cc52a7a7127`.
+- Both MÉZORIA build-verification runs for `1f4a34f1` completed successfully.
+- The latest parallel Academy, AI Tutor quota-retention and learner-view RLS regression commits are included in that successful head.
 - PR #2 remains draft and unmerged.
 
 ## Migration history divergence
@@ -23,7 +22,7 @@ The live migration history ends at `20261223115730`, while repository migration 
 | Membership lifecycle | Required `memberships` fields (`user_id`, `plan_id`, `status`, `ends_at`, `updated_at`) and `audit_logs` fields exist. Live status CHECK already permits `expired`. | `expire_memberships(timestamptz)` and `memberships_due_for_renewal` are absent. The migration's referenced columns and status value are compatible with the live schema; apply only through the reconciled migration path. |
 | AI Tutor quota | `ai_tutor_usage` and `consume_ai_tutor_quota` are absent. `pg_cron`/`pg_net` extensions and `cron.job` relation are absent. | Current live `mezoria-assistant` is version 5 and does not call the quota RPC. Repository source now requires `AI_TUTOR_QUOTA_HMAC_SECRET` (minimum 32 characters), separate from the service-role key, so service-role rotation does not reset quota identity. Migration adds a service-role-only `purge_ai_tutor_usage()` routine that deletes rows older than 90 UTC days. No scheduler is installed; configure a trusted external scheduler/operations invocation before treating retention as automatic. Apply the quota migration, configure both secrets, and verify service-role-only grants before deploying the repository Edge Function. |
 | Quiz integrity | Required score fields exist and are NOT NULL. `course_quiz_attempts` had 0 rows at audit time. | Existing live RPC is SECURITY DEFINER and executable only by `postgres` and `service_role`; keep browser roles denied. Existing indexes already cover quiz-attempt and quiz-question lookup prefixes, so the migration no longer creates duplicate indexes under new names. |
-| Learner progress summary | View is absent. All eight underlying relations have RLS enabled and grant SELECT to authenticated; policies constrain learner reads to own enrollment/progress/quiz/certificate records, with admin access through `private.is_admin()`. | `security_invoker=true` preserves those underlying RLS checks. The view can be installed after migration reconciliation; verify learner and admin result sets with authenticated test accounts. |
+| Learner progress summary | View is absent. All eight underlying relations have RLS enabled and grant SELECT to authenticated; learner policies constrain reads to own enrollment/progress/quiz/certificate records. | `security_invoker=true` preserves those underlying RLS checks. The view is not currently consumed by `MyLearning.tsx`, which continues to load its existing enrollment, progress, certificate and request datasets directly under RLS. Treat the view as an additive reporting/API surface until a separate UI integration is implemented. Live `private.is_admin()` EXECUTE ACL includes authenticated (and anon); the view itself is granted only to authenticated. Install only after migration reconciliation and verify learner/admin result sets with authenticated test accounts. |
 | Lesson progress writes | `save_lesson_progress` is absent; direct learner INSERT/UPDATE policies still exist. Live table has `UNIQUE (user_id, lesson_id)` and active-enrollment learner policies. | Install and test the authenticated RPC before applying the direct-write lockdown migration. RPC now allows valid backward seeking while keeping completion monotonic, and clamps playback offsets to at most 24 hours without duration integer overflow. |
 | Private lesson resources | `course-files` bucket exists and is private, with a 100 MiB file limit and no bucket MIME allowlist. Repo has `lesson-resource-url`; live Edge Function inventory does not include it. | Deploy only after reviewing the source and validating object-key conventions. The function authenticates the learner, checks active enrolment unless preview, rejects external/traversal paths, and signs private course-file objects for 10 minutes. Until deployment, private lesson video/audio/resource links in remote My Learning will fail. |
 | Customer service enquiries | `contact_messages.user_id` is absent; one existing contact row was present. | Apply ownership migration only after verifying existing row preservation and trigger/policy behavior. |
@@ -35,6 +34,7 @@ The live migration history ends at `20261223115730`, while repository migration 
 - `course_quiz_questions` and `course_quizzes` RLS restrict published quiz reads to active enrolled learners and admin access; answer-key table policy is admin-only.
 - `course_certificate_requests` has a unique index on `enrollment_id`; learner insert policy checks active enrollment, all lesson completion and required quiz passes.
 - Existing index `course_quiz_attempts_user_idx(user_id, quiz_id, submitted_at DESC)` covers the same lookup as the proposed new attempts index. Existing `course_quiz_questions_quiz_idx(quiz_id, sort_order)` covers the proposed lookup prefix. Duplicate index creation has been removed from the repository migration.
+- The learner summary view uses invoker security and a caller-scoped enrollment predicate. Its base relations all have RLS enabled and authenticated SELECT grants. It is not yet the data source for the current My Learning page; this avoids implying the dashboard has switched to the view before that integration is implemented.
 
 Counts are point-in-time observations, not guarantees about later data.
 
@@ -44,14 +44,14 @@ Counts are point-in-time observations, not guarantees about later data.
 - Added a regression assertion for that allowed event source.
 - Verified the live `payment-proofs` bucket is private, with a 10 MiB limit and PNG/JPEG/WEBP/PDF allowlist.
 - Hardened repository `submit-payment-proof` to reject unsafe object names, verify the exact stored object MIME/size and inspect PNG/JPEG/WEBP/PDF signatures; added static security regression checks. The live Edge Function remains version 6 and has not received these changes.
-- Corrected AI Tutor quota endpoint URL construction in `mezoria-assistant`; the previous regex literal was malformed. It now uses `new URL(supabaseUrl).origin`.
-- Added a static security audit check that the AI Tutor function signs a subject hash and calls the persistent quota RPC.
-- AI Tutor quota RPC now rejects an explicitly null reference timestamp before deriving the UTC date.
-- AI Tutor quota identity now uses a dedicated `AI_TUTOR_QUOTA_HMAC_SECRET` (minimum 32 characters), separate from `SUPABASE_SERVICE_ROLE_KEY`.
-- Added service-role-only `purge_ai_tutor_usage()` retention routine; it deletes daily quota rows older than 90 UTC days. Live project has no `pg_cron`/`pg_net` extension or `cron.job`, so no automatic schedule exists yet.
+- Corrected AI Tutor quota endpoint URL construction in `mezoria-assistant`; it now uses `new URL(supabaseUrl).origin`.
+- AI Tutor quota RPC rejects an explicitly null reference timestamp before deriving the UTC date.
+- AI Tutor quota identity uses a dedicated `AI_TUTOR_QUOTA_HMAC_SECRET` (minimum 32 characters), separate from `SUPABASE_SERVICE_ROLE_KEY`.
+- Added service-role-only `purge_ai_tutor_usage()` retention routine; it deletes daily quota rows older than 90 UTC days. Live project has no `pg_cron`/`pg_net` scheduler, so no automatic schedule exists yet.
 - Confirmed every underlying relation used by `learner_course_progress` has RLS enabled and authenticated SELECT privileges; learner policies constrain rows to the caller, while admin policies use `private.is_admin()`.
-- Lesson progress RPC now persists the latest playback position (including backward seeks) while preserving monotonic completion and bounding offsets to 24 hours.
+- Lesson progress RPC persists the latest playback position (including backward seeks) while preserving monotonic completion and bounding offsets to 24 hours.
 - Removed duplicate Academy quiz indexes from the quiz integrity migration.
+- Confirmed `MyLearning.tsx` does not yet query `learner_course_progress`; it retains its existing direct RLS-protected reads until a deliberate UI migration.
 
 ## Safe rollout gates
 
