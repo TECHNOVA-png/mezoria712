@@ -28,16 +28,17 @@ begin
     or length(trim(p_question_text)) > 2000 then
     raise exception 'Question text must be between 3 and 2000 characters';
   end if;
-  if jsonb_typeof(p_options) <> 'array'
-    or jsonb_array_length(p_options) < 2
-    or jsonb_array_length(p_options) > 8 then
+  if p_options is null or jsonb_typeof(p_options) is distinct from 'array' then
+    raise exception 'Answer options must be a JSON array';
+  end if;
+  if jsonb_array_length(p_options) < 2 or jsonb_array_length(p_options) > 8 then
     raise exception 'Provide between 2 and 8 answer options';
   end if;
   if exists (
     select 1
-    from jsonb_array_elements(p_options) as option_value
-    where jsonb_typeof(option_value) <> 'string'
-      or length(trim(option_value #>> '{}')) = 0
+    from jsonb_array_elements(p_options) as option_item(value)
+    where jsonb_typeof(option_item.value) is distinct from 'string'
+      or length(trim(option_item.value #>> '{}')) = 0
   ) then
     raise exception 'Answer options must be non-empty text';
   end if;
