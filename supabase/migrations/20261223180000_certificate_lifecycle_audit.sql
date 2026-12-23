@@ -11,8 +11,8 @@ create table if not exists public.course_certificate_events (
   user_id uuid not null,
   course_id uuid not null,
   event_type text not null check (event_type in (
-    'request_submitted','request_reviewed','certificate_issued',
-    'certificate_updated','certificate_revoked'
+    'request_submitted','request_reviewed','request_reopened','certificate_issued',
+    'certificate_reissued','certificate_updated','certificate_revoked'
   )),
   actor_id uuid references auth.users(id) on delete set null,
   old_status text,
@@ -54,7 +54,8 @@ begin
         and old.admin_note is not distinct from new.admin_note then
         return new;
       end if;
-      v_event_type := 'request_reviewed';
+      v_event_type := case when old.status='rejected' and new.status='pending'
+        then 'request_reopened' else 'request_reviewed' end;
     end if;
 
     insert into public.course_certificate_events(
@@ -77,8 +78,10 @@ begin
     v_event_type := 'certificate_issued';
   elsif old.status is distinct from new.status or old.issued_at is distinct from new.issued_at
       or old.certificate_code is distinct from new.certificate_code then
-    v_event_type := case when new.status='revoked' and old.status<>'revoked'
-      then 'certificate_revoked' else 'certificate_updated' end;
+    v_event_type := case
+      when new.status='revoked' and old.status<>'revoked' then 'certificate_revoked'
+      when new.status='issued' and new.issued_at is distinct from old.issued_at then 'certificate_reissued'
+      else 'certificate_updated' end;
   else
     return new;
   end if;
