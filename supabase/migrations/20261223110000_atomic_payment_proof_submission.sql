@@ -86,10 +86,12 @@ begin
         jsonb_build_object('proof_path',p_proof_path,'reference',left(btrim(p_reference),120),'resubmission',v_resubmission)
   where id=v_payment.id;
 
+  -- The live payment_audit_log.event_source CHECK allows order/payment/affiliate_payout.
+  -- Use order to classify this customer-initiated event without changing the live constraint.
   insert into public.payment_audit_log
     (order_id,payment_id,event_source,event_name,previous_value,new_value,actor_id)
   values
-    (p_order_id,v_payment.id,'customer','payment_proof_submitted',
+    (p_order_id,v_payment.id,'order','payment_proof_submitted',
      jsonb_build_object('order',v_old_order,'payment',v_old_payment),
      jsonb_build_object('order_status','pending','payment_status','proof_submitted',
        'proof_path',p_proof_path,'resubmission',v_resubmission),
