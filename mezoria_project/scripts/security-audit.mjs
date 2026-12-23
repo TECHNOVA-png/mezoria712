@@ -42,6 +42,8 @@ const checks = [
   ["Affiliate click tracker rejects oversized request bodies", read("../supabase/functions/affiliate-track-click/index.ts").includes("contentLength > 4096") && read("../supabase/functions/affiliate-track-click/index.ts").includes("413")],
   ["Affiliate click tracker requires JSON object payloads", read("../supabase/functions/affiliate-track-click/index.ts").includes('includes("application/json")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("Array.isArray(body)")],
   ["Affiliate click tracker rejects unsafe landing paths", read("../supabase/functions/affiliate-track-click/index.ts").includes('!requestedPath.startsWith("//")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("requestedPath")],
+  ["Affiliate click tracking clears session dedupe after function errors", read("src/App.tsx").includes("if(error){releaseClickKey();") && read("src/App.tsx").includes(".catch(error=>{releaseClickKey();")],
+  ["Affiliate click tracking does not mark clicks complete without Supabase", read("src/App.tsx").includes("if(!supabase)return;const releaseClickKey=")],
   ["Inventory manager uses stock quantity tracking", inventory.includes("stock_quantity")],
   ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
