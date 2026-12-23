@@ -41,8 +41,8 @@ const checks = [
   ['Preview smoke test validates built JS and CSS assets', /Built asset .* returned HTTP/.test(preview)],
   ['Dashboard notification reads are scoped to the signed-in owner', /markNotificationRead[\s\S]*?eq\('id',id\)\.eq\('user_id',user\.id\)/.test(dashboard)],
   ['Dashboard is not rendered with no authenticated user', /if\(!user\)return <section/.test(dashboard)],
-  ['Admin data access is blocked until admin role verification', /if\\(!ok\\)return <section/.test(admin) && /data\?\.role==='admin'/.test(admin)],
-  ['Checkout does not create orders without an authenticated user', /if\\(!user\\)return <section/.test(checkout)],
+  ['Admin data access is blocked until admin role verification', /if\(!ok\)return <section/.test(admin) && /data\?\.role==='admin'/.test(admin)],
+  ['Checkout does not create orders without an authenticated user', /if\(!user\)return <section/.test(checkout)],
 ];
 
 let passed = 0;
