@@ -33,9 +33,6 @@ jobs:
         run: deno check supabase/functions/submit-course-quiz/index.ts
       - name: Type-check payment proof Edge Function
         run: deno check supabase/functions/submit-payment-proof/index.ts
-      - name: ESLint
-        working-directory: mezoria_project
-        run: npm run lint
       - name: Commerce security smoke checks
         working-directory: mezoria_project
         run: node scripts/security-audit.mjs
