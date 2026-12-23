@@ -21,6 +21,8 @@ import { ContactInbox } from './pages/Admin/ContactInbox';
 import { TalentApplicationsManager } from './pages/Admin/TalentApplicationsManager';
 import { TalentApplicationPage } from './pages/Talent/TalentApplicationPage';
 import { MembershipManager } from './pages/Admin/MembershipManager';
+import { InventoryManager } from './pages/Admin/InventoryManager';
+import { RevenueReports } from './pages/Admin/RevenueReports';
 import { MyLearning } from './pages/Dashboard/MyLearning';
 import { AdminOverview } from './pages/Admin/AdminOverview';
 import { AdminActivityFeed } from './pages/Admin/AdminActivityFeed';
@@ -92,11 +94,11 @@ function Admin(){
  async function review(id:string,decision:'approve'|'reject'){let transaction_reference='';if(decision==='approve'){transaction_reference=window.prompt('Enter the transaction reference you personally verified in your bank/wallet:')||'';if(transaction_reference.trim().length<4){setError('Approval cancelled: enter a verified transaction reference.');return;}if(!window.confirm('Confirm the payment has actually arrived in your account and the proof matches?'))return;}const {data,error}=await supabase!.functions.invoke('admin-review-order',{body:{order_id:id,decision,payment_confirmed:decision==='approve',transaction_reference}});if(error||data?.error){setError(error?.message||data?.error||'Review failed');return;}setOrders(old=>old.map(o=>o.id===id?{...o,status:data.status}:o));}
  if(!ready)return <section className="content-section">Checking admin access…</section>;
  if(!ok)return <section className="content-section"><Notice>Access denied. Admin role required.</Notice></section>;
- const nav=[['overview','Dashboard'],['users','Users'],['products','Products'],['academy','Courses & lessons'],['services','Services'],['orders','Orders & payments'],['affiliates','Affiliate'],['content','Blog & reviews'],['inbox','Enquiries'],['talent','Talent applications'],['memberships','Memberships'],['settings','Settings']];
+ const nav=[['overview','Dashboard'],['users','Users'],['products','Products'],['academy','Courses & lessons'],['services','Services'],['orders','Orders & payments'],['affiliates','Affiliate'],['content','Blog & reviews'],['inbox','Enquiries'],['talent','Talent applications'],['memberships','Memberships'],['inventory','Inventory'],['reports','Revenue reports'],['settings','Settings']];
  return <main style={{display:'grid',gridTemplateColumns:'minmax(190px,235px) minmax(0,1fr)',gap:18,alignItems:'start',padding:'20px 0'}}>
   <aside style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,minHeight:'78vh',display:'flex',flexDirection:'column',gap:8}}>
    <div style={{padding:'12px 10px 24px',borderBottom:'1px solid #68404b',marginBottom:8}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
-   {nav.map(([id,label],i)=><a key={id} href={'#admin-'+id} style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,background:i===0?'#4B1024':'transparent',fontSize:14}}>{['⌂','♙','▣','▤','✧','▤','♧','▧','✉','♙','♧','⚙'][i]}　{label}</a>)}
+   {nav.map(([id,label],i)=><a key={id} href={'#admin-'+id} style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,background:i===0?'#4B1024':'transparent',fontSize:14}}>{['⌂','♙','▣','▤','✧','▤','♧','▧','✉','♙','♧','▣','▤','⚙'][i]}　{label}</a>)}
    <div style={{marginTop:'auto',padding:14,border:'1px solid #68404b',borderRadius:16}}><strong>MÉZORIA AI Studio</strong><p style={{fontSize:12,opacity:.75}}>Learn. Create. Earn.</p><a href="#admin-overview" style={{color:'#F5EBDD'}}>View analytics →</a></div>
   </aside>
   <div style={{minWidth:0,background:'#F5EBDD',borderRadius:22,padding:'clamp(14px,2vw,28px)',color:'#210910'}}>
@@ -112,6 +114,8 @@ function Admin(){
    <section id="admin-inbox" style={{scrollMarginTop:20,marginTop:24}}><ContactInbox/></section>
    <section id="admin-talent" style={{scrollMarginTop:20,marginTop:24}}><TalentApplicationsManager/></section>
    <section id="admin-memberships" style={{scrollMarginTop:20,marginTop:24}}><MembershipManager/></section>
+   <section id="admin-inventory" style={{scrollMarginTop:20,marginTop:24}}><InventoryManager/></section>
+   <section id="admin-reports" style={{scrollMarginTop:20,marginTop:24}}><RevenueReports/></section>
    <section id="admin-settings" style={{scrollMarginTop:20,marginTop:24}}><h2>Platform settings</h2><AdminContentSettings/></section>
   </div>
  </main>
