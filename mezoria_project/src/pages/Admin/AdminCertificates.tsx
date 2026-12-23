@@ -106,11 +106,11 @@ export function AdminCertificates() {
       {requestError && <p role="alert">Certificate requests could not be loaded: {requestError}</p>}
       {certificateError && <p role="alert">Issued certificates could not be loaded: {certificateError}</p>}
       <div className="admin-stats-grid">
-        <article className="stat-card"><span>Pending requests</span><strong>{pendingCount}</strong></article>
-        <article className="stat-card"><span>Approved requests</span><strong>{approvedCount}</strong></article>
-        <article className="stat-card"><span>Rejected requests</span><strong>{rejectedCount}</strong></article>
-        <article className="stat-card"><span>Certificates issued</span><strong>{issuedCount}</strong></article>
-        <article className="stat-card"><span>Certificates revoked</span><strong>{revokedCount}</strong></article>
+        <article className="stat-card"><span>Pending requests</span><strong>{requestError ? '—' : pendingCount}</strong></article>
+        <article className="stat-card"><span>Approved requests</span><strong>{requestError ? '—' : approvedCount}</strong></article>
+        <article className="stat-card"><span>Rejected requests</span><strong>{requestError ? '—' : rejectedCount}</strong></article>
+        <article className="stat-card"><span>Certificates issued</span><strong>{certificateError ? '—' : issuedCount}</strong></article>
+        <article className="stat-card"><span>Certificates revoked</span><strong>{certificateError ? '—' : revokedCount}</strong></article>
       </div>
       <label className="admin-search"><span>Search student, course, request ID or certificate code</span>
         <input value={query} onChange={(event) => { setQuery(event.target.value); setRequestPage(1); setCertificatePage(1); }} placeholder="Search records..." />
