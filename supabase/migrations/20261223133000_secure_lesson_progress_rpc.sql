@@ -46,9 +46,10 @@ begin
     raise exception 'Active course enrolment required';
   end if;
 
+  -- Keep stored playback offsets bounded and avoid integer overflow on malformed durations.
   v_position := case
     when v_duration_minutes is not null and v_duration_minutes > 0
-      then least(p_last_position_seconds, v_duration_minutes * 60)
+      then least(p_last_position_seconds, least(v_duration_minutes, 1440) * 60)
     else least(p_last_position_seconds, 86400)
   end;
 
@@ -66,10 +67,9 @@ begin
   do update set
     course_id = excluded.course_id,
     is_completed = public.lesson_progress.is_completed or excluded.is_completed,
-    last_position_seconds = greatest(
-      public.lesson_progress.last_position_seconds,
-      excluded.last_position_seconds
-    ),
+    -- Seeking backwards is valid; persist the latest player position.
+    -- Completion remains monotonic independently of playback position.
+    last_position_seconds = excluded.last_position_seconds,
     completed_at = case
       when public.lesson_progress.is_completed or excluded.is_completed
         then coalesce(public.lesson_progress.completed_at, excluded.completed_at, now())
