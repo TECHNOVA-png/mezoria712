@@ -19,6 +19,7 @@ const paymentProofRpc = read("../supabase/migrations/20261223110000_atomic_payme
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
 const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
+const aiTutorFunction = read("../supabase/functions/mezoria-assistant/index.ts");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -53,6 +54,7 @@ const checks = [
   ["AI Tutor quota stores only a SHA-256 subject hash and non-negative count", aiTutorQuota.includes("subject_hash ~ '^[0-9a-f]{64}$'") && aiTutorQuota.includes("request_count >= 0")],
   ["AI Tutor quota consumption is atomic and enforces the daily limit", aiTutorQuota.includes("on conflict (quota_row_date, subject_hash) do update") && aiTutorQuota.includes("where quota_row.request_count < p_daily_limit")],
   ["AI Tutor quota is hidden from browser roles and service-role only", aiTutorQuota.includes("enable row level security") && aiTutorQuota.includes("revoke all on table public.ai_tutor_usage from public, anon, authenticated") && aiTutorQuota.includes("to service_role")],
+  ["AI Tutor calls the persistent quota RPC using a server-side HMAC subject hash", aiTutorFunction.includes("crypto.subtle.sign") && aiTutorFunction.includes("consume_ai_tutor_quota") && aiTutorFunction.includes("new URL(supabaseUrl).origin") && aiTutorFunction.includes("p_daily_limit: 40")],
   ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes("req.method") && certificateVerification.includes("MZ-CERT-[A-F0-9]{12}")],
   ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("valid:data.status") && certificateVerification.includes("issued")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
