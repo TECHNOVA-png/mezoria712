@@ -55,9 +55,15 @@ export function AdminActivityFeed() {
 
   const enableAlerts = async () => {
     setSoundEnabled(true);
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') setBrowserPermission(await Notification.requestPermission());
-    else if (typeof Notification !== 'undefined') setBrowserPermission(Notification.permission);
-    playAlert();
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        setBrowserPermission(await Notification.requestPermission());
+      } else if (typeof Notification !== 'undefined') {
+        setBrowserPermission(Notification.permission);
+      }
+    } catch {
+      setBrowserPermission('denied');
+    }
   };
 
   const load = useCallback(async () => {
@@ -69,55 +75,62 @@ export function AdminActivityFeed() {
 
     setBusy(true);
     setError('');
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        setError(authError?.message || 'Your admin session has expired. Sign in again.');
+        setItems([]);
+        setNotifications([]);
+        return;
+      }
+
+      const [orders, messages, affiliates, inbox] = await Promise.all([
+        supabase.from('orders')
+          .select('id,customer_name,customer_email,total,currency,status,created_at')
+          .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
+        supabase.from('contact_messages')
+          .select('id,name,subject,status,created_at')
+          .eq('status', 'new').order('created_at', { ascending: false }).limit(8),
+        supabase.from('affiliates')
+          .select('id,display_name,email,status,created_at')
+          .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
+        supabase.from('user_notifications')
+          .select('id,notification_type,title,body,read_at,created_at')
+          .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
+      ]);
+
+      const failures = [orders, messages, affiliates, inbox].filter(result => result.error);
+      if (failures.length) {
+        setError('Some operations data could not be loaded: ' + failures.map(result => result.error?.message).join(' · '));
+      }
+
+      const next: Item[] = [
+        ...(orders.data || []).map(row => ({
+          id: row.id, kind: 'order' as const, title: 'Payment review required',
+          detail: (row.customer_name || row.customer_email || 'Customer') + ' · ' +
+            new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(Number(row.total || 0)) + ' ' + (row.currency || 'PKR'),
+          created_at: row.created_at, href: '#admin-orders',
+        })),
+        ...(messages.data || []).map(row => ({
+          id: row.id, kind: 'message' as const, title: 'New enquiry',
+          detail: (row.name || 'Visitor') + ' · ' + (row.subject || 'No subject'),
+          created_at: row.created_at, href: '#admin-inbox',
+        })),
+        ...(affiliates.data || []).map(row => ({
+          id: row.id, kind: 'affiliate' as const, title: 'Affiliate application pending',
+          detail: row.display_name || row.email || 'Applicant',
+          created_at: row.created_at, href: '#admin-affiliates',
+        })),
+      ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 12);
+
+      setItems(next);
+      setNotifications((inbox.data || []) as AdminNotification[]);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not load admin activity. Please try again.');
+    } finally {
       setBusy(false);
-      setError(authError?.message || 'Your admin session has expired. Sign in again.');
-      return;
     }
 
-    const [orders, messages, affiliates, inbox] = await Promise.all([
-      supabase.from('orders')
-        .select('id,customer_name,customer_email,total,currency,status,created_at')
-        .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
-      supabase.from('contact_messages')
-        .select('id,name,subject,status,created_at')
-        .eq('status', 'new').order('created_at', { ascending: false }).limit(8),
-      supabase.from('affiliates')
-        .select('id,display_name,email,status,created_at')
-        .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
-      supabase.from('user_notifications')
-        .select('id,notification_type,title,body,read_at,created_at')
-        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
-    ]);
-
-    const failures = [orders, messages, affiliates, inbox].filter(result => result.error);
-    if (failures.length) {
-      setError('Some operations data could not be loaded: ' + failures.map(result => result.error?.message).join(' · '));
-    }
-
-    const next: Item[] = [
-      ...(orders.data || []).map(row => ({
-        id: row.id, kind: 'order' as const, title: 'Payment review required',
-        detail: (row.customer_name || row.customer_email || 'Customer') + ' · ' +
-          new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(Number(row.total || 0)) + ' ' + (row.currency || 'PKR'),
-        created_at: row.created_at, href: '#admin-orders',
-      })),
-      ...(messages.data || []).map(row => ({
-        id: row.id, kind: 'message' as const, title: 'New enquiry',
-        detail: (row.name || 'Visitor') + ' · ' + (row.subject || 'No subject'),
-        created_at: row.created_at, href: '#admin-inbox',
-      })),
-      ...(affiliates.data || []).map(row => ({
-        id: row.id, kind: 'affiliate' as const, title: 'Affiliate application pending',
-        detail: row.display_name || row.email || 'Applicant',
-        created_at: row.created_at, href: '#admin-affiliates',
-      })),
-    ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 12);
-
-    setItems(next);
-    setNotifications((inbox.data || []) as AdminNotification[]);
-    setBusy(false);
   }, []);
 
   useEffect(() => {
@@ -167,22 +180,27 @@ export function AdminActivityFeed() {
 
   const markRead = async (notification: AdminNotification) => {
     if (!supabase || notification.read_at || marking) return;
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      setError(authError?.message || 'Your admin session has expired. Sign in again.');
-      return;
-    }
-
     setMarking(notification.id);
     setError('');
-    const readAt = new Date().toISOString();
-    const { data, error: updateError } = await supabase.from('user_notifications')
-      .update({ read_at: readAt }).eq('id', notification.id).eq('user_id', user.id)
-      .is('read_at', null).select('id');
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        setError(authError?.message || 'Your admin session has expired. Sign in again.');
+        return;
+      }
 
-    if (updateError) setError('Could not mark notification as read: ' + updateError.message);
-    else if (data?.length) setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
-    setMarking('');
+      const readAt = new Date().toISOString();
+      const { data, error: updateError } = await supabase.from('user_notifications')
+        .update({ read_at: readAt }).eq('id', notification.id).eq('user_id', user.id)
+        .is('read_at', null).select('id');
+
+      if (updateError) setError('Could not mark notification as read: ' + updateError.message);
+      else if (data?.length) setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not update this notification. Please try again.');
+    } finally {
+      setMarking('');
+    }
   };
 
   const unreadCount = notifications.filter(notification => !notification.read_at).length;
