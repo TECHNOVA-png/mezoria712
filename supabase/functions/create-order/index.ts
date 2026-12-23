@@ -7,7 +7,7 @@ class UnsupportedMediaType extends Error {}
 class CheckoutValidationError extends Error {}
 async function readBoundedJson(req:Request):Promise<unknown>{
  const type=req.headers.get("Content-Type")||"";
- if(!/^application\\/json(?:;|$)/i.test(type))throw new UnsupportedMediaType();
+ if(!/^application\/json(?:;|$)/i.test(type))throw new UnsupportedMediaType();
  const declared=Number(req.headers.get("Content-Length")||0);
  if(Number.isFinite(declared)&&declared>MAX_BODY_BYTES)throw new PayloadTooLarge();
  if(!req.body)throw new Error("Request body is required.");
@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json({error:"Invalid checkout request."},400);
   const body=parsed as Record<string,any>;
   const items=Array.isArray(body.items)?body.items:[];const method=String(body.payment_method||"");const referralCode=String(body.referral_code||"").trim().slice(0,80);const country=String(body.country_code||"PK").toUpperCase();
-  if(country!=="PK"&&country!=="US"&&country!=="GB"&&country!=="AE"&&country!=="CA"&&country!=="AU"&&country!=="OTHER")return json({error:"Select a supported country."},400);
+  if(!/^[A-Z]{2}$/.test(country))return json({error:"Select a valid country."},400);
   const currency=country==="PK"?"PKR":"USD";
   if(!items.length||items.length>30)return json({error:"Add at least one product to your order."},400);
   const normalized=new Map<string,number>();for(const item of items){const id=String(item?.product_id||"");const raw=Number(item?.quantity??1);if(!id||!Number.isInteger(raw)||raw<1||raw>20)return json({error:"Each product needs a valid quantity from 1 to 20."},400);normalized.set(id,(normalized.get(id)||0)+raw);}if([...normalized.values()].some(q=>q>20))return json({error:"Maximum 20 units per product per order."},400);const ids=[...normalized.keys()];
