@@ -15,14 +15,14 @@ function walk(directory) {
     }
     if (!extensions.has(extname(entry.name))) continue;
     const source = readFileSync(path, 'utf8');
-    for (const match of source.matchAll(/<a\\b[^>]*>/gs)) {
+    for (const match of source.matchAll(/<a\b[^>]*>/gs)) {
       const tag = match[0];
-      const line = source.slice(0, match.index).split('\\n').length;
-      if (/\\bhref\\s*=\\s*["']\\s*(?:javascript|data):/i.test(tag)) {
+      const line = source.slice(0, match.index).split('\n').length;
+      if (/\bhref\s*=\s*["']\s*(?:javascript|data):/i.test(tag)) {
         findings.push({ path, line, issue: 'Unsafe executable/data URL in anchor href' });
       }
-      if (/\\btarget\\s*=\\s*["']_blank["']/i.test(tag)
-        && !/\\brel\\s*=\\s*["'][^"']*\\b(?:noopener|noreferrer)\\b[^"']*["']/i.test(tag)) {
+      if (/\btarget\s*=\s*["']_blank["']/i.test(tag)
+        && !/\brel\s*=\s*["'][^"']*\b(?:noopener|noreferrer)\b[^"']*["']/i.test(tag)) {
         findings.push({ path, line, issue: 'target="_blank" requires rel="noopener" or rel="noreferrer"' });
       }
     }
@@ -31,7 +31,7 @@ function walk(directory) {
 
 walk(sourceRoot);
 try {
-  assert.equal(findings.length, 0, findings.map((item) => item.path + ':' + item.line + ' ' + item.issue).join('\\n'));
+  assert.equal(findings.length, 0, findings.map((item) => item.path + ':' + item.line + ' ' + item.issue).join('\n'));
   console.log('External link safety audit passed: no unsafe literal URL schemes or unprotected new-tab anchors.');
 } catch (error) {
   console.error(error.message);
