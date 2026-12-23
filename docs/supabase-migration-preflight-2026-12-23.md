@@ -42,6 +42,12 @@ The live migration history ends at `20261223115730`, while repository migration 
 
 Counts are point-in-time observations, not guarantees about later data.
 
+## Certificate reissue integrity blocker
+
+- A fresh read of the live `admin_review_course_certificate(uuid,text)` definition found that approval inserts a certificate with `ON CONFLICT (enrollment_id) DO UPDATE`, replacing the existing `certificate_code`, updating `issued_at`, and setting `status='issued'`. Because the same enrollment may already have a revoked credential, approving a pending/reopened request can silently reactivate that row and invalidate the historical code.
+- Live schema confirms `UNIQUE (enrollment_id)`, unique `certificate_code`, and status values limited to `issued` / `revoked`. This model cannot retain multiple credential versions for one enrollment.
+- **Do not use the current approval RPC as a reissue mechanism.** A safe redesign needs a predecessor/replacement relationship, multiple certificate versions per enrollment, immutable old codes, and an admin-only transactional issue/reissue RPC that rechecks eligibility and records the audit event. Preserve the current uniqueness guard until that complete migration is designed and tested. No live changes were made.
+
 ## Learner certificate history and archive scope
 
 - `MyLearning.tsx` now renders a dedicated certificate history from the learner's own `course_certificates` and `course_certificate_requests` rows. Both reads remain filtered by the authenticated user's `user_id` and rely on the existing RLS policies; course titles are included for context and entries are sorted newest-first.
