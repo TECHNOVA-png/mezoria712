@@ -6,6 +6,13 @@ const html = read('index.html');
 const entry = read('src/main.tsx');
 const app = read('src/App.tsx');
 const preview = read('scripts/preview-smoke.mjs');
+const dashboardStart = app.indexOf('function Dashboard()');
+const adminStart = app.indexOf('function Admin()');
+const checkoutStart = app.indexOf('function Checkout(');
+const cartStart = app.indexOf('function Cart(');
+const dashboard = app.slice(dashboardStart, adminStart);
+const admin = app.slice(adminStart, app.indexOf('function ', adminStart + 1));
+const checkout = app.slice(checkoutStart, cartStart);
 
 const checks = [
   ['Document declares English as its language', /<html lang="en">/.test(html)],
@@ -32,6 +39,10 @@ const checks = [
   ['Unknown paths have a not-found fallback', /<Route path="\*" element={<Static title="Page not found\."/s.test(app)],
   ['Preview smoke test checks SPA root on each route', /missing the React root mount/.test(preview)],
   ['Preview smoke test validates built JS and CSS assets', /Built asset .* returned HTTP/.test(preview)],
+  ['Dashboard notification reads are scoped to the signed-in owner', /markNotificationRead[\\s\\S]*?eq\\('id',id\\)\\.eq\\('user_id',user\\.id\\)/.test(dashboard)],
+  ['Dashboard is not rendered with no authenticated user', /if\\(!user\\)return <section/.test(dashboard)],
+  ['Admin data access is blocked until admin role verification', /if\\(!ok\\)return <section/.test(admin) && /data\\?\\.role==='admin'/.test(admin)],
+  ['Checkout does not create orders without an authenticated user', /if\\(!user\\)return <section/.test(checkout)],
 ];
 
 let passed = 0;
