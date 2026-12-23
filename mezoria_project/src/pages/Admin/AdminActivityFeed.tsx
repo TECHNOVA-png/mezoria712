@@ -125,7 +125,7 @@ export function AdminActivityFeed() {
     if (!supabase) return;
     const client = supabase;
     const channel = client.channel('admin-operations-inbox')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => { const row = payload.new as { total?: number; currency?: string; status?: string }; announce('New sale / order', [row.total != null ? new Intl.NumberFormat('en').format(Number(row.total)) + ' ' + (row.currency || 'PKR') : '', row.status || ''].filter(Boolean).join(' · ')); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => { const row = payload.new as { total?: number; currency?: string; status?: string }; const status = (row.status || 'pending').toLowerCase(); const title = ['paid', 'completed', 'succeeded', 'confirmed'].includes(status) ? 'New paid order' : 'New order received'; announce(title, [row.total != null ? new Intl.NumberFormat('en').format(Number(row.total)) + ' ' + (row.currency || 'PKR') : '', status.replaceAll('_', ' ')].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payments' }, (payload) => { const row = payload.new as { status?: string; provider?: string }; announce('Payment activity', [row.provider || '', row.status || 'Payment update'].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
         const row = payload.new as { status?: string; fulfilment_status?: string; tracking_number?: string; total?: number; currency?: string };
