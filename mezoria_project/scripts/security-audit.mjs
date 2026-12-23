@@ -10,6 +10,7 @@ const storeOrder = read("../supabase/functions/create-order/index.ts");
 const adminOrderReview = read("../supabase/functions/admin-review-order/index.ts");
 const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
 const certificateReapply = read("../supabase/functions/reapply-course-certificate/index.ts");
+const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
@@ -28,6 +29,8 @@ const checks = [
   ["Academy payment proof validates file MIME types", academyCheckout.includes("image/webp") && academyCheckout.includes("application/pdf")],
   ["Academy payment proof enforces a 10 MB limit", academyCheckout.includes("10 * 1024 * 1024")],
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
+  ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes('req.method!==\"GET\"') && certificateVerification.includes("/^MZ-CERT-[A-F0-9]{12}$/")],
+  ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes('"Cache-Control":\"no-store, max-age=0\"') && certificateVerification.includes('valid:data.status===\"issued\"')],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
   ["Affiliate dashboard reports authentication lookup failures", affiliate.includes("if (authError)") && affiliate.includes("Your sign-in status could not be verified.")],
   ["Affiliate application lookup failures are not treated as new applications", affiliate.includes("Your partner application could not be checked.") && affiliate.includes("user&&!application&&!statsError")],
