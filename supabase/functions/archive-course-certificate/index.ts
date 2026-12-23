@@ -138,24 +138,42 @@ Deno.serve(async (req: Request) => {
       const signature = new TextDecoder().decode(new Uint8Array(await file.slice(0, 5).arrayBuffer()));
       if (signature !== "%PDF-") return reply({ error: "The uploaded file is not a valid PDF." }, 400);
 
+      // Certificate archives are immutable: never overwrite a previously saved PDF.
+      const { data: existingArchive, error: existingArchiveError } = await admin
+        .from("course_certificate_archives")
+        .select("id")
+        .eq("certificate_id", certificate.id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (existingArchiveError) throw existingArchiveError;
+      if (existingArchive) {
+        return reply({ error: "A PDF is already archived for this certificate." }, 409);
+      }
+
       const { error: uploadError } = await admin.storage
         .from("course-certificates")
         .upload(storagePath, file, {
           contentType: "application/pdf",
-          upsert: true,
+          upsert: false,
           cacheControl: "60",
         });
       if (uploadError) throw uploadError;
 
-      const { error: archiveError } = await admin.from("course_certificate_archives").upsert({
+      const { error: archiveError } = await admin.from("course_certificate_archives").insert({
         certificate_id: certificate.id,
         user_id: user.id,
         storage_path: storagePath,
         file_size_bytes: file.size,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "certificate_id" });
+      });
 
-      if (archiveError) throw archiveError;
+      if (archiveError) {
+        // Roll back the private object if its metadata row cannot be committed.
+        const { error: cleanupError } = await admin.storage
+          .from("course-certificates")
+          .remove([storagePath]);
+        if (cleanupError) console.error("Certificate archive rollback failed:", cleanupError);
+        throw archiveError;
+      }
     }
 
     const { data: archive, error: archiveLookupError } = await admin
