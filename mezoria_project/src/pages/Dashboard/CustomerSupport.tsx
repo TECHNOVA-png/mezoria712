@@ -22,48 +22,82 @@ export function CustomerSupport() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!supabase) return;
-    const { data, error: queryError } = await supabase.from('support_tickets')
-      .select('id,subject,category,status,created_at,last_message_at,order_id')
-      .order('last_message_at', { ascending: false });
-    if (queryError) setError(queryError.message);
-    else setTickets(data || []);
-    setLoading(false);
+    if (!supabase) { setLoading(false); setError('Support is temporarily unavailable.'); return; }
+    setLoading(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) { setTickets([]); throw new Error('Please sign in to view your support tickets.'); }
+      const { data, error: queryError } = await supabase.from('support_tickets')
+        .select('id,subject,category,status,created_at,last_message_at,order_id')
+        .eq('user_id', user.id)
+        .order('last_message_at', { ascending: false });
+      if (queryError) throw queryError;
+      setError('');
+      setTickets(data || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load your support tickets.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const loadMessages = useCallback(async (id: string) => {
-    if (!supabase) return;
+    if (!supabase || !id) return;
     setSelected(id);
     setError('');
-    const { data, error: queryError } = await supabase.from('support_messages')
-      .select('id,ticket_id,sender_id,sender_role,message,created_at')
-      .eq('ticket_id', id).order('created_at');
-    if (queryError) setError(queryError.message);
-    else setMessages(data || []);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('Please sign in again.');
+      const { data, error: queryError } = await supabase.from('support_messages')
+        .select('id,ticket_id,sender_id,sender_role,message,created_at')
+        .eq('ticket_id', id).order('created_at');
+      if (queryError) throw queryError;
+      setMessages(data || []);
+    } catch (e) {
+      setMessages([]);
+      setError(e instanceof Error ? e.message : 'Could not load this conversation.');
+    }
   }, []);
 
   useEffect(() => {
     if (!supabase) { setLoading(false); setError('Support is temporarily unavailable.'); return; }
     let active = true;
+    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | undefined;
     const client = supabase;
-    const loadOrders = async () => {
-      const { data, error: queryError } = await client.from('orders')
-        .select('id,total,currency,created_at,status')
-        .order('created_at', { ascending: false }).limit(50);
-      if (!active) return;
-      if (queryError) setError(queryError.message);
-      else setOrders(data || []);
+    const setup = async () => {
+      try {
+        const { data: { user }, error: authError } = await client.auth.getUser();
+        if (authError || !user) {
+          if (active) setError('Please sign in to use customer support.');
+          return;
+        }
+        const { data: orderRows, error: orderError } = await client.from('orders')
+          .select('id,total,currency,created_at,status')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }).limit(50);
+        if (!active) return;
+        if (orderError) setError(orderError.message);
+        else setOrders(orderRows || []);
+        channel = client.channel('customer-support-' + user.id + '-' + (selected || 'list'))
+          .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'support_tickets',
+            filter: 'user_id=eq.' + user.id,
+          }, () => { void load(); })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, payload => {
+            const row = payload.new as Message;
+            if (row.ticket_id === selected) void loadMessages(row.ticket_id);
+            void load();
+          }).subscribe();
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Could not connect to support updates.');
+      }
     };
     void load();
-    void loadOrders();
-    const channel = client.channel(`customer-support-${selected || 'list'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => { void load(); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, payload => {
-        const row = payload.new as Message;
-        if (row.ticket_id === selected) void loadMessages(row.ticket_id);
-        void load();
-      }).subscribe();
-    return () => { active = false; void client.removeChannel(channel); };
+    void setup();
+    return () => {
+      active = false;
+      if (channel) void client.removeChannel(channel);
+    };
   }, [load, loadMessages, selected]);
 
   async function createTicket() {
