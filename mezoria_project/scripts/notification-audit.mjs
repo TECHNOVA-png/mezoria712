@@ -23,6 +23,12 @@ const checks = [
   ['Notification permission is requested only from the enable action', source.includes('Notification.requestPermission()')],
   ['Admin inbox reads only notifications for the authenticated user', source.includes(".eq('user_id', user.id)")],
   ['Mark-as-read updates are scoped to the current user and unread rows', source.includes(".eq('user_id', user.id)") && source.includes(".is('read_at', null)")],
+  ['Admin activity loader catches thrown request failures', source.includes('Could not load admin activity. Please try again.') && source.includes('finally {\\n      setBusy(false);')],
+  ['Admin activity loader clears stale data after an expired session', source.includes('setItems([]);') && source.includes('setNotifications([]);')],
+  ['Notification read updates always clear their pending state', source.includes("setMarking('');") && source.includes('Could not update this notification. Please try again.')],
+  ['Alert enable action plays an explicit test tone', source.includes('const playAlert = useCallback((force = false)') && source.includes('playAlert(true);')],
+  ['Desktop permission failures do not break the alert control', source.includes("setBrowserPermission('denied')")],
+  ['Realtime channel subscription is cleaned up on unmount', source.includes('client.removeChannel(channel)')],
 ];
 
 let failed = 0;
