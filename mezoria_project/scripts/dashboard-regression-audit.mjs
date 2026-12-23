@@ -4,6 +4,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const notifications = read('../src/pages/Dashboard/CustomerNotifications.tsx');
 const support = read('../src/pages/Admin/SupportTicketsAdmin.tsx');
 const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
+const app = read('../src/App.tsx');
 
 const checks = [
   ['Customer notification loading handles thrown errors', notifications.includes('Could not load notifications. Please try again.')],
@@ -21,6 +22,10 @@ const checks = [
   ['Empty payment proof files are rejected', orders.includes("The selected payment proof file is empty.")],
   ['Customer order cancellation always clears its busy state', orders.includes('Could not cancel this order.') && orders.includes("finally{setBusy('');}")],
   ['Customer refund requests always clear their busy state', orders.includes('Could not submit your refund request.') && orders.includes("finally{setBusy('');}")],
+  ['Admin refund section anchor is unique', (app.match(/id="admin-refunds"/g) || []).length === 1],
+  ['Admin support navigation points to a rendered support section', app.includes("['support','Support tickets']") && app.includes('id="admin-support"')],
+  ['Admin inbox navigation points to a rendered inbox section', app.includes("['inbox','Enquiries']") && app.includes('id="admin-inbox"')],
+
 ];
 
 let failed = 0;
