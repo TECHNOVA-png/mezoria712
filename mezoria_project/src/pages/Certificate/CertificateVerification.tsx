@@ -1,15 +1,145 @@
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
-type RecordData={valid:boolean;status:string;certificate_code:string;course_title:string;student_name:string;issued_at:string;message:string};
-export default function CertificateVerification(){
- const {code=''}=useParams();const [record,setRecord]=useState<RecordData|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [signature,setSignature]=useState('');const [founder,setFounder]=useState('MÉZORIA Founder');
- useEffect(()=>{if(!supabase)return;supabase.from('site_settings').select('value').eq('key','certificate_branding').maybeSingle().then(({data})=>{const value=data?.value as {founder_signature_url?:string;founder_name?:string}|null;if(value?.founder_signature_url)setSignature(value.founder_signature_url);if(value?.founder_name)setFounder(value.founder_name);});},[]);
- useEffect(()=>{let live=true;async function load(){setLoading(true);setError('');try{const base=import.meta.env.VITE_SUPABASE_URL as string|undefined;if(!base)throw new Error('Certificate verification is temporarily unavailable.');const response=await fetch(base+'/functions/v1/verify-course-certificate?code='+encodeURIComponent(code));const data=await response.json();if(!response.ok&&response.status!==404)throw new Error(data.error||'Verification could not be completed.');if(live)setRecord(data as RecordData);}catch(e){if(live)setError(e instanceof Error?e.message:'Verification unavailable.');}finally{if(live)setLoading(false);}}void load();return()=>{live=false}},[code]);
- const verifyUrl=typeof window!=='undefined'?window.location.origin+'/certificate/'+encodeURIComponent(code):'';
- const qr='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data='+encodeURIComponent(verifyUrl);
- if(loading)return <main className="content-section"><p>Verifying certificate…</p></main>;
- if(error)return <main className="content-section"><div className="glass-panel info-panel"><h1>Verification unavailable</h1><p>{error}</p><Link className="pill-button" to="/">Back to MÉZORIA</Link></div></main>;
- if(!record?.valid)return <main className="content-section"><div className="glass-panel info-panel"><span className="eyebrow">MÉZORIA / CERTIFICATE CHECK</span><h1>Certificate not valid</h1><p>{record?.message||'No certificate was found for this ID.'}</p><p>Reference: {code}</p><Link className="pill-button" to="/">Back to MÉZORIA</Link></div></main>;
- return <main className="content-section certificate-page"><div className="certificate-toolbar"><span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span><button className="pill-button no-print" onClick={()=>window.print()}>Print / Save as PDF</button></div><article className="certificate-paper"><div className="certificate-inner"><div className="certificate-brand">MÉZORIA</div><p className="certificate-kicker">CERTIFICATE OF COMPLETION</p><h1>Certificate</h1><p className="certificate-intro">This certificate is proudly presented to</p><h2>{record.student_name||'MÉZORIA Learner'}</h2><p className="certificate-intro">for successfully completing the learning programme</p><h3>{record.course_title}</h3><p className="certificate-intro">Issued by MÉZORIA Academy</p><div className="certificate-bottom"><div className="certificate-signature">{signature?<img src={signature} alt="Founder signature" style={{maxWidth:170,maxHeight:55,objectFit:"contain",display:"block"}}/>:<div style={{height:48,borderBottom:"1px solid #4B1024",width:170}}/>}<strong>{founder}</strong><small>FOUNDER · MÉZORIA</small></div><div><small>DATE ISSUED</small><strong>{new Date(record.issued_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</strong><small>CERTIFICATE ID</small><strong>{record.certificate_code}</strong></div><div className="certificate-qr"><img src={qr} alt="QR code to verify this certificate"/><small>SCAN TO VERIFY</small></div></div><div className="certificate-footer">MÉZORIA · LEARN · CREATE · GROW</div></div></article><section className="certificate-verification"><span className="status-indicator">✓ VERIFIED & VALID</span><h2>Official certificate record</h2><p>This certificate was issued by MÉZORIA and its status was checked against the official certificate register.</p><p><strong>Certificate ID:</strong> {record.certificate_code}</p><p><strong>Course:</strong> {record.course_title}</p><p><strong>Holder:</strong> {record.student_name}</p><p><strong>Issued:</strong> {new Date(record.issued_at).toLocaleDateString()}</p></section></main>;
+
+type RecordData = {
+  valid: boolean;
+  status: string;
+  certificate_code: string;
+  course_title: string;
+  student_name: string;
+  issued_at: string;
+  revoked_at?: string | null;
+  message: string;
+};
+
+export default function CertificateVerification() {
+  const { code = '' } = useParams();
+  const [record, setRecord] = useState<RecordData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [signature, setSignature] = useState('');
+  const [founder, setFounder] = useState('MÉZORIA Founder');
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return () => { active = false; };
+    void supabase.from('site_settings').select('value')
+      .eq('key', 'certificate_branding').maybeSingle()
+      .then(({ data }) => {
+        if (!active) return;
+        const value = data?.value as { founder_signature_url?: string; founder_name?: string } | null;
+        if (value?.founder_signature_url) setSignature(value.founder_signature_url);
+        if (value?.founder_name) setFounder(value.founder_name);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError('');
+      setRecord(null);
+      const normalizedCode = code.trim().toUpperCase();
+      if (!/^MZ-CERT-[A-F0-9]{12}$/.test(normalizedCode)) {
+        setRecord({
+          valid: false, status: 'not_found', certificate_code: normalizedCode,
+          course_title: '', student_name: '', issued_at: '', message: 'No certificate was found for this ID.',
+        });
+        setLoading(false);
+        return;
+      }
+      try {
+        const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+        if (!base) throw new Error('Certificate verification is temporarily unavailable.');
+        const response = await fetch(
+          new URL('/functions/v1/verify-course-certificate', base).toString() + '?code=' + encodeURIComponent(normalizedCode),
+          { method: 'GET', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' },
+        );
+        const data = await response.json() as RecordData & { error?: string };
+        if (!response.ok && response.status !== 404) {
+          throw new Error('Certificate verification is temporarily unavailable.');
+        }
+        if (active) setRecord(data);
+      } catch {
+        if (active) setError('We could not reach the certificate register. Please try again shortly.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [code]);
+
+  const verifyUrl = typeof window !== 'undefined'
+    ? window.location.origin + '/certificate/' + encodeURIComponent(code)
+    : '';
+  const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(verifyUrl);
+
+  if (loading) return <main className="content-section"><p>Verifying certificate…</p></main>;
+  if (error) return <main className="content-section"><div className="glass-panel info-panel">
+    <h1>Verification unavailable</h1><p>{error}</p>
+    <button className="pill-button" onClick={() => window.location.reload()}>Try again</button>
+    <Link className="pill-button" to="/">Back to MÉZORIA</Link>
+  </div></main>;
+
+  if (!record?.valid) {
+    const revoked = record?.status === 'revoked';
+    return <main className="content-section"><div className="glass-panel info-panel certificate-invalid">
+      <span className="eyebrow">MÉZORIA / CERTIFICATE CHECK</span>
+      <h1>{revoked ? 'Certificate revoked' : 'Certificate not found'}</h1>
+      <p>{record?.message || 'No certificate was found for this ID.'}</p>
+      {record?.certificate_code && <p>Reference: {record.certificate_code}</p>}
+      {revoked && record.revoked_at && <p>Revocation date: {new Date(record.revoked_at).toLocaleDateString()}</p>}
+      <p>This record is not a valid active MÉZORIA certificate.</p>
+      <Link className="pill-button" to="/">Back to MÉZORIA</Link>
+    </div></main>;
+  }
+
+  return <main className="content-section certificate-page">
+    <div className="certificate-toolbar">
+      <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
+      <button className="pill-button no-print" onClick={() => window.print()}>Download / Print PDF</button>
+    </div>
+    <article className="certificate-paper">
+      <div className="certificate-inner">
+        <div className="certificate-brand">MÉZORIA</div>
+        <p className="certificate-kicker">CERTIFICATE OF COMPLETION</p>
+        <h1>Certificate</h1>
+        <p className="certificate-intro">This certificate is proudly presented to</p>
+        <h2>{record.student_name || 'MÉZORIA Learner'}</h2>
+        <p className="certificate-intro">for successfully completing the learning programme</p>
+        <h3>{record.course_title}</h3>
+        <p className="certificate-intro">Issued by MÉZORIA Academy</p>
+        <div className="certificate-bottom">
+          <div className="certificate-signature">
+            {signature
+              ? <img src={signature} alt="Founder signature" referrerPolicy="no-referrer" style={{ maxWidth: 170, maxHeight: 55, objectFit: 'contain', display: 'block' }} />
+              : <div style={{ height: 48, borderBottom: '1px solid #4B1024', width: 170 }} />}
+            <strong>{founder}</strong><small>FOUNDER · MÉZORIA</small>
+          </div>
+          <div>
+            <small>DATE ISSUED</small>
+            <strong>{new Date(record.issued_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</strong>
+            <small>CERTIFICATE ID</small><strong>{record.certificate_code}</strong>
+          </div>
+          <div className="certificate-qr">
+            <img src={qr} alt="QR code to verify this certificate" loading="lazy" referrerPolicy="no-referrer" />
+            <small>SCAN TO VERIFY</small>
+          </div>
+        </div>
+        <div className="certificate-footer">MÉZORIA · LEARN · CREATE · GROW</div>
+      </div>
+    </article>
+    <section className="certificate-verification">
+      <span className="status-indicator">✓ VERIFIED &amp; VALID</span>
+      <h2>Official certificate record</h2>
+      <p>This certificate was issued by MÉZORIA and its current status was checked against the official certificate register.</p>
+      <p><strong>Certificate ID:</strong> {record.certificate_code}</p>
+      <p><strong>Course:</strong> {record.course_title}</p>
+      <p><strong>Holder:</strong> {record.student_name}</p>
+      <p><strong>Issued:</strong> {new Date(record.issued_at).toLocaleDateString()}</p>
+    </section>
+  </main>;
 }
