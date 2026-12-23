@@ -42,6 +42,13 @@ The live migration history ends at `20261223115730`, while repository migration 
 
 Counts are point-in-time observations, not guarantees about later data.
 
+## Learner certificate history and archive scope
+
+- `MyLearning.tsx` now renders a dedicated certificate history from the learner's own `course_certificates` and `course_certificate_requests` rows. Both reads remain filtered by the authenticated user's `user_id` and rely on the existing RLS policies; course titles are included for context and entries are sorted newest-first.
+- Issued certificates link to the public verification/print page. Revoked credentials are explicitly labelled invalid and are not offered as downloadable certificates. Pending/rejected requests remain visible as request history.
+- This is a dashboard history view, **not a stored PDF archive**. The current certificate page still uses browser Print / Save as PDF; no generated PDF is uploaded to Storage and no permanent PDF URL is exposed.
+- Safe reissue is not implemented: live schema currently has one certificate per enrollment. A future versioned reissue migration must preserve the revoked credential, issue a new unique certificate code, link the replacement to its predecessor, and audit both records transactionally. Do not overwrite the original certificate or remove the uniqueness guard without that migration and RPC.
+
 ## Recent repository fixes
 
 - Payment-proof migration now writes an audit source accepted by the live `payment_audit_log_event_source_check`.
