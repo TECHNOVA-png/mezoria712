@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type Item = {
   id: string;
-  kind: 'order' | 'message' | 'affiliate';
+  kind: 'order' | 'message' | 'affiliate' | 'support';
   title: string;
   detail: string;
   created_at: string;
@@ -85,7 +85,7 @@ export function AdminActivityFeed() {
         return;
       }
 
-      const [orders, messages, affiliates, inbox] = await Promise.all([
+      const [orders, messages, affiliates, supportTickets, inbox] = await Promise.all([
         supabase.from('orders')
           .select('id,customer_name,customer_email,total,currency,status,created_at')
           .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
@@ -95,12 +95,16 @@ export function AdminActivityFeed() {
         supabase.from('affiliates')
           .select('id,display_name,email,status,created_at')
           .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
+        supabase.from('support_tickets')
+          .select('id,subject,category,priority,status,created_at')
+          .in('status', ['open', 'in_progress', 'waiting_customer'])
+          .order('created_at', { ascending: false }).limit(8),
         supabase.from('user_notifications')
           .select('id,notification_type,title,body,read_at,created_at')
           .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
       ]);
 
-      const failures = [orders, messages, affiliates, inbox].filter(result => result.error);
+      const failures = [orders, messages, affiliates, supportTickets, inbox].filter(result => result.error);
       if (failures.length) {
         setError('Some operations data could not be loaded: ' + failures.map(result => result.error?.message).join(' · '));
       }
@@ -121,6 +125,11 @@ export function AdminActivityFeed() {
           id: row.id, kind: 'affiliate' as const, title: 'Affiliate application pending',
           detail: row.display_name || row.email || 'Applicant',
           created_at: row.created_at, href: '#admin-affiliates',
+        })),
+        ...(supportTickets.data || []).map(row => ({
+          id: row.id, kind: 'support' as const, title: 'Support ticket · ' + row.priority,
+          detail: (row.category || 'general').replaceAll('_', ' ') + ' · ' + row.subject,
+          created_at: row.created_at, href: '#admin-support',
         })),
       ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 12);
 
@@ -157,6 +166,9 @@ export function AdminActivityFeed() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, (payload) => { const row = payload.new as { name?: string; subject?: string }; announce('New enquiry', [row.name || 'Visitor', row.subject || ''].filter(Boolean).join(' · ')); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_messages' }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_tickets' }, (payload) => { const row = payload.new as { subject?: string; category?: string; priority?: string }; announce('New support ticket', [row.category || 'general', row.priority || 'normal', row.subject || ''].join(' · ')); void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'support_tickets' }, (payload) => { const row = payload.new as { status?: string; priority?: string }; const previous = payload.old as { status?: string; priority?: string }; if (row.status !== previous.status || row.priority !== previous.priority) announce('Support ticket updated', [row.status || '', row.priority || ''].filter(Boolean).join(' · ')); void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (payload) => { const row = payload.new as { sender_role?: string; message?: string }; announce(row.sender_role === 'admin' ? 'Admin replied to a support ticket' : 'New customer support reply', (row.message || '').slice(0, 140)); void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'affiliates' }, (payload) => { const row = payload.new as { display_name?: string; email?: string }; announce('New affiliate application', row.display_name || row.email || 'New applicant'); void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'refund_requests' }, () => { announce('New refund request', 'Admin review required'); void load(); })
