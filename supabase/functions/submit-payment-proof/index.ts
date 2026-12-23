@@ -41,12 +41,33 @@ Deno.serve(async (req: Request) => {
     // Service role is used only to verify the private object exists.
     const admin = createClient(url, service);
     const folder = `${user.id}/${orderId}`;
-    const { data: files, error: storageError } = await admin.storage
-      .from("payment-proofs").list(folder, { limit: 100 });
     const fileName = proofPath.slice(folder.length + 1);
-    if (storageError || !fileName || fileName.includes("/") ||
-        !files?.some((file: { name: string }) => file.name === fileName)) {
-      return json({ error: "Payment proof file was not found in private storage." }, 400);
+    if (!fileName || fileName.includes("/") || fileName.includes("\\") ||
+        fileName === "." || fileName === ".." || /[\\u0000-\\u001f]/.test(fileName)) {
+      return json({ error: "Invalid payment proof file name." }, 400);
+    }
+
+    // Search by the exact generated filename so older uploads in this order
+    // cannot push a valid proof beyond the first page of the folder listing.
+    const { data: files, error: storageError } = await admin.storage
+      .from("payment-proofs").list(folder, { limit: 100, search: fileName });
+    const storedFile = files?.find((file: {
+      id: string | null;
+      name: string;
+      metadata?: { mimetype?: string; size?: number | string } | null;
+    }) => file.id !== null && file.name === fileName);
+
+    const allowedTypes = new Set([
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "application/pdf",
+    ]);
+    const storedMime = storedFile?.metadata?.mimetype?.toLowerCase();
+    const storedSize = Number(storedFile?.metadata?.size);
+    if (storageError || !storedFile || !allowedTypes.has(storedMime || "") ||
+        !Number.isFinite(storedSize) || storedSize <= 0 || storedSize > 10 * 1024 * 1024) {
+      return json({ error: "Payment proof must be a valid PNG, JPG, WEBP or PDF file up to 10 MB in private storage." }, 400);
     }
 
     // Both order and payment changes, plus audit, commit or roll back together.
