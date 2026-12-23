@@ -28,6 +28,7 @@ const migrationReconciliation = read("../docs/supabase-forward-only-reconciliati
 const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
 const aiTutorFunction = read("../supabase/functions/mezoria-assistant/index.ts");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
+const certificateStyles = read("src/index.css");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
 const support = read("src/pages/Dashboard/CustomerSupport.tsx");
@@ -84,6 +85,11 @@ const checks = [
   ["AI Tutor quota retention removes only records older than 90 UTC days", aiTutorQuota.includes("function public.purge_ai_tutor_usage()") && aiTutorQuota.includes("quota_row_date < ((now() at time zone 'UTC')::date - 90)")],
   ["AI Tutor quota retention function is restricted to service role", aiTutorQuota.includes("revoke all on function public.purge_ai_tutor_usage() from public, anon, authenticated") && aiTutorQuota.includes("grant execute on function public.purge_ai_tutor_usage() to service_role")],
   ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes("req.method") && certificateVerification.includes("MZ-CERT-[A-F0-9]{12}")],
+  ["Public certificate verification returns revocation date without exposing database errors", certificateVerification.includes("revoked_at") && certificateVerification.includes("data.revoked_at") && certificateVerification.includes("temporarily unavailable") && certificateVerification.includes("console.error")],
+  ["Public certificate verification uses no-store and defensive response headers", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("X-Content-Type-Options") && certificateVerification.includes("Referrer-Policy")],
+  ["Certificate page distinguishes revoked from unknown records and suppresses invalid printouts", certificate.includes("Certificate revoked") && certificate.includes("Certificate not found") && certificate.includes("if (!record?.valid)") && certificate.includes("Download / Print PDF")],
+  ["Certificate page avoids sending referrer data to QR and verification requests", certificate.includes("referrerPolicy: 'no-referrer'") && certificate.includes('referrerPolicy="no-referrer"')],
+  ["Certificate print stylesheet hides site chrome and uses landscape A4", certificateStyles.includes("@media print") && certificateStyles.includes("size:A4 landscape") && certificateStyles.includes(".site-header") && certificateStyles.includes(".site-footer")],
   ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("valid:data.status") && certificateVerification.includes("issued")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
   ["Affiliate dashboard reports authentication lookup failures", affiliate.includes("if (authError)") && affiliate.includes("Your sign-in status could not be verified.")],
