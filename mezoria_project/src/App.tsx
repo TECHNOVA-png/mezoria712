@@ -40,6 +40,7 @@ import { CustomerSupport } from './pages/Dashboard/CustomerSupport';
 import { SupportTicketsAdmin } from './pages/Admin/SupportTicketsAdmin';
 import { RefundRequestsAdmin } from './pages/Admin/RefundRequestsAdmin';
 import { CodReconciliation } from './pages/Admin/CodReconciliation';
+import { PaymentAuditLog } from './pages/Admin/PaymentAuditLog';
 
 const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));
 function useAuth(){const [session,setSession]=useState<Session|null>(null);const [loading,setLoading]=useState(true);useEffect(()=>{if(!supabase){setLoading(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);return {session,user:session?.user??null,loading};}
@@ -123,6 +124,7 @@ function Admin(){
    <section id="admin-support" style={{scrollMarginTop:20,marginTop:24}}><SupportTicketsAdmin/></section>
    <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
    <section id="admin-cod" style={{scrollMarginTop:20,marginTop:24}}><CodReconciliation/></section>
+   <section id="admin-payment-audit" style={{scrollMarginTop:20,marginTop:24}}><PaymentAuditLog/></section>
    <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
    <section id="admin-talent" style={{scrollMarginTop:20,marginTop:24}}><TalentApplicationsManager/></section>
    <section id="admin-memberships" style={{scrollMarginTop:20,marginTop:24}}><MembershipManager/></section>
