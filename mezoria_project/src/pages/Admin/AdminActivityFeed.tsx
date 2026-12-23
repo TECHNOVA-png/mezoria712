@@ -55,7 +55,6 @@ export function AdminActivityFeed() {
       supabase.from('affiliates')
         .select('id,display_name,email,status,created_at')
         .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
-      // Admin notification visibility is intentionally limited to the signed-in admin's own inbox.
       supabase.from('user_notifications')
         .select('id,notification_type,title,body,read_at,created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
@@ -68,29 +67,20 @@ export function AdminActivityFeed() {
 
     const next: Item[] = [
       ...(orders.data || []).map(row => ({
-        id: row.id,
-        kind: 'order' as const,
-        title: 'Payment review required',
+        id: row.id, kind: 'order' as const, title: 'Payment review required',
         detail: (row.customer_name || row.customer_email || 'Customer') + ' · ' +
           new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(Number(row.total || 0)) + ' ' + (row.currency || 'PKR'),
-        created_at: row.created_at,
-        href: '#admin-orders',
+        created_at: row.created_at, href: '#admin-orders',
       })),
       ...(messages.data || []).map(row => ({
-        id: row.id,
-        kind: 'message' as const,
-        title: 'New enquiry',
+        id: row.id, kind: 'message' as const, title: 'New enquiry',
         detail: (row.name || 'Visitor') + ' · ' + (row.subject || 'No subject'),
-        created_at: row.created_at,
-        href: '#admin-inbox',
+        created_at: row.created_at, href: '#admin-inbox',
       })),
       ...(affiliates.data || []).map(row => ({
-        id: row.id,
-        kind: 'affiliate' as const,
-        title: 'Affiliate application pending',
+        id: row.id, kind: 'affiliate' as const, title: 'Affiliate application pending',
         detail: row.display_name || row.email || 'Applicant',
-        created_at: row.created_at,
-        href: '#admin-affiliates',
+        created_at: row.created_at, href: '#admin-affiliates',
       })),
     ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 12);
 
@@ -102,13 +92,14 @@ export function AdminActivityFeed() {
   useEffect(() => {
     void load();
     if (!supabase) return;
-    const channel = supabase.channel('admin-operations-inbox')
+    const client = supabase;
+    const channel = client.channel('admin-operations-inbox')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_messages' }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications' }, () => void load())
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void client.removeChannel(channel); };
   }, [load]);
 
   const markRead = async (notification: AdminNotification) => {
@@ -122,19 +113,12 @@ export function AdminActivityFeed() {
     setMarking(notification.id);
     setError('');
     const readAt = new Date().toISOString();
-    // Both predicates are deliberate: only this user's unread row can be changed.
     const { data, error: updateError } = await supabase.from('user_notifications')
-      .update({ read_at: readAt })
-      .eq('id', notification.id)
-      .eq('user_id', user.id)
-      .is('read_at', null)
-      .select('id');
+      .update({ read_at: readAt }).eq('id', notification.id).eq('user_id', user.id)
+      .is('read_at', null).select('id');
 
-    if (updateError) {
-      setError('Could not mark notification as read: ' + updateError.message);
-    } else if (data?.length) {
-      setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
-    }
+    if (updateError) setError('Could not mark notification as read: ' + updateError.message);
+    else if (data?.length) setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
     setMarking('');
   };
 
@@ -143,54 +127,30 @@ export function AdminActivityFeed() {
   return (
     <section className="admin-module">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <h2>Operations & notifications</h2>
-          <p>Live operational queues and private notifications for the signed-in administrator.</p>
-        </div>
-        <button type="button" className="small-button" onClick={() => void load()} disabled={busy}>
-          <RefreshCw size={14} /> {busy ? 'Refreshing…' : 'Refresh'}
-        </button>
+        <div><h2>Operations &amp; notifications</h2><p>Live operational queues and private notifications for the signed-in administrator.</p></div>
+        <button type="button" className="small-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} /> {busy ? 'Refreshing…' : 'Refresh'}</button>
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
-
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: 16, alignItems: 'start' }}>
         <div>
-          <h3>Action queue</h3>
-          <p style={{ fontSize: 12, opacity: .7 }}>Pending payments, new enquiries and affiliate applications.</p>
+          <h3>Action queue</h3><p style={{ fontSize: 12, opacity: .7 }}>Pending payments, new enquiries and affiliate applications.</p>
           {busy ? <p>Loading operations…</p> : items.length ? items.map(item => (
-            <a key={item.kind + item.id} href={item.href} className="order-card"
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, color: 'inherit', textDecoration: 'none' }}>
-              <div>
-                <strong>{item.title}</strong>
-                <p style={{ margin: '5px 0' }}>{item.detail}</p>
-                <small>{dateLabel(item.created_at)}</small>
-              </div>
-              <span className="small-button">Review →</span>
+            <a key={item.kind + item.id} href={item.href} className="order-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, color: 'inherit', textDecoration: 'none' }}>
+              <div><strong>{item.title}</strong><p style={{ margin: '5px 0' }}>{item.detail}</p><small>{dateLabel(item.created_at)}</small></div><span className="small-button">Review →</span>
             </a>
           )) : <div className="glass-card" style={{ padding: 18, borderRadius: 14 }}>No pending operational actions were found.</div>}
         </div>
-
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>Administrator inbox</h3>
-            <span className="service-inquiry-status status-new">{unreadCount} unread</span>
-          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><h3 style={{ margin: 0 }}>Administrator inbox</h3><span className="service-inquiry-status status-new">{unreadCount} unread</span></div>
           <p style={{ fontSize: 12, opacity: .7 }}>Only notifications addressed to your current admin account are shown.</p>
           {busy ? <p>Loading notifications…</p> : notifications.length ? notifications.map(notification => (
-            <article className="order-card" key={notification.id}
-              style={{ borderLeft: notification.read_at ? '3px solid transparent' : '3px solid #4B1024' }}>
+            <article className="order-card" key={notification.id} style={{ borderLeft: notification.read_at ? '3px solid transparent' : '3px solid #4B1024' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div style={{ minWidth: 0 }}>
-                  <strong><Bell size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />{notification.title}</strong>
+                <div style={{ minWidth: 0 }}><strong><Bell size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />{notification.title}</strong>
                   {notification.body && <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{notification.body}</p>}
                   <small>{notification.notification_type.replaceAll('_', ' ')} · {dateLabel(notification.created_at)}</small>
                 </div>
-                {!notification.read_at && (
-                  <button type="button" className="small-button" disabled={!!marking}
-                    onClick={() => void markRead(notification)} aria-label={'Mark as read: ' + notification.title}>
-                    <Check size={14} /> {marking === notification.id ? 'Saving…' : 'Mark read'}
-                  </button>
-                )}
+                {!notification.read_at && <button type="button" className="small-button" disabled={!!marking} onClick={() => void markRead(notification)} aria-label={'Mark as read: ' + notification.title}><Check size={14} /> {marking === notification.id ? 'Saving…' : 'Mark read'}</button>}
               </div>
               {notification.read_at && <small style={{ display: 'block', marginTop: 8, opacity: .65 }}>Read {dateLabel(notification.read_at)}</small>}
             </article>
