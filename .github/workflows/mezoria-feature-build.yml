@@ -42,3 +42,6 @@ jobs:
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
+      - name: Production preview route smoke test
+        working-directory: mezoria_project
+        run: npm run test:preview
