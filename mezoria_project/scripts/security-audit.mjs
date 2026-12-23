@@ -12,6 +12,8 @@ const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
 const certificateReapply = read("../supabase/functions/reapply-course-certificate/index.ts");
 const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
+const quizManager = read("src/pages/Admin/CourseQuizManager.tsx");
+const adminCertificates = read("src/pages/Admin/AdminCertificates.tsx");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const lessonResourceFunction = read("../supabase/functions/lesson-resource-url/index.ts");
 const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
@@ -104,6 +106,10 @@ const checks = [
   ["Certificate reapplication authenticates the learner session", certificateReapply.includes("auth.getUser(token)") && certificateReapply.includes("eq(\"user_id\", user.id)")],
   ["Quiz submission derives learner identity from the verified access token", quizSubmit.includes("auth.getUser(token)") && quizSubmit.includes("p_user_id: user.id")],
   ["Quiz submission validates payload shape and delegates grading to the protected RPC", quizSubmit.includes("Array.isArray(answers)") && quizSubmit.includes("admin.rpc(\"submit_course_quiz_for_user\"")],
+  ["Admin quiz publishing verifies the selected quiz question count from the database instead of stale selected-question state", quizManager.includes("count:'exact',head:true") && quizManager.includes(".eq('quiz_id',q.id)") && quizManager.includes("Add at least one question to this quiz before publishing.")],
+  ["Admin quiz creation validates whole-number pass marks and time limits", quizManager.includes("Number.isInteger(passingScore)") && quizManager.includes("passingScore>100") && quizManager.includes("Number.isInteger(timeLimit)") && quizManager.includes("timeLimit>240")],
+  ["Admin quiz question creation validates bounded whole-number points", quizManager.includes("Number.isSafeInteger(pointValue)") && quizManager.includes("pointValue<1||pointValue>100")],
+  ["Admin certificate approval and revocation use guarded database RPCs", adminCertificates.includes("admin_review_course_certificate") && adminCertificates.includes("admin_revoke_course_certificate") && adminCertificates.includes("Only pending requests can be reviewed")],
   ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
   ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
   ["Certificate reapplication only reopens rejected requests", certificateReapply.includes(".eq(\"status\", \"rejected\")") && certificateReapply.includes("status: \"pending\"")],
