@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
     const folder = `${user.id}/${orderId}`;
     const fileName = proofPath.slice(folder.length + 1);
     if (!fileName || fileName.includes("/") || fileName.includes("\\") ||
-        fileName === "." || fileName === ".." || /[\\u0000-\\u001f]/.test(fileName)) {
+        fileName === "." || fileName === ".." || /[\u0000-\u001f]/.test(fileName)) {
       return json({ error: "Invalid payment proof file name." }, 400);
     }
 
