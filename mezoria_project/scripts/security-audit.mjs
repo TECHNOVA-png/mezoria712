@@ -13,6 +13,7 @@ const certificateReapply = read("../supabase/functions/reapply-course-certificat
 const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
+const lessonResourceFunction = read("../supabase/functions/lesson-resource-url/index.ts");
 const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
 const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_down_lesson_progress_writes.sql");
 const paymentProofRpc = read("../supabase/migrations/20261223110000_atomic_payment_proof_submission.sql");
@@ -37,6 +38,11 @@ const checks = [
   ["Academy payment proof enforces a 10 MB limit", academyCheckout.includes("10 * 1024 * 1024")],
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
   ["Lesson progress writes use the authenticated RPC", learning.includes("rpc('save_lesson_progress'") && !learning.includes(".from('lesson_progress').upsert") && !learning.includes(".from('lesson_progress').update")],
+  ["Lesson resource endpoint authenticates the bearer token with Supabase Auth", lessonResourceFunction.includes("auth.getUser(token)") && lessonResourceFunction.includes("if (authError || !user)")],
+  ["Lesson resource endpoint permits only video, audio and resource asset selectors", lessonResourceFunction.includes('["video", "audio", "resource"].includes(kind)') && lessonResourceFunction.includes("lesson.video_url") && lessonResourceFunction.includes("lesson.audio_url") && lessonResourceFunction.includes("lesson.resource_path")],
+  ["Private lesson assets require active enrollment unless explicitly marked preview", lessonResourceFunction.includes("if (!lesson.is_preview)") && lessonResourceFunction.includes('.eq("status", "active")') && lessonResourceFunction.includes("if (!enrollment)")],
+  ["Lesson resource endpoint rejects external URLs, traversal and bucket-prefixed object keys", lessonResourceFunction.includes("/^https?:\\/\\//i.test(objectPath)") && lessonResourceFunction.includes('objectPath.includes("..")') && lessonResourceFunction.includes('objectPath.startsWith("course-files/")')],
+  ["Lesson resource endpoint signs only private course-files objects for ten minutes", lessonResourceFunction.includes('.from("course-files")') && lessonResourceFunction.includes("createSignedUrl(objectPath, 600)")],
   ["Lesson progress RPC derives user identity from auth.uid and requires active enrolment", lessonProgressRpc.includes("auth.uid()") && lessonProgressRpc.includes("e.status = 'active'")],
   ["Lesson progress completion cannot be reversed by later playback updates", lessonProgressRpc.includes("is_completed = public.lesson_progress.is_completed or excluded.is_completed")],
   ["Lesson progress RPC restricts execution to authenticated users", lessonProgressRpc.includes("revoke all on function public.save_lesson_progress") && lessonProgressRpc.includes("to authenticated")],
