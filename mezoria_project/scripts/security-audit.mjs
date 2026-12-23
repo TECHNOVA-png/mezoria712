@@ -200,6 +200,12 @@ const checks = [
   ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
   ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
   ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
+  ["Store order endpoint bounds request bodies", storeOrder.includes("MAX_BODY_BYTES=16*1024") && storeOrder.includes("readBoundedJson") && storeOrder.includes("413")],
+  ["Store order endpoint enforces JSON content type", storeOrder.includes("UnsupportedMediaType") && storeOrder.includes("415")],
+  ["Store order endpoint rejects non-object payloads", storeOrder.includes("Array.isArray(parsed)") && storeOrder.includes("Invalid checkout request.")],
+  ["Store order endpoint validates ISO country codes", storeOrder.includes("/^[A-Z]{2}$/")],
+  ["Store order endpoint sanitizes unexpected server errors", storeOrder.includes("Order creation failed") && storeOrder.includes("Could not create your order.") && !storeOrder.includes('e instanceof Error?e.message')],
+  ["Store order endpoint keeps customer-safe inventory messages", storeOrder.includes("CheckoutValidationError") && storeOrder.includes("currently in stock.")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
