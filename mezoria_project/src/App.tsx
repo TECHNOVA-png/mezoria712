@@ -169,7 +169,6 @@ function Admin(){
    <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
    <section id="admin-cod" style={{scrollMarginTop:20,marginTop:24}}><CodReconciliation/></section>
    <section id="admin-payment-audit" style={{scrollMarginTop:20,marginTop:24}}><PaymentAuditLog/></section>
-   <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
    <section id="admin-talent" style={{scrollMarginTop:20,marginTop:24}}><TalentApplicationsManager/></section>
    <section id="admin-memberships" style={{scrollMarginTop:20,marginTop:24}}><MembershipManager/></section>
    <section id="admin-inventory" style={{scrollMarginTop:20,marginTop:24}}><InventoryManager/></section>
