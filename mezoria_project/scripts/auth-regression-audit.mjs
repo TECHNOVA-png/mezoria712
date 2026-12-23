@@ -18,7 +18,7 @@ const checks = [
   ['Missing Supabase configuration is handled', /Supabase is not configured/],
   ['Authentication errors are shown to the user', /if\(result\.error\)\s*\{\s*setMessage\(result\.error\.message\)/],
   ['Unexpected errors have a safe fallback', /Authentication is temporarily unavailable/],
-  ['Busy state always resets in finally', /finally\s*\{\s*setBusy\(false\)\s*\}/],
+  ['Busy state always resets in finally', /finally\s*\{\s*setBusy\(false\);\s*\}/],
   ['Submit button prevents duplicate requests', /<button disabled=\{busy\}/],
   ['Email field has native validation and autocomplete', /type="email" autoComplete="email" required maxLength=\{254\}/],
   ['Password field enforces minimum length and autocomplete', /type="password" autoComplete=\{mode==='login'\?'current-password':'new-password'\} minLength=\{8\} required/],
