@@ -12,11 +12,12 @@ const json = (body: unknown, status = 200) =>
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 class PayloadTooLarge extends Error {}
+class UnsupportedMediaType extends Error {}
 
 async function readBoundedJson(req: Request): Promise<unknown> {
   const contentType = req.headers.get("Content-Type") || "";
   if (!/^application\/json(?:;|$)/i.test(contentType)) {
-    throw new Error("Content-Type must be application/json.");
+    throw new UnsupportedMediaType("Content-Type must be application/json.");
   }
 
   const declaredLength = Number(req.headers.get("Content-Length") || 0);
@@ -98,11 +99,15 @@ Deno.serve(async (req: Request) => {
         : /unavailable|not found/i.test(message) ? 404
         : /invalid|answer every|duplicate|graded questions|selected option/i.test(message) ? 400
         : 409;
-      return json({ error: message }, status);
+      const safeMessage = status === 403 ? "You are not eligible to submit this quiz." : status === 404 ? "Quiz not found or unavailable." : status === 400 ? "The quiz submission contains invalid answers." : "Quiz submission could not be completed. Please try again.";
+      console.error("Quiz submission RPC failed", { code: error.code, status });
+      return json({ error: safeMessage }, status);
     }
     return json(data);
   } catch (error) {
-    if (error instanceof PayloadTooLarge) return json({ error: error.message }, 413);
-    return json({ error: error instanceof Error ? error.message : "Unexpected error." }, 400);
+    if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
+    if (error instanceof UnsupportedMediaType) return json({ error: "Send the quiz submission as JSON." }, 415);
+    console.error("Quiz submission request failed", error);
+    return json({ error: "Invalid quiz submission request." }, 400);
   }
 });
