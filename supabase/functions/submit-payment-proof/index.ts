@@ -8,6 +8,33 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
+const MAX_BODY_BYTES = 8 * 1024;
+class PayloadTooLarge extends Error {}
+class UnsupportedMediaType extends Error {}
+
+async function readBoundedJson(req: Request): Promise<unknown> {
+  const contentType = req.headers.get("Content-Type") || "";
+  if (!/^application\\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
+  const declaredLength = Number(req.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) throw new PayloadTooLarge();
+  if (!req.body) throw new Error("Request body is required.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) { await reader.cancel(); throw new PayloadTooLarge(); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
 
 async function matchesProofSignature(blob: Blob, mime: string): Promise<boolean> {
   const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
@@ -42,10 +69,12 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser(token);
     if (authError || !user) return json({ error: "Invalid session" }, 401);
 
-    const body = await req.json();
+    const parsed = await readBoundedJson(req);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "Invalid payment proof submission." }, 400);
+    const body = parsed as Record<string, unknown>;
     const orderId = body.order_id;
     const proofPath = body.proof_path;
-    const reference = String(body.reference || "").trim();
+    const reference = typeof body.reference === "string" ? body.reference.trim() : "";
     if (typeof orderId !== "string" || typeof proofPath !== "string" ||
         !proofPath.startsWith(`${user.id}/${orderId}/`)) {
       return json({ error: "Invalid proof path" }, 400);
@@ -105,10 +134,15 @@ Deno.serve(async (req: Request) => {
         error.code === "P0002" ? 404 :
         error.code === "22023" ? 400 :
         error.code === "55000" ? 409 : 500;
-      return json({ error: error.message || "Could not submit payment proof." }, status);
+      const safeMessage = status === 401 ? "Your session has expired. Sign in again." : status === 404 ? "Order not found." : status === 400 ? "Payment proof details are invalid." : status === 409 ? "This order cannot accept another payment proof." : "Payment proof could not be submitted. Please try again.";
+      console.error("Payment proof RPC failed", { code: error.code, status });
+      return json({ error: safeMessage }, status);
     }
     return json(data);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);
+    if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
+    if (error instanceof UnsupportedMediaType) return json({ error: "Send the payment proof details as JSON." }, 415);
+    console.error("Payment proof request failed", error);
+    return json({ error: "Invalid payment proof submission." }, 400);
   }
 });
