@@ -18,6 +18,8 @@ export function AdminCertificates() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [requestError, setRequestError] = useState('');
+  const [certificateError, setCertificateError] = useState('');
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [requestStatus, setRequestStatus] = useState('all');
@@ -36,10 +38,10 @@ export function AdminCertificates() {
         .select('id,user_id,course_id,certificate_code,issued_at,status,courses(title)')
         .order('issued_at', { ascending: false }),
     ]);
-    if (requests.error) setMessage(requests.error.message);
-    else setRows((requests.data || []) as unknown as Request[]);
-    if (issued.error) setMessage(issued.error.message);
-    else setCertificates((issued.data || []) as unknown as Certificate[]);
+    setRequestError(requests.error?.message || '');
+    setCertificateError(issued.error?.message || '');
+    if (!requests.error) setRows((requests.data || []) as unknown as Request[]);
+    if (!issued.error) setCertificates((issued.data || []) as unknown as Certificate[]);
     setLoading(false);
   }
 
@@ -101,6 +103,8 @@ export function AdminCertificates() {
         <button className="small-button" onClick={() => void load()} disabled={loading}>Refresh</button>
       </div>
       {message && <p role="status">{message}</p>}
+      {requestError && <p role="alert">Certificate requests could not be loaded: {requestError}</p>}
+      {certificateError && <p role="alert">Issued certificates could not be loaded: {certificateError}</p>}
       <div className="admin-stats-grid">
         <article className="stat-card"><span>Pending requests</span><strong>{pendingCount}</strong></article>
         <article className="stat-card"><span>Approved requests</span><strong>{approvedCount}</strong></article>
@@ -118,7 +122,7 @@ export function AdminCertificates() {
         </select></label>
         <span>{filteredRequests.length} matching requests</span>
       </div>
-      {loading ? <p>Loading certificate records...</p> : visibleRequests.length ? visibleRequests.map((r) => (
+      {loading ? <p>Loading certificate records...</p> : requestError ? <p>Request list is unavailable. Use Refresh to try again.</p> : visibleRequests.length ? visibleRequests.map((r) => (
         <article className="order-card" key={r.id}>
           <div><strong>{r.courses?.title || 'Course certificate'}</strong>
             <p>{r.status} · {new Date(r.requested_at).toLocaleString()}</p>
@@ -143,7 +147,7 @@ export function AdminCertificates() {
         </select></label>
         <span>{filteredCertificates.length} matching certificates</span>
       </div>
-      {loading ? <p>Loading certificate records...</p> : visibleCertificates.length ? visibleCertificates.map((c) => (
+      {loading ? <p>Loading certificate records...</p> : certificateError ? <p>Issued certificate list is unavailable. Use Refresh to try again.</p> : visibleCertificates.length ? visibleCertificates.map((c) => (
         <article className="order-card" key={c.id}>
           <div><strong>{c.courses?.title || 'MÉZORIA course'}</strong>
             <p>{c.certificate_code} · {c.status} · {new Date(c.issued_at).toLocaleDateString()}</p>
