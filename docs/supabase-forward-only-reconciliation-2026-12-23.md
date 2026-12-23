@@ -1,0 +1,82 @@
+# Supabase migration reconciliation runbook — 2026-12-23
+
+Read-only production preflight. This document does not authorize or perform a database change.
+
+## Current verified state
+
+- Linked project migration history ends at `20261223115730`.
+- Repository contains `20261223110000_atomic_payment_proof_submission.sql` and `20261223113000_membership_lifecycle.sql`; neither version appears in the live migration history.
+- Live catalog does not contain:
+  - `public.submit_payment_proof_atomic(uuid,text,text)`
+  - `public.expire_memberships(timestamptz)`
+  - `public.memberships_due_for_renewal`
+- Live `submit-payment-proof` Edge Function is version 6. It reads the order and payment, then updates them in separate requests; a partial update is possible.
+- Repository `submit-payment-proof` validates the stored object and file signature, then calls `submit_payment_proof_atomic`. Deploying it before the RPC exists will break proof submissions.
+- Membership schema already contains `user_id`, `plan_id`, `status`, `ends_at`, and `updated_at`. Its status CHECK permits `expired`. `audit_logs` contains all fields referenced by the lifecycle migration.
+- No migrations or Edge Functions were changed in production during this audit.
+
+## Do not do this
+
+- Do not run an unreviewed bulk `supabase db push`.
+- Do not mark versions `20261223110000` or `20261223113000` applied just to silence the migration diff. Their database objects are absent.
+- Do not deploy the repository payment-proof Edge Function until its RPC has been installed and verified.
+- Do not rewrite or delete live migration history as a shortcut.
+
+## Read-only verification SQL
+
+Run these statements in the linked project's SQL editor before preparing a migration. They are read-only.
+
+```sql
+-- 1. Confirm the migration-critical objects.
+select
+  to_regprocedure('public.submit_payment_proof_atomic(uuid,text,text)') as payment_proof_rpc,
+  to_regprocedure('public.expire_memberships(timestamp with time zone)') as membership_expiry_rpc,
+  to_regclass('public.memberships_due_for_renewal') as membership_renewal_view;
+
+-- 2. Confirm lifecycle columns and status constraint.
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'memberships'
+  and column_name in ('user_id','plan_id','status','ends_at','updated_at')
+order by column_name;
+
+select conname, pg_get_constraintdef(oid)
+from pg_constraint
+where conrelid = 'public.memberships'::regclass
+  and conname = 'memberships_status_check';
+
+-- 3. Confirm audit-log columns used by expire_memberships.
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'audit_logs'
+  and column_name in ('actor_user_id','action','entity_type','entity_id','details');
+
+-- 4. Confirm payment-proof columns.
+select table_name, column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and table_name in ('orders','payments','payment_audit_log')
+order by table_name, ordinal_position;
+
+-- 5. Inspect the live audit event-source constraint.
+select conname, pg_get_constraintdef(oid)
+from pg_constraint
+where conrelid = 'public.payment_audit_log'::regclass;
+```
+
+## Controlled reconciliation sequence
+
+1. Export a recoverable database backup and capture the current migration history.
+2. Compare the full live schema, function definitions, grants, policies, triggers and indexes against both missing migration files. Do not rely on table/column presence alone.
+3. Decide explicitly whether to repair migration history or author a new forward-only migration. The decision must account for the already-applied later version `20261223115730` and every pending repository migration.
+4. For payment proof, install and verify the atomic RPC first. Test a disposable order and confirm order, payment and audit rows commit together or all roll back. Then deploy the hardened Edge Function and test a valid proof plus invalid MIME, signature, size and ownership cases.
+5. For memberships, install expiry RPC and renewal view only after confirming the exact function body and service-role-only grants. Test against disposable membership rows and a fixed `p_as_of` timestamp.
+6. Re-run the read-only checks and application smoke tests. Keep production deployment and PR merge as separate explicit approvals.
+
+## Rollback and data preservation
+
+- The payment-proof function must not update order/payment state in separate client-visible requests. If a deployment fails, revert the Edge Function only after confirming the live RPC state; do not remove a function still referenced by the deployed code.
+- Membership expiry is an update to real membership state and writes audit rows. Test with disposable rows before scheduling it.
+- Preserve all existing orders, payments, memberships, audit records, and the existing migration ledger.
