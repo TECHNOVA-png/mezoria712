@@ -12,7 +12,8 @@
     "audit:routes": "node scripts/route-audit.mjs",
     "test:preview": "node scripts/preview-smoke.mjs",
     "audit:checkout": "node scripts/checkout-auth-audit.mjs",
-    "audit:notifications": "node scripts/notification-audit.mjs"
+    "audit:notifications": "node scripts/notification-audit.mjs",
+    "audit:dashboard": "node scripts/dashboard-regression-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
