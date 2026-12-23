@@ -6,7 +6,7 @@ const academy = readFileSync("src/pages/Academy/CourseCheckout.tsx", "utf8");
 
 const checks = [
   ["main checkout tolerates blocked browser storage", /try\{referralCode=window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(app)],
-  ["currency settings request has a rejection handler", /currency_settings'.*?\.catch\(/s.test(app)],
+  ["currency settings request handles rejected queries safely", /currency_settings.*?catch\{/s.test(app) && !/currency_settings.*?\.catch\(/s.test(app)],
   ["main checkout rejects empty and oversized payment proofs", /file\.size<=0\|\|file\.size>10\*1024\*1024/.test(app)],
   ["main checkout limits transaction references", /maxLength=\{120\} autoComplete="off"/.test(app)],
   ["academy checkout tolerates blocked browser storage", /try \{ referralCode = window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(academy)],
