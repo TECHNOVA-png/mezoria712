@@ -49,17 +49,20 @@ export function CustomerNotifications() {
   useEffect(() => {
     void load();
     if (!supabase) return;
-    let channel: ReturnType<typeof supabase.channel> | undefined;
+    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | undefined;
+    let disposed = false;
     void supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) return;
-      channel = supabase!.channel('customer-notifications-page-' + data.user.id)
+      if (!data.user || disposed) return;
+      const userId = data.user.id;
+      channel = supabase!.channel('customer-notifications-page-' + userId)
         .on('postgres_changes', {
           event: '*', schema: 'public', table: 'user_notifications',
-          filter: 'user_id=eq.' + data.user.id,
+          filter: 'user_id=eq.' + userId,
         }, () => void load())
         .subscribe();
     });
     return () => {
+      disposed = true;
       if (channel) void supabase?.removeChannel(channel);
     };
   }, [load]);
@@ -128,7 +131,7 @@ export function CustomerNotifications() {
                     {!item.read_at && <span style={{ fontSize: 11, border: '1px solid #4B1024', borderRadius: 20, padding: '2px 8px' }}>NEW</span>}
                   </div>
                   <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0' }}>{item.body}</p>
-                  <small style={{ opacity: .7 }}>{new Date(item.created_at).toLocaleString()} · {item.notification_type.replaceAll('_', ' ')}</small>
+                  <small style={{ opacity: .7 }}>{new Date(item.created_at).toLocaleString()} · {item.notification_type.replace(/_/g, ' ')}</small>
                   {typeof item.metadata?.tracking_number === 'string' && <p><small>Tracking: {item.metadata.tracking_number}{typeof item.metadata.shipping_provider === 'string' ? ' · ' + item.metadata.shipping_provider : ''}</small></p>}
                 </div>
                 {!item.read_at && <button type="button" className="small-button" onClick={() => void markRead(item.id)}>Mark read</button>}
