@@ -48,17 +48,18 @@ Deno.serve(async (req: Request) => {
     const body = JSON.parse(raw);
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 2_000) : "";
     if (!message) return reply({ error: "Enter a message first." }, 400);
-    // Persistent daily quota. The raw IP is HMACed with the server-only service key;
-    // only the 64-character digest is stored in Postgres.
+    // Persistent daily quota. Use a dedicated server-only secret so service-role
+    // key rotation does not reset every visitor's daily quota identity.
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
+    const quotaHmacSecret = Deno.env.get("AI_TUTOR_QUOTA_HMAC_SECRET");
+    if (!supabaseUrl || !serviceRoleKey || !quotaHmacSecret || quotaHmacSecret.length < 32) {
       return reply({ error: "The AI tutor quota service is not configured yet." }, 503);
     }
     const encoder = new TextEncoder();
     const hmacKey = await crypto.subtle.importKey(
       "raw",
-      encoder.encode(serviceRoleKey),
+      encoder.encode(quotaHmacSecret),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["sign"],
