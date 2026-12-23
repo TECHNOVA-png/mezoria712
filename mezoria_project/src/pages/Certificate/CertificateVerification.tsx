@@ -14,7 +14,17 @@ type RecordData = {
   message: string;
 };
 
-function openCertificateDownload(url: string) {\n  const anchor = document.createElement('a');\n  anchor.href = url;\n  anchor.target = '_blank';\n  anchor.rel = 'noopener noreferrer';\n  document.body.appendChild(anchor);\n  anchor.click();\n  anchor.remove();\n}\n\nexport default function CertificateVerification() {
+function openCertificateDownload(url: string) {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+export default function CertificateVerification() {
   const { code = '' } = useParams();
   const [record, setRecord] = useState<RecordData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,7 +32,10 @@ function openCertificateDownload(url: string) {\n  const anchor = document.creat
   const [signature, setSignature] = useState('');
   const [founder, setFounder] = useState('MÉZORIA Founder');
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState('');\n  const [isSignedIn, setIsSignedIn] = useState(false);\n  const [archiveExists, setArchiveExists] = useState(false);\n  const [archiving, setArchiving] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [archiveExists, setArchiveExists] = useState(false);
+  const [archiving, setArchiving] = useState(false);
 
   useEffect(() => {
     let active = true;
