@@ -26,24 +26,25 @@ function concatBytes(parts: Uint8Array[]): Uint8Array {
 
 function makePdf(jpeg: Uint8Array, width: number, height: number): Blob {
   const encoder = new TextEncoder();
+  const pageContent = encoder.encode('q 842 0 0 595 0 0 cm /Im0 Do Q\n');
   const objects: Uint8Array[] = [
     encoder.encode('<< /Type /Catalog /Pages 2 0 R >>'),
     encoder.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
     encoder.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),
     concatBytes([
-      encoder.encode(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\\nstream\\n`),
+      encoder.encode(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
       jpeg,
-      encoder.encode('\\nendstream'),
+      encoder.encode('\nendstream'),
     ]),
-    encoder.encode('<< /Length 37 >>\\nstream\\nq 842 0 0 595 0 0 cm /Im0 Do Q\\nendstream'),
+    concatBytes([encoder.encode(`<< /Length ${pageContent.length} >>\nstream\n`), pageContent, encoder.encode('endstream')]),
   ];
-  const chunks: Uint8Array[] = [encoder.encode('%PDF-1.4\\n')];
+  const chunks: Uint8Array[] = [encoder.encode('%PDF-1.4\n')];
   const offsets = [0];
   let position = chunks[0].length;
   objects.forEach((object, index) => {
     offsets.push(position);
     const wrapped = concatBytes([
-      encoder.encode(`${index + 1} 0 obj\\n`), object, encoder.encode('\\nendobj\\n'),
+      encoder.encode(`${index + 1} 0 obj\n`), object, encoder.encode('\nendobj\n'),
     ]);
     chunks.push(wrapped);
     position += wrapped.length;
@@ -51,8 +52,8 @@ function makePdf(jpeg: Uint8Array, width: number, height: number): Blob {
   const xrefOffset = position;
   const xref = ['xref', `0 ${objects.length + 1}`, '0000000000 65535 f '];
   for (const offset of offsets.slice(1)) xref.push(`${String(offset).padStart(10, '0')} 00000 n `);
-  xref.push(`trailer\\n<< /Size ${objects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF`);
-  chunks.push(encoder.encode(xref.join('\\n')));
+  xref.push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  chunks.push(encoder.encode(xref.join('\n')));
   return new Blob([concatBytes(chunks)], { type: 'application/pdf' });
 }
 
