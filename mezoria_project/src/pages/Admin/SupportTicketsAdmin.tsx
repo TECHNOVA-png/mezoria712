@@ -23,18 +23,28 @@ export function SupportTicketsAdmin(){
  const [notice,setNotice]=useState('');
  const [busy,setBusy]=useState(false);
  const [loadingMessages,setLoadingMessages]=useState(false);
+ const [loadingTickets,setLoadingTickets]=useState(true);
+ const [updating,setUpdating]=useState(false);
 
  const load=useCallback(async()=>{
-  if(!supabase)return;
-  const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at').order('last_message_at',{ascending:false});
-  if(error)setError(error.message);else setTickets((data||[]) as Ticket[]);
+  if(!supabase){setError('Support service is not configured.');setLoadingTickets(false);return;}
+  setLoadingTickets(true);
+  try{
+   const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at').order('last_message_at',{ascending:false});
+   if(error)throw error;
+   setTickets((data||[]) as Ticket[]);
+  }catch(e){setError(e instanceof Error?e.message:'Could not load support tickets.');}
+  finally{setLoadingTickets(false);}
  },[]);
  const loadMessages=useCallback(async(id:string)=>{
   if(!supabase||!id)return;
   setLoadingMessages(true);
-  const {data,error}=await supabase.from('support_messages').select('id,ticket_id,sender_id,sender_role,message,created_at').eq('ticket_id',id).order('created_at',{ascending:true});
-  if(error)setError(error.message);else setMessages((data||[]) as Message[]);
-  setLoadingMessages(false);
+  try{
+   const {data,error}=await supabase.from('support_messages').select('id,ticket_id,sender_id,sender_role,message,created_at').eq('ticket_id',id).order('created_at',{ascending:true});
+   if(error)throw error;
+   setMessages((data||[]) as Message[]);
+  }catch(e){setError(e instanceof Error?e.message:'Could not load this conversation.');}
+  finally{setLoadingMessages(false);}
  },[]);
 
  useEffect(()=>{void load()},[load]);
@@ -55,16 +65,21 @@ export function SupportTicketsAdmin(){
   await loadMessages(ticket.id);
  }
  async function updateTicket(field:'status'|'priority',value:string){
-  if(!supabase||!selected)return;
+  if(!supabase||!selected||updating)return;
   const allowed=field==='status'?STATUSES:PRIORITIES;
   if(!allowed.includes(value))return;
   const previous=field==='status'?status:priority;
   if(field==='status')setStatus(value);else setPriority(value);
-  setError('');setNotice('');
-  const {data,error}=await supabase.from('support_tickets').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',selected).select('id').maybeSingle();
-  if(error||!data){if(field==='status')setStatus(previous);else setPriority(previous);setError(error?.message||'Ticket update was not confirmed.');return;}
-  setNotice(field==='status'?'Ticket status updated.':'Ticket priority updated.');
-  await load();
+  setUpdating(true);setError('');setNotice('');
+  try{
+   const {data,error}=await supabase.from('support_tickets').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',selected).select('id').maybeSingle();
+   if(error||!data)throw error||new Error('Ticket update was not confirmed.');
+   setNotice(field==='status'?'Ticket status updated.':'Ticket priority updated.');
+   await load();
+  }catch(e){
+   if(field==='status')setStatus(previous);else setPriority(previous);
+   setError(e instanceof Error?e.message:'Could not update this ticket.');
+  }finally{setUpdating(false);}
  }
  async function reply(){
   if(!supabase||!selected||!draft.trim())return;
@@ -102,14 +117,15 @@ export function SupportTicketsAdmin(){
    <label>Priority<select value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="all">All priorities</option>{PRIORITIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
    <label>Category<select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">All categories</option>{CATEGORIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
   </div>
-  <div style={{display:'grid',gridTemplateColumns:'minmax(240px,.8fr) minmax(0,1.5fr)',gap:16,alignItems:'start'}}>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16,alignItems:'start'}}>
    <div aria-label="Support ticket list">
-    {filtered.map(ticket=><button key={ticket.id} type="button" className="order-card" style={{width:'100%',textAlign:'left',cursor:'pointer',border:selected===ticket.id?'1px solid #4B1024':undefined,display:'block'}} onClick={()=>void openTicket(ticket)}>
+    {loadingTickets&&<p aria-live="polite">Loading support tickets…</p>}
+    {!loadingTickets&&filtered.map(ticket=><button key={ticket.id} type="button" className="order-card" style={{width:'100%',textAlign:'left',cursor:'pointer',border:selected===ticket.id?'1px solid #4B1024':undefined,display:'block'}} onClick={()=>void openTicket(ticket)}>
      <strong>{ticket.subject}</strong>
      <p>{ticket.category} · {ticket.priority} priority</p>
      <small>{ticket.status.replaceAll('_',' ')} · {ticket.user_id.slice(0,8)} · {dateLabel(ticket.last_message_at)}</small>
     </button>)}
-    {!filtered.length&&<p>No tickets match the selected filters.</p>}
+    {!loadingTickets&&!filtered.length&&<p>No tickets match the selected filters.</p>}
    </div>
    <div>
     <h3>{selectedTicket?.subject||'Select a ticket'}</h3>
@@ -117,8 +133,8 @@ export function SupportTicketsAdmin(){
      <p><small>Ticket {selectedTicket.id} · Customer {selectedTicket.user_id} · Created {dateLabel(selectedTicket.created_at)}</small></p>
      {selectedTicket.order_id&&<p><small>Related order: {selectedTicket.order_id}</small></p>}
      <div className="form-grid">
-      <label>Ticket status<select value={status} onChange={e=>void updateTicket('status',e.target.value)}>{STATUSES.map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select></label>
-      <label>Priority<select value={priority} onChange={e=>void updateTicket('priority',e.target.value)}>{PRIORITIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+      <label>Ticket status<select value={status} disabled={updating} onChange={e=>void updateTicket('status',e.target.value)}>{STATUSES.map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select></label>
+      <label>Priority<select value={priority} disabled={updating} onChange={e=>void updateTicket('priority',e.target.value)}>{PRIORITIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
      </div>
      <div style={{maxHeight:420,overflowY:'auto',padding:4}} aria-live="polite">
       {loadingMessages&&<p>Loading conversation…</p>}
@@ -130,7 +146,7 @@ export function SupportTicketsAdmin(){
      </div>
      <label>Reply to customer<textarea rows={4} maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a clear, helpful response…"/></label>
      <small>{draft.length}/5000 characters</small>
-     <button className="pill-button" type="button" disabled={busy||!draft.trim()} onClick={()=>void reply()}>{busy?'Sending…':'Send reply'}</button>
+     <button className="pill-button" type="button" disabled={busy||!draft.trim()||!selected} onClick={()=>void reply()}>{busy?'Sending…':'Send reply'}</button>
     </>}
    </div>
   </div>
