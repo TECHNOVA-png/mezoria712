@@ -13,6 +13,7 @@ const refundAdmin = read("src/pages/Admin/RefundRequestsAdmin.tsx");
 const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
 const recovery = read("src/pages/Admin/AffiliateRecoveryBalance.tsx");
 const affiliateAdmin = read("src/pages/Admin/AffiliateAdmin.tsx");
+const paymentAudit = read("src/pages/Admin/PaymentAuditLog.tsx");
 
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
@@ -28,6 +29,8 @@ const checks = [
   ["COD action is hidden until delivery", codAdmin.includes("fulfilment_status==='delivered'")],
   ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
+  ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
+  ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
