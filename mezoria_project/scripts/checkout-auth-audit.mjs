@@ -1,0 +1,25 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const app = readFileSync("src/App.tsx", "utf8");
+const academy = readFileSync("src/pages/Academy/CourseCheckout.tsx", "utf8");
+
+const checks = [
+  ["main checkout tolerates blocked browser storage", /try\{referralCode=window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(app)],
+  ["currency settings request has a rejection handler", /currency_settings'.*?\.catch\(/s.test(app)],
+  ["main checkout rejects empty and oversized payment proofs", /file\.size<=0\|\|file\.size>10\*1024\*1024/.test(app)],
+  ["main checkout limits transaction references", /maxLength=\{120\} autoComplete="off"/.test(app)],
+  ["academy checkout tolerates blocked browser storage", /try \{ referralCode = window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(academy)],
+  ["academy checkout rejects empty and oversized payment proofs", /file\.size <= 0 \|\| file\.size > maxProofBytes/.test(academy)],
+  ["academy checkout restricts payment proof MIME types", /const allowedProofTypes = \['image\/png', 'image\/jpeg', 'image\/webp', 'application\/pdf'\]/.test(academy)],
+  ["academy checkout caps transaction references", /maxLength=\{120\}/.test(academy)],
+  ["academy course loading always clears its loading state", /finally \{\s*if \(active\) setLoading\(false\);\s*\}/.test(academy)],
+  ["auth page enforces an eight-character password minimum", /minLength=\{8\} required value=\{password\}/.test(app)],
+  ["auth page always resets its submitting state", /finally \{\s*setBusy\(false\);\s*\}/.test(app)],
+];
+
+for (const [name, passed] of checks) {
+  assert.ok(passed, "Checkout/auth regression check failed: " + name);
+  console.log("PASS " + name);
+}
+console.log("Checkout/auth regression audit passed: " + checks.length + "/" + checks.length + " checks.");
