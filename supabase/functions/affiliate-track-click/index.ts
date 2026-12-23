@@ -1,0 +1,68 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
+const clean = (value: unknown, max: number): string | null => {
+  if (typeof value !== "string") return null;
+  const result = value.trim().slice(0, max);
+  return result || null;
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return json({ error: "Affiliate tracking is not configured." }, 503);
+
+    const body = await req.json();
+    const referralCode = clean(body?.referral_code, 64);
+    if (!referralCode || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
+      return json({ error: "A valid referral code is required." }, 400);
+    }
+
+    const admin = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: partner, error: partnerError } = await admin
+      .from("affiliates")
+      .select("id")
+      .eq("referral_code", referralCode)
+      .eq("status", "approved")
+      .maybeSingle();
+
+    if (partnerError) {
+      console.error("Affiliate lookup failed:", partnerError.message);
+      return json({ error: "Referral tracking is temporarily unavailable." }, 500);
+    }
+    // Unknown, pending and rejected codes are deliberately not attributed.
+    if (!partner) return json({ tracked: false });
+
+    const landingPath = clean(body?.landing_path, 500) || "/";
+    const utmSource = clean(body?.utm_source, 120);
+    const utmCampaign = clean(body?.utm_campaign, 160);
+    const { error: insertError } = await admin.from("affiliate_clicks").insert({
+      affiliate_id: partner.id,
+      landing_path: landingPath.startsWith("/") ? landingPath : "/",
+      utm_source: utmSource,
+      utm_campaign: utmCampaign,
+    });
+
+    if (insertError) {
+      console.error("Affiliate click insert failed:", insertError.message);
+      return json({ error: "Referral click could not be recorded." }, 500);
+    }
+    return json({ tracked: true });
+  } catch (error) {
+    console.error("Affiliate tracking request failed:", error);
+    return json({ error: "Invalid affiliate tracking request." }, 400);
+  }
+});
