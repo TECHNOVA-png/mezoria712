@@ -70,3 +70,28 @@ $$;
 
 revoke all on function public.consume_ai_tutor_quota(text, integer, timestamptz) from public, anon, authenticated;
 grant execute on function public.consume_ai_tutor_quota(text, integer, timestamptz) to service_role;
+
+-- Remove pseudonymous quota subjects after a fixed 90-day retention window.
+-- Invoke from a trusted scheduler/operations job; pg_cron is not enabled by default.
+create or replace function public.purge_ai_tutor_usage()
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_deleted bigint;
+begin
+  delete from public.ai_tutor_usage
+  where quota_row_date < ((now() at time zone 'UTC')::date - 90);
+
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$$;
+
+revoke all on function public.purge_ai_tutor_usage() from public, anon, authenticated;
+grant execute on function public.purge_ai_tutor_usage() to service_role;
+
+comment on function public.purge_ai_tutor_usage() is
+  'Deletes AI Tutor pseudonymous daily quota rows older than 90 UTC days; callable only by service_role.';
