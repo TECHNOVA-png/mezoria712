@@ -23,8 +23,8 @@ const checks = [
   ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
   ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
-  ["Dashboard exposes refund history", app.result.content.includes("refund-history")],
-  ["Admin dashboard connects COD and refund panels", app.result.content.includes("<CodReconciliation/>") && app.result.content.includes("<RefundRequestsAdmin/>")],
+  ["Dashboard exposes refund history", app.includes("refund-history")],
+  ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
 
 for (const [name, passed] of checks) {
