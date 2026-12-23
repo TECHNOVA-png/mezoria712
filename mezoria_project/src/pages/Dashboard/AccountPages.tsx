@@ -36,8 +36,8 @@ export function AccountProfile() {
   async function save(e: FormEvent) {
     e.preventDefault(); if (!supabase || !user) return;
     setBusy(true); setMessage('');
-    const { error } = await supabase.from('profiles').upsert({ id: user.id, full_name: name.trim(), phone: phone.trim() || null, updated_at: new Date().toISOString() }, { onConflict: 'id' });
-    if (error) setMessage(error.message); else setMessage('Your profile has been updated.');
+    const { error } = await supabase.from('profiles').update({ full_name: name.trim(), phone: phone.trim() || null, updated_at: new Date().toISOString() }).eq('id', user.id);
+    if (error) setMessage(error.message); else { await supabase.auth.updateUser({ data: { full_name: name.trim() } }); setMessage('Your profile has been updated.'); }
     setBusy(false);
   }
   if (loading) return <section className="content-section">Loading profile…</section>;
