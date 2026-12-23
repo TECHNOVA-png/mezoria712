@@ -15,6 +15,10 @@ const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
 const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_down_lesson_progress_writes.sql");
+const paymentProofRpc = read("../supabase/migrations/20261223110000_atomic_payment_proof_submission.sql");
+const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
+const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
+const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -36,6 +40,82 @@ const checks = [
   ["Lesson progress completion cannot be reversed by later playback updates", lessonProgressRpc.includes("is_completed = public.lesson_progress.is_completed or excluded.is_completed")],
   ["Lesson progress RPC restricts execution to authenticated users", lessonProgressRpc.includes("revoke all on function public.save_lesson_progress") && lessonProgressRpc.includes("to authenticated")],
   ["Direct learner insert and update privileges are revoked for lesson progress", lessonProgressLockdown.includes("revoke insert, update on table public.lesson_progress from anon, authenticated")],
+  ["Payment proof RPC derives identity from auth.uid and locks the customer's own order", paymentProofRpc.includes("auth.uid()") && paymentProofRpc.includes("where id = p_order_id and user_id = v_user_id") && paymentProofRpc.includes("for update")],
+  ["Payment proof RPC validates customer-owned storage path and transaction reference", paymentProofRpc.includes("p_proof_path not like v_user_id::text || '/' || p_order_id::text || '/%'") && paymentProofRpc.includes("length(btrim(p_reference)) < 4")],
+  ["Payment proof RPC requires one payment row and an eligible order state", paymentProofRpc.includes("if v_payment_count <> 1") && paymentProofRpc.includes("v_order.status not in ('pending','failed')")],
+  ["Payment proof updates order, payment and audit log in one transaction", paymentProofRpc.includes("update public.orders") && paymentProofRpc.includes("update public.payments") && paymentProofRpc.includes("insert into public.payment_audit_log")],
+  ["Payment proof RPC is executable only by authenticated users", paymentProofRpc.includes("revoke all on function public.submit_payment_proof_atomic") && paymentProofRpc.includes("to authenticated")],
+  ["Payment proof Edge Function verifies user and private storage object before RPC", paymentProofFunction.includes("auth.getUser(token)") && paymentProofFunction.includes('.from("payment-proofs").list(folder') && paymentProofFunction.includes('rpc("submit_payment_proof_atomic"')],
+  ["Membership expiry is idempotent and only expires active memberships past their end date", membershipLifecycle.includes("where status = 'active'") && membershipLifecycle.includes("ends_at <= p_as_of")],
+  ["Membership expiry is service-role only", membershipLifecycle.includes("from public, anon, authenticated") && membershipLifecycle.includes("to service_role")],
+  ["Membership renewal view exposes only upcoming active memberships to service role", membershipLifecycle.includes("where m.status = 'active'") && membershipLifecycle.includes("m.ends_at <= now() + interval '7 days'") && membershipLifecycle.includes("grant select on public.memberships_due_for_renewal to service_role")],
+  ["AI Tutor quota stores only a SHA-256 subject hash and non-negative count", aiTutorQuota.includes("subject_hash ~ '^[0-9a-f]{64}
+  ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes("req.method") && certificateVerification.includes("MZ-CERT-[A-F0-9]{12}")],
+  ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("valid:data.status") && certificateVerification.includes("issued")],
+  ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
+  ["Affiliate dashboard reports authentication lookup failures", affiliate.includes("if (authError)") && affiliate.includes("Your sign-in status could not be verified.")],
+  ["Affiliate application lookup failures are not treated as new applications", affiliate.includes("Your partner application could not be checked.") && affiliate.includes("user&&!application&&!statsError")],
+  ["Affiliate dashboard shows application lookup loading state", affiliate.includes("Checking your partner application…")],
+  ["Affiliate application enforces a whole-number minimum audience", affiliate.includes("Number.isSafeInteger(followerCount)") && affiliate.includes("followerCount<500")],
+  ["Affiliate application requires public audience proof", affiliate.includes("Add a public profile or audience-proof URL.")],
+  ["Affiliate application restricts profile links to HTTP and HTTPS", affiliate.includes("!['http:','https:'].includes(parsed.protocol)")],
+  ["Affiliate application validates the service response before updating UI", affiliate.includes("!data?.application||typeof data.application!=='object'")],
+  ["Affiliate admin distinguishes loading from an empty application list", read("src/pages/Admin/AffiliateAdmin.tsx").includes("Loading affiliate applications…") && read("src/pages/Admin/AffiliateAdmin.tsx").includes("!partnersLoading&&!partnersError&&rows.length")],
+  ["Affiliate admin hides empty state when application query fails", read("src/pages/Admin/AffiliateAdmin.tsx").includes("!partnersLoading&&!partnersError&&<p>No affiliate applications yet.</p>") && read("src/pages/Admin/AffiliateAdmin.tsx").includes('role="alert"')],
+  ["Affiliate admin offers retry after application query failure", read("src/pages/Admin/AffiliateAdmin.tsx").includes("Affiliate applications could not be loaded.") && read("src/pages/Admin/AffiliateAdmin.tsx").includes("onClick={()=>void load()")],
+  ["Academy checkout forwards referral code to its order endpoint", academyCheckout.includes("referral_code: referralCode") && academyCheckout.includes("mezoria_referral_code")],
+  ["Course order validates referral codes server-side", courseOrder.includes("referralCode") && courseOrder.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
+  ["Course order stores approved affiliate attribution for conversion review", courseOrder.includes("affiliate_id:affiliate.id") && courseOrder.includes("affiliate_referral_code:affiliate.referral_code") && courseOrder.includes("affiliate_commission_rate:Number(affiliate.commission_rate??10)")],
+  ["Course orders exclude self-referrals", courseOrder.includes("found.user_id!==user.id")],
+  ["Store orders persist approved affiliate attribution", storeOrder.includes("affiliate_id:affiliate.id") && storeOrder.includes("affiliate_referral_code:affiliate.referral_code") && storeOrder.includes("affiliate_commission_rate:Number(affiliate.commission_rate??10)")],
+  ["Order review blocks self-referrals before recording commissions", adminOrderReview.includes("affiliate.user_id === order.user_id")],
+  ["Order review records eligible affiliate conversions", adminOrderReview.includes("affiliate_conversions") && adminOrderReview.includes("eligibleSubtotal")],
+  ["Order review creates commissions idempotently per conversion", adminOrderReview.includes("affiliate_commissions") && adminOrderReview.includes("conversion_id") && adminOrderReview.includes("23505")],
+  ["Customer service enquiries subscribe to own project updates", serviceEnquiries.includes("postgres_changes") && serviceEnquiries.includes("user_id=eq.")],
+  ["Certificate reapplication authenticates the learner session", certificateReapply.includes("auth.getUser(token)") && certificateReapply.includes("eq(\"user_id\", user.id)")],
+  ["Quiz submission derives learner identity from the verified access token", quizSubmit.includes("auth.getUser(token)") && quizSubmit.includes("p_user_id: user.id")],
+  ["Quiz submission validates payload shape and delegates grading to the protected RPC", quizSubmit.includes("Array.isArray(answers)") && quizSubmit.includes("admin.rpc(\"submit_course_quiz_for_user\"")],
+  ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
+  ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
+  ["Certificate reapplication only reopens rejected requests", certificateReapply.includes(".eq(\"status\", \"rejected\")") && certificateReapply.includes("status: \"pending\"")],
+  ["Learner dashboard offers reapplication after rejection", learning.includes("reapply-course-certificate") && learning.includes("Reapply for certificate")],
+  ["Store checkout forwards referral code to its order endpoint", app.includes("referral_code:referralCode") && app.includes("mezoria_referral_code")],
+  ["Affiliate referral capture validates code format", app.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
+  ["Affiliate referral capture preserves first-touch attribution", app.includes("if(!localStorage.getItem('mezoria_referral_code'))")],
+  ["Affiliate click tracking is deduplicated within the browser session", app.includes("sessionStorage.getItem(clickKey)") && app.includes("sessionStorage.setItem(clickKey,'1')")],
+  ["Server click tracker enforces the same referral code length", read("../supabase/functions/affiliate-track-click/index.ts").includes("referralCode.length < 3") && read("../supabase/functions/affiliate-track-click/index.ts").includes("referralCode.length > 64")],
+  ["Click tracker only records clicks and never issues commissions", read("../supabase/functions/affiliate-track-click/index.ts").includes(".eq(\"status\", \"approved\")") && !read("../supabase/functions/affiliate-track-click/index.ts").includes("affiliate_commissions")],
+  ["Affiliate click tracker rejects oversized request bodies", read("../supabase/functions/affiliate-track-click/index.ts").includes("contentLength > 4096") && read("../supabase/functions/affiliate-track-click/index.ts").includes("413")],
+  ["Affiliate click tracker requires JSON object payloads", read("../supabase/functions/affiliate-track-click/index.ts").includes('includes("application/json")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("Array.isArray(body)")],
+  ["Affiliate click tracker rejects unsafe landing paths", read("../supabase/functions/affiliate-track-click/index.ts").includes('!requestedPath.startsWith("//")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("requestedPath")],
+  ["Affiliate click tracking clears session dedupe after function errors", read("src/App.tsx").includes("if(error){releaseClickKey();") && read("src/App.tsx").includes(".catch(error=>{releaseClickKey();")],
+  ["Affiliate click tracking does not mark clicks complete without Supabase", read("src/App.tsx").includes("if(!supabase)return;const releaseClickKey=")],
+  ["Affiliate click dedupe separates UTM sources", read("src/App.tsx").includes("(params.get('utm_source')||'')")],
+  ["Affiliate click dedupe separates UTM mediums", read("src/App.tsx").includes("(params.get('utm_medium')||'')")],
+  ["Affiliate click dedupe retains campaign separation", read("src/App.tsx").includes("(params.get('utm_campaign')||'')")],
+  ["Inventory manager uses stock quantity tracking", inventory.includes("stock_quantity")],
+  ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
+  ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
+  ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
+  ["COD action is hidden until delivery", codAdmin.includes("fulfilment_status==='delivered'")],
+  ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
+  ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
+  ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
+  ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
+  ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
+  ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
+  ["Dashboard exposes refund history", app.includes("refund-history")],
+  ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
+];
+
+for (const [name, passed] of checks) {
+  console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
+  assert.ok(passed, name);
+}
+console.log(`Security smoke checks passed: ${checks.length}/${checks.length}`);
+") && aiTutorQuota.includes("request_count >= 0")],
+  ["AI Tutor quota consumption is atomic and enforces the daily limit", aiTutorQuota.includes("on conflict (quota_row_date, subject_hash) do update") && aiTutorQuota.includes("where quota_row.request_count < p_daily_limit")],
+  ["AI Tutor quota is hidden from browser roles and service-role only", aiTutorQuota.includes("enable row level security") && aiTutorQuota.includes("revoke all on table public.ai_tutor_usage from public, anon, authenticated") && aiTutorQuota.includes("to service_role")],
   ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes("req.method") && certificateVerification.includes("MZ-CERT-[A-F0-9]{12}")],
   ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("valid:data.status") && certificateVerification.includes("issued")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
