@@ -34,11 +34,14 @@ const appPath = join(root, "App.tsx");
 const app = readFileSync(appPath, "utf8");
 const routePaths = [...app.matchAll(/<Route\s+path="([^"]+)"/g)].map((match) => match[1]);
 const requiredRoutes = [
-  "/", "/shop", "/academy", "/services", "/blog", "/affiliate", "/contact",
-  "/login", "/register", "/forgot-password", "/cart", "/checkout", "/dashboard",
-  "/downloads", "/orders", "/membership", "/notifications", "/profile",
-  "/settings", "/support", "/my-services", "/admin", "/shipping", "/privacy",
-  "/terms", "/refund", "/cookies", "*",
+  "/", "/shop", "/product/:slug", "/certificate/:code",
+  "/academy", "/academy/:slug/enrol", "/academy/:slug",
+  "/services", "/blog", "/blog/:slug", "/community", "/affiliate",
+  "/projects", "/work-with-us", "/contact",
+  "/login", "/register", "/forgot-password", "/cart", "/checkout",
+  "/dashboard", "/downloads", "/orders", "/membership", "/notifications",
+  "/profile", "/settings", "/support", "/my-services", "/admin",
+  "/shipping", "/privacy", "/terms", "/refund", "/cookies", "*",
 ];
 const missingRoutes = requiredRoutes.filter((route) => !routePaths.includes(route));
 const duplicateRoutes = routePaths.filter((route, index) => routePaths.indexOf(route) !== index);
