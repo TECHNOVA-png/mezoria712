@@ -24,10 +24,15 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_date date := (p_as_of at time zone 'UTC')::date;
+  v_date date;
   v_count integer;
   v_allowed boolean;
 begin
+  if p_as_of is null then
+    raise exception 'Quota reference time is required' using errcode = '22023';
+  end if;
+  v_date := (p_as_of at time zone 'UTC')::date;
+
   if p_subject_hash is null or p_subject_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'Invalid quota subject hash' using errcode = '22023';
   end if;
