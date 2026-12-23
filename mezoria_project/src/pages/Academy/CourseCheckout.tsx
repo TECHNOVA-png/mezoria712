@@ -38,7 +38,12 @@ export default function CourseCheckout() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Please sign in before enrolling.');
-      const { data, error } = await supabase.functions.invoke('create-course-order', { body: { course_id: course.id, payment_method: method, country_code: 'PK' } });
+      // Carry the same referral code used by the main store checkout. The server must
+      // validate the code and attach it to the order; the browser never creates commissions.
+      const referralCode = localStorage.getItem('mezoria_referral_code')?.trim() || '';
+      const { data, error } = await supabase.functions.invoke('create-course-order', {
+        body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode },
+      });
       if (error || data?.error) throw new Error(error?.message || data.error);
       setOrderId(data.order_id);
       setInstructions(data.payment_instructions || 'Follow the payment instructions from MÉZORIA support.');
