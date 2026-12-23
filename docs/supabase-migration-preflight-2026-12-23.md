@@ -56,12 +56,14 @@ Counts are point-in-time observations, not guarantees about later data.
 - Live schema confirms `UNIQUE (enrollment_id)`, unique `certificate_code`, and status values limited to `issued` / `revoked`. This model cannot retain multiple credential versions for one enrollment.
 - **Do not use the current approval RPC as a reissue mechanism.** A safe redesign needs a predecessor/replacement relationship, multiple certificate versions per enrollment, immutable old codes, and an admin-only transactional issue/reissue RPC that rechecks eligibility and records the audit event. Preserve the current uniqueness guard until that complete migration is designed and tested. No live changes were made.
 
-## Learner certificate history and archive scope
+## Learner certificate history and private PDF archive
 
-- `MyLearning.tsx` now renders a dedicated certificate history from the learner's own `course_certificates` and `course_certificate_requests` rows. Both reads remain filtered by the authenticated user's `user_id` and rely on the existing RLS policies; course titles are included for context and entries are sorted newest-first.
-- Issued certificates link to the public verification/print page. Revoked credentials are explicitly labelled invalid and are not offered as downloadable certificates. Pending/rejected requests remain visible as request history.
-- This is a dashboard history view, **not a stored PDF archive**. The current certificate page still uses browser Print / Save as PDF; no generated PDF is uploaded to Storage and no permanent PDF URL is exposed.
-- Safe reissue is not implemented: live schema currently has one certificate per enrollment. A future versioned reissue migration must preserve the revoked credential, issue a new unique certificate code, link the replacement to its predecessor, and audit both records transactionally. Do not overwrite the original certificate or remove the uniqueness guard without that migration and RPC.
+- `MyLearning.tsx` renders the learner's own `course_certificates` and `course_certificate_requests` rows, scoped to the authenticated user. Issued credentials link to the public verification page; revoked credentials remain visibly invalid and have no download link.
+- `certificatePdf.ts` now returns a generated PDF Blob. The public verification page offers direct PDF download and print; authenticated learners additionally see archive controls.
+- Pending migration `20261223200000_private_certificate_pdf_archive.sql` creates a private, PDF-only `course-certificates` bucket and `course_certificate_archives` metadata table. Browser roles receive SELECT-only access to their own metadata (plus admin reads); there are deliberately no browser Storage object policies. The service-role Edge Function is the only upload/signing path.
+- Repository function `archive-course-certificate` verifies the JWT with Auth, confirms certificate ownership and current `issued` status, checks the PDF signature and 5 MiB limit, stores the object at a deterministic user/certificate path, and returns a five-minute signed download URL. The download action repeats ownership/status checks before signing. No permanent public URL is exposed.
+- The archive migration and Edge Function are repository-only and **not live**. Apply the migration through the reconciled migration rollout, then deploy the function, and test two learners against each other's certificate IDs, revoked credentials, malformed PDFs, archive overwrite and signed URL expiry before enabling production UI.
+- Safe reissue is handled separately by the pending versioned certificate migration; never overwrite a revoked credential or remove historical lineage.
 
 ## Recent repository fixes
 
@@ -91,6 +93,6 @@ Counts are point-in-time observations, not guarantees about later data.
 6. Deploy and verify `reapply-course-certificate` before enabling rejected-request reapplication, then test an authenticated learner, a rejected request, and a repeated request race. Confirm admin review remains pending-only and review RPCs stay admin-only. Deploy and verify `lesson-resource-url` before relying on remote private lesson playback; upload course assets as exact object keys in private `course-files`.
 7. Install `save_lesson_progress`, verify authenticated active-enrolment writes and backward-seek resume behavior, then remove direct learner writes.
 8. Add `contact_messages.user_id` ownership support and test existing contact row preservation.
-9. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
+9. Apply and verify versioned certificate reissue (`20261223190000`) and private PDF archive (`20261223200000`) only after reconciling migration history. Deploy `archive-course-certificate` only after the private bucket/table/RLS are live; test owner/non-owner access, revoked certificates, PDF signature/size checks, archive replacement and five-minute signed URL expiry. Deploy the learner certificate archive UI only after those checks.\n10. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
 
 **No live database changes or Edge Function deployments were made during this preflight.** Live payment-proof submission remains on legacy Edge Function v6 until the atomic RPC is installed and the hardened function is deployed.
