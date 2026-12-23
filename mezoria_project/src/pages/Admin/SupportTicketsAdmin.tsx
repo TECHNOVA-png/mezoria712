@@ -1,11 +1,138 @@
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {supabase} from '../../config/supabase';
-type Ticket={id:string;user_id:string;subject:string;category:string;status:string;priority:string;created_at:string;last_message_at:string};
+
+type Ticket={id:string;user_id:string;subject:string;category:string;status:string;priority:string;order_id:string|null;created_at:string;updated_at:string;last_message_at:string};
 type Message={id:string;ticket_id:string;sender_id:string;sender_role:string;message:string;created_at:string};
-export function SupportTicketsAdmin(){const [tickets,setTickets]=useState<Ticket[]>([]),[messages,setMessages]=useState<Message[]>([]),[selected,setSelected]=useState(''),[draft,setDraft]=useState(''),[status,setStatus]=useState('open'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- async function load(){if(!supabase)return;const {data,error}=await supabase.from('support_tickets').select('*').order('last_message_at',{ascending:false});if(error)setError(error.message);else setTickets(data||[]);}
- async function open(id:string){if(!supabase)return;setSelected(id);const t=tickets.find(x=>x.id===id);setStatus(t?.status||'open');const {data,error}=await supabase.from('support_messages').select('*').eq('ticket_id',id).order('created_at');if(error)setError(error.message);else setMessages(data||[]);}
- async function reply(){if(!supabase||!selected||!draft.trim())return;if(draft.trim().length>5000){setError('Reply must be 5,000 characters or fewer.');return;}setBusy(true);setError('');try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Admin session expired. Please sign in again.');const {error}=await supabase.from('support_messages').insert({ticket_id:selected,sender_id:user.id,sender_role:'admin',message:draft.trim()});if(error)throw error;setDraft('');await Promise.all([open(selected),load()]);}catch(e:any){setError(e?.message||'Could not send the support reply.');}finally{setBusy(false);}}
- async function updateStatus(value:string){if(!supabase||!selected||!['open','in_progress','waiting_customer','resolved','closed'].includes(value))return;const previous=status;setStatus(value);setError('');const {error}=await supabase.from('support_tickets').update({status:value,updated_at:new Date().toISOString()}).eq('id',selected);if(error){setStatus(previous);setError(error.message);}else await load();}
- useEffect(()=>{void load();if(!supabase)return;const channel=supabase.channel('admin-support-live').on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},()=>{void load()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},payload=>{const row=payload.new as Message;if(row.ticket_id===selected){void open(row.ticket_id);}void load();}).subscribe();return()=>{void supabase?.removeChannel(channel)}},[selected]);
- return <section className="admin-module" id="support-tickets-admin"><div className="admin-section-heading"><div><span className="blog-kicker">CUSTOMER CARE</span><h2>Support tickets</h2><p>Private customer conversations and ticket status management.</p></div><button className="small-button" type="button" onClick={()=>void load()}>Refresh</button></div>{error&&<p role="alert" className="notice">{error}</p>}<div style={{display:'grid',gridTemplateColumns:'minmax(220px,.8fr) minmax(0,1.4fr)',gap:14}}><div>{tickets.map(t=><button key={t.id} type="button" className="order-card" style={{width:'100%',textAlign:'left',cursor:'pointer',border:selected===t.id?'1px solid #4B1024':undefined}} onClick={()=>void open(t.id)}><strong>{t.subject}</strong><small style={{display:'block'}}>{t.category} · {t.status} · {t.user_id.slice(0,8)}</small></button>)}{!tickets.length&&<p>No support tickets yet.</p>}</div><div><h3>{tickets.find(t=>t.id===selected)?.subject||'Select a ticket'}</h3>{selected&&<><label>Ticket status<select value={status} onChange={e=>void updateStatus(e.target.value)}>{['open','in_progress','waiting_customer','resolved','closed'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}</select></label><div style={{maxHeight:380,overflowY:'auto'}}>{messages.map(m=><article className="order-card" key={m.id}><small>{m.sender_role==='admin'?'Admin':'Customer'} · {new Date(m.created_at).toLocaleString()}</small><p style={{whiteSpace:'pre-wrap'}}>{m.message}</p></article>)}</div><label>Reply<textarea rows={4} maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a reply to the customer…"/></label><button className="pill-button" type="button" disabled={busy||!draft.trim()} onClick={()=>void reply()}>{busy?'Sending…':'Send reply'}</button></>}</div></div></section>}
+const STATUSES=['open','in_progress','waiting_customer','resolved','closed'];
+const PRIORITIES=['low','normal','high'];
+const CATEGORIES=['general','order','payment','download','course','service','affiliate','other'];
+const dateLabel=(value:string)=>new Date(value).toLocaleString();
+
+export function SupportTicketsAdmin(){
+ const [tickets,setTickets]=useState<Ticket[]>([]);
+ const [messages,setMessages]=useState<Message[]>([]);
+ const [selected,setSelected]=useState('');
+ const [draft,setDraft]=useState('');
+ const [status,setStatus]=useState('open');
+ const [priority,setPriority]=useState('normal');
+ const [statusFilter,setStatusFilter]=useState('all');
+ const [priorityFilter,setPriorityFilter]=useState('all');
+ const [categoryFilter,setCategoryFilter]=useState('all');
+ const [search,setSearch]=useState('');
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [loadingMessages,setLoadingMessages]=useState(false);
+
+ const load=useCallback(async()=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at').order('last_message_at',{ascending:false});
+  if(error)setError(error.message);else setTickets((data||[]) as Ticket[]);
+ },[]);
+ const loadMessages=useCallback(async(id:string)=>{
+  if(!supabase||!id)return;
+  setLoadingMessages(true);
+  const {data,error}=await supabase.from('support_messages').select('id,ticket_id,sender_id,sender_role,message,created_at').eq('ticket_id',id).order('created_at',{ascending:true});
+  if(error)setError(error.message);else setMessages((data||[]) as Message[]);
+  setLoadingMessages(false);
+ },[]);
+
+ useEffect(()=>{void load()},[load]);
+ useEffect(()=>{
+  if(!supabase)return;
+  const channel=supabase.channel('admin-support-live')
+   .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},()=>{void load()})
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},payload=>{
+    const row=payload.new as Message;
+    if(row.ticket_id===selected)void loadMessages(row.ticket_id);
+    void load();
+   }).subscribe();
+  return()=>{void supabase?.removeChannel(channel)};
+ },[load,loadMessages,selected]);
+
+ async function openTicket(ticket:Ticket){
+  setSelected(ticket.id);setStatus(ticket.status);setPriority(ticket.priority);setError('');setNotice('');
+  await loadMessages(ticket.id);
+ }
+ async function updateTicket(field:'status'|'priority',value:string){
+  if(!supabase||!selected)return;
+  const allowed=field==='status'?STATUSES:PRIORITIES;
+  if(!allowed.includes(value))return;
+  const previous=field==='status'?status:priority;
+  if(field==='status')setStatus(value);else setPriority(value);
+  setError('');setNotice('');
+  const {data,error}=await supabase.from('support_tickets').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',selected).select('id').maybeSingle();
+  if(error||!data){if(field==='status')setStatus(previous);else setPriority(previous);setError(error?.message||'Ticket update was not confirmed.');return;}
+  setNotice(field==='status'?'Ticket status updated.':'Ticket priority updated.');
+  await load();
+ }
+ async function reply(){
+  if(!supabase||!selected||!draft.trim())return;
+  if(draft.trim().length>5000){setError('Reply must be 5,000 characters or fewer.');return;}
+  setBusy(true);setError('');setNotice('');
+  try{
+   const {data:{user}}=await supabase.auth.getUser();
+   if(!user)throw new Error('Admin session expired. Please sign in again.');
+   const {error}=await supabase.from('support_messages').insert({ticket_id:selected,sender_id:user.id,sender_role:'admin',message:draft.trim()});
+   if(error)throw error;
+   setDraft('');setNotice('Reply sent to the ticket conversation.');
+   await Promise.all([loadMessages(selected),load()]);
+  }catch(e){setError(e instanceof Error?e.message:'Could not send the support reply.');}
+  finally{setBusy(false);}
+ }
+ const filtered=useMemo(()=>{
+  const term=search.trim().toLowerCase();
+  return tickets.filter(ticket=>(statusFilter==='all'||ticket.status===statusFilter)&&(priorityFilter==='all'||ticket.priority===priorityFilter)&&(categoryFilter==='all'||ticket.category===categoryFilter)&&(!term||[ticket.subject,ticket.id,ticket.user_id,ticket.order_id||''].some(v=>v.toLowerCase().includes(term))));
+ },[tickets,statusFilter,priorityFilter,categoryFilter,search]);
+ const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length};
+ const selectedTicket=tickets.find(t=>t.id===selected);
+
+ return <section className="admin-module" id="support-tickets-admin">
+  <div className="admin-section-heading"><div><span className="blog-kicker">CUSTOMER CARE</span><h2>Support centre</h2><p>Manage ticket priority, customer conversations and resolution status from one queue.</p></div><button className="small-button" type="button" onClick={()=>void load()}>Refresh tickets</button></div>
+  {error&&<p role="alert" className="notice">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
+  <div className="admin-stats-grid">
+   <article className="admin-stat-card"><span>Open tickets</span><strong>{counts.open}</strong></article>
+   <article className="admin-stat-card"><span>Active queue</span><strong>{counts.active}</strong></article>
+   <article className="admin-stat-card"><span>High priority</span><strong>{counts.high}</strong></article>
+   <article className="admin-stat-card"><span>Resolved / closed</span><strong>{counts.resolved}</strong></article>
+  </div>
+  <div className="form-grid">
+   <label>Search subject, ticket, customer or order<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search support tickets…"/></label>
+   <label>Status<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select></label>
+   <label>Priority<select value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="all">All priorities</option>{PRIORITIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+   <label>Category<select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">All categories</option>{CATEGORIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+  </div>
+  <div style={{display:'grid',gridTemplateColumns:'minmax(240px,.8fr) minmax(0,1.5fr)',gap:16,alignItems:'start'}}>
+   <div aria-label="Support ticket list">
+    {filtered.map(ticket=><button key={ticket.id} type="button" className="order-card" style={{width:'100%',textAlign:'left',cursor:'pointer',border:selected===ticket.id?'1px solid #4B1024':undefined,display:'block'}} onClick={()=>void openTicket(ticket)}>
+     <strong>{ticket.subject}</strong>
+     <p>{ticket.category} · {ticket.priority} priority</p>
+     <small>{ticket.status.replaceAll('_',' ')} · {ticket.user_id.slice(0,8)} · {dateLabel(ticket.last_message_at)}</small>
+    </button>)}
+    {!filtered.length&&<p>No tickets match the selected filters.</p>}
+   </div>
+   <div>
+    <h3>{selectedTicket?.subject||'Select a ticket'}</h3>
+    {selectedTicket&&<>
+     <p><small>Ticket {selectedTicket.id} · Customer {selectedTicket.user_id} · Created {dateLabel(selectedTicket.created_at)}</small></p>
+     {selectedTicket.order_id&&<p><small>Related order: {selectedTicket.order_id}</small></p>}
+     <div className="form-grid">
+      <label>Ticket status<select value={status} onChange={e=>void updateTicket('status',e.target.value)}>{STATUSES.map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select></label>
+      <label>Priority<select value={priority} onChange={e=>void updateTicket('priority',e.target.value)}>{PRIORITIES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+     </div>
+     <div style={{maxHeight:420,overflowY:'auto',padding:4}} aria-live="polite">
+      {loadingMessages&&<p>Loading conversation…</p>}
+      {messages.map(message=><article className="order-card" key={message.id}>
+       <small>{message.sender_role==='admin'?'MÉZORIA support':'Customer'} · {dateLabel(message.created_at)}</small>
+       <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{message.message}</p>
+      </article>)}
+      {!loadingMessages&&!messages.length&&<p>No messages in this ticket yet.</p>}
+     </div>
+     <label>Reply to customer<textarea rows={4} maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a clear, helpful response…"/></label>
+     <small>{draft.length}/5000 characters</small>
+     <button className="pill-button" type="button" disabled={busy||!draft.trim()} onClick={()=>void reply()}>{busy?'Sending…':'Send reply'}</button>
+    </>}
+   </div>
+  </div>
+ </section>;
+}
