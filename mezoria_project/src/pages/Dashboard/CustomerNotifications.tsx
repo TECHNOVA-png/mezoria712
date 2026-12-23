@@ -25,25 +25,28 @@ export function CustomerNotifications() {
       setLoading(false);
       return;
     }
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      setError('Please sign in to view your notifications.');
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-    const { data, error: queryError } = await supabase
-      .from('user_notifications')
-      .select('id,notification_type,title,body,metadata,read_at,created_at')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (queryError) setError(queryError.message);
-    else {
+    setLoading(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        setError('Please sign in to view your notifications.');
+        setItems([]);
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from('user_notifications')
+        .select('id,notification_type,title,body,metadata,read_at,created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (queryError) throw queryError;
       setError('');
       setItems((data || []) as Notification[]);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not load notifications. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -51,53 +54,71 @@ export function CustomerNotifications() {
     if (!supabase) return;
     let channel: ReturnType<NonNullable<typeof supabase>['channel']> | undefined;
     let disposed = false;
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!data.user || disposed) return;
-      const userId = data.user.id;
-      channel = supabase!.channel('customer-notifications-page-' + userId)
-        .on('postgres_changes', {
-          event: '*', schema: 'public', table: 'user_notifications',
-          filter: 'user_id=eq.' + userId,
-        }, () => void load())
-        .subscribe();
-    });
+    const client = supabase;
+    void (async () => {
+      try {
+        const { data: { user }, error: authError } = await client.auth.getUser();
+        if (authError || !user || disposed) return;
+        channel = client.channel('customer-notifications-page-' + user.id)
+          .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'user_notifications',
+            filter: 'user_id=eq.' + user.id,
+          }, () => void load())
+          .subscribe();
+      } catch {
+        // The page remains usable through its manual refresh action.
+      }
+    })();
     return () => {
       disposed = true;
-      if (channel) void supabase?.removeChannel(channel);
+      if (channel) void client.removeChannel(channel);
     };
   }, [load]);
 
   async function markRead(id: string) {
     if (!supabase) return;
-    const timestamp = new Date().toISOString();
-    const { error: updateError } = await supabase
-      .from('user_notifications')
-      .update({ read_at: timestamp })
-      .eq('id', id)
-      .is('read_at', null);
-    if (updateError) setError(updateError.message);
-    else setItems((current) => current.map((item) => item.id === id ? { ...item, read_at: timestamp } : item));
+    setBusy(true);
+    setError('');
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('Your session expired. Please sign in again.');
+      const timestamp = new Date().toISOString();
+      const { data, error: updateError } = await supabase
+        .from('user_notifications')
+        .update({ read_at: timestamp })
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .is('read_at', null)
+        .select('id');
+      if (updateError) throw updateError;
+      if (data?.length) setItems((current) => current.map((item) => item.id === id ? { ...item, read_at: timestamp } : item));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not mark notification as read.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function markAllRead() {
-    if (!supabase || unread === 0) return;
+    if (!supabase || unread === 0 || busy) return;
     setBusy(true);
     setError('');
-    const timestamp = new Date().toISOString();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      setError('Your session expired. Please sign in again.');
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('Your session expired. Please sign in again.');
+      const timestamp = new Date().toISOString();
+      const { error: updateError } = await supabase
+        .from('user_notifications')
+        .update({ read_at: timestamp })
+        .eq('user_id', user.id)
+        .is('read_at', null);
+      if (updateError) throw updateError;
+      setItems((current) => current.map((item) => item.read_at ? item : { ...item, read_at: timestamp }));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not update notifications. Please try again.');
+    } finally {
       setBusy(false);
-      return;
     }
-    const { error: updateError } = await supabase
-      .from('user_notifications')
-      .update({ read_at: timestamp })
-      .eq('user_id', user.id)
-      .is('read_at', null);
-    if (updateError) setError(updateError.message);
-    else setItems((current) => current.map((item) => item.read_at ? item : { ...item, read_at: timestamp }));
-    setBusy(false);
   }
 
   return (
@@ -109,7 +130,7 @@ export function CustomerNotifications() {
           <p style={{ margin: 0, opacity: .72 }}>Order, payment, learning and account updates in one place.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="small-button" onClick={() => void load()}>Refresh</button>
+          <button type="button" className="small-button" onClick={() => void load()} disabled={loading}>Refresh</button>
           <button type="button" className="pill-button" disabled={busy || unread === 0} onClick={() => void markAllRead()}>{busy ? 'Updating…' : 'Mark all as read'}</button>
         </div>
       </div>
@@ -134,7 +155,7 @@ export function CustomerNotifications() {
                   <small style={{ opacity: .7 }}>{new Date(item.created_at).toLocaleString()} · {item.notification_type.replace(/_/g, ' ')}</small>
                   {typeof item.metadata?.tracking_number === 'string' && <p><small>Tracking: {item.metadata.tracking_number}{typeof item.metadata.shipping_provider === 'string' ? ' · ' + item.metadata.shipping_provider : ''}</small></p>}
                 </div>
-                {!item.read_at && <button type="button" className="small-button" onClick={() => void markRead(item.id)}>Mark read</button>}
+                {!item.read_at && <button type="button" className="small-button" onClick={() => void markRead(item.id)} disabled={busy}>Mark read</button>}
               </div>
             </article>
           ))}
