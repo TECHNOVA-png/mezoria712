@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
     if (!partner) return json({ tracked: false });
 
     const requestedPath = clean(body.landing_path, 500) || "/";
-    const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\\\\\\u0000-\\u001f]/.test(requestedPath) ? requestedPath : "/";
+    const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\u0000-\u001f]/.test(requestedPath) ? requestedPath : "/";
     const utmSource = clean(body.utm_source, 120);
     const utmCampaign = clean(body.utm_campaign, 160);
     const { error: insertError } = await admin.from("affiliate_clicks").insert({
