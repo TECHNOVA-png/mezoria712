@@ -10,11 +10,9 @@ alter table public.course_quiz_attempts
     and score_percent <= 100
   );
 
-create index if not exists course_quiz_attempts_user_quiz_submitted_idx
-  on public.course_quiz_attempts (user_id, quiz_id, submitted_at desc);
-
-create index if not exists course_quiz_questions_quiz_sort_idx
-  on public.course_quiz_questions (quiz_id, sort_order, id);
+-- Existing indexes course_quiz_attempts_user_idx and
+-- course_quiz_questions_quiz_idx already cover these lookup prefixes.
+-- Avoid creating duplicate indexes under new names.
 
 -- The Edge Function validates the Supabase access token and derives p_user_id
 -- from auth.getUser(). Do not let browser roles call this SECURITY DEFINER RPC
