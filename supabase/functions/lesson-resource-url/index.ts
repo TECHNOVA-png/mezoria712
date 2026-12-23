@@ -76,6 +76,8 @@ Deno.serve(async (req: Request) => {
       /^https?:\/\//i.test(objectPath) ||
       objectPath.includes("..") ||
       objectPath.includes("\\") ||
+      /[\\u0000-\\u001f]/.test(objectPath) ||
+      objectPath.split("/").some((segment) => !segment || segment === "." || segment === "..") ||
       objectPath.startsWith("course-files/")
     ) {
       return json({ error: "This resource is not stored as a private course file." }, 400);
