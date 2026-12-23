@@ -4,7 +4,7 @@ import { ArrowUpRight, ShoppingBag, X } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 
 type Props = { children: React.ReactNode; user: { id: string } | null };
-type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown };
+type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown; announcement_audience?: unknown; announcement_starts_at?: unknown; announcement_ends_at?: unknown };
 const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
@@ -18,7 +18,7 @@ const links = [
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState(defaultAnnouncement);
-  const [announcementVisible, setAnnouncementVisible] = useState(true);
+  const [announcementEnabled, setAnnouncementEnabled] = useState(true);\n  const [announcementAudience, setAnnouncementAudience] = useState('all');\n  const [announcementStarts, setAnnouncementStarts] = useState('');\n  const [announcementEnds, setAnnouncementEnds] = useState('');\n  const [now, setNow] = useState(Date.now());
   const accountPath = user ? '/dashboard' : '/login';
   const close = () => setOpen(false);
 
@@ -30,7 +30,7 @@ export default function SiteShell({ children, user }: Props) {
         if (!active || error || !data) return;
         const settings = (data.value || {}) as HomepageSettings;
         if (typeof settings.announcement === 'string') setAnnouncement(settings.announcement);
-        if (typeof settings.announcement_enabled === 'boolean') setAnnouncementVisible(settings.announcement_enabled);
+        if (typeof settings.announcement_enabled === 'boolean') setAnnouncementEnabled(settings.announcement_enabled);\n        if (typeof settings.announcement_audience === 'string') setAnnouncementAudience(settings.announcement_audience);\n        if (typeof settings.announcement_starts_at === 'string') setAnnouncementStarts(settings.announcement_starts_at);\n        if (typeof settings.announcement_ends_at === 'string') setAnnouncementEnds(settings.announcement_ends_at);
       });
     return () => { active = false; };
   }, []);
