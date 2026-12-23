@@ -80,3 +80,10 @@ where conrelid = 'public.payment_audit_log'::regclass;
 - The payment-proof function must not update order/payment state in separate client-visible requests. If a deployment fails, revert the Edge Function only after confirming the live RPC state; do not remove a function still referenced by the deployed code.
 - Membership expiry is an update to real membership state and writes audit rows. Test with disposable rows before scheduling it.
 - Preserve all existing orders, payments, memberships, audit records, and the existing migration ledger.
+
+
+## Payment proof Edge Function hardening update
+
+The repository endpoint now requires a JSON object and reads the request body through a bounded stream (8 KiB maximum), including requests without a declared Content-Length. It cancels oversized streams, rejects unsupported content types with HTTP 415, returns HTTP 413 for oversized payloads, and avoids exposing raw RPC/parser messages to the browser. Server logs retain the RPC error code and mapped status for diagnosis. GitHub Actions runs Deno type checks for both the quiz and payment-proof Edge Functions, followed by the security smoke checks and frontend production build.
+
+This is repository-side hardening only. The live `submit-payment-proof` v6 endpoint remains unchanged and non-atomic until the payment RPC migration is reconciled and explicitly approved. Before rollout, integration-test: valid owned proof; invalid/oversized JSON; unsupported media type; missing or expired bearer token; another user's order/path; wrong MIME/signature; missing object; and a paid/closed order. Confirm that rejected/failed orders can resubmit only under the intended business rule and that the order, payment and audit row commit or roll back together.
