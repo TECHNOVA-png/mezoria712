@@ -45,6 +45,9 @@ jobs:
       - name: Checkout and auth regression audit
         working-directory: mezoria_project
         run: npm run audit:checkout
+      - name: Authentication regression audit
+        working-directory: mezoria_project
+        run: npm run audit:auth
       - name: Admin notification regression audit
         working-directory: mezoria_project
         run: npm run audit:notifications
