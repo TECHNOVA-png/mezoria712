@@ -189,6 +189,7 @@ const checks = [
   ["Affiliate click dedupe separates UTM mediums", read("src/App.tsx").includes("(params.get('utm_medium')||'')")],
   ["Affiliate click dedupe retains campaign separation", read("src/App.tsx").includes("(params.get('utm_campaign')||'')")],
   ["Inventory manager uses stock quantity tracking", inventory.includes("stock_quantity")],
+  ["Product catalogue uses MÉZORIA-managed manual fulfilment only", app.includes("Manual (MÉZORIA-managed)") && !app.includes('value="printify"') && !app.includes('value="whop"') && app.includes("setFulfillment('manual')")],
   ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
   ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
