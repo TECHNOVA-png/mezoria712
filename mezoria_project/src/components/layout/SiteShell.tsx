@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowUpRight, ShoppingBag, X } from 'lucide-react';
+import { supabase } from '../../config/supabase';
 
 type Props = { children: React.ReactNode; user: { id: string } | null };
+type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown };
+const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
@@ -14,12 +17,27 @@ const links = [
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState(defaultAnnouncement);
+  const [announcementVisible, setAnnouncementVisible] = useState(true);
   const accountPath = user ? '/dashboard' : '/login';
   const close = () => setOpen(false);
 
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return () => { active = false; };
+    supabase.from('site_settings').select('value').eq('key', 'homepage_settings').maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const settings = (data.value || {}) as HomepageSettings;
+        if (typeof settings.announcement === 'string') setAnnouncement(settings.announcement);
+        if (typeof settings.announcement_enabled === 'boolean') setAnnouncementVisible(settings.announcement_enabled);
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="mezoria-site">
-      <div className="announcement-bar">A WORLD OF IDEAS, MADE TANGIBLE <span>—</span> WELCOME TO MÉZORIA</div>
+      {announcementVisible && announcement.trim() && <div className="announcement-bar">{announcement}</div>}
       <header className="site-header">
         <Link to="/" className="brand-lockup" aria-label="MÉZORIA home" onClick={close}>
           <span className="brand-wordmark">MÉZORIA</span>
