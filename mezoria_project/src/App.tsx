@@ -20,6 +20,7 @@ import { LearningServicesManager } from './pages/Admin/LearningServicesManager';
 import { ContactInbox } from './pages/Admin/ContactInbox';
 import { MyLearning } from './pages/Dashboard/MyLearning';
 import { AdminOverview } from './pages/Admin/AdminOverview';
+import { AdminActivityFeed } from './pages/Admin/AdminActivityFeed';
 import { AdminEnrollments } from './pages/Admin/AdminEnrollments';
 import { AdminCertificates } from './pages/Admin/AdminCertificates';
 import { CourseQuizManager } from './pages/Admin/CourseQuizManager';
@@ -94,7 +95,7 @@ function Admin(){
   </aside>
   <div style={{minWidth:0,background:'#F5EBDD',borderRadius:22,padding:'clamp(14px,2vw,28px)',color:'#210910'}}>
    <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:24}}><div><span className="eyebrow">MÉZORIA / ADMINISTRATION</span><h1 style={{margin:'8px 0 4px'}}>Welcome back, Admin!</h1><p style={{margin:0,opacity:.7}}>Here's what's happening with your platform.</p></div><div style={{fontSize:13,background:'#fff8f2',padding:'10px 14px',borderRadius:14}}>◷　Live records · Refresh analytics below</div></header>
-   <section id="admin-overview" style={{scrollMarginTop:20}}><AdminOverview/></section>
+   <section id="admin-overview" style={{scrollMarginTop:20}}><AdminOverview/><AdminActivityFeed/></section>
    <section id="admin-users" style={{scrollMarginTop:20,marginTop:24}}><h2>Users & learner activity</h2><p>Registered learner totals and activity are available in the overview. Individual account access remains protected by Supabase roles and row-level security.</p></section>
    <section id="admin-products" style={{scrollMarginTop:20,marginTop:24}}><ProductManager/></section>
    <section id="admin-academy" style={{scrollMarginTop:20,marginTop:24}}><CourseCatalogManager/><CourseModulesManager/><CourseLessonsManager/><CourseQuizManager/><AdminEnrollments/><AdminCertificates/></section>
