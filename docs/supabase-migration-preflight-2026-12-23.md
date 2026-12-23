@@ -6,8 +6,8 @@ Read-only audit of repository migrations against the linked Supabase project's m
 
 - Branch: `feature/mezoria-chatbot-panels-20261221`
 - Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
-- The two CI runs for `d8631ef1` completed successfully.
-- Payment-proof hardening commits `fcce7886`, `f4605571` and `61dcdd08` have successful CI runs. Signature-validation commits `07069a4a` and `d359da0e`, plus this documentation update, are newer; their CI runs must complete before release.
+- The two CI runs for `2e2cf1df` completed successfully.
+- Payment-proof signature validation and static security checks completed successfully in CI.
 - PR #2 remains draft and unmerged.
 
 ## Migration history divergence
@@ -24,6 +24,7 @@ The live migration history contains `20261223115730`, while repository migration
 | Quiz integrity | Required score fields exist and are NOT NULL. `course_quiz_attempts` had 0 rows at audit time. | Existing live RPC is SECURITY DEFINER and executable only by `postgres` and `service_role`; keep browser roles denied. Existing indexes already cover quiz-attempt and quiz-question lookup prefixes, so the migration no longer creates duplicate indexes under new names. |
 | Learner progress summary | All referenced columns in enrollments, courses, lessons, lesson_progress, quizzes, attempts, certificates and certificate requests were found. | View is absent. Current policies limit underlying learner rows to own data and admins. |
 | Lesson progress writes | `save_lesson_progress` is absent; direct learner INSERT/UPDATE policies still exist. | Install and test the authenticated RPC before applying the direct-write lockdown migration. |
+| Private lesson resources | `course-files` bucket exists and is private, with a 100 MiB file limit and no bucket MIME allowlist. Repo has `lesson-resource-url`; live Edge Function inventory does not include it. | Deploy only after reviewing the source and validating object-key conventions. The function authenticates the learner, checks active enrolment unless preview, rejects external/traversal paths, and signs private course-file objects for 10 minutes. Until deployment, private lesson video/audio/resource links in remote My Learning will fail. |
 | Customer service enquiries | `contact_messages.user_id` is absent; one existing contact row was present. | Apply ownership migration only after verifying existing row preservation and trigger/policy behavior. |
 
 ### Live Academy security observations
@@ -53,8 +54,9 @@ Counts are point-in-time observations, not guarantees about later data.
 3. Apply and verify membership lifecycle primitives in a controlled window.
 4. Apply AI Tutor quota table/RPC and verify service-role-only grants before deploying the repository `mezoria-assistant` function.
 5. Apply quiz integrity and learner progress summary only after checking referenced columns, constraints and policies. Preserve the service-role-only quiz RPC grant.
-6. Install `save_lesson_progress`, verify authenticated active-enrolment writes, then remove direct learner writes.
-7. Add `contact_messages.user_id` ownership support and test existing contact row preservation.
-8. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
+6. Deploy and verify `lesson-resource-url` before relying on remote private lesson playback; upload course assets as exact object keys in private `course-files`.
+7. Install `save_lesson_progress`, verify authenticated active-enrolment writes, then remove direct learner writes.
+8. Add `contact_messages.user_id` ownership support and test existing contact row preservation.
+9. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
 
 **No live database changes or Edge Function deployments were made during this preflight.**
