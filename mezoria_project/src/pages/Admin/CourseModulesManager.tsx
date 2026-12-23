@@ -2,12 +2,12 @@ import { useEffect,useMemo,useState,type FormEvent } from 'react';
 import { supabase } from '../../config/supabase';
 type Course={id:string;title:string;status:string};
 type Module={id:string;course_id:string;title:string;description:string|null;sort_order:number;is_preview:boolean};
-type LessonCheck={id:string;module_id:string|null;content_text:string|null;lecture_script:string|null;video_url:string|null;audio_url:string|null;is_preview:boolean};
+type LessonCheck={id:string;module_id:string|null;title:string;content_text:string|null;lecture_script:string|null;video_url:string|null;audio_url:string|null;is_preview:boolean};
 export function CourseModulesManager(){
  const [courses,setCourses]=useState<Course[]>([]);const [rows,setRows]=useState<Module[]>([]);const [lessonChecks,setLessonChecks]=useState<LessonCheck[]>([]);const [courseId,setCourseId]=useState('');
  const [id,setId]=useState('');const [title,setTitle]=useState('');const [description,setDescription]=useState('');const [sort,setSort]=useState('0');const [preview,setPreview]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  async function loadCourses(){if(!supabase)return;const {data,error}=await supabase.from('courses').select('id,title,status').order('created_at',{ascending:false});if(error){setMessage(error.message);return;}setCourses(data||[]);if(!courseId&&data?.[0])setCourseId(data[0].id);}
- async function load(id=courseId){if(!supabase||!id)return;const [m,l]=await Promise.all([supabase.from('course_modules').select('*').eq('course_id',id).order('sort_order'),supabase.from('lessons').select('id,module_id,content_text,lecture_script,video_url,audio_url,is_preview').eq('course_id',id)]);if(m.error||l.error){setMessage(m.error?.message||l.error?.message||'Could not load curriculum.');return;}setRows((m.data||[]) as Module[]);setLessonChecks((l.data||[]) as LessonCheck[]);}
+ async function load(id=courseId){if(!supabase||!id)return;const [m,l]=await Promise.all([supabase.from('course_modules').select('*').eq('course_id',id).order('sort_order'),supabase.from('lessons').select('id,module_id,title,content_text,lecture_script,video_url,audio_url,is_preview').eq('course_id',id)]);if(m.error||l.error){setMessage(m.error?.message||l.error?.message||'Could not load curriculum.');return;}setRows((m.data||[]) as Module[]);setLessonChecks((l.data||[]) as LessonCheck[]);}
  useEffect(()=>{void loadCourses()},[]);useEffect(()=>{if(courseId)void load(courseId);else{setRows([]);setLessonChecks([])}},[courseId]);
  function reset(){setId('');setTitle('');setDescription('');setSort(String(rows.length));setPreview(false);}
  function edit(m:Module){setId(m.id);setTitle(m.title);setDescription(m.description||'');setSort(String(m.sort_order));setPreview(m.is_preview);}
