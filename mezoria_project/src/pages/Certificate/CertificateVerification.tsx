@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
-import { downloadCertificatePdf } from '../../lib/certificatePdf';
+import { createCertificatePdf } from '../../lib/certificatePdf';
 
 type RecordData = {
   valid: boolean;
@@ -14,7 +14,7 @@ type RecordData = {
   message: string;
 };
 
-export default function CertificateVerification() {
+function openCertificateDownload(url: string) {\n  const anchor = document.createElement('a');\n  anchor.href = url;\n  anchor.target = '_blank';\n  anchor.rel = 'noopener noreferrer';\n  document.body.appendChild(anchor);\n  anchor.click();\n  anchor.remove();\n}\n\nexport default function CertificateVerification() {
   const { code = '' } = useParams();
   const [record, setRecord] = useState<RecordData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,7 +22,7 @@ export default function CertificateVerification() {
   const [signature, setSignature] = useState('');
   const [founder, setFounder] = useState('MÉZORIA Founder');
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState('');
+  const [downloadError, setDownloadError] = useState('');\n  const [isSignedIn, setIsSignedIn] = useState(false);\n  const [archiveExists, setArchiveExists] = useState(false);\n  const [archiving, setArchiving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -75,17 +75,33 @@ export default function CertificateVerification() {
     return () => { active = false; };
   }, [code]);
 
+  useEffect(() => {
+    let active = true;
+    async function checkArchive() {
+      if (!supabase || !record?.valid || !record.certificate_code) return;
+      const { data: authData } = await supabase.auth.getUser();
+      if (!active || !authData.user) return;
+      setIsSignedIn(true);
+      const { data } = await supabase.functions.invoke('archive-course-certificate', {
+        body: { action: 'download', certificate_code: record.certificate_code },
+      });
+      if (active && data?.success) setArchiveExists(true);
+    }
+    void checkArchive();
+    return () => { active = false; };
+  }, [record?.valid, record?.certificate_code]);
+
   const verifyUrl = typeof window !== 'undefined'
     ? window.location.origin + '/certificate/' + encodeURIComponent(code)
     : '';
   const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(verifyUrl);
 
-  async function handleDownloadPdf() {
-    if (!record?.valid || downloading) return;
-    setDownloading(true);
+  async function handleArchivePdf() {
+    if (!supabase || !record?.valid || archiving) return;
+    setArchiving(true);
     setDownloadError('');
     try {
-      await downloadCertificatePdf({
+      const pdf = await createCertificatePdf({
         studentName: record.student_name,
         courseTitle: record.course_title,
         certificateCode: record.certificate_code,
@@ -93,10 +109,33 @@ export default function CertificateVerification() {
         founderName: founder,
         verificationUrl: verifyUrl,
       });
+      const form = new FormData();
+      form.append('action', 'archive');
+      form.append('certificate_code', record.certificate_code);
+      form.append('file', new File([pdf], `MEZORIA-Certificate-${record.certificate_code}.pdf`, { type: 'application/pdf' }));
+      const { data, error } = await supabase.functions.invoke('archive-course-certificate', { body: form });
+      if (error) throw error;
+      if (!data?.success || !data?.signed_url) throw new Error(data?.error || 'The PDF could not be saved to your archive.');
+      setArchiveExists(true);
+      openCertificateDownload(data.signed_url);
     } catch {
-      setDownloadError('The PDF could not be generated. Please try again or use Print / Save as PDF.');
+      setDownloadError('The private certificate archive is not ready or the save failed. Please try again later.');
     } finally {
-      setDownloading(false);
+      setArchiving(false);
+    }
+  }
+
+  async function handleDownloadArchivedPdf() {
+    if (!supabase || !record?.valid) return;
+    setDownloadError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('archive-course-certificate', {
+        body: { action: 'download', certificate_code: record.certificate_code },
+      });
+      if (error || !data?.signed_url) throw error || new Error('No archived PDF found.');
+      openCertificateDownload(data.signed_url);
+    } catch {
+      setDownloadError('The saved PDF could not be retrieved. Please save it again or try later.');
     }
   }
 
@@ -123,7 +162,7 @@ export default function CertificateVerification() {
   return <main className="content-section certificate-page">
     <div className="certificate-toolbar">
       <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
-      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? 'Preparing PDF…' : 'Download PDF'}</button><button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
+      <div className="certificate-download-actions no-print">{isSignedIn && <><button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : archiveExists ? 'Update archive & download' : 'Save to my archive'}</button>{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
     </div>
     <article className="certificate-paper">
       <div className="certificate-inner">
