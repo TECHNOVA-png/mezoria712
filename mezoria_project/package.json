@@ -14,7 +14,8 @@
     "audit:checkout": "node scripts/checkout-auth-audit.mjs",
     "audit:notifications": "node scripts/notification-audit.mjs",
     "audit:dashboard": "node scripts/dashboard-regression-audit.mjs",
-    "audit:auth": "node scripts/auth-regression-audit.mjs"
+    "audit:auth": "node scripts/auth-regression-audit.mjs",
+    "audit:launch": "node scripts/launch-readiness-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
