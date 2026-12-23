@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
       .map((byte) => byte.toString(16).padStart(2, "0"))
       .join("");
     const quotaResponse = await fetch(
-      `${supabaseUrl.replace(/\\/$/, "")}/rest/v1/rpc/consume_ai_tutor_quota`,
+      `${new URL(supabaseUrl).origin}/rest/v1/rpc/consume_ai_tutor_quota`,
       {
         method: "POST",
         headers: {
