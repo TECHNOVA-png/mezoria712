@@ -6,6 +6,9 @@ const read = (path) => readFileSync(resolve(process.cwd(), path), "utf8");
 const app = read("src/App.tsx");
 const academyCheckout = read("src/pages/Academy/CourseCheckout.tsx");
 const courseOrder = read("../supabase/functions/create-course-order/index.ts");
+const storeOrder = read("../supabase/functions/create-order/index.ts");
+const adminOrderReview = read("../supabase/functions/admin-review-order/index.ts");
+const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -37,6 +40,11 @@ const checks = [
   ["Course order validates referral codes server-side", courseOrder.includes("referralCode") && courseOrder.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
   ["Course order stores approved affiliate attribution for conversion review", courseOrder.includes("affiliate_id:affiliate.id") && courseOrder.includes("affiliate_referral_code:affiliate.referral_code") && courseOrder.includes("affiliate_commission_rate:Number(affiliate.commission_rate??10)")],
   ["Course orders exclude self-referrals", courseOrder.includes("found.user_id!==user.id")],
+  ["Store orders persist approved affiliate attribution", storeOrder.includes("affiliate_id:affiliate.id") && storeOrder.includes("affiliate_referral_code:affiliate.referral_code") && storeOrder.includes("affiliate_commission_rate:Number(affiliate.commission_rate??10)")],
+  ["Order review blocks self-referrals before recording commissions", adminOrderReview.includes("affiliate.user_id === order.user_id")],
+  ["Order review records eligible affiliate conversions", adminOrderReview.includes("affiliate_conversions") && adminOrderReview.includes("eligibleSubtotal")],
+  ["Order review creates commissions idempotently per conversion", adminOrderReview.includes("affiliate_commissions") && adminOrderReview.includes("conversion_id") && adminOrderReview.includes("23505")],
+  ["Customer service enquiries subscribe to own project updates", serviceEnquiries.includes("postgres_changes") && serviceEnquiries.includes("user_id=eq.")],
   ["Store checkout forwards referral code to its order endpoint", app.includes("referral_code:referralCode") && app.includes("mezoria_referral_code")],
   ["Affiliate referral capture validates code format", app.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
   ["Affiliate referral capture preserves first-touch attribution", app.includes("if(!localStorage.getItem('mezoria_referral_code'))")],
