@@ -1,6 +1,6 @@
 -- Persistent daily request quota for the public MÉZORIA AI tutor.
 -- The Edge Function supplies an HMAC-SHA256 subject hash; raw IPs are never stored.
-create table if not exists public.ai_tutor_quota_row (
+create table if not exists public.ai_tutor_usage (
   quota_row_date date not null,
   subject_hash text not null check (subject_hash ~ '^[0-9a-f]{64}$'),
   request_count integer not null default 0 check (request_count >= 0),
@@ -9,9 +9,9 @@ create table if not exists public.ai_tutor_quota_row (
   primary key (quota_row_date, subject_hash)
 );
 
-alter table public.ai_tutor_quota_row enable row level security;
-revoke all on table public.ai_tutor_quota_row from public, anon, authenticated;
-grant select, insert, update, delete on table public.ai_tutor_quota_row to service_role;
+alter table public.ai_tutor_usage enable row level security;
+revoke all on table public.ai_tutor_usage from public, anon, authenticated;
+grant select, insert, update, delete on table public.ai_tutor_usage to service_role;
 
 create or replace function public.consume_ai_tutor_quota(
   p_subject_hash text,
@@ -35,7 +35,7 @@ begin
     raise exception 'Invalid daily quota limit' using errcode = '22023';
   end if;
 
-  insert into public.ai_tutor_quota_row as quota_row
+  insert into public.ai_tutor_usage as quota_row
     (quota_row_date, subject_hash, request_count, updated_at)
   values
     (v_date, p_subject_hash, 1, p_as_of)
@@ -49,7 +49,7 @@ begin
 
   if not v_allowed then
     select quota_row.request_count into v_count
-    from public.ai_tutor_quota_row as quota_row
+    from public.ai_tutor_usage as quota_row
     where quota_row.quota_row_date = v_date
       and quota_row.subject_hash = p_subject_hash;
   end if;
