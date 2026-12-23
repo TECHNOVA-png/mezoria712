@@ -11,8 +11,8 @@ const adminStart = app.indexOf('function Admin()');
 const checkoutStart = app.indexOf('function Checkout(');
 const cartStart = app.indexOf('function Cart(');
 const dashboard = app.slice(dashboardStart, adminStart);
-const admin = app.slice(adminStart, app.indexOf('function ', adminStart + 1));
-const checkout = app.slice(checkoutStart, cartStart);
+const admin = app.slice(adminStart);
+const checkout = app.slice(checkoutStart, app.indexOf('function Dashboard()', checkoutStart));
 
 const checks = [
   ['Document declares English as its language', /<html lang="en">/.test(html)],
