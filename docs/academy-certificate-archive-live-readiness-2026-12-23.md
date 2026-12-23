@@ -9,7 +9,7 @@ This is a read-only production review plus repository-only fixes. No migration, 
 ## Review outcomes
 
 1. **CI:** latest code build verification for `ef3a8011` completed successfully (2/2). The subsequent documentation-only commit `45ae80e4` did not trigger a workflow run.
-2. **Migration ledger:** live migration history ends at `20261223115730`. The repository contains 12 Academy/payment/support migrations after or around that point which are not recorded in live history. Treat these as pending until each effect is reconciled; do not bulk-push or fabricate ledger entries.
+2. **Migration ledger:** live migration history ends at `20261223115730`. The repository contains 13 Academy/payment/support migrations after or around that point which are not recorded in live history (including the new quiz-answer validation hardening migration). Treat these as pending until each effect is reconciled; do not bulk-push or fabricate ledger entries.
 3. **Certificate schema:** live `course_certificates` has the original identity columns, `UNIQUE(enrollment_id)`, unique certificate code, and status check `issued|revoked`. It does not yet have `revoked_at`, `revoked_by`, `certificate_version`, or `reissued_from_certificate_id`. The live table therefore cannot yet support immutable multi-version reissue.
 4. **Archive schema:** live `course_certificate_archives` table and `course-certificates` Storage bucket are absent. The existing `course-files` and `payment-proofs` buckets are private; neither is a substitute for the certificate archive.
 5. **Archive Edge Function:** `archive-course-certificate` is absent from the live function inventory. The repository archive UI is therefore not production-functional yet and should remain behind the migration/deployment gate.
@@ -49,14 +49,29 @@ The 12 pending files were inspected to identify safe relative ordering. This is 
 | `20261223180000_certificate_lifecycle_audit` | Adds revoked_at/revoked_by and creates append-only certificate event history; must precede the repository verifier that selects revoked_at. |
 | `20261223190000_versioned_course_certificate_reissue` | Depends on the lifecycle columns/event table from `20261223180000`; drops the confirmed enrollment unique constraint and adds versioned history. |
 | `20261223200000_private_certificate_pdf_archive` | Adds the private bucket and archive table; should follow certificate lifecycle/reissue reconciliation and be tested with the archive Edge Function. |
+| `20261223210000_harden_quiz_answer_validation` | Replaces the server-only quiz grading RPC to reject null, malformed, fractional and out-of-range answer selections; deploy the matching migration before relying on the hardened behavior. |
 
 Important sequencing: apply and validate the secure lesson-progress RPC before locking down direct writes; apply certificate lifecycle audit before versioned reissue; apply those certificate prerequisites before deploying the updated verifier. Migration timestamps alone are not sufficient evidence that all dependencies and current live objects are aligned.
+
+## Additional live Academy and payment preflight (read-only)
+
+A second catalog/data review was performed after the dependency map:
+
+- **Quiz attempts:** live `course_quiz_attempts` contains 0 rows; a direct validation query found 0 rows violating the proposed score bounds. The score CHECK in `20261223123000` is therefore currently data-safe, subject to rechecking immediately before application.
+- **Quiz submission integration:** live `submit-course-quiz` v1 verifies the bearer token with `auth.getUser(token)`, derives `p_user_id` from that user, and calls the grading RPC through a service-role client. This is compatible with `20261223123000` revoking browser execution and granting service_role. The existing deployed SQL grading RPC accepts a JSON answer object where `selected_option` can be null: its comparison checks do not reject NULL, potentially recording a malformed answer as incorrect. Added `20261223210000_harden_quiz_answer_validation.sql` to reject non-object answers, missing/non-numeric/fractional/negative/out-of-range options before an attempt is stored. Static security-audit assertions cover these cases.
+- **Lesson progress:** live `lesson_progress` contains 0 rows. Current learner dashboard source writes progress through `save_lesson_progress` RPC and does not directly upsert/update the table. The admin lesson manager edits `lessons`, not learner progress. This supports the intended `20261223133000` then `20261223160000` sequence; still recheck other custom clients before removing direct grants.
+- **Payment proof:** live database has 4 orders and 4 matching payment rows, exactly one payment per order. Three orders are `failed` with `rejected` payments; one is `paid` with an `approved` payment. The atomic RPC allows the rejected failed orders to resubmit and rejects the paid order. The live event-source CHECK permits `order`, matching the new RPC audit event.
+- **Payment Edge Function deployment gate:** live `submit-payment-proof` v6 still performs separate order and payment updates (not atomic). Repository source now validates the stored proof and calls `submit_payment_proof_atomic`. Apply and verify `20261223110000` before deploying that repository Edge Function; deploying it first will fail because the RPC does not yet exist. Do not treat the live v6 endpoint as atomic.
+- **Contact enquiries:** live `contact_messages` contains 1 row and currently has no trigger. The ownership migration adds a nullable `user_id` and before-insert trigger; existing row remains unassigned, while future authenticated inserts can be tied to their account. Existing admin read/update/delete policies remain present; the migration adds customer own-row reads.
+- **Membership lifecycle:** live `memberships` contains 0 rows, and the referenced `audit_logs` columns exist. The expiry function is service-role-only; no scheduler is created by this migration, so expiry will not run automatically without a trusted scheduled invocation.
+
+These observations do not authorize migration application or Edge Function deployment. Counts and policies can change; rerun preflight against the current live state immediately before any approved rollout.
 
 ## Required rollout order
 
 Do not enable the archive UI in production until all gates pass:
 
-1. Reconcile all missing migration versions with the full live schema, policies, triggers, grants, indexes, functions and migration ledger. The current divergence includes `20261223110000`, `20261223113000`, `20261223120000`, `20261223123000`, `20261223130000`, `20261223133000`, `20261223150000`, `20261223160000`, `20261223170000`, `20261223180000`, `20261223190000`, and `20261223200000`.
+1. Reconcile all missing migration versions with the full live schema, policies, triggers, grants, indexes, functions and migration ledger. The current divergence includes `20261223110000`, `20261223113000`, `20261223120000`, `20261223123000`, `20261223130000`, `20261223133000`, `20261223150000`, `20261223160000`, `20261223170000`, `20261223180000`, `20261223190000`, `20261223200000`, and `20261223210000`.
 2. Confirm and install the prerequisites for certificate lifecycle audit and versioned reissue. Preserve every existing certificate code and row.
 3. Apply `20261223200000_private_certificate_pdf_archive.sql` only after its certificate-table prerequisites are live. Verify private bucket settings, RLS and the absence of browser Storage object policies.
 4. Deploy the updated `verify-course-certificate` only after `revoked_at` exists and is verified. Keep its public verification route and self-validation behavior consistent with the deployed configuration.
