@@ -54,6 +54,9 @@ jobs:
       - name: Launch readiness and accessibility baseline audit
         working-directory: mezoria_project
         run: npm run audit:launch
+      - name: External link safety audit
+        working-directory: mezoria_project
+        run: npm run audit:links
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
