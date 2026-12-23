@@ -42,6 +42,7 @@ const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
 const recovery = read("src/pages/Admin/AffiliateRecoveryBalance.tsx");
 const affiliateAdmin = read("src/pages/Admin/AffiliateAdmin.tsx");
 const paymentAudit = read("src/pages/Admin/PaymentAuditLog.tsx");
+const controlCharacterRegex = String.raw`/[\u0000-\u001f]/`;
 
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
@@ -72,6 +73,9 @@ const checks = [
   ["Payment proof RPC is executable only by authenticated users", paymentProofRpc.includes("revoke all on function public.submit_payment_proof_atomic") && paymentProofRpc.includes("to authenticated")],
   ["Payment proof Edge Function verifies user and private storage object before RPC", paymentProofFunction.includes("auth.getUser(token)") && paymentProofFunction.includes('.from("payment-proofs").list(folder') && paymentProofFunction.includes('rpc("submit_payment_proof_atomic"')],
   ["Payment proof endpoint enforces an 8 KiB streamed JSON body limit", paymentProofFunction.includes("MAX_BODY_BYTES = 8 * 1024") && paymentProofFunction.includes("reader.cancel()") && paymentProofFunction.includes("total > MAX_BODY_BYTES") && paymentProofFunction.includes("/^application\\/json(?:;|$)/i.test(contentType)")],
+  ["Payment proof filenames reject control characters without rejecting normal letters", paymentProofFunction.includes(controlCharacterRegex) && new RegExp("[\\\\u0000-\\\\u001f]").test("\u0001") && !new RegExp("[\\\\u0000-\\\\u001f]").test("u")],
+  ["Private lesson resource paths reject control characters correctly", lessonResourceFunction.includes(controlCharacterRegex)],
+  ["Affiliate landing paths reject control characters correctly", read("../supabase/functions/affiliate-track-click/index.ts").includes(controlCharacterRegex)],
   ["Payment proof endpoint sanitizes RPC and parser errors for clients", paymentProofFunction.includes("safeMessage") && paymentProofFunction.includes("Payment proof RPC failed") && paymentProofFunction.includes("Invalid payment proof submission.") && !paymentProofFunction.includes("error.message || \"Could not submit payment proof.\"")],
   ["Payment proof Edge Function rejects unsafe object names and searches for the exact stored file", paymentProofFunction.includes('fileName.includes("\\\\")') && paymentProofFunction.includes("search: fileName") && paymentProofFunction.includes("file.name === fileName")],
   ["Payment proof Edge Function validates stored MIME type and enforces the 10 MB server-side limit", paymentProofFunction.includes("storedFile?.metadata?.mimetype") && paymentProofFunction.includes('!allowedTypes.has(storedMime || "")') && paymentProofFunction.includes("Number.isFinite(storedSize)") && paymentProofFunction.includes("storedSize > 10 * 1024 * 1024")],
