@@ -11,6 +11,7 @@ export default function AffiliatePage(){const [user,setUser]=useState<any>(null)
   }
   let cancelled = false;
   async function loadAffiliate() {
+    if (!client) return;
     const { data: authData } = await client.auth.getUser();
     if (cancelled) return;
     const currentUser = authData.user;
