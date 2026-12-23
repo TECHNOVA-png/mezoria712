@@ -28,6 +28,7 @@ alter table public.course_certificate_archives enable row level security;
 
 revoke all on public.course_certificate_archives from public, anon, authenticated;
 grant select on public.course_certificate_archives to authenticated;
+grant all on public.course_certificate_archives to service_role;
 
 drop policy if exists "Learners read their own certificate archives" on public.course_certificate_archives;
 create policy "Learners read their own certificate archives"
