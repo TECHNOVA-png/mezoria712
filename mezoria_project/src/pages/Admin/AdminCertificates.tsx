@@ -3,7 +3,7 @@ import { supabase } from '../../config/supabase';
 
 type Request = {
   id: string; user_id: string; course_id: string; enrollment_id: string;
-  status: string; requested_at: string; admin_note: string | null;
+  status: string; requested_at: string; admin_note: string | null; reviewed_at: string | null; reviewed_by: string | null;
   courses: { title: string } | null;
 };
 type Certificate = {
@@ -32,7 +32,7 @@ export function AdminCertificates() {
     setLoading(true);
     const [requests, issued] = await Promise.all([
       supabase.from('course_certificate_requests')
-        .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,courses(title)')
+        .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,reviewed_at,reviewed_by,courses(title)')
         .order('requested_at', { ascending: false }),
       supabase.from('course_certificates')
         .select('id,user_id,course_id,certificate_code,issued_at,status,courses(title)')
@@ -128,6 +128,7 @@ export function AdminCertificates() {
             <p>{r.status} · {new Date(r.requested_at).toLocaleString()}</p>
             <small>Student: {r.user_id} · Request: {r.id}</small>
             {r.admin_note && <p>Admin note: {r.admin_note}</p>}
+            {r.reviewed_at && <small>Reviewed {new Date(r.reviewed_at).toLocaleString()}{r.reviewed_by ? ' · Admin: ' + r.reviewed_by : ''}</small>}
           </div>
           {r.status === 'pending' && <div className="admin-actions">
             <button className="small-button" disabled={busy === r.id || busy !== null} onClick={() => void review(r, 'approved')}>{busy === r.id ? 'Processing...' : 'Approve & issue'}</button>
