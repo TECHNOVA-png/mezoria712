@@ -8,14 +8,27 @@ const money=(v:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency'
 const date=(v:string|null)=>v?new Date(v).toLocaleString():'Not recorded';
 export function CustomerOrders(){
  const [orders,setOrders]=useState<Order[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[busy,setBusy]=useState(''),[proofFile,setProofFile]=useState<File|null>(null),[reference,setReference]=useState('');
- const load=useCallback(async()=>{if(!supabase){setError('Store connection is unavailable.');setLoading(false);return;}setLoading(true);setError('');const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){setError('Sign in to view your orders.');setOrders([]);setLoading(false);return;}const {data,error:queryError}=await supabase.from('orders').select('id,status,total,currency,created_at,paid_at,payment_provider,fulfilment_status,shipping_provider,tracking_number,shipped_at,delivered_at,order_items(id,product_title,quantity,unit_price,line_total),payments(id,status,provider,amount,currency,created_at)').eq('user_id',user.id).order('created_at',{ascending:false});if(queryError)setError(queryError.message);else{const rows=(data||[]) as unknown as Order[];setOrders(rows);setSelected(current=>current&&rows.some(x=>x.id===current)?current:rows[0]?.id||'');}setLoading(false);},[]);
+ const load=useCallback(async()=>{
+  if(!supabase){setError('Store connection is unavailable.');setLoading(false);return;}
+  setLoading(true);setError('');
+  try{
+   const {data:{user},error:authError}=await supabase.auth.getUser();
+   if(authError||!user){setOrders([]);throw new Error('Sign in to view your orders.');}
+   const {data,error:queryError}=await supabase.from('orders').select('id,status,total,currency,created_at,paid_at,payment_provider,fulfilment_status,shipping_provider,tracking_number,shipped_at,delivered_at,order_items(id,product_title,quantity,unit_price,line_total),payments(id,status,provider,amount,currency,created_at)').eq('user_id',user.id).order('created_at',{ascending:false});
+   if(queryError)throw queryError;
+   const rows=(data||[]) as unknown as Order[];
+   setOrders(rows);setSelected(current=>current&&rows.some(x=>x.id===current)?current:rows[0]?.id||'');
+  }catch(e){setError(e instanceof Error?e.message:'Could not load your orders. Please try again.');}
+  finally{setLoading(false);}
+ },[]);
  useEffect(()=>{void load();},[load]);
  const active=orders.find(o=>o.id===selected)||null;
- async function cancel(o:Order){if(!supabase||!window.confirm('Cancel this unpaid order?'))return;setBusy(o.id);setError('');const {error}=await supabase.rpc('cancel_unpaid_customer_order',{p_order_id:o.id,p_reason:'Customer cancelled from order details'});if(error)setError(error.message);else await load();setBusy('');}
+ async function cancel(o:Order){if(!supabase||busy||!window.confirm('Cancel this unpaid order?'))return;setBusy(o.id);setError('');try{const {error}=await supabase.rpc('cancel_unpaid_customer_order',{p_order_id:o.id,p_reason:'Customer cancelled from order details'});if(error)throw error;await load();}catch(e){setError(e instanceof Error?e.message:'Could not cancel this order.');}finally{setBusy('');}}
  async function submitProof(o:Order){
   if(!supabase||!proofFile)return;
   const allowed=['image/png','image/jpeg','image/webp','application/pdf'];
   if(!allowed.includes(proofFile.type)){setError('Choose a PNG, JPG, WEBP or PDF payment proof.');return;}
+  if(proofFile.size===0){setError('The selected payment proof file is empty.');return;}
   if(proofFile.size>10*1024*1024){setError('Payment proof must be 10 MB or smaller.');return;}
   if(reference.trim().length<4||reference.trim().length>120){setError('Transaction reference must be 4–120 characters.');return;}
   setBusy(o.id);setError('');
@@ -40,7 +53,7 @@ export function CustomerOrders(){
   }catch(e:any){setError(e?.message||'Could not submit payment proof.');}
   finally{setBusy('');}
  }
- async function refund(o:Order){if(!supabase)return;const reason=window.prompt('Tell us why you are requesting a refund (at least 10 characters):');if(!reason)return;if(reason.trim().length<10){setError('Please provide at least 10 characters.');return;}setBusy(o.id);setError('');const {error}=await supabase.rpc('request_order_refund',{p_order_id:o.id,p_reason:reason.trim()});if(error)setError(error.message);else setError('Refund request submitted for MÉZORIA admin review.');setBusy('');}
+ async function refund(o:Order){if(!supabase||busy)return;const reason=window.prompt('Tell us why you are requesting a refund (at least 10 characters):');if(!reason)return;if(reason.trim().length<10){setError('Please provide at least 10 characters.');return;}setBusy(o.id);setError('');try{const {error}=await supabase.rpc('request_order_refund',{p_order_id:o.id,p_reason:reason.trim()});if(error)throw error;setError('Refund request submitted for MÉZORIA admin review.');}catch(e){setError(e instanceof Error?e.message:'Could not submit your refund request.');}finally{setBusy('');}}
  return <main className="content-section" style={{minHeight:'65vh'}}><header style={{display:'flex',justifyContent:'space-between',gap:14,alignItems:'end',flexWrap:'wrap',marginBottom:20}}><div><span className="eyebrow">YOUR MÉZORIA ACCOUNT</span><h1 style={{color:'#4B1024',margin:'6px 0'}}>Orders & delivery.</h1><p style={{margin:0,color:'#786970'}}>Open an order to see its items, payment review and delivery progress.</p></div><button className="small-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh orders</button></header>
  {error&&<div className="notice" role="status">{error}</div>}{loading?<div className="glass-panel info-panel">Loading your orders…</div>:!orders.length?<div className="glass-panel info-panel"><h2>No orders yet.</h2><p>Your MÉZORIA purchases and payment updates will appear here.</p><Link className="pill-button" to="/shop">Explore the shop</Link></div>:
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,290px),1fr))',gap:16,alignItems:'start'}}><section className="glass-panel info-panel" style={{padding:14}}><h2 style={{fontSize:24}}>Order history</h2>{orders.map(o=><button type="button" key={o.id} className="order-card" onClick={()=>setSelected(o.id)} style={{display:'block',width:'100%',textAlign:'left',cursor:'pointer',border:selected===o.id?'1px solid #4B1024':undefined,background:selected===o.id?'#f8eee8':undefined}}><div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><strong>#{o.id.slice(0,8).toUpperCase()}</strong><strong>{o.status.replaceAll('_',' ')}</strong></div><small>{new Date(o.created_at).toLocaleDateString()} · {o.order_items?.length||0} item(s)</small><strong style={{display:'block',marginTop:8}}>{money(o.total,o.currency)}</strong></button>)}</section>
