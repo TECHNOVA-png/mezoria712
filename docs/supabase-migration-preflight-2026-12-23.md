@@ -5,53 +5,54 @@ Read-only audit of repository migrations against the linked Supabase project's m
 ## CI baseline
 
 - Branch: `feature/mezoria-chatbot-panels-20261221`
-- Latest audited commit before this documentation update: `7181764daca3c63160a559325239f5287287e033`
-- Commerce security smoke checks: passed
-- Production build: passed
-- Both workflow runs for commit `7181764d` completed successfully.
+- Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
+- The two CI runs for `4f8bb1d8` completed successfully.
+- The latest follow-up commits in this update still require their own CI completion.
 - PR #2 remains draft and unmerged.
 
-## Repository migration files not present in the live migration history
+## Migration history divergence
 
-| Version | Migration | Preflight notes |
+The live migration history contains `20261223115730`, while repository migration files `20261223110000` and `20261223113000` are absent from the live migration history. Do not run a blind `supabase db push` or bulk migration apply. Reconcile the ledger against the complete live schema first; decide whether the older versions are safe to apply, require verified history repair, or should be replaced by forward-only migrations. Never mark a version applied without verifying all its effects.
+
+## Live schema and migration observations
+
+| Area | Live state | Rollout note |
 |---|---|---|
-| 20261223110000 | atomic_payment_proof_submission | Required live tables/columns appear present: orders, payments, payment_audit_log. Audit found zero orders without exactly one payment row. Still review Edge Function storage validation and payment state transitions before rollout. |
-| 20261223113000 | membership_lifecycle | Live memberships and audit_logs columns match the migration's referenced fields. Expiry RPC and renewal view are absent. |
-| 20261223120000 | ai_tutor_persistent_quota | ai_tutor_usage and consume_ai_tutor_quota are absent. |
-| 20261223123000 | academy_quiz_integrity | Quiz attempt table has zero rows, so score-bound constraint has no existing violating rows at audit time. Required quiz RPC exists and its execution grant is service-role-only (see below). |
-| 20261223130000 | learner_course_progress_summary | learner_course_progress view is absent. Its referenced Academy tables exist in the live schema; verify all column names and RLS semantics again immediately before rollout. |
-| 20261223133000 | secure_lesson_progress_rpc | save_lesson_progress is absent. MyLearning depends on this RPC for progress writes. |
-| 20261223150000 | customer_service_enquiry_tracking | contact_messages.user_id is absent; the migration adds it and installs ownership trigger/policies. One existing contact message row should be retained and tested after migration. |
-| 20261223160000 | lock_down_lesson_progress_writes | Live direct INSERT/UPDATE policies still exist on lesson_progress. Do not apply this lockdown until save_lesson_progress is installed and verified. |
+| Payment proof | Required order/payment/audit columns exist. Exactly one payment row was found per order at audit time. | Migration's audit event source must use an allowed live CHECK value. Repository fix classifies the event as `order`, not `customer`. |
+| Membership lifecycle | Referenced membership and audit columns exist. No memberships currently exist; no overdue active rows. | Expiry RPC and renewal view are absent. |
+| AI Tutor quota | `ai_tutor_usage` and `consume_ai_tutor_quota` are absent. | Current live `mezoria-assistant` is version 5 and does not call the quota RPC. Repository source now includes persistent quota calls. Apply the quota migration and verify it before deploying the repository Edge Function; deploying the function first will make requests fail with a quota-service 503. |
+| Quiz integrity | Required score fields exist and are NOT NULL. `course_quiz_attempts` had 0 rows at audit time. | Existing live RPC is SECURITY DEFINER and executable only by `postgres` and `service_role`; keep browser roles denied. Existing indexes already cover quiz-attempt and quiz-question lookup prefixes, so the migration no longer creates duplicate indexes under new names. |
+| Learner progress summary | All referenced columns in enrollments, courses, lessons, lesson_progress, quizzes, attempts, certificates and certificate requests were found. | View is absent. Current policies limit underlying learner rows to own data and admins. |
+| Lesson progress writes | `save_lesson_progress` is absent; direct learner INSERT/UPDATE policies still exist. | Install and test the authenticated RPC before applying the direct-write lockdown migration. |
+| Customer service enquiries | `contact_messages.user_id` is absent; one existing contact row was present. | Apply ownership migration only after verifying existing row preservation and trigger/policy behavior. |
 
-## Critical ordering / deployment warning
+### Live Academy security observations
 
-The live migration history already contains version `20261223115730`, while repository files `20261223110000` and `20261223113000` are missing remotely. The repository and remote migration histories have therefore diverged. Do not run a blind `supabase db push` or bulk migration apply. First reconcile the migration ledger with the exact live schema and decide whether the two older versions are safe to apply, need migration-history repair, or should be replaced by forward-only migrations. Do not mark versions applied without verifying their complete effects.
-
-## Live observations
-
-- `save_lesson_progress`: absent.
-- `consume_ai_tutor_quota`: absent.
-- `expire_memberships`: absent.
-- `learner_course_progress`: absent.
-- `submit_course_quiz_for_user(uuid,uuid,jsonb)`: present; SECURITY DEFINER.
-- Exact live ACL for `submit_course_quiz_for_user`: `postgres` and `service_role` have EXECUTE; `anon` and `authenticated` do not. This is the expected least-privilege posture because the `submit-course-quiz` Edge Function authenticates the caller and invokes the RPC using its service-role client. Keep the RPC service-role-only; do not grant it directly to browser clients.
-- `course_quiz_attempts`: 0 rows at audit time.
-- `lesson_progress`: 0 rows at audit time; direct learner INSERT and UPDATE policies still present.
-- `contact_messages`: 1 row at audit time; `user_id` absent.
-- `course_certificate_requests`: unique constraint on `enrollment_id` present.
-- Orders with other than exactly one payment row: 0 at audit time.
+- `submit_course_quiz_for_user(uuid,uuid,jsonb)` is present as SECURITY DEFINER. ACL permits `postgres` and `service_role`; `anon` and `authenticated` cannot execute it. The Edge Function authenticates the caller and derives user identity before invoking the RPC with service role.
+- `course_quiz_attempts` has required non-null score columns; existing attempt count was zero at audit time, so the proposed score-bounds check had no existing rows to reject.
+- `course_quiz_questions` and `course_quizzes` RLS restrict published quiz reads to active enrolled learners and admin access; answer-key table policy is admin-only.
+- `course_certificate_requests` has a unique index on `enrollment_id`; learner insert policy checks active enrollment, all lesson completion and required quiz passes.
+- Existing index `course_quiz_attempts_user_idx(user_id, quiz_id, submitted_at DESC)` covers the same lookup as the proposed new attempts index. Existing `course_quiz_questions_quiz_idx(quiz_id, sort_order)` covers the proposed lookup prefix. Duplicate index creation has been removed from the repository migration.
 
 Counts are point-in-time observations, not guarantees about later data.
+
+## Recent repository fixes
+
+- Payment-proof migration now writes an audit source accepted by the live `payment_audit_log_event_source_check`.
+- Added a regression assertion for that allowed event source.
+- Corrected AI Tutor quota endpoint URL construction in `mezoria-assistant`; the previous regex literal was malformed. It now uses `new URL(supabaseUrl).origin`.
+- Added a static security audit check that the AI Tutor function signs a subject hash and calls the persistent quota RPC.
+- Removed duplicate Academy quiz indexes from the quiz integrity migration.
 
 ## Safe rollout gates
 
 1. Reconcile migration ledger divergence before any apply.
-2. Validate payment proof Edge Function and RPC against live order/payment schema and existing records.
-3. Apply and verify membership and AI Tutor primitives in a controlled window.
-4. Apply quiz integrity and learner progress summary only after checking all referenced columns, constraints and policies. Preserve the service-role-only quiz RPC grant.
-5. Install `save_lesson_progress`, verify authenticated active-enrolment writes, then remove direct learner writes.
-6. Add `contact_messages.user_id` ownership support and test the existing contact row remains intact.
-7. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
+2. Validate payment-proof Edge Function and RPC against live order/payment schema and existing records.
+3. Apply and verify membership lifecycle primitives in a controlled window.
+4. Apply AI Tutor quota table/RPC and verify service-role-only grants before deploying the repository `mezoria-assistant` function.
+5. Apply quiz integrity and learner progress summary only after checking referenced columns, constraints and policies. Preserve the service-role-only quiz RPC grant.
+6. Install `save_lesson_progress`, verify authenticated active-enrolment writes, then remove direct learner writes.
+7. Add `contact_messages.user_id` ownership support and test existing contact row preservation.
+8. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
 
-**No live database changes were made during this preflight.**
+**No live database changes or Edge Function deployments were made during this preflight.**
