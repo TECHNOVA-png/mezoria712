@@ -32,8 +32,8 @@ export function AdminActivityFeed() {
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission>(typeof Notification === 'undefined' ? 'denied' : Notification.permission);
   const [latestAlert, setLatestAlert] = useState('');
 
-  const playAlert = useCallback(() => {
-    if (!soundEnabled || typeof window === 'undefined') return;
+  const playAlert = useCallback((force = false) => {
+    if ((!soundEnabled && !force) || typeof window === 'undefined') return;
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
@@ -55,6 +55,7 @@ export function AdminActivityFeed() {
 
   const enableAlerts = async () => {
     setSoundEnabled(true);
+    playAlert(true);
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         setBrowserPermission(await Notification.requestPermission());
