@@ -9,6 +9,8 @@ const courseOrder = read("../supabase/functions/create-course-order/index.ts");
 const storeOrder = read("../supabase/functions/create-order/index.ts");
 const adminOrderReview = read("../supabase/functions/admin-review-order/index.ts");
 const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
+const certificateReapply = read("../supabase/functions/reapply-course-certificate/index.ts");
+const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -45,6 +47,11 @@ const checks = [
   ["Order review records eligible affiliate conversions", adminOrderReview.includes("affiliate_conversions") && adminOrderReview.includes("eligibleSubtotal")],
   ["Order review creates commissions idempotently per conversion", adminOrderReview.includes("affiliate_commissions") && adminOrderReview.includes("conversion_id") && adminOrderReview.includes("23505")],
   ["Customer service enquiries subscribe to own project updates", serviceEnquiries.includes("postgres_changes") && serviceEnquiries.includes("user_id=eq.")],
+  ["Certificate reapplication authenticates the learner session", certificateReapply.includes("auth.getUser(token)") && certificateReapply.includes("eq(\"user_id\", user.id)")],
+  ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
+  ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
+  ["Certificate reapplication only reopens rejected requests", certificateReapply.includes(".eq(\"status\", \"rejected\")") && certificateReapply.includes("status: \"pending\"")],
+  ["Learner dashboard offers reapplication after rejection", learning.includes("reapply-course-certificate") && learning.includes("Reapply for certificate")],
   ["Store checkout forwards referral code to its order endpoint", app.includes("referral_code:referralCode") && app.includes("mezoria_referral_code")],
   ["Affiliate referral capture validates code format", app.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
   ["Affiliate referral capture preserves first-touch attribution", app.includes("if(!localStorage.getItem('mezoria_referral_code'))")],
