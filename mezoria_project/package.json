@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "audit:routes": "node scripts/route-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
