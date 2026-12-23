@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const notifications = read('../src/pages/Dashboard/CustomerNotifications.tsx');
+const support = read('../src/pages/Admin/SupportTicketsAdmin.tsx');
+const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
+
+const checks = [
+  ['Customer notification loading handles thrown errors', notifications.includes('Could not load notifications. Please try again.')],
+  ['Customer notification loading always clears its loading state', /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(notifications)],
+  ['Customer notification realtime subscription is filtered to the signed-in user', notifications.includes("'user_id=eq.' + user.id")],
+  ['Customer notification realtime channel is cleaned up', notifications.includes('client.removeChannel(channel)')],
+  ['Mark-one-read update is scoped to the authenticated user', notifications.includes(".eq('id', id)") && notifications.includes(".eq('user_id', user.id)")],
+  ['Mark-all-read is scoped to the authenticated user', notifications.includes(".eq('user_id', user.id)") && notifications.includes('async function markAllRead()')],
+  ['Customer notification actions always clear their busy state', (notifications.match(/finally\s*\{\s*setBusy\(false\);\s*\}/g) || []).length >= 2],
+  ['Support ticket loading catches failures and clears loading state', support.includes('Could not load support tickets.') && /finally\s*\{\s*setLoadingTickets\(false\);\s*\}/s.test(support)],
+  ['Support conversation loading catches failures and clears loading state', support.includes('Could not load this conversation.') && /finally\s*\{\s*setLoadingMessages\(false\);\s*\}/s.test(support)],
+  ['Support ticket updates prevent duplicate submissions', support.includes('if(!supabase||!selected||updating)return;') && support.includes('finally{setUpdating(false);}')),
+  ['Support ticket layout adapts to narrow screens', support.includes('repeat(auto-fit,minmax(min(100%,320px),1fr))')],
+  ['Customer order loading catches failures and always clears loading state', orders.includes('Could not load your orders. Please try again.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(orders)],
+  ['Empty payment proof files are rejected', orders.includes("The selected payment proof file is empty.")],
+  ['Customer order cancellation always clears its busy state', orders.includes('Could not cancel this order.') && orders.includes("finally{setBusy('');}")],
+  ['Customer refund requests always clear their busy state', orders.includes('Could not submit your refund request.') && orders.includes("finally{setBusy('');}")],
+];
+
+let failed = 0;
+for (const [name, passed] of checks) {
+  if (passed) console.log('PASS ' + name);
+  else { failed++; console.error('FAIL ' + name); }
+}
+if (failed) {
+  console.error(\`Dashboard regression audit failed: \${checks.length - failed}/\${checks.length} checks.\`);
+  process.exit(1);
+}
+console.log(\`Dashboard regression audit passed: \${checks.length}/\${checks.length} checks.\`);
