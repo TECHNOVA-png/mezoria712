@@ -45,7 +45,7 @@ for (const [name, passed] of checks) {
   else { failed++; console.error('FAIL ' + name); }
 }
 if (failed) {
-  console.error(\`Dashboard regression audit failed: \${checks.length - failed}/\${checks.length} checks.\`);
+  console.error('Dashboard regression audit failed: ' + (checks.length - failed) + '/' + checks.length + ' checks.');
   process.exit(1);
 }
-console.log(\`Dashboard regression audit passed: \${checks.length}/\${checks.length} checks.\`);
+console.log('Dashboard regression audit passed: ' + checks.length + '/' + checks.length + ' checks.');
