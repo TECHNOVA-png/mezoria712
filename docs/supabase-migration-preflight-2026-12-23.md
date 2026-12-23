@@ -7,19 +7,20 @@ Read-only audit of repository migrations against the linked Supabase project's m
 - Branch: `feature/mezoria-chatbot-panels-20261221`
 - Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
 - The two CI runs for `2e2cf1df` completed successfully.
+- Both runs for `233972ab` completed successfully; the latest path-hardening checks are still in progress as of this audit.
 - Payment-proof signature validation and static security checks completed successfully in CI.
 - PR #2 remains draft and unmerged.
 
 ## Migration history divergence
 
-The live migration history contains `20261223115730`, while repository migration files `20261223110000` and `20261223113000` are absent from the live migration history. Do not run a blind `supabase db push` or bulk migration apply. Reconcile the ledger against the complete live schema first; decide whether the older versions are safe to apply, require verified history repair, or should be replaced by forward-only migrations. Never mark a version applied without verifying all its effects.
+The live migration history ends at `20261223115730`, while repository migration files `20261223110000` (atomic payment-proof RPC) and `20261223113000` (membership lifecycle RPC/view) are absent from the live migration history. These are not merely ledger-only differences: live catalog checks confirm `submit_payment_proof_atomic(uuid,text,text)`, `expire_memberships(timestamptz)` and `memberships_due_for_renewal` are all absent. Do not run a blind `supabase db push` or bulk migration apply. Reconcile the ledger against the complete live schema first; choose a controlled forward-only migration or verified history repair. Never mark a version applied without verifying all its effects.
 
 ## Live schema and migration observations
 
 | Area | Live state | Rollout note |
 |---|---|---|
-| Payment proof | Required order/payment/audit columns exist. Exactly one payment row was found per order at audit time. Live `payment-proofs` bucket is private, limited to 10 MiB, and allows PNG/JPEG/WEBP/PDF. | Migration's audit event source must use an allowed live CHECK value. Repository fix classifies the event as `order`, not `customer`. The Edge Function now validates the exact stored object, stored MIME metadata and stored size, then downloads the private object and checks its PNG/JPEG/WEBP/PDF file signature before calling the atomic RPC. |
-| Membership lifecycle | Referenced membership and audit columns exist. No memberships currently exist; no overdue active rows. | Expiry RPC and renewal view are absent. |
+| Payment proof | Required order/payment/audit columns exist. Live `payment-proofs` bucket is private, limited to 10 MiB, and allows PNG/JPEG/WEBP/PDF. The live `submit-payment-proof` Edge Function is version 6; the atomic RPC is absent. | **Production blocker:** live v6 directly updates `orders` and `payments` in separate requests, so a partial update is possible. Repository source validates exact object metadata and file signature, then calls `submit_payment_proof_atomic`, but that RPC is not live. Do not deploy repository function until a reconciled migration installs and verifies the RPC. The RPC uses the allowed audit source `order`. |
+| Membership lifecycle | Required `memberships` fields (`user_id`, `plan_id`, `status`, `ends_at`, `updated_at`) and `audit_logs` fields exist. Live status CHECK already permits `expired`. | `expire_memberships(timestamptz)` and `memberships_due_for_renewal` are absent. The migration's referenced columns and status value are compatible with the live schema; apply only through the reconciled migration path. |
 | AI Tutor quota | `ai_tutor_usage` and `consume_ai_tutor_quota` are absent. | Current live `mezoria-assistant` is version 5 and does not call the quota RPC. Repository source now includes persistent quota calls. Apply the quota migration and verify it before deploying the repository Edge Function; deploying the function first will make requests fail with a quota-service 503. |
 | Quiz integrity | Required score fields exist and are NOT NULL. `course_quiz_attempts` had 0 rows at audit time. | Existing live RPC is SECURITY DEFINER and executable only by `postgres` and `service_role`; keep browser roles denied. Existing indexes already cover quiz-attempt and quiz-question lookup prefixes, so the migration no longer creates duplicate indexes under new names. |
 | Learner progress summary | All referenced columns in enrollments, courses, lessons, lesson_progress, quizzes, attempts, certificates and certificate requests were found. | View is absent. Current policies limit underlying learner rows to own data and admins. |
@@ -42,16 +43,16 @@ Counts are point-in-time observations, not guarantees about later data.
 - Payment-proof migration now writes an audit source accepted by the live `payment_audit_log_event_source_check`.
 - Added a regression assertion for that allowed event source.
 - Verified the live `payment-proofs` bucket is private, with a 10 MiB limit and PNG/JPEG/WEBP/PDF allowlist.
-- Hardened `submit-payment-proof` to reject unsafe object names and verify the exact stored object has an allowed stored MIME type and a positive size no greater than 10 MiB; added static security regression checks.
+- Hardened repository `submit-payment-proof` to reject unsafe object names, verify the exact stored object MIME/size and inspect PNG/JPEG/WEBP/PDF signatures; added static security regression checks. The live Edge Function remains version 6 and has not received these changes.
 - Corrected AI Tutor quota endpoint URL construction in `mezoria-assistant`; the previous regex literal was malformed. It now uses `new URL(supabaseUrl).origin`.
 - Added a static security audit check that the AI Tutor function signs a subject hash and calls the persistent quota RPC.
 - Removed duplicate Academy quiz indexes from the quiz integrity migration.
 
 ## Safe rollout gates
 
-1. Reconcile migration ledger divergence before any apply.
-2. Validate payment-proof Edge Function and RPC against live order/payment schema and existing records.
-3. Apply and verify membership lifecycle primitives in a controlled window.
+1. Reconcile migration ledger divergence before any apply; do not simply mark versions `20261223110000` or `20261223113000` applied because their functions are absent.
+2. Install and verify the atomic payment-proof RPC through a controlled migration path; only then deploy the hardened `submit-payment-proof` Edge Function. Verify order/payment/audit rollback behavior with a test order.
+3. Apply and verify membership lifecycle primitives through the same reconciled path; preserve service-role-only execution and renewal-view access.
 4. Apply AI Tutor quota table/RPC and verify service-role-only grants before deploying the repository `mezoria-assistant` function.
 5. Apply quiz integrity and learner progress summary only after checking referenced columns, constraints and policies. Preserve the service-role-only quiz RPC grant.
 6. Deploy and verify `lesson-resource-url` before relying on remote private lesson playback; upload course assets as exact object keys in private `course-files`.
@@ -59,4 +60,4 @@ Counts are point-in-time observations, not guarantees about later data.
 8. Add `contact_messages.user_id` ownership support and test existing contact row preservation.
 9. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
 
-**No live database changes or Edge Function deployments were made during this preflight.**
+**No live database changes or Edge Function deployments were made during this preflight.** Live payment-proof submission remains on legacy Edge Function v6 until the atomic RPC is installed and the hardened function is deployed.
