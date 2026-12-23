@@ -30,6 +30,8 @@ const checks = [
   ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
+  ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
+  ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
   ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
