@@ -57,6 +57,10 @@ window.open(data.url, "_blank", "noopener,noreferrer");
 
 Change `kind` to `audio` or `resource` for those lesson assets.
 
+## Object-key validation
+
+The endpoint also rejects control characters, empty path segments, dot segments, and keys that incorrectly include the bucket name. Static security checks cover these path rules.
+
 ## Important
 
 - This commit adds source code only. It does not deploy the function or change the live Supabase project.
