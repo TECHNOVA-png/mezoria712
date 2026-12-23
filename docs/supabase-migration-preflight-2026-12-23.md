@@ -7,7 +7,7 @@ Read-only audit of repository migrations against the linked Supabase project's m
 - Branch: `feature/mezoria-chatbot-panels-20261221`
 - Previous audited baseline: `7181764daca3c63160a559325239f5287287e033`
 - The two CI runs for `d8631ef1` completed successfully.
-- Payment-proof hardening commits `fcce7886`, `f4605571` and `61dcdd08` are newer; their CI runs must complete before release.
+- Payment-proof hardening commits `fcce7886`, `f4605571` and `61dcdd08` have successful CI runs. Signature-validation commits `07069a4a` and `d359da0e`, plus this documentation update, are newer; their CI runs must complete before release.
 - PR #2 remains draft and unmerged.
 
 ## Migration history divergence
