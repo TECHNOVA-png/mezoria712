@@ -10,6 +10,7 @@ const storeOrder = read("../supabase/functions/create-order/index.ts");
 const adminOrderReview = read("../supabase/functions/admin-review-order/index.ts");
 const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
 const certificateReapply = read("../supabase/functions/reapply-course-certificate/index.ts");
+const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
@@ -48,6 +49,8 @@ const checks = [
   ["Order review creates commissions idempotently per conversion", adminOrderReview.includes("affiliate_commissions") && adminOrderReview.includes("conversion_id") && adminOrderReview.includes("23505")],
   ["Customer service enquiries subscribe to own project updates", serviceEnquiries.includes("postgres_changes") && serviceEnquiries.includes("user_id=eq.")],
   ["Certificate reapplication authenticates the learner session", certificateReapply.includes("auth.getUser(token)") && certificateReapply.includes("eq(\"user_id\", user.id)")],
+  ["Quiz submission derives learner identity from the verified access token", quizSubmit.includes("auth.getUser(token)") && quizSubmit.includes("p_user_id: user.id")],
+  ["Quiz submission validates payload shape and delegates grading to the protected RPC", quizSubmit.includes("Array.isArray(answers)") && quizSubmit.includes("admin.rpc(\"submit_course_quiz_for_user\"")],
   ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
   ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
   ["Certificate reapplication only reopens rejected requests", certificateReapply.includes(".eq(\"status\", \"rejected\")") && certificateReapply.includes("status: \"pending\"")],
