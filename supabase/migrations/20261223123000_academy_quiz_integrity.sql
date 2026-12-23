@@ -24,7 +24,5 @@ revoke all on function public.submit_course_quiz_for_user(uuid, uuid, jsonb)
 grant execute on function public.submit_course_quiz_for_user(uuid, uuid, jsonb)
   to service_role;
 
--- Answer keys must remain admin-managed; students receive graded feedback only
--- after the server-side submission RPC has checked their answers.
-revoke all on table public.course_quiz_answer_keys from public, anon, authenticated;
-grant select, insert, update, delete on table public.course_quiz_answer_keys to service_role;
+-- Keep existing table grants and admin RLS policy intact; the answer-key table
+-- already has an admin-only policy, and the Edge Function uses service_role.
