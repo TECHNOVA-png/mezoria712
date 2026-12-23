@@ -9,6 +9,22 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 
+async function matchesProofSignature(blob: Blob, mime: string): Promise<boolean> {
+  const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  if (mime === "image/png") {
+    return bytes.length >= 8 &&
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, i) => bytes[i] === value);
+  }
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/webp") {
+    return bytes.length >= 12 &&
+      String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+  if (mime === "application/pdf") return new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+  return false;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -68,6 +84,14 @@ Deno.serve(async (req: Request) => {
     if (storageError || !storedFile || !allowedTypes.has(storedMime || "") ||
         !Number.isFinite(storedSize) || storedSize <= 0 || storedSize > 10 * 1024 * 1024) {
       return json({ error: "Payment proof must be a valid PNG, JPG, WEBP or PDF file up to 10 MB in private storage." }, 400);
+    }
+
+    // MIME metadata is supplied during upload, so also inspect the file signature.
+    const { data: proofBlob, error: downloadError } = await admin.storage
+      .from("payment-proofs").download(proofPath);
+    if (downloadError || !proofBlob || proofBlob.size !== storedSize ||
+        !await matchesProofSignature(proofBlob, storedMime || "")) {
+      return json({ error: "The uploaded file content does not match an accepted payment-proof format." }, 400);
     }
 
     // Both order and payment changes, plus audit, commit or roll back together.
