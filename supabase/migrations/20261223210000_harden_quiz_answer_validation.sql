@@ -40,8 +40,11 @@ begin
   end if;
 
   if p_answers is null
-    or jsonb_typeof(p_answers) is distinct from 'array'
-    or jsonb_array_length(p_answers) < 1
+    or jsonb_typeof(p_answers) is distinct from 'array' then
+    raise exception 'Invalid quiz answers';
+  end if;
+
+  if jsonb_array_length(p_answers) < 1
     or jsonb_array_length(p_answers) > 100 then
     raise exception 'Invalid quiz answers';
   end if;
