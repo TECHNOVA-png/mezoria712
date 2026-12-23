@@ -60,7 +60,7 @@ function makePdf(jpeg: Uint8Array, width: number, height: number): Blob {
   return new Blob([buffer], { type: 'application/pdf' });
 }
 
-export async function downloadCertificatePdf(input: CertificatePdfInput): Promise<void> {
+export async function createCertificatePdf(input: CertificatePdfInput): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = 1800;
   canvas.height = 1273;
@@ -153,13 +153,5 @@ export async function downloadCertificatePdf(input: CertificatePdfInput): Promis
   context.fillText('LEARN  ·  CREATE  ·  GROW', w / 2, 1195);
 
   const image = new Uint8Array(await (await canvasBlob(canvas)).arrayBuffer());
-  const pdf = makePdf(image, canvas.width, canvas.height);
-  const objectUrl = URL.createObjectURL(pdf);
-  const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = `MEZORIA-Certificate-${input.certificateCode}.pdf`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+  return makePdf(image, canvas.width, canvas.height);
 }
