@@ -29,6 +29,7 @@ const migrationReconciliation = read("../docs/supabase-forward-only-reconciliati
 const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
 const aiTutorFunction = read("../supabase/functions/mezoria-assistant/index.ts");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
+const certificatePdf = read("src/lib/certificatePdf.ts");
 const certificateStyles = read("src/index.css");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -89,6 +90,7 @@ const checks = [
   ["Public certificate verification returns revocation date without exposing database errors", certificateVerification.includes("revoked_at") && certificateVerification.includes("data.revoked_at") && certificateVerification.includes("temporarily unavailable") && certificateVerification.includes("console.error")],
   ["Public certificate verification uses no-store and defensive response headers", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("X-Content-Type-Options") && certificateVerification.includes("Referrer-Policy")],
   ["Certificate page distinguishes revoked from unknown records and suppresses invalid printouts", certificate.includes("Certificate revoked") && certificate.includes("Certificate not found") && certificate.includes("if (!record?.valid)") && certificate.includes("Download / Print PDF")],
+  ["Valid certificate records can be downloaded as a standalone generated PDF", certificate.includes("downloadCertificatePdf") && certificate.includes("Download PDF") && certificatePdf.includes("application/pdf") && certificatePdf.includes("MÉZORIA") && certificate.includes("if (!record?.valid)")],
   ["Certificate reissue rollout documents the live overwrite/reactivation hazard", read("../docs/supabase-migration-preflight-2026-12-23.md").includes("ON CONFLICT (enrollment_id) DO UPDATE") && read("../docs/supabase-migration-preflight-2026-12-23.md").includes("Do not use the current approval RPC as a reissue mechanism")],
   ["Learner certificate history reads only the signed-in learner records and links only issued certificates", learning.includes("Certificate history") && learning.includes(".eq('user_id',userId)") && learning.includes("item.status==='issued'") && learning.includes("View verified certificate") && learning.includes("item.status==='revoked'")],
   ["Certificate page avoids sending referrer data to QR and verification requests", certificate.includes("referrerPolicy: 'no-referrer'") && certificate.includes('referrerPolicy="no-referrer"')],
