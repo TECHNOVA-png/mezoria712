@@ -681,3 +681,19 @@ html { scroll-behavior: smooth; }
 .service-inquiry-empty{padding:35px;text-align:center;background:#f6f0e8;color:#4b1024}
 .service-inquiry-empty p{color:#88766e;font-size:10px}
 @media(max-width:720px){.service-inquiry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.service-inquiry-card{flex-direction:column}.service-inquiry-manager .admin-section-heading{align-items:flex-start;flex-direction:column}.service-inquiry-card .admin-actions{width:100%}}
+
+
+/* Customer account and library layouts */
+.customer-dashboard-layout { width: 100%; }
+.customer-dashboard-sidebar { min-width: 0; }
+.customer-dashboard-content { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .customer-dashboard-layout { grid-template-columns: minmax(0,1fr) !important; gap: 12px !important; }
+  .customer-dashboard-sidebar { position: static !important; min-height: auto !important; }
+  .customer-dashboard-content { padding: 16px !important; }
+}
+@media (max-width: 520px) {
+  .learning-dashboard-heading { align-items: flex-start !important; flex-direction: column; }
+  .learning-lesson-top { align-items: flex-start !important; flex-direction: column; }
+  .learning-video-wrap iframe { min-height: 220px; }
+}
