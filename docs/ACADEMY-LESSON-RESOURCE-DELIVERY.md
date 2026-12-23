@@ -64,3 +64,37 @@ Change `kind` to `audio` or `resource` for those lesson assets.
 - Before production use, confirm that uploaded lesson files are stored in `course-files` and that the corresponding lesson field contains the exact object key returned by Storage upload.
 - Preview lessons are currently allowed to request their stored file without enrollment. Keep only genuinely public-preview content marked `is_preview = true`.
 - Local Edge Function serving requires Docker. The Vite app alone cannot make the remote endpoint available until the function is deployed.
+## My Learning integration
+
+The learner dashboard resolves private lesson media through the signed-link function:
+
+- Private video: `lessons.video_url` contains the Storage object key.
+- Private audio: `lessons.audio_url` contains the Storage object key.
+- Private PDF/resource: `lessons.resource_path` contains the Storage object key.
+- Legacy external resources in `content_url` are rendered as external links only when they begin with `http://` or `https://`.
+
+The dashboard requests a signed URL for each private asset; it does not render the private object key as a public link. The endpoint must be deployed before the remote website can play private course assets. Local development can use the local Supabase function server described above.
+
+## Run the React website from VS Code
+
+The Vite application is inside `mezoria_project` (not the repository root). In the VS Code terminal:
+
+```powershell
+cd .\\mezoria_project
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (normally `http://localhost:5173`). For a production build check:
+
+```powershell
+npm run typecheck
+npm run build
+```
+
+To run the local Edge Function as well, open a second VS Code terminal at the repository root, ensure Docker Desktop is running, then run:
+
+```powershell
+npx supabase start
+npx supabase functions serve lesson-resource-url
+```
