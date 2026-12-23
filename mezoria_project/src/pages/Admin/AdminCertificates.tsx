@@ -8,7 +8,12 @@ type Request = {
 };
 type Certificate = {
   id: string; user_id: string; course_id: string; certificate_code: string;
-  issued_at: string; status: string; courses: { title: string } | null;
+  issued_at: string; status: string; revoked_at: string | null; revoked_by: string | null; courses: { title: string } | null;
+};
+type CertificateEvent = {
+  id: string; entity_type: 'certificate' | 'request'; entity_id: string; user_id: string;
+  course_id: string; event_type: string; actor_id: string | null; old_status: string | null;
+  new_status: string | null; occurred_at: string; metadata: Record<string, unknown>;
 };
 
 const PAGE_SIZE = 12;
@@ -16,6 +21,8 @@ const PAGE_SIZE = 12;
 export function AdminCertificates() {
   const [rows, setRows] = useState<Request[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [events, setEvents] = useState<CertificateEvent[]>([]);
+  const [eventError, setEventError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [requestError, setRequestError] = useState('');
@@ -30,18 +37,23 @@ export function AdminCertificates() {
   async function load() {
     if (!supabase) { setMessage('Supabase is not configured.'); setLoading(false); return; }
     setLoading(true);
-    const [requests, issued] = await Promise.all([
+    const [requests, issued, history] = await Promise.all([
       supabase.from('course_certificate_requests')
         .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,reviewed_at,reviewed_by,courses(title)')
         .order('requested_at', { ascending: false }),
       supabase.from('course_certificates')
-        .select('id,user_id,course_id,certificate_code,issued_at,status,courses(title)')
+        .select('id,user_id,course_id,certificate_code,issued_at,status,revoked_at,revoked_by,courses(title)')
         .order('issued_at', { ascending: false }),
+      supabase.from('course_certificate_events')
+        .select('id,entity_type,entity_id,user_id,course_id,event_type,actor_id,old_status,new_status,occurred_at,metadata')
+        .order('occurred_at', { ascending: false }).limit(50),
     ]);
     setRequestError(requests.error?.message || '');
     setCertificateError(issued.error?.message || '');
     if (!requests.error) setRows((requests.data || []) as unknown as Request[]);
     if (!issued.error) setCertificates((issued.data || []) as unknown as Certificate[]);
+    setEventError(history.error?.message || '');
+    if (!history.error) setEvents((history.data || []) as unknown as CertificateEvent[]);
     setLoading(false);
   }
 
@@ -153,6 +165,7 @@ export function AdminCertificates() {
           <div><strong>{c.courses?.title || 'MÉZORIA course'}</strong>
             <p>{c.certificate_code} · {c.status} · {new Date(c.issued_at).toLocaleDateString()}</p>
             <small>Student: {c.user_id}</small>
+            {c.revoked_at && <small>Revoked {new Date(c.revoked_at).toLocaleString()}{c.revoked_by ? ' · Admin: ' + c.revoked_by : ''}</small>}
             <p><a href={'/certificate/' + encodeURIComponent(c.certificate_code)} target="_blank" rel="noreferrer">Open verification page ↗</a></p>
           </div>
           {c.status === 'issued' && <button className="small-button" disabled={busy !== null} onClick={() => void revoke(c)}>Revoke</button>}
@@ -163,6 +176,19 @@ export function AdminCertificates() {
         <span>Page {certificatePage} of {certificatePages}</span>
         <button className="small-button" disabled={certificatePage >= certificatePages} onClick={() => setCertificatePage((p) => p + 1)}>Next</button>
       </div>}
+      <h3>Recent certificate activity</h3>
+      <p>Latest 50 request and certificate lifecycle events.</p>
+      {eventError ? <p role="alert">Audit history is unavailable: {eventError}. Apply the certificate lifecycle audit migration to enable this section.</p> : events.length ? events.map((event) => (
+        <article className="order-card" key={event.id}>
+          <div>
+            <strong>{event.event_type.replaceAll('_', ' ')}</strong>
+            <p>{event.entity_type} · {new Date(event.occurred_at).toLocaleString()}</p>
+            <small>Student: {event.user_id} · Course: {event.course_id}</small>
+            <small>Actor: {event.actor_id || 'System / unavailable'} · Status: {event.old_status || '—'} → {event.new_status || '—'}</small>
+            {typeof event.metadata?.certificate_code === 'string' && <small>Certificate: {event.metadata.certificate_code}</small>}
+          </div>
+        </article>
+      )) : <p>No certificate activity recorded yet.</p>}
     </section>
   );
 }
