@@ -103,10 +103,7 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       }, { onConflict: "certificate_id" });
 
-      if (archiveError) {
-        await admin.storage.from("course-certificates").remove([storagePath]);
-        throw archiveError;
-      }
+      if (archiveError) throw archiveError;
     }
 
     const { data: archive, error: archiveLookupError } = await admin
