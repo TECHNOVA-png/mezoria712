@@ -656,3 +656,28 @@ html { scroll-behavior: smooth; }
 .service-form-promise{display:flex;gap:13px;align-items:center;flex-wrap:wrap;margin-top:26px;color:#705b60;font-size:9px}
 @media(max-width:850px){.service-invite-hero{grid-template-columns:1fr  .8fr;gap:28px}.service-invite-grid,.service-package-grid{grid-template-columns:1fr 1fr}.service-invite-process{gap:30px}}
 @media(max-width:620px){.service-invite-hero{grid-template-columns:1fr;padding:60px 22px 35px}.service-invite-art{min-height:300px}.service-invite-foot{flex-wrap:wrap}.service-invite-listing,.service-invite-packages{padding:55px 20px}.service-invite-heading{display:block}.service-invite-grid,.service-package-grid,.service-invite-process{grid-template-columns:1fr}.service-package-featured{transform:none}.service-invite-process{padding:55px 22px}.service-invite-form{padding:55px 20px}.service-form-split{grid-template-columns:1fr}.service-invite-card>p{min-height:0}}
+
+/* Admin service enquiry workflow */
+.service-inquiry-manager .admin-section-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.service-inquiry-manager .admin-section-heading h2{margin:7px 0;color:#4b1024}
+.service-inquiry-manager .admin-section-heading p{margin:0;color:#897a72;font-size:11px}
+.service-inquiry-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:18px 0}
+.service-inquiry-stats button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;border:1px solid rgba(75,16,36,.13);background:#f7f1e9;color:#725d5e;text-align:left;font-size:9px}
+.service-inquiry-stats button strong{color:#4b1024;font-size:17px}
+.service-inquiry-stats button.active{border-color:#4b1024;background:#4b1024;color:#fff}
+.service-inquiry-stats button.active strong{color:#fff}
+.service-inquiry-search{display:flex;align-items:center;gap:10px;max-width:520px;margin:0 0 18px;padding:0 13px;border:1px solid rgba(75,16,36,.16);background:#fff}
+.service-inquiry-search input{width:100%;min-height:42px;border:0!important;outline:0!important;background:transparent!important}
+.service-inquiry-card{align-items:flex-start;gap:18px}
+.service-inquiry-card-main{min-width:0;flex:1}
+.service-inquiry-card-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.service-inquiry-card-heading>strong{color:#4b1024}
+.service-inquiry-status{padding:4px 8px;background:#eee5dc;color:#705b60;font-size:8px;text-transform:uppercase;letter-spacing:.7px}
+.service-inquiry-status.status-new{background:#f4e5d9;color:#8a4b25}
+.service-inquiry-status.status-replied{background:#e5eee5;color:#42664a}
+.service-inquiry-message{white-space:pre-wrap;overflow-wrap:anywhere;color:#5d5050;font-size:11px;line-height:1.75}
+.service-inquiry-card .admin-actions{align-items:center;flex-wrap:wrap}
+.service-inquiry-card .admin-actions a,.service-inquiry-card .admin-actions button{display:inline-flex;align-items:center;gap:6px}
+.service-inquiry-empty{padding:35px;text-align:center;background:#f6f0e8;color:#4b1024}
+.service-inquiry-empty p{color:#88766e;font-size:10px}
+@media(max-width:720px){.service-inquiry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.service-inquiry-card{flex-direction:column}.service-inquiry-manager .admin-section-heading{align-items:flex-start;flex-direction:column}.service-inquiry-card .admin-actions{width:100%}}
