@@ -4,6 +4,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const notifications = read('../src/pages/Dashboard/CustomerNotifications.tsx');
 const support = read('../src/pages/Admin/SupportTicketsAdmin.tsx');
 const customerSupport = read('../src/pages/Dashboard/CustomerSupport.tsx');
+const membership = read('../src/pages/Dashboard/MembershipCentre.tsx');
 const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
 const app = read('../src/App.tsx');
 
@@ -30,6 +31,10 @@ const checks = [
   ['Customer support order choices are scoped to the authenticated user', customerSupport.includes("from('orders')") && customerSupport.includes(".eq('user_id', user.id)")],
   ['Customer support realtime ticket events are filtered by authenticated user', customerSupport.includes("filter: 'user_id=eq.' + user.id")],
   ['Customer support loading and conversation errors are announced', customerSupport.includes('Could not load your support tickets.') && customerSupport.includes('Could not load this conversation.')],
+  ['Membership loading handles rejected requests', membership.includes('Could not load membership details. Please try again.')],
+  ['Membership loading state always resets', /finally\s*\{\s*if\(alive\)setLoading\(false\);\s*\}/s.test(membership)],
+  ['Membership queries scope records to the signed-in user', membership.includes(".eq('user_id',user.id)")],
+
 
 
 ];
