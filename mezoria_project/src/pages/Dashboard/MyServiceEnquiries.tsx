@@ -58,7 +58,7 @@ export function MyServiceEnquiries() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div><small>PROJECT REFERENCE · {row.id.slice(0, 8).toUpperCase()}</small>
                   <h2 style={{ margin: '8px 0' }}>{row.subject || 'Service enquiry'}</h2>
-                  <p style={{ whiteSpace: 'pre-wrap' }}>{row.message.split('\n\n')[0]}</p>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{row.message}</p>
                 </div>
                 <span className={'service-inquiry-status status-' + row.status}>{label(row.status)}</span>
               </div>
