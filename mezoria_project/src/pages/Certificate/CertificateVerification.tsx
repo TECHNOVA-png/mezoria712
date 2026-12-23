@@ -96,6 +96,27 @@ function openCertificateDownload(url: string) {\n  const anchor = document.creat
     : '';
   const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(verifyUrl);
 
+  async function handleDownloadPdf() {
+    if (!record?.valid || downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const pdf = await createCertificatePdf({ studentName: record.student_name, courseTitle: record.course_title, certificateCode: record.certificate_code, issuedAt: record.issued_at, founderName: founder, verificationUrl: verifyUrl });
+      const objectUrl = URL.createObjectURL(pdf);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = `MEZORIA-Certificate-${record.certificate_code}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch {
+      setDownloadError('The PDF could not be generated. Please try again or use Print / Save as PDF.');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   async function handleArchivePdf() {
     if (!supabase || !record?.valid || archiving) return;
     setArchiving(true);
@@ -162,7 +183,7 @@ function openCertificateDownload(url: string) {\n  const anchor = document.creat
   return <main className="content-section certificate-page">
     <div className="certificate-toolbar">
       <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
-      <div className="certificate-download-actions no-print">{isSignedIn && <><button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : archiveExists ? 'Update archive & download' : 'Save to my archive'}</button>{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
+      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF"}</button>{isSignedIn && <><button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : archiveExists ? 'Update archive & download' : 'Save to my archive'}</button>{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
     </div>
     <article className="certificate-paper">
       <div className="certificate-inner">
