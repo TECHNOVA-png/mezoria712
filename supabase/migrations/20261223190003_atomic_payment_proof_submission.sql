@@ -1,0 +1,105 @@
+-- Atomic payment-proof submission.
+-- Storage ownership/file existence is validated by the Edge Function before this RPC.
+create or replace function public.submit_payment_proof_atomic(
+  p_order_id uuid,
+  p_proof_path text,
+  p_reference text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_order public.orders%rowtype;
+  v_payment public.payments%rowtype;
+  v_payment_count integer;
+  v_resubmission boolean;
+  v_old_order jsonb;
+  v_old_payment jsonb;
+  v_new_metadata jsonb;
+  v_now timestamptz := now();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if p_order_id is null
+     or p_proof_path is null
+     or p_proof_path not like v_user_id::text || '/' || p_order_id::text || '/%'
+     or p_reference is null
+     or length(btrim(p_reference)) < 4 then
+    raise exception 'Invalid payment proof details' using errcode = '22023';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and user_id = v_user_id
+  for update;
+
+  if not found then
+    raise exception 'Order not found' using errcode = 'P0002';
+  end if;
+  if v_order.status in ('paid','processing','fulfilled','cancelled','refunded') then
+    raise exception 'This order can no longer accept payment proof' using errcode = '55000';
+  end if;
+  if v_order.status not in ('pending','failed') then
+    raise exception 'Order is not awaiting payment proof' using errcode = '55000';
+  end if;
+
+  select count(*) into v_payment_count
+  from public.payments
+  where order_id = p_order_id;
+  if v_payment_count <> 1 then
+    raise exception 'Expected exactly one payment record for this order' using errcode = '55000';
+  end if;
+
+  select * into v_payment
+  from public.payments
+  where order_id = p_order_id
+  for update;
+
+  v_resubmission := v_order.status = 'failed' and v_payment.status = 'rejected';
+  if v_order.status = 'failed' and not v_resubmission then
+    raise exception 'This order cannot accept another payment proof' using errcode = '55000';
+  end if;
+  if v_payment.status not in ('pending','rejected','proof_submitted') then
+    raise exception 'Payment is not eligible for proof submission' using errcode = '55000';
+  end if;
+
+  v_old_order := jsonb_build_object('status',v_order.status,'metadata',v_order.metadata);
+  v_old_payment := jsonb_build_object('status',v_payment.status,'raw_event',v_payment.raw_event);
+  v_new_metadata := coalesce(v_order.metadata,'{}'::jsonb) ||
+    jsonb_build_object(
+      'payment_proof_path',p_proof_path,
+      'payment_reference',left(btrim(p_reference),120),
+      'proof_submitted_at',v_now
+    );
+
+  update public.orders
+  set status='pending', metadata=v_new_metadata, updated_at=v_now
+  where id=p_order_id;
+
+  update public.payments
+  set status='proof_submitted',
+      raw_event=coalesce(raw_event,'{}'::jsonb) ||
+        jsonb_build_object('proof_path',p_proof_path,'reference',left(btrim(p_reference),120),'resubmission',v_resubmission)
+  where id=v_payment.id;
+
+  -- The live payment_audit_log.event_source CHECK allows order/payment/affiliate_payout.
+  -- Use order to classify this customer-initiated event without changing the live constraint.
+  insert into public.payment_audit_log
+    (order_id,payment_id,event_source,event_name,previous_value,new_value,actor_id)
+  values
+    (p_order_id,v_payment.id,'order','payment_proof_submitted',
+     jsonb_build_object('order',v_old_order,'payment',v_old_payment),
+     jsonb_build_object('order_status','pending','payment_status','proof_submitted',
+       'proof_path',p_proof_path,'resubmission',v_resubmission),
+     v_user_id);
+
+  return jsonb_build_object('success',true,'order_id',p_order_id,'status','proof_submitted');
+end;
+$$;
+
+revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon;
+grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to authenticated;
