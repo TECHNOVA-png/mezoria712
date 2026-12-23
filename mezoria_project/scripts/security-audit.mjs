@@ -11,6 +11,8 @@ const inventory = read("src/pages/Admin/InventoryManager.tsx");
 const support = read("src/pages/Dashboard/CustomerSupport.tsx");
 const refundAdmin = read("src/pages/Admin/RefundRequestsAdmin.tsx");
 const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
+const recovery = read("src/pages/Admin/AffiliateRecoveryBalance.tsx");
+const affiliateAdmin = read("src/pages/Admin/AffiliateAdmin.tsx");
 
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
@@ -23,6 +25,9 @@ const checks = [
   ["Customer support uses atomic ticket creation", support.includes("create_support_ticket_with_message")],
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
   ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
+  ["COD action is hidden until delivery", codAdmin.includes("fulfilment_status==='delivered'")],
+  ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
+  ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
