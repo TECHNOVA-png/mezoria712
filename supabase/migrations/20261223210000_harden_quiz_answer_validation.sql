@@ -30,6 +30,7 @@ declare
   v_answer jsonb;
   v_attempt uuid;
   v_feedback jsonb := '[]'::jsonb;
+  v_seen_question_ids uuid[] := '{}'::uuid[];
 begin
   if v_user is null then
     raise exception 'Sign in required';
@@ -47,15 +48,6 @@ begin
   if jsonb_array_length(p_answers) < 1
     or jsonb_array_length(p_answers) > 100 then
     raise exception 'Invalid quiz answers';
-  end if;
-
-  if exists (
-    select 1
-    from jsonb_array_elements(p_answers) as submitted(value)
-    group by submitted.value->>'question_id'
-    having count(*) > 1
-  ) then
-    raise exception 'Duplicate question answers are not allowed';
   end if;
 
   select q.course_id, q.passing_score
@@ -101,6 +93,11 @@ begin
       raise exception 'Selected option must be a whole-number option index';
     end if;
     v_selected := v_selected_numeric::integer;
+
+    if v_id = any(v_seen_question_ids) then
+      raise exception 'Duplicate question answers are not allowed';
+    end if;
+    v_seen_question_ids := array_append(v_seen_question_ids, v_id);
 
     select q.points,
            k.correct_option,
