@@ -13,6 +13,8 @@ const certificateReapply = read("../supabase/functions/reapply-course-certificat
 const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
+const lessonProgressRpc = read("../supabase/migrations/20261223133000_secure_lesson_progress_rpc.sql");
+const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_down_lesson_progress_writes.sql");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
 const affiliate = read("src/pages/Affiliate/Affiliate.tsx");
 const inventory = read("src/pages/Admin/InventoryManager.tsx");
@@ -29,6 +31,11 @@ const checks = [
   ["Academy payment proof validates file MIME types", academyCheckout.includes("image/webp") && academyCheckout.includes("application/pdf")],
   ["Academy payment proof enforces a 10 MB limit", academyCheckout.includes("10 * 1024 * 1024")],
   ["Certificate page uses the server verification function", certificate.includes("verify-course-certificate")],
+  ["Lesson progress writes use the authenticated RPC", learning.includes("rpc('save_lesson_progress'") && !learning.includes(".from('lesson_progress').upsert") && !learning.includes(".from('lesson_progress').update")],
+  ["Lesson progress RPC derives user identity from auth.uid and requires active enrolment", lessonProgressRpc.includes("auth.uid()") && lessonProgressRpc.includes("e.status = 'active'")],
+  ["Lesson progress completion cannot be reversed by later playback updates", lessonProgressRpc.includes("is_completed = public.lesson_progress.is_completed or excluded.is_completed")],
+  ["Lesson progress RPC restricts execution to authenticated users", lessonProgressRpc.includes("revoke all on function public.save_lesson_progress") && lessonProgressRpc.includes("to authenticated")],
+  ["Direct learner insert and update privileges are revoked for lesson progress", lessonProgressLockdown.includes("revoke insert, update on table public.lesson_progress from anon, authenticated")],
   ["Public certificate verification only accepts GET and validates certificate code format", certificateVerification.includes("req.method") && certificateVerification.includes("MZ-CERT-[A-F0-9]{12}")],
   ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("valid:data.status") && certificateVerification.includes("issued")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
