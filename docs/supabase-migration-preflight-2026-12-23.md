@@ -42,6 +42,14 @@ The live migration history ends at `20261223115730`, while repository migration 
 
 Counts are point-in-time observations, not guarantees about later data.
 
+## Versioned certificate reissue migration (repository-only)
+
+- New pending migration `20261223190000_versioned_course_certificate_reissue.sql` adds `certificate_version` and `reissued_from_certificate_id`, retains every existing certificate row/code as version 1, replaces the single-row-per-enrollment uniqueness rule with unique enrollment/version plus one-active-issued-certificate protection, and prevents mutation of an issued credential's identity fields.
+- The admin approval RPC now locks the enrollment, rechecks active enrollment, lesson completion and required quiz passes, refuses to issue when an active credential already exists, and inserts a new version linked to the most recent revoked credential. It never updates/revives the revoked row. The certificate event trigger records first issue vs replacement issue and captures version lineage.
+- Admin and learner certificate history now display the credential version and replacement lineage. Existing verification codes remain independently verifiable; revoked predecessors stay revoked.
+- Rollout dependency: apply and verify `20261223180000_certificate_lifecycle_audit.sql` first, then `20261223190000_versioned_course_certificate_reissue.sql`; verify FK/index creation, old-code preservation, active-only uniqueness, identity immutability, admin-only RPC grants, first issuance, revocation, reissue, and concurrent approvals with a dedicated test enrollment. Only then deploy the updated Admin Certificate Centre / learner dashboard frontend. Do not deploy the verification Edge Function update until both migrations are confirmed live.
+- No live database migration or deployment was performed while authoring this change.
+
 ## Certificate reissue integrity blocker
 
 - A fresh read of the live `admin_review_course_certificate(uuid,text)` definition found that approval inserts a certificate with `ON CONFLICT (enrollment_id) DO UPDATE`, replacing the existing `certificate_code`, updating `issued_at`, and setting `status='issued'`. Because the same enrollment may already have a revoked credential, approving a pending/reopened request can silently reactivate that row and invalidate the historical code.
