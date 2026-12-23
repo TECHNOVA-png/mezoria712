@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "audit:routes": "node scripts/route-audit.mjs",
     "test:preview": "node scripts/preview-smoke.mjs",
-    "audit:checkout": "node scripts/checkout-auth-audit.mjs"
+    "audit:checkout": "node scripts/checkout-auth-audit.mjs",
+    "audit:notifications": "node scripts/notification-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
