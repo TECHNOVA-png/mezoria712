@@ -13,6 +13,7 @@ const certificateReapply = read("../supabase/functions/reapply-course-certificat
 const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const quizManager = read("src/pages/Admin/CourseQuizManager.tsx");
+const atomicQuizQuestion = read("../supabase/migrations/20261223170000_atomic_admin_quiz_question.sql");
 const adminCertificates = read("src/pages/Admin/AdminCertificates.tsx");
 const learning = read("src/pages/Dashboard/MyLearning.tsx");
 const lessonResourceFunction = read("../supabase/functions/lesson-resource-url/index.ts");
@@ -109,6 +110,9 @@ const checks = [
   ["Admin quiz publishing verifies the selected quiz question count from the database instead of stale selected-question state", quizManager.includes("count:'exact',head:true") && quizManager.includes(".eq('quiz_id',q.id)") && quizManager.includes("Add at least one question to this quiz before publishing.")],
   ["Admin quiz creation validates whole-number pass marks and time limits", quizManager.includes("Number.isInteger(passingScore)") && quizManager.includes("passingScore>100") && quizManager.includes("Number.isInteger(timeLimit)") && quizManager.includes("timeLimit>240")],
   ["Admin quiz question creation validates bounded whole-number points", quizManager.includes("Number.isSafeInteger(pointValue)") && quizManager.includes("pointValue<1||pointValue>100")],
+  ["Admin quiz question and answer key are created through one atomic RPC", quizManager.includes("rpc('admin_create_course_quiz_question'") && !quizManager.includes(".from('course_quiz_answer_keys').insert") && atomicQuizQuestion.includes("insert into public.course_quiz_questions") && atomicQuizQuestion.includes("insert into public.course_quiz_answer_keys")],
+  ["Atomic quiz question RPC enforces admin access and authenticated-only execution", atomicQuizQuestion.includes("private.is_admin()") && atomicQuizQuestion.includes("revoke all on function public.admin_create_course_quiz_question") && atomicQuizQuestion.includes("to authenticated")],
+  ["Atomic quiz question RPC validates options and correct-answer index before inserting", atomicQuizQuestion.includes("jsonb_array_length(p_options) < 2") && atomicQuizQuestion.includes("jsonb_array_length(p_options) > 8") && atomicQuizQuestion.includes("p_correct_option >= jsonb_array_length(p_options)")],
   ["Admin certificate approval and revocation use guarded database RPCs", adminCertificates.includes("admin_review_course_certificate") && adminCertificates.includes("admin_revoke_course_certificate") && adminCertificates.includes("Only pending requests can be reviewed")],
   ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
   ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
