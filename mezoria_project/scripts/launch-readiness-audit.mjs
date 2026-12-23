@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const html = read('index.html');
+const entry = read('src/main.tsx');
+const app = read('src/App.tsx');
+const preview = read('scripts/preview-smoke.mjs');
+
+const checks = [
+  ['Document declares English as its language', /<html lang="en">/.test(html)],
+  ['Responsive viewport metadata is present', /name="viewport" content="width=device-width, initial-scale=1\.0"/.test(html)],
+  ['Search description metadata is present', /name="description" content="[^"]{50,}"/.test(html)],
+  ['Search indexing directive is explicit', /name="robots" content="index, follow/.test(html)],
+  ['Open Graph title is present', /property="og:title"/.test(html)],
+  ['Open Graph description is present', /property="og:description"/.test(html)],
+  ['Open Graph image is present', /property="og:image"/.test(html)],
+  ['Twitter large-image card is configured', /name="twitter:card" content="summary_large_image"/.test(html)],
+  ['Brand theme colour is declared', /name="theme-color" content="#4b1024"/.test(html)],
+  ['Page has a non-empty title', /<title>[^<]+<\/title>/.test(html)],
+  ['React root mount exists', /<div id="root"><\/div>/.test(html)],
+  ['React application has an error boundary', /class AppErrorBoundary extends React\.Component/.test(entry)],
+  ['Render exceptions are logged for developers', /console\.error\('MÉZORIA render error:'/.test(entry)],
+  ['Customer-facing error fallback has an accessible alert', /role="alert" aria-live="assertive"/.test(entry)],
+  ['Customer-facing error fallback does not print raw exception messages', !/this\.state\.error\.message/.test(entry)],
+  ['Customer can refresh after a render failure', /window\.location\.reload\(\)/.test(entry)],
+  ['Application mounts in React strict mode', /<React\.StrictMode>/.test(entry)],
+  ['Home route is registered', /<Route path="\/" element={<Home\/>}/.test(app)],
+  ['Login, registration and password reset routes exist', /<Route path="\/login"/.test(app) && /<Route path="\/register"/.test(app) && /<Route path="\/forgot-password"/.test(app)],
+  ['Checkout and customer dashboard routes exist', /<Route path="\/checkout"/.test(app) && /<Route path="\/dashboard"/.test(app)],
+  ['Admin route exists', /<Route path="\/admin"/.test(app)],
+  ['Unknown paths have a not-found fallback', /<Route path="\*" element={<Static title="Page not found\."/s.test(app)],
+  ['Preview smoke test checks SPA root on each route', /missing the React root mount/.test(preview)],
+  ['Preview smoke test validates built JS and CSS assets', /Built asset .* returned HTTP/.test(preview)],
+];
+
+let passed = 0;
+for (const [name, result] of checks) {
+  try {
+    assert.ok(result, name);
+    passed += 1;
+    process.stdout.write('PASS ' + name + '\n');
+  } catch {
+    process.stderr.write('FAIL ' + name + '\n');
+    process.exitCode = 1;
+  }
+}
+process.stdout.write('\nLaunch readiness audit: ' + passed + '/' + checks.length + ' checks passed.\n');
