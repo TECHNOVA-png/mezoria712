@@ -39,9 +39,9 @@ const checks = [
   ['Unknown paths have a not-found fallback', /<Route path="\*" element={<Static title="Page not found\."/s.test(app)],
   ['Preview smoke test checks SPA root on each route', /missing the React root mount/.test(preview)],
   ['Preview smoke test validates built JS and CSS assets', /Built asset .* returned HTTP/.test(preview)],
-  ['Dashboard notification reads are scoped to the signed-in owner', /markNotificationRead[\\s\\S]*?eq\\('id',id\\)\\.eq\\('user_id',user\\.id\\)/.test(dashboard)],
-  ['Dashboard is not rendered with no authenticated user', /if\\(!user\\)return <section/.test(dashboard)],
-  ['Admin data access is blocked until admin role verification', /if\\(!ok\\)return <section/.test(admin) && /data\\?\\.role==='admin'/.test(admin)],
+  ['Dashboard notification reads are scoped to the signed-in owner', /markNotificationRead[\s\S]*?eq\('id',id\)\.eq\('user_id',user\.id\)/.test(dashboard)],
+  ['Dashboard is not rendered with no authenticated user', /if\(!user\)return <section/.test(dashboard)],
+  ['Admin data access is blocked until admin role verification', /if\\(!ok\\)return <section/.test(admin) && /data\?\.role==='admin'/.test(admin)],
   ['Checkout does not create orders without an authenticated user', /if\\(!user\\)return <section/.test(checkout)],
 ];
 
