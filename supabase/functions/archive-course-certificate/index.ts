@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return reply({ error: "Sign in to access your certificate archive." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
     let certificateCode = "";
     let file: File | null = null;
 
-    if (/^multipart\\/form-data(?:;|$)/i.test(contentType)) {
+    if (/^multipart\/form-data(?:;|$)/i.test(contentType)) {
       const bytes = await readBoundedBody(req, MAX_MULTIPART_BYTES);
       const form = await new Response(bytes, { headers: { "content-type": contentType } }).formData();
       const allowedFields = new Set(["action", "certificate_code", "file"]);
@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
       certificateCode = String(form.get("certificate_code") || "").trim().toUpperCase();
       const candidate = form.get("file");
       if (candidate instanceof File) file = candidate;
-    } else if (/^application\\/json(?:;|$)/i.test(contentType)) {
+    } else if (/^application\/json(?:;|$)/i.test(contentType)) {
       const bytes = await readBoundedBody(req, MAX_JSON_BYTES);
       const body = JSON.parse(new TextDecoder().decode(bytes));
       if (!body || typeof body !== "object" || Array.isArray(body)) {
