@@ -8,7 +8,7 @@ type Request = {
 };
 type Certificate = {
   id: string; user_id: string; course_id: string; certificate_code: string;
-  issued_at: string; status: string; revoked_at: string | null; revoked_by: string | null; courses: { title: string } | null;
+  issued_at: string; status: string; revoked_at: string | null; revoked_by: string | null; certificate_version: number; reissued_from_certificate_id: string | null; courses: { title: string } | null;
 };
 type CertificateEvent = {
   id: string; entity_type: 'certificate' | 'request'; entity_id: string; user_id: string;
@@ -42,7 +42,7 @@ export function AdminCertificates() {
         .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,reviewed_at,reviewed_by,courses(title)')
         .order('requested_at', { ascending: false }),
       supabase.from('course_certificates')
-        .select('id,user_id,course_id,certificate_code,issued_at,status,revoked_at,revoked_by,courses(title)')
+        .select('id,user_id,course_id,certificate_code,issued_at,status,revoked_at,revoked_by,certificate_version,reissued_from_certificate_id,courses(title)')
         .order('issued_at', { ascending: false }),
       supabase.from('course_certificate_events')
         .select('id,entity_type,entity_id,user_id,course_id,event_type,actor_id,old_status,new_status,occurred_at,metadata')
@@ -163,7 +163,7 @@ export function AdminCertificates() {
       {loading ? <p>Loading certificate records...</p> : certificateError ? <p>Issued certificate list is unavailable. Use Refresh to try again.</p> : visibleCertificates.length ? visibleCertificates.map((c) => (
         <article className="order-card" key={c.id}>
           <div><strong>{c.courses?.title || 'MÉZORIA course'}</strong>
-            <p>{c.certificate_code} · {c.status} · {new Date(c.issued_at).toLocaleDateString()}</p>
+            <p>{c.certificate_code} · {c.status} · v{c.certificate_version} · {new Date(c.issued_at).toLocaleDateString()}</p>{c.reissued_from_certificate_id && <small>Replacement for certificate: {c.reissued_from_certificate_id}</small>}
             <small>Student: {c.user_id}</small>
             {c.revoked_at && <small>Revoked {new Date(c.revoked_at).toLocaleString()}{c.revoked_by ? ' · Admin: ' + c.revoked_by : ''}</small>}
             <p><a href={'/certificate/' + encodeURIComponent(c.certificate_code)} target="_blank" rel="noreferrer">Open verification page ↗</a></p>
