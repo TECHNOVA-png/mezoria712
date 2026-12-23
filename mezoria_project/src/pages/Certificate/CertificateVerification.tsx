@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
+import { downloadCertificatePdf } from '../../lib/certificatePdf';
 
 type RecordData = {
   valid: boolean;
@@ -20,6 +21,8 @@ export default function CertificateVerification() {
   const [error, setError] = useState('');
   const [signature, setSignature] = useState('');
   const [founder, setFounder] = useState('MÉZORIA Founder');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -77,6 +80,26 @@ export default function CertificateVerification() {
     : '';
   const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(verifyUrl);
 
+  async function handleDownloadPdf() {
+    if (!record?.valid || downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      await downloadCertificatePdf({
+        studentName: record.student_name,
+        courseTitle: record.course_title,
+        certificateCode: record.certificate_code,
+        issuedAt: record.issued_at,
+        founderName: founder,
+        verificationUrl: verifyUrl,
+      });
+    } catch {
+      setDownloadError('The PDF could not be generated. Please try again or use Print / Save as PDF.');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   if (loading) return <main className="content-section"><p>Verifying certificate…</p></main>;
   if (error) return <main className="content-section"><div className="glass-panel info-panel">
     <h1>Verification unavailable</h1><p>{error}</p>
@@ -100,7 +123,7 @@ export default function CertificateVerification() {
   return <main className="content-section certificate-page">
     <div className="certificate-toolbar">
       <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
-      <button className="pill-button no-print" onClick={() => window.print()}>Download / Print PDF</button>
+      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? 'Preparing PDF…' : 'Download PDF'}</button><button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
     </div>
     <article className="certificate-paper">
       <div className="certificate-inner">
@@ -132,6 +155,7 @@ export default function CertificateVerification() {
         <div className="certificate-footer">MÉZORIA · LEARN · CREATE · GROW</div>
       </div>
     </article>
+    {downloadError && <p className="no-print" role="alert">{downloadError}</p>}
     <section className="certificate-verification">
       <span className="status-indicator">✓ VERIFIED &amp; VALID</span>
       <h2>Official certificate record</h2>
