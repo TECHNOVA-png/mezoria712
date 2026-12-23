@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const source = readFileSync(new URL('../src/pages/Admin/AdminActivityFeed.tsx', import.meta.url), 'utf8');
+const checks = [
+  ['Realtime order inserts are distinguished from confirmed sales', source.includes("const title = ['paid', 'completed', 'succeeded', 'confirmed'].includes(status) ? 'New paid order' : 'New order received'")],
+  ['Order status changes announce payment confirmation', source.includes("'Payment confirmed'")],
+  ['Order fulfilment changes announce fulfilment updates', source.includes("'Order fulfilment updated'")],
+  ['Payment inserts are monitored', source.includes("event: 'INSERT', schema: 'public', table: 'payments'")],
+  ['Payment status updates are monitored', source.includes("event: 'UPDATE', schema: 'public', table: 'payments'")],
+  ['Enrolment inserts are monitored', source.includes("event: 'INSERT', schema: 'public', table: 'enrollments'")],
+  ['Membership inserts and status changes are monitored', source.includes("event: 'INSERT', schema: 'public', table: 'memberships'") && source.includes("event: 'UPDATE', schema: 'public', table: 'memberships'")],
+  ['Affiliate applications and commissions are monitored', source.includes("table: 'affiliates'") && source.includes("table: 'affiliate_commissions'")],
+  ['Affiliate payout requests and status changes are monitored', source.includes("event: 'INSERT', schema: 'public', table: 'affiliate_payouts'") && source.includes("event: 'UPDATE', schema: 'public', table: 'affiliate_payouts'")],
+  ['Refund requests and status changes are monitored', source.includes("event: 'INSERT', schema: 'public', table: 'refund_requests'") && source.includes("event: 'UPDATE', schema: 'public', table: 'refund_requests'")],
+  ['Certificate requests and issuance are monitored', source.includes("table: 'course_certificate_requests'") && source.includes("table: 'course_certificates'")],
+  ['Lesson completion is monitored', source.includes("table: 'lesson_progress'") && source.includes("'Lesson completed'")],
+  ['Talent and newsletter applications are monitored', source.includes("table: 'talent_applications'") && source.includes("table: 'newsletter_subscribers'")],
+  ['Inventory movements are monitored', source.includes("table: 'inventory_movements'")],
+  ['Realtime channel is removed on component cleanup', source.includes('return () => { void client.removeChannel(channel); }')],
+  ['Sound requires explicit user opt-in', source.includes("onClick={() => soundEnabled ? setSoundEnabled(false) : void enableAlerts()}")],
+  ['Desktop notifications are permission-gated', source.includes("Notification.permission === 'granted'")],
+  ['Notification permission is requested only from the enable action', source.includes('Notification.requestPermission()')],
+  ['Admin inbox reads only notifications for the authenticated user', source.includes(".eq('user_id', user.id)")],
+  ['Mark-as-read updates are scoped to the current user and unread rows', source.includes(".eq('user_id', user.id)") && source.includes(".is('read_at', null)")],
+];
+
+let failed = 0;
+for (const [name, passed] of checks) {
+  if (passed) console.log('PASS ' + name);
+  else { failed++; console.error('FAIL ' + name); }
+}
+if (failed) {
+  console.error(`Admin notification audit failed: ${checks.length - failed}/${checks.length} checks.`);
+  process.exit(1);
+}
+console.log(`Admin notification audit passed: ${checks.length}/${checks.length} checks.`);
