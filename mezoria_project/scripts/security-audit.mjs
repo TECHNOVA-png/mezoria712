@@ -19,6 +19,7 @@ const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_
 const paymentProofRpc = read("../supabase/migrations/20261223110000_atomic_payment_proof_submission.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
+const migrationReconciliation = read("../docs/supabase-forward-only-reconciliation-2026-12-23.md");
 const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
 const aiTutorFunction = read("../supabase/functions/mezoria-assistant/index.ts");
 const certificate = read("src/pages/Certificate/CertificateVerification.tsx");
@@ -60,6 +61,10 @@ const checks = [
   ["Membership expiry is idempotent and only expires active memberships past their end date", membershipLifecycle.includes("where status = 'active'") && membershipLifecycle.includes("ends_at <= p_as_of")],
   ["Membership expiry is service-role only", membershipLifecycle.includes("from public, anon, authenticated") && membershipLifecycle.includes("to service_role")],
   ["Membership renewal view exposes only upcoming active memberships to service role", membershipLifecycle.includes("where m.status = 'active'") && membershipLifecycle.includes("m.ends_at <= now() + interval '7 days'") && membershipLifecycle.includes("grant select on public.memberships_due_for_renewal to service_role")],
+  ["Membership expiry rejects a null reference time and records each expiry in the audit log", membershipLifecycle.includes("if p_as_of is null") && membershipLifecycle.includes("insert into public.audit_logs") && membershipLifecycle.includes("'membership_expired'")],
+  ["Membership expiry function pins its search path and excludes browser roles", membershipLifecycle.includes("security definer") && membershipLifecycle.includes("set search_path = public, pg_temp") && membershipLifecycle.includes("from public, anon, authenticated")],
+  ["Migration reconciliation runbook blocks blind push and false applied-version marking", migrationReconciliation.includes("Do not run an unreviewed bulk") && migrationReconciliation.includes("Do not mark versions") && migrationReconciliation.includes("forward-only migration")],
+  ["Migration reconciliation runbook enforces atomic payment RPC before Edge Function deployment", migrationReconciliation.includes("Deploying it before the RPC exists will break proof submissions") && migrationReconciliation.includes("install and verify the atomic RPC first")],
   ["AI Tutor quota stores only a SHA-256 subject hash and non-negative count", aiTutorQuota.includes("subject_hash ~ '^[0-9a-f]{64}$'") && aiTutorQuota.includes("request_count >= 0")],
   ["AI Tutor quota consumption is atomic and enforces the daily limit", aiTutorQuota.includes("on conflict (quota_row_date, subject_hash) do update") && aiTutorQuota.includes("where quota_row.request_count < p_daily_limit")],
   ["AI Tutor quota is hidden from browser roles and service-role only", aiTutorQuota.includes("enable row level security") && aiTutorQuota.includes("revoke all on table public.ai_tutor_usage from public, anon, authenticated") && aiTutorQuota.includes("to service_role")],
