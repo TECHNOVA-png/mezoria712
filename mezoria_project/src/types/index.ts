@@ -38,6 +38,7 @@ export type Product = {
   selected_variant_price?: number | null;
   selected_variant_stock?: number;
   has_active_variants?: boolean;
+  has_variant_definitions?: boolean;
   variant_stock_available?: number;
 };
 export type ProductCategory = { id: string; name: string };
