@@ -108,10 +108,10 @@ for (const [name, result] of checks) {
   try {
     assert.ok(result, name);
     passed += 1;
-    process.stdout.write('PASS ' + name + '\\n');
+    process.stdout.write('PASS ' + name + '\n');
   } catch {
-    process.stderr.write('FAIL ' + name + '\\n');
+    process.stderr.write('FAIL ' + name + '\n');
     process.exitCode = 1;
   }
 }
-process.stdout.write('\\nLaunch readiness audit: ' + passed + '/' + checks.length + ' checks passed.\\n');
+process.stdout.write('\nLaunch readiness audit: ' + passed + '/' + checks.length + ' checks passed.\n');
