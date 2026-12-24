@@ -97,7 +97,7 @@ begin
     where order_id = p_order_id
       and reason = 'order_deduction'
       and quantity_change < 0
-    order by product_id
+    order by product_id, variant_id
   loop
     v_added := -v_movement.quantity_change;
     if v_movement.variant_id is not null then
