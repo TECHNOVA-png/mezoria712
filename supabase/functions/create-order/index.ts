@@ -30,6 +30,8 @@ Deno.serve(async(req:Request)=>{
   const parsed=await readBoundedJson(req);
   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json({error:"Invalid checkout request."},400);
   const body=parsed as Record<string,any>;
+  const checkoutRequestId=String(body.checkout_request_id||"");
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(checkoutRequestId))return json({error:"Refresh checkout and try again. A valid checkout request key is required."},400);
   const items=Array.isArray(body.items)?body.items:[];const method=String(body.payment_method||"");const referralCode=String(body.referral_code||"").trim().slice(0,80);const country=String(body.country_code||"PK").toUpperCase();
   if(!/^[A-Z]{2}$/.test(country))return json({error:"Select a valid country."},400);
   const currency=country==="PK"?"PKR":"USD";
@@ -79,8 +81,6 @@ Deno.serve(async(req:Request)=>{
   for(const p of products){if(p.product_type==="physical")continue;const objectPath=String(p.download_object_path||"");if(!objectPath)return json({error:`"${p.title}" is not ready for sale yet: its customer download has not been uploaded.`},409);const parts=objectPath.split("/");const objectName=parts.pop()||"";const folder=parts.join("/");const {data:stored,error:storageError}=await admin.storage.from("product-files").list(folder,{limit:100,search:objectName});if(storageError||!stored?.some((f:any)=>f.name===objectName))return json({error:`"${p.title}" cannot be ordered yet because its private download file is missing.`},409);}
   const details=body.customer_details||{};if(products.some((p:any)=>p.product_type==="physical")){if(country!=="PK")return json({error:"Physical products can only be delivered in Pakistan."},400);if(String(details.full_name||"").trim().length<2||String(details.phone||"").trim().length<7||String(details.address||"").trim().length<5||String(details.city||"").trim().length<2)return json({error:"Complete name, phone, street address and city are required for physical delivery."},400);}
   const total=Math.round(orderItems.reduce((sum:any,x:any)=>sum+x.line_total,0)*100)/100;
-  const checkoutRequestId=String(body.checkout_request_id||"");
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(checkoutRequestId))return json({error:"Refresh checkout and try again. A valid checkout request key is required."},400);
   const customerName=String(details.full_name||user.user_metadata?.full_name||"").trim()||null;
   const orderMetadata={payment_method:method,fulfillment:method==="cod"?"cash_on_delivery":"manual",country_code:country,customer_details:products.some((p:any)=>p.product_type==="physical")?{full_name:String(details.full_name).trim(),email:String(details.email||user.email||"").trim(),phone:String(details.phone).trim(),address:String(details.address).trim(),city:String(details.city).trim(),province:String(details.province||"").trim(),postal_code:String(details.postal_code||"").trim(),country_code:country,shipping_method:"standard",shipping_amount:0}:null,exchange_rate:rate,base_currency:"USD",...(affiliate?{affiliate_id:affiliate.id,affiliate_referral_code:affiliate.referral_code,affiliate_commission_rate:Number(affiliate.commission_rate??10)}:{})};
   const {data:createdOrder,error:orderError}=await admin.rpc("create_order_atomic",{
