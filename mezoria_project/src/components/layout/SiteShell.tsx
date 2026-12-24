@@ -53,6 +53,7 @@ export default function SiteShell({ children, user }: Props) {
 
   return (
     <div className="mezoria-site">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       {announcementVisible && announcement.trim() && <div className="announcement-bar">{announcement}</div>}
       <header className="site-header">
         <Link to="/" className="brand-lockup" aria-label="MÉZORIA home" onClick={close}>
@@ -75,7 +76,7 @@ export default function SiteShell({ children, user }: Props) {
         </div>
       </header>
 
-      <div className={open ? 'mobile-drawer is-open' : 'mobile-drawer'} aria-hidden={!open}>
+      <div className={open ? 'mobile-drawer is-open' : 'mobile-drawer'} aria-hidden={!open} inert={!open}>
         <div className="drawer-topline"><span>EXPLORE MÉZORIA</span><button type="button" onClick={close} aria-label="Close navigation"><X size={19}/></button></div>
         <nav className="drawer-nav" aria-label="Mobile navigation">
           {links.map((link, index) => <NavLink key={link.to} to={link.to} end={link.to === '/'} onClick={close}><small>0{index + 1}</small>{link.label}<ArrowUpRight size={17}/></NavLink>)}
@@ -89,7 +90,7 @@ export default function SiteShell({ children, user }: Props) {
       </div>
       {open && <button className="drawer-backdrop" aria-label="Close menu" onClick={close}/>}
 
-      <main>{children}</main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
 
       <footer className="site-footer editorial-footer">
         <div className="footer-main">
