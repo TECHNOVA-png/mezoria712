@@ -1,7 +1,7 @@
 -- Customer privacy/data-rights requests with owner-scoped access and admin-only handling.
 create table if not exists public.privacy_requests (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
   request_type text not null check (request_type in ('access','correction','export','deletion','other')),
   details text not null check (char_length(btrim(details)) between 10 and 2000),
   status text not null default 'received' check (status in ('received','in_review','fulfilled','declined')),
