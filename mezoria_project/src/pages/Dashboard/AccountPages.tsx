@@ -82,7 +82,7 @@ export function AccountSettings() {
       <button className="pill-button" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
       {message && <p role="status" className="notice">{message}</p>}
     </form>
-    <div className="glass-panel info-panel" style={{ marginTop: 16 }}><h2>Account information</h2><p>Signed in as <strong>{user.email}</strong>.</p><button className="small-button" type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></div>
+    <div className="glass-panel info-panel" style={{ marginTop: 16 }}><h2>Account information</h2><p>Signed in as <strong>{user.email}</strong>.</p><p>Want a copy of your information or need to request a correction or deletion?</p><Link className="pill-button" to="/privacy-request">Open Privacy Request Centre</Link><button className="small-button" type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></div>
     <p><Link to="/dashboard">← Back to your dashboard</Link></p>
   </section>;
 }
