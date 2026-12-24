@@ -1,0 +1,111 @@
+# MÉZORIA Launch Legal, Privacy & Security Gate
+
+**Status:** working launch checklist — not a legal certification.  
+**Scope:** Pakistan-first operations with international digital customers; physical products currently intended for Pakistan only. Confirm the actual selling countries, legal entity/operator, contact details, processors and retention periods before publishing final policy text.
+
+## Release rule
+
+Do not launch public checkout or collect real customer payments until the critical security checks and customer-facing policy pages below are reviewed. A checklist reduces risk; it cannot guarantee immunity from claims, regulatory action or litigation. Obtain jurisdiction-specific legal review before launch.
+
+## A. Customer-facing policies — required before checkout
+
+- [ ] Privacy Policy: controller/operator identity, contact route, data categories, purposes, lawful basis where applicable, recipients/processors, international transfers, retention, security, user rights and complaint route.
+- [ ] Terms of Service / Terms & Conditions: eligibility, account responsibilities, acceptable use, intellectual property, service availability, liability limits where lawful, suspension/termination, governing law and dispute route.
+- [ ] Refund, cancellation and return policy: distinguish digital downloads, courses/memberships, services, and Pakistan-only physical goods; explain defective/non-delivery cases, cancellation cut-offs, refund method/timing and statutory rights. Do not promise blanket no-refund terms that override mandatory law.
+- [ ] Shipping, delivery and fulfilment policy for physical products: service area, estimated ranges, charges, tracking, failed delivery, damaged/incorrect parcels and COD rules.
+- [ ] Cookie / tracking notice: list actual cookies and similar technologies, purposes, providers, duration and controls.
+- [ ] Cookie consent mechanism where required: optional analytics/advertising tags must not fire before consent where the applicable law requires opt-in; provide reject and change-preference controls.
+- [ ] Contact/support details and a working privacy/data-rights request channel.
+- [ ] Affiliate disclosure and commission terms; clearly label affiliate links and sponsored endorsements.
+- [ ] Academy/course terms: learning access period, certificates and eligibility, instructor/student conduct, subscription renewal/cancellation, AI-generated learning limitations.
+- [ ] Digital product licence: personal/business use permitted, redistribution/resale restrictions, update/support scope and third-party asset licences.
+
+## B. The 19-point source checklist
+
+1. [ ] Add a privacy policy.
+2. [ ] Add terms and conditions.
+3. [ ] Add a refund policy.
+4. [ ] Add a cookie policy.
+5. [ ] Add a cookie consent banner/preferences.
+6. [ ] Minimise collection of unnecessary personal data.
+7. [ ] Inventory and review every third-party SDK, script, API and embedded service.
+8. [ ] Remove dark patterns; consent and cancellation choices must be clear and equally accessible.
+9. [ ] Disclose all mandatory fees before payment; no hidden charges.
+10. [ ] Remove fabricated reviews, testimonials, ratings and earnings claims; obtain permission for real testimonials.
+11. [ ] Remove unsupported or unsubstantiated claims (including guaranteed income, outcomes, security or AI capability claims).
+12. [ ] Add meaningful alt text to informative images; decorative images should be ignored by assistive technology.
+13. [ ] Test colour contrast against WCAG 2.2 AA targets.
+14. [ ] Ensure keyboard access, visible focus, logical order, labels and accessible dialogs/menus.
+15. [ ] Display accurate operator/business identity and contact details required for each target market.
+16. [ ] If collecting children's data, establish applicable age rules, parental consent/verification and a child-safety process; preferably do not knowingly collect children's data until designed and reviewed.
+17. [ ] Include unsubscribe controls in marketing emails and honour opt-outs; identify the sender.
+18. [ ] Verify commercial licences and permissions for fonts, photos, illustrations, icons, music, video, templates and AI-generated assets with third-party components.
+19. [ ] Provide a data access, correction, export and deletion request route, subject to lawful retention obligations.
+
+## C. MÉZORIA application security gate
+
+### Identity and access
+- [ ] Verify email confirmation, password reset, session expiry and logout/revocation behaviour.
+- [ ] Enforce server-side admin authorization on every privileged Edge Function and RPC; never rely on hidden UI controls.
+- [ ] Review role assignment and prevent users from granting themselves admin/teacher/support roles.
+- [ ] Test IDOR/BOLA across orders, payments, downloads, certificates, enrolments, support tickets, affiliate records and uploaded files.
+- [ ] Apply least privilege to Supabase grants, RLS policies, service-role usage and storage policies.
+
+### Commerce, payments and inventory
+- [ ] Run disposable-database concurrency tests for last-item checkout, idempotent retry, reservation expiry, customer cancellation, admin rejection and payment approval races.
+- [ ] Ensure payment status is confirmed server-side before issuing downloads, course access or affiliate commission.
+- [ ] Verify COD reconciliation only after delivery and actual cash collection.
+- [ ] Verify refunds are audited and never represented as completed before funds are actually returned.
+- [ ] Verify stock restoration is exactly-once for base products and hoodie variants.
+- [ ] Keep payment proof files private; validate ownership, path, MIME, size and file signature; prevent public bucket access.
+- [ ] Ensure download URLs are short-lived and only issued for paid orders owned by the caller.
+
+### Application and infrastructure
+- [ ] Validate and bound every request body; validate types, lengths, enums, UUIDs and content types server-side.
+- [ ] Prevent SQL injection, XSS, CSRF where relevant, open redirects, SSRF, path traversal and unsafe file uploads.
+- [ ] Apply rate limits/abuse controls to login, reset, AI tutor, contact, checkout, proof uploads and public forms.
+- [ ] Keep service-role keys, API secrets and private credentials out of browser bundles, logs and Git history; rotate exposed credentials.
+- [ ] Configure HTTPS, secure headers, CSP, HSTS, frame protection, MIME sniffing protection and a restrictive Permissions-Policy.
+- [ ] Review CORS origins, webhook signature verification, replay protection and secret rotation.
+- [ ] Add dependency/SCA scanning, lockfile review, secret scanning and vulnerability patch process.
+- [ ] Add backups, restore drills, migration preflight, audit logs, monitoring and incident-response contacts.
+- [ ] Ensure logs avoid passwords, access tokens, full payment details, private proof contents and unnecessary personal data.
+
+## D. Third-party SDK / processor register
+
+Create and maintain a live register before enabling any integration. For each entry record: provider, purpose, data sent, countries/regions, cookies/storage used, retention, DPA/terms link, security owner, opt-in requirement and disable procedure.
+
+Initial items to verify against the actual production build and environment:
+- Supabase (Auth, database, Storage, Edge Functions, Realtime)
+- Google/Firebase services, if still enabled
+- Analytics, pixels, ad tags and session replay, if any
+- Email delivery and transactional messaging providers
+- Payment/manual transfer evidence workflows and any payment gateway
+- AI model/API providers and the prompts/data sent to them
+- Video, maps, chat, CAPTCHA, social embeds and affiliate tracking
+- Vercel hosting, DNS/CDN, error reporting and monitoring
+- Shopify or other commerce tools only if actually connected to the live customer journey
+
+Do not assume an SDK is present merely because a dependency exists. Inspect runtime imports, built assets, network requests and production environment settings.
+
+## E. Release evidence required
+
+- [ ] Policy pages reviewed, dated, versioned and linked in footer and relevant checkout/signup screens.
+- [ ] Consent choices tested; optional trackers remain off until permitted consent.
+- [ ] Accessibility tests: keyboard-only, screen reader spot-check, contrast, zoom/reflow and form errors.
+- [ ] Security tests: unauthenticated, customer A, customer B, admin and expired-session scenarios.
+- [ ] Commerce tests in disposable Supabase project; never test destructive stock/payment cases on production.
+- [ ] Build, type checks, regression audits and browser tests all pass on the exact release commit.
+- [ ] Production secrets, RLS, storage buckets, RPC grants and Edge Function versions reviewed separately from branch code.
+- [ ] Backup restore and incident response contacts verified.
+- [ ] Final policy review by qualified counsel for Pakistan and each market actively targeted.
+
+## F. Known branch/live distinction at checklist creation
+
+The feature branch contains payment-proof hardening and customer cancellation/stock-release migrations, but the live Supabase project was previously observed still exposing the older authenticated three-argument payment-proof RPC. The hardened migration is not deployed. Do not treat branch migrations as production protection until they are safely tested and deployed.
+
+The latest recorded CI run for commit `b76afcb` failed at the launch-readiness audit (44/45): its course-enrolment scope assertion was stale relative to the current paid-order repair implementation. All earlier steps in that run passed; subsequent steps were skipped. The audit assertion has now been updated in a follow-up commit, and a fresh CI run is still pending.
+
+## G. Final sign-off
+
+Record the release commit, policy version/date, markets enabled, SDK register revision, test evidence, unresolved risks, reviewer and approval date. Any material change to payment providers, analytics, AI processing, shipping countries or data collection requires a fresh review.
