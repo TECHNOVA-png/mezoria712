@@ -90,7 +90,7 @@ Deno.serve(async(req:Request)=>{
   });
   if(orderError||!createdOrder?.success){
    const message=orderError?.message||"Could not create order";
-   const stockConflict=/stock|available|published|checkout request key|price changed|refresh your cart|reservation has expired/i.test(message);
+   const stockConflict=/has only \\d+ unit\\(s\\) currently in stock|selected product is no longer available|price changed during checkout|checkout reservation has expired|checkout request key belongs to another customer/i.test(message);
    return json({error:stockConflict?message:"Could not create your order safely. Please try again or contact MÉZORIA support."},stockConflict?409:500);
   }
   const effectiveMethod=String(createdOrder.payment_method||method);
