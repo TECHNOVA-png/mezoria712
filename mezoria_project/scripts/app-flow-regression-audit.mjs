@@ -159,6 +159,10 @@ checks.push(
   ['Product stock status is only shown for tracked physical products', productDetails.includes('isPhysical&&product.track_inventory&&')],
 );
 
+checks.push(
+  ['Admin shipping fields remain disabled for unpaid non-COD orders', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
