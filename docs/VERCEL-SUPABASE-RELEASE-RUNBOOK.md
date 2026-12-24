@@ -1,0 +1,105 @@
+# MÉZORIA — Vercel and Supabase Release Runbook
+
+This runbook is a controlled release checklist. It does not deploy the site, change DNS, apply database migrations, or alter production secrets.
+
+## 1. Vercel project
+
+- Import repository: `TECHNOVA-png/mezoria712`.
+- Select the reviewed feature branch only after its pull request is approved and merged; do not deploy an unreviewed branch as production.
+- Root Directory: `mezoria_project`.
+- Framework preset: Vite.
+- Install command: `npm ci` (requires the committed lockfile).
+- Build command: `npm run build`.
+- Output directory: `dist`.
+- Use Node.js 22 LTS or the currently supported Vercel Node runtime compatible with the lockfile and Vite 8.
+- Configure Preview and Production environments separately. Never copy production secrets into Preview.
+
+## 2. Frontend environment variables
+
+The checked-in `.env.example` currently documents only these Vite variables:
+
+- `VITE_SUPABASE_URL`: Supabase project URL.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon client key appropriate to the project.
+
+These values are exposed to the browser by design. They are not secrets. Never add a service-role key, database password, SMTP credential, payment credential, Gemini secret, or private API token to any `VITE_*` variable or frontend source.
+
+Set values in Vercel Project → Settings → Environment Variables, with the correct Preview/Production scope. Redeploy after changing them.
+
+## 3. Supabase Edge Function secrets and CORS
+
+Configure secrets only in the intended Supabase project / Edge Function secret store. Do not commit secret values.
+
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: use the project-provided server-side values; service role must remain server-side only.
+- `ALLOWED_ORIGINS`: comma-separated exact trusted origins for the production site, including the actual apex and `www` origins only if both are configured. Add Preview origins only when explicitly needed; avoid wildcard origins for authenticated requests.
+- Add other provider-specific secrets only after confirming the corresponding function is enabled and the provider account is configured. Never guess names or values; inspect each function's `Deno.env.get(...)` references before configuring it.
+
+Verify CORS preflight and authenticated requests from the deployed origin after DNS is active.
+
+## 4. Database release gate — DO NOT SKIP
+
+The current production database was inspected separately. The following branch migrations are not confirmed as applied to production and must not be applied blindly:
+
+- `20261224270000_lock_down_payment_proof_submission.sql`
+- `20261224280000_customer_order_cancellation_stock_release.sql`
+- `20261224320000_payments_authenticated_column_least_privilege.sql`
+
+Before any production migration:
+1. Create or select a disposable Supabase test project with matching extensions/schema and no production customer data.
+2. Restore a sanitized schema/fixture set; never copy customer payment proofs or secrets.
+3. Apply migrations in timestamp order using the Supabase CLI and inspect the SQL diff.
+4. Run payment proof validation, atomic checkout, duplicate cancellation, inventory restoration, and payment-column privilege tests.
+5. Confirm rollback/forward-repair procedures and take a verified production backup.
+6. Obtain explicit release approval before applying to production.
+
+Do not use production to test failed payments, stock reservation, cancellation, deletion, or refund paths.
+
+## 5. Supabase Auth and storage settings
+
+- Confirm the production site URL and exact redirect URLs before changing Auth URL configuration.
+- Add only the required production and trusted preview redirect URLs; avoid broad wildcards.
+- Review email confirmation and password reset flows from the real domain.
+- Enable leaked-password protection after reviewing the intended password policy and Supabase plan support.
+- Keep purchased files, lesson resources, payment proofs, and certificate archives in private buckets. Verify signed URL expiry and owner/admin policies.
+- Confirm public buckets contain only deliberately public assets.
+
+## 6. Custom domain and DNS
+
+1. Add the exact purchased domain in Vercel Project → Settings → Domains.
+2. Copy the exact A / CNAME / TXT records Vercel displays for this project; do not use generic values from an old tutorial.
+3. Preserve existing MX, SPF, DKIM, DMARC and other email-related DNS records.
+4. Verify apex and `www` separately, then choose one canonical host and configure a single redirect.
+5. Wait for Vercel domain verification and automatic TLS certificate issuance.
+6. Test HTTPS, redirect loops, certificate validity and SPA deep links.
+
+Domain name, registrar, DNS provider and current records are not yet confirmed in this runbook.
+
+## 7. Production smoke tests
+
+After an approved deployment and DNS verification, test using dedicated test accounts:
+
+- Home, Shop, product details, blog, Academy, Services, legal pages and privacy request route.
+- Registration, email confirmation, login, logout, password reset and session expiry.
+- Cart and checkout without placing a real customer charge.
+- Manual payment proof upload with invalid MIME, oversized file and valid test file; admin approval only after manual review.
+- Download access before approval (must deny) and after approval (must allow with short-lived signed URL).
+- Course enrolment and private lesson resource access, including non-enrolled denial.
+- Hoodie country restriction and stock/variant availability.
+- Admin role denial for ordinary users; customer ownership checks for orders, downloads and privacy requests.
+- Mobile, tablet and desktop navigation; keyboard focus, accessible labels, loading, empty and error states.
+- Browser console, network failures, CORS, broken links and redirect behavior.
+
+Do not create real orders, issue refunds, delete accounts or alter live inventory during smoke tests.
+
+## 8. Rollback and launch approval
+
+- Keep the last known-good Vercel deployment available for instant rollback.
+- Record the deployed commit SHA and migration versions.
+- Frontend rollback does not reverse database migrations. Use a reviewed forward-fix or documented database restore plan.
+- Launch only after CI is green for the exact production commit, database tests pass in a disposable project, secrets and Auth URLs are verified, domain TLS is active, and the owner explicitly approves release.
+
+## Current status
+
+- GitHub PR #2 remains draft, open and unmerged.
+- No Vercel production deployment or custom domain is verified.
+- No production migration or Edge Function deployment is performed by this runbook.
+- Production `ALLOWED_ORIGINS` and Auth redirect URLs still need exact domain details.
