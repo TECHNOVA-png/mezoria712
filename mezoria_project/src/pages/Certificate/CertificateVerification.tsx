@@ -198,7 +198,7 @@ export default function CertificateVerification() {
   return <main className="content-section certificate-page">
     <div className="certificate-toolbar">
       <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
-      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF"}</button>{isSignedIn && <><button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : archiveExists ? 'Update archive & download' : 'Save to my archive'}</button>{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
+      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF"}</button>{isSignedIn && <>{!archiveExists && <button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : 'Save to my archive'}</button>}{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
     </div>
     <article className="certificate-paper">
       <div className="certificate-inner">
