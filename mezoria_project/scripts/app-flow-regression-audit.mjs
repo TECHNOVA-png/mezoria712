@@ -164,7 +164,7 @@ checks.push(
 );
 
 checks.push(
-  ['Admin inventory refreshes when products or stock movements change', inventoryManager.includes("channel=supabase.channel('admin-inventory-live')") && inventoryManager.includes("table: 'products'") && inventoryManager.includes("table: 'inventory_movements'")],
+  ['Admin inventory refreshes when products or stock movements change', inventoryManager.includes("supabase.channel('admin-inventory-live')") && inventoryManager.includes("table: 'products'") && inventoryManager.includes("table: 'inventory_movements'")],
   ['Admin inventory realtime listener is removed on unmount', inventoryManager.includes('removeChannel(channel)')],
 );
 
