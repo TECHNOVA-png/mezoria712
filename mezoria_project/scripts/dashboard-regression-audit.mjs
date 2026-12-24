@@ -10,6 +10,7 @@ const myLearning = read('../src/pages/Dashboard/MyLearning.tsx');
 const adminEnrollments = read('../src/pages/Admin/AdminEnrollments.tsx');
 const paymentAudit = read('../src/pages/Admin/PaymentAuditLog.tsx');
 const adminCertificates = read('../src/pages/Admin/AdminCertificates.tsx');
+const courseQuizPlayer = read('../src/pages/Dashboard/CourseQuizPlayer.tsx');
 const app = read('../src/App.tsx');
 const browserSmoke = read('../scripts/browser-smoke.mjs');
 
@@ -60,6 +61,7 @@ const checks = [
   ['Private payment proof preview always clears its busy state', paymentAudit.includes('Could not open the private payment proof.') && /async function openProof[\s\S]*?finally\{setProofBusy\(''\);\}/.test(paymentAudit)],
   ['Admin certificate records load safely and always clear loading state', adminCertificates.includes('Could not load certificate records.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminCertificates)],
   ['Certificate approval and revocation always release the shared busy lock', /async function review\([\s\S]*?finally\s*\{\s*setBusy\(null\);\s*\}/.test(adminCertificates) && /async function revoke\([\s\S]*?finally\s*\{\s*setBusy\(null\);\s*\}/.test(adminCertificates)],
+  ['Quiz submission validates the server result and always releases the busy state', courseQuizPlayer.includes('The quiz service returned an invalid result.') && /async function submit\([\s\S]*?finally\{setBusy\(false\);\}/.test(courseQuizPlayer)],
 
 
 
