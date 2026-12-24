@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const migrationFiles = readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((name) => name.endsWith('.sql'));
 const malformedMigrationFiles = migrationFiles.filter((name) => {
   const sql = readFileSync(new URL('../../supabase/migrations/' + name, import.meta.url), 'utf8');
-  if (/^as \$|^\$;$/m.test(sql)) return true;
+  if (/^as \$$|^\$;$/m.test(sql)) return true;
   const delimiters = sql.match(/\$[A-Za-z_0-9]*\$/g) || [];
   const counts = new Map();
   for (const delimiter of delimiters) counts.set(delimiter, (counts.get(delimiter) || 0) + 1);
