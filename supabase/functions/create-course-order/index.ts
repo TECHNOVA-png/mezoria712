@@ -28,7 +28,7 @@ Deno.serve(withCors(async (req: Request) => {
   if(enrollmentCheckError)return json({error:"Could not verify existing course access."},500);
   if(existingEnrollment)return json({error:"You are already enrolled in this course. Open My Learning to continue."},409);
   const pay=paymentSettings?.value||{};
-  const allowed=[...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),...(pay.easypaisa_enabled?["easypaisa"]:[]),...(pay.bank_enabled?["bank_transfer"]:[])];
+  const allowed=[...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),...(pay.easypaisa_enabled&&String(pay.easypaisa||"").trim()?["easypaisa"]:[]),...(pay.bank_enabled?["bank_transfer"]:[])];
   if(!allowed.includes(method))return json({error:"This payment method is not enabled. Contact MÉZORIA for current payment instructions."},400);
   const rate=Number(settings?.value?.usd_to_pkr_rate||276.8);
   if(!Number.isFinite(rate)||rate<1)return json({error:"Currency conversion is not configured."},503);
@@ -36,7 +36,7 @@ Deno.serve(withCors(async (req: Request) => {
   if(base==="USD")price*=rate;else if(base!=="PKR")return json({error:"Unsupported course currency."},400);
   const total=Math.round(price*100)/100;
   if(total<=0)return json({error:"Course price is not configured."},409);
-  const instructions=method==="jazzcash"?`JazzCash: Send payment to ${pay.jazzcash}. Use order ID as payment reference.`:method==="bank_transfer"?(pay.bank_instructions||"Bank transfer instructions are not configured. Contact MÉZORIA support."):"Easypaisa payment instructions will be provided by MÉZORIA support.";
+  const instructions=method==="jazzcash"?`JazzCash: Send payment to ${pay.jazzcash}. Use order ID as payment reference.`:method==="bank_transfer"?(pay.bank_instructions||"Bank transfer instructions are not configured. Contact MÉZORIA support."):`Easypaisa: Send payment to ${pay.easypaisa}. Use order ID as payment reference.`;
   const {data:order,error:orderError}=await admin.from("orders").insert({
    user_id:user.id,customer_email:user.email,customer_name:String(user.user_metadata?.full_name||"").trim()||null,
    status:"pending",currency:"PKR",subtotal:total,discount_total:0,total,payment_provider:method,
