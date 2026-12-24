@@ -17,6 +17,7 @@ const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
 const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
 const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
+const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
@@ -73,6 +74,12 @@ checks.push(
   ['Affiliate payout requests block duplicate clicks and always clear pending state', affiliatePage.includes('if(!client||!application||payoutBusy)return') && affiliatePage.includes('finally{setPayoutBusy(false);}'),],
   ['Affiliate payout request errors are surfaced to the partner', affiliatePage.includes('Payout request failed. Please try again.')],
   ['Affiliate payout history is refreshed with an explicit error path after submission', affiliatePage.includes('refreshError') && affiliatePage.includes('payout request was submitted')],
+);
+
+checks.push(
+  ['Admin overview analytics fail visibly rather than replacing failed counts with zeros', adminOverview.includes('if (failed?.error) throw failed.error;') && adminOverview.includes('Business overview could not be refreshed')],
+  ['Admin overview refresh always clears its loading state', adminOverview.includes('finally {') && adminOverview.includes('setBusy(false);')],
+  ['Admin overview preserves currency-separated paid revenue totals', adminOverview.includes('revenueByCurrency[currency]') && adminOverview.includes("const currency = o.currency || 'PKR'")],
 );
 
 let passed=0;
