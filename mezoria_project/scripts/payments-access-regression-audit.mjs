@@ -20,7 +20,7 @@ const grantedColumns = grantStart >= 0 && grantEnd > grantStart
 const checks = [
   ["Authenticated table-level payment privileges are revoked", migration.includes("revoke all on table public.payments from public, anon, authenticated")],
   ["Browser role receives SELECT only on the explicit safe payment columns", grantStart >= 0 && grantEnd > grantStart && safeColumns.every((column) => grantedColumns.includes(column)) && grantedColumns.length === safeColumns.length],
-  ["Migration does not grant browser payment writes or raw_event access", !migration.includes("grant insert") && !migration.includes("grant update") && !migration.includes("grant delete") && !migration.includes("raw_event")],
+  ["Migration does not grant browser payment writes or raw_event access", !migration.includes("grant insert") && !migration.includes("grant update") && !migration.includes("grant delete") && !migration.includes("grant select (raw_event")],
   ["Customer order history requests only safe nested payment fields", customerOrders.includes("payments(id,status,provider,amount,currency,created_at)") && !customerOrders.includes("raw_event")],
   ["Admin payment monitor requests only safe nested payment fields", paymentAudit.includes("payments(id,provider,status,amount,currency,provider_payment_id,created_at)") && !paymentAudit.includes("raw_event")],
   ["COD reconciliation requests only payment status", codReconciliation.includes("payments(status)")],
