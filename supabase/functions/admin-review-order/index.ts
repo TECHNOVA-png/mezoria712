@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(url, service);
     const { data: order, error: orderError } = await admin.from("orders")
-      .select("id,user_id,status,metadata,total,currency").eq("id", orderId).maybeSingle();
+      .select("id,user_id,status,metadata,total,currency,fulfilment_status").eq("id", orderId).maybeSingle();
     if (orderError || !order) return json({ error: "Order not found." }, 404);
     const { data: currentPayment, error: currentPaymentError } = await admin.from("payments").select("id,status").eq("order_id", orderId).maybeSingle();
     if (currentPaymentError || !currentPayment) return json({ error: "Payment record could not be verified." }, 409);
@@ -143,6 +143,7 @@ Deno.serve(async (req: Request) => {
     if (orderItemsForReviewError) return json({ error: orderItemsForReviewError.message }, 500);
     const isCod = order.metadata?.payment_method === "cod" || order.metadata?.fulfillment === "cash_on_delivery";
     if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.[0]?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
+    if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
 
     if (decision === "reject") {
       const { error: updateError } = await admin.from("orders").update({ status: "failed" }).eq("id", orderId);
