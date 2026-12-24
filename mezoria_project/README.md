@@ -18,3 +18,8 @@ React + Vite + TypeScript + Supabase storefront.
 - Referral URLs use `?ref=CODE`; the click is recorded and the referral code is carried into checkout. The database commission trigger records eligible commission when an order becomes paid.
 
 Never publish private download files in the public folder. Never add a Supabase service-role key to frontend environment variables.
+
+## Verification and release QA
+- Current automated checks and their scope: see [TEST-STATUS.md](./TEST-STATUS.md).
+- Complete the [browser QA matrix](./BROWSER-QA-MATRIX.md) with dedicated test accounts before approving release.
+- CI audits do not replace real browser, responsive, authenticated customer/admin, or payment-flow testing.
