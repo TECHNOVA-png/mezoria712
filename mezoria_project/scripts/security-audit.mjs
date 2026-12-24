@@ -26,6 +26,7 @@ const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_
 const learnerProgressSummary = read("../supabase/migrations/20261223130000_learner_course_progress_summary.sql");
 const paymentProofRpc = read("../supabase/migrations/20261223190003_atomic_payment_proof_submission.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
+const customerDownloadsFunction = read("../supabase/functions/get-my-downloads/index.ts");
 const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
 const migrationReconciliation = read("../docs/supabase-forward-only-reconciliation-2026-12-23.md");
 const aiTutorQuota = read("../supabase/migrations/20261223120000_ai_tutor_persistent_quota.sql");
@@ -74,6 +75,7 @@ const checks = [
   ["Payment proof audit source matches the allowed live event-source constraint", paymentProofRpc.includes("v_payment.id,'order','payment_proof_submitted'") && !paymentProofRpc.includes("v_payment.id,'customer','payment_proof_submitted'")],
   ["Payment proof RPC is executable only by authenticated users", paymentProofRpc.includes("revoke all on function public.submit_payment_proof_atomic") && paymentProofRpc.includes("to authenticated")],
   ["Payment proof Edge Function verifies user and private storage object before RPC", paymentProofFunction.includes("auth.getUser(token)") && paymentProofFunction.includes('.from("payment-proofs").list(folder') && paymentProofFunction.includes('rpc("submit_payment_proof_atomic"')],
+  ["Customer downloads endpoint does not expose raw database or unexpected errors", customerDownloadsFunction.includes("Your downloads could not be loaded. Please try again.") && customerDownloadsFunction.includes("console.error(\"Customer download lookup failed\"") && customerDownloadsFunction.includes("console.error(\"Customer download request failed\"") && !customerDownloadsFunction.includes("queryError.message") && !customerDownloadsFunction.includes("error.message : \"Unexpected error\"")],
   ["Payment proof endpoint enforces an 8 KiB streamed JSON body limit", paymentProofFunction.includes("MAX_BODY_BYTES = 8 * 1024") && paymentProofFunction.includes("reader.cancel()") && paymentProofFunction.includes("total > MAX_BODY_BYTES") && paymentProofFunction.includes("/^application\\/json(?:;|$)/i.test(contentType)")],
   ["Payment proof filenames reject control characters without rejecting normal letters", paymentProofFunction.includes(controlCharacterRegex) && matchesControlCharacter.test("\u0001") && !matchesControlCharacter.test("u")],
   ["Private lesson resource paths reject control characters correctly", lessonResourceFunction.includes(controlCharacterRegex)],
