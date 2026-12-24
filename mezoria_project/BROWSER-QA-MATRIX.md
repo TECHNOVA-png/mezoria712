@@ -78,7 +78,7 @@ The repository currently has source-level regression audits and a production pre
 
 ## Automated Playwright smoke coverage
 The CI browser smoke script is `scripts/browser-smoke.mjs` and runs against the built Vite preview. It currently checks:
-- Direct HTTP navigation and rendered application shell on 32 route paths, including a not-found probe.
+- Direct HTTP navigation and rendered application shell on 31 route paths, including a not-found probe.
 - Four viewport sizes: 390 × 844, 360 × 800, 768 × 1024 and 1024 × 768.
 - Horizontal document overflow at each target viewport.
 - Mobile menu open/close state, Escape-key dismissal, focus remaining on the menu toggle, `aria-hidden` state, native `inert` behavior and Tab skipping the closed drawer.
