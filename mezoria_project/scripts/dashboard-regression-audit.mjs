@@ -8,6 +8,7 @@ const membership = read('../src/pages/Dashboard/MembershipCentre.tsx');
 const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
 const myLearning = read('../src/pages/Dashboard/MyLearning.tsx');
 const adminEnrollments = read('../src/pages/Admin/AdminEnrollments.tsx');
+const paymentAudit = read('../src/pages/Admin/PaymentAuditLog.tsx');
 const app = read('../src/App.tsx');
 const browserSmoke = read('../scripts/browser-smoke.mjs');
 
@@ -54,6 +55,8 @@ const checks = [
   ['Lesson progress save catches rejected RPC calls', myLearning.includes('Could not save lesson progress.')],
   ['Lesson completion controls always clear their saving state', /async function toggle\([\s\S]*?finally\{setSaving\(null\);\}/.test(myLearning)],
   ['Admin enrolment monitor catches rejected queries and always clears loading state', adminEnrollments.includes('Could not load course enrolments.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminEnrollments)],
+  ['Admin payment audit loading catches thrown requests and clears busy state', paymentAudit.includes('Could not load financial records.') && /finally\{setBusy\(false\);\}/.test(paymentAudit)],
+  ['Private payment proof preview always clears its busy state', paymentAudit.includes('Could not open the private payment proof.') && /async function openProof[\s\S]*?finally\{setProofBusy\(''\);\}/.test(paymentAudit)],
 
 
 
