@@ -23,3 +23,9 @@ This is an operational control document, not a promise of a fixed statutory rete
 ## Automation gate
 
 No automatic account or financial-record purge is enabled by this change. A jurisdiction-specific retention schedule, operational owner, backup expiry procedure and legal review must be approved before scheduled deletion jobs are configured.
+
+## Privacy notification handling
+
+Privacy request submission and status changes create a minimal outbox event containing only the request type and status. The admin console can inspect queue state. No customer request narrative, identity-verification method, payment evidence or full email address is copied into the queue.
+
+Email delivery is not active. Before enabling a worker, configure an approved transactional email provider and secrets, verify recipient ownership and template content, add retry/backoff and idempotency controls, and test suppression/bounce handling. Do not send request details in email; direct customers to sign in to the authenticated privacy centre.
