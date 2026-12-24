@@ -19,7 +19,6 @@ const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
 const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
 const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
 const shop = read('src/pages/Shop/Shop.tsx');
-const productService = read('src/services/productService.ts');
 const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
