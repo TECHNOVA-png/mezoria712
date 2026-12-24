@@ -25,6 +25,15 @@ export default function SiteShell({ children, user }: Props) {
   const [now, setNow] = useState(Date.now());
   const accountPath = user ? '/dashboard' : '/login';
   const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
   const audienceMatches = announcementAudience === 'all' || (announcementAudience === 'members' && !!user) || (announcementAudience === 'guests' && !user);
   const startsInTime = !announcementStarts || new Date(announcementStarts).getTime() <= now;
   const endsInTime = !announcementEnds || new Date(announcementEnds).getTime() >= now;
