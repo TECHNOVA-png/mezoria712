@@ -159,3 +159,13 @@ Record the release commit, policy version/date, markets enabled, SDK register re
 - GitHub Actions run `51656165337` has completed the CORS test, all listed Edge Function type-checks, route/import integrity, commerce/payment/auth/dashboard/privacy/accessibility regression audits, production build, bundle credential audit and preview route smoke test successfully.
 - At the time of this note, the final responsive/application Chromium browser smoke step was still running. Do not describe the full workflow as green until the run reaches a completed success conclusion.
 - This CI run does not resolve the release blockers in sections F, J and K: the hardened payment/cancellation migrations remain staged, no disposable Supabase integration project is available, production CORS origins are unverified, and domain/deployment configuration is not confirmed.
+
+
+## M. Fresh live storage and Edge Function inventory (read-only, 2026-12-25)
+
+- Rechecked live Storage buckets: `course-files`, `product-files`, and `payment-proofs` are private; `product-images` and `site-media` are public with image MIME allowlists. Payment proofs have a 10 MiB bucket limit and allow JPEG, PNG, WebP and PDF. Course/product private buckets currently have a 100 MiB limit and no bucket-level MIME allowlist; server-side upload/download validation must remain authoritative.
+- Storage object policies currently allow customers to upload/read only within their own UID folder in `payment-proofs`; admins can read/delete payment proofs. Private product/course files are admin-managed. Public media is publicly readable and admin-managed.
+- Live Edge Function inventory returned 25 ACTIVE functions. Six legacy integration functions remain deployed: `printify-admin`, `printify-connection-test`, `whop-checkout`, `whop-catalog-sync`, `whop-product-sync`, and `whop-webhook`. This is inconsistent with the project direction to remove Printify/Whop dependencies. Do not disable them until frontend calls, database references, webhooks and secrets have been checked; then remove in a controlled release.
+- Five live functions have `verify_jwt=false`: `whop-checkout`, `mezoria-assistant`, `affiliate-track-click`, `whop-webhook`, and `verify-course-certificate`. Some may intentionally be public/webhook endpoints; verify per-function request authentication, rate limiting and signature checks. Do not enable JWT blindly on webhook or public tracking/verification endpoints.
+- Documentation drift found: the earlier checklist described the live Edge Function inventory as 12 functions. The latest live listing returned 25 ACTIVE functions. Reconcile inventory before release.
+- This inventory is read-only evidence; no functions, buckets, policies, secrets or customer files were changed.
