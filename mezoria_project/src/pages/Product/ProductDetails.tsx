@@ -22,6 +22,7 @@ export default function ProductDetails({ add }: Props) {
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [hasVariantDefinitions, setHasVariantDefinitions] = useState(false);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
 
@@ -49,13 +50,18 @@ export default function ProductDetails({ add }: Props) {
         (current?.category_id ? item.category_id === current.category_id : item.product_type === current?.product_type)).slice(0, 4));
       setError(result.error ?? all.error ?? '');
       if (current?.product_type === 'physical' && supabase) {
-        const { data: variantRows, error: variantError } = await supabase.from('product_variants')
-          .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-          .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size');
+        const [{ data: variantRows, error: variantError }, { data: stockSummary, error: summaryError }] = await Promise.all([
+          supabase.from('product_variants')
+            .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+            .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size'),
+          supabase.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
+        ]);
         if (!active) return;
         if (variantError) setError(variantError.message);
+        if (summaryError) setError(summaryError.message);
         const available = (variantRows ?? []) as ProductVariant[];
         setVariants(available);
+        setHasVariantDefinitions(Boolean(stockSummary?.[0]?.has_variants) || available.length > 0);
         const firstAvailable = available.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? available.find((variant) => variant.is_active) ?? available[0];
         setSelectedSize(firstAvailable?.size ?? '');
         setSelectedColor(firstAvailable?.color ?? '');
@@ -76,6 +82,7 @@ export default function ProductDetails({ add }: Props) {
           }).subscribe();
       } else {
         setVariants([]);
+        setHasVariantDefinitions(false);
         setSelectedSize('');
         setSelectedColor('');
       }
@@ -112,7 +119,7 @@ export default function ProductDetails({ add }: Props) {
   }, [slug]);
 
   const isPhysical = product?.product_type === 'physical';
-  const hasVariants = isPhysical && variants.length > 0;
+  const hasVariants = isPhysical && (hasVariantDefinitions || variants.length > 0);
   const availableSizes = [...new Set(variants.map((variant) => variant.size))];
   const variantsForSize = variants.filter((variant) => variant.size === selectedSize);
   const availableColors = [...new Set(variantsForSize.map((variant) => variant.color))];
