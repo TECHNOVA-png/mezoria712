@@ -12,6 +12,7 @@ const checks = [
   ['The skip link becomes visible on keyboard focus', /\.skip-link:focus\{[^}]*transform:translateY\(0\)/.test(css)],
   ['The skip link has a visible focus indicator', /\.skip-link:focus\{[^}]*outline:3px solid/.test(css)],
   ['Closed mobile navigation is removed from keyboard interaction', /mobile-drawer[^>]*aria-hidden=\{!open\} inert=\{!open\}/.test(shell)],
+  ['Escape key closes the open mobile navigation', /event.key === 'Escape'/.test(shell) && /removeEventListener\('keydown', handleKeyDown\)/.test(shell)],
   ['Mobile menu exposes its expanded state', /aria-expanded=\{open\}/.test(shell)],
   ['Mobile menu toggle has an accessible changing label', /aria-label=\{open \? 'Close menu' : 'Open menu'\}/.test(shell)],
   ['Desktop and mobile navigation have distinct accessible names', /aria-label="Main navigation"/.test(shell) && /aria-label="Mobile navigation"/.test(shell)],
