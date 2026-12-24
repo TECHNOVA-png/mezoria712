@@ -6,6 +6,33 @@ const cors = {
   "Content-Type": "application/json"
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const MAX_BODY_BYTES = 8 * 1024;
+class PayloadTooLarge extends Error {}
+class UnsupportedMediaType extends Error {}
+
+async function readBoundedJson(req: Request): Promise<unknown> {
+  const contentType = req.headers.get("Content-Type") || "";
+  if (!/^application\\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
+  const declaredLength = Number(req.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) throw new PayloadTooLarge();
+  if (!req.body) throw new Error("Request body is required.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) { await reader.cancel(); throw new PayloadTooLarge(); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -25,7 +52,11 @@ Deno.serve(async (req: Request) => {
     if (roleError) return json({ error: "Could not verify admin permissions." }, 500);
     if (role?.role !== "admin") return json({ error: "Admin access required." }, 403);
 
-    const body = await req.json();
+    const parsed = await readBoundedJson(req);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Invalid order review request." }, 400);
+    }
+    const body = parsed as Record<string, unknown>;
     const orderId = body.order_id ?? body.orderId;
     const decision = body.decision ?? body.action;
     const transactionReference = String(body.transaction_reference ?? body.transactionReference ?? body.reference ?? "").trim();
@@ -225,6 +256,9 @@ Deno.serve(async (req: Request) => {
     let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",downloads_created:toInsert.length,course_enrolments_created:courseItems.length},200); }
     return json({ success: true, status: "paid", downloads_created: toInsert.length, course_enrolments_created: courseItems.length, affiliate_commission:affiliateCommission });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);
+    if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
+    if (error instanceof UnsupportedMediaType) return json({ error: "Send the order review details as JSON." }, 415);
+    console.error("Admin order review request failed", error);
+    return json({ error: "Order review could not be completed. Please try again." }, 500);
   }
 });
