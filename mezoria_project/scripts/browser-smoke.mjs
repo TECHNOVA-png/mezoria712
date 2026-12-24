@@ -78,6 +78,35 @@ try {
     await page.close();
   }
 
+  const consentTest = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  consentTest.on('pageerror', error => failures.push(`cookie consent: ${error.message}`));
+  await consentTest.goto(origin, { waitUntil: 'networkidle' });
+  const consentDialog = consentTest.getByRole('dialog', { name: /A little choice goes a long way/i });
+  await consentDialog.waitFor({ state: 'visible' });
+  await consentTest.getByRole('button', { name: 'Reject optional', exact: true }).click();
+  await consentDialog.waitFor({ state: 'hidden' });
+  const storedConsent = await consentTest.evaluate(() => JSON.parse(localStorage.getItem('mezoria_cookie_preferences_v1') || 'null'));
+  assert.equal(storedConsent?.essential, true, 'Essential storage must remain active');
+  assert.equal(storedConsent?.analytics, false, 'Rejecting optional consent must disable analytics');
+  assert.equal(storedConsent?.marketing, false, 'Rejecting optional consent must disable marketing');
+  await consentTest.getByRole('button', { name: 'Cookie settings' }).click();
+  await consentTest.getByRole('dialog', { name: /Your preferences/i }).waitFor({ state: 'visible' });
+  await consentTest.getByLabel('Analytics').check();
+  await consentTest.getByLabel('Marketing').check();
+  await consentTest.getByRole('button', { name: 'Save choices', exact: true }).click();
+  const customizedConsent = await consentTest.evaluate(() => JSON.parse(localStorage.getItem('mezoria_cookie_preferences_v1') || 'null'));
+  assert.equal(customizedConsent?.analytics, true, 'Customized analytics choice must persist');
+  assert.equal(customizedConsent?.marketing, true, 'Customized marketing choice must persist');
+  await consentTest.getByRole('button', { name: 'Cookie settings' }).click();
+  await consentTest.getByRole('dialog', { name: /Your preferences/i }).waitFor({ state: 'visible' });
+  await consentTest.getByRole('button', { name: 'Consent history', exact: true }).click();
+  await consentTest.getByRole('dialog', { name: /Your consent history/i }).waitFor({ state: 'visible' });
+  await consentTest.getByRole('button', { name: 'Withdraw optional consent', exact: true }).click();
+  const withdrawnConsent = await consentTest.evaluate(() => JSON.parse(localStorage.getItem('mezoria_cookie_preferences_v1') || 'null'));
+  assert.equal(withdrawnConsent?.analytics, false, 'Withdrawing consent must disable analytics');
+  assert.equal(withdrawnConsent?.marketing, false, 'Withdrawing consent must disable marketing');
+  await consentTest.close();
+
   const accessibility = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   accessibility.on('pageerror', error => failures.push(`accessibility: ${error.message}`));
   await accessibility.goto(origin, { waitUntil: 'networkidle' });
