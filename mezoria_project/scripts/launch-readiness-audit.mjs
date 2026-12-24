@@ -34,7 +34,7 @@ const checks = [
   ['Search indexing directive is explicit', /name="robots" content="index, follow/.test(html)],
   ['Robots file keeps admin, dashboard and checkout out of search indexing', ['/admin', '/dashboard', '/checkout'].every((route) => robots.includes('Disallow: ' + route))],
   ['Robots file leaves public pages crawlable', /Allow: \/\n/.test(robots)],
-  ['Vercel enforces HTTPS with host-scoped HSTS', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'Strict-Transport-Security' && header.value === 'max-age=31536000')) === true],
+  ['Vercel enforces HTTPS with host-scoped HSTS', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'Strict-Transport-Security' && header.value === 'max-age=63072000; includeSubDomains')) === true],
   ['Open Graph title is present', /property="og:title"/.test(html)],
   ['Open Graph description is present', /property="og:description"/.test(html)],
   ['Open Graph image is present', /property="og:image"/.test(html)],
