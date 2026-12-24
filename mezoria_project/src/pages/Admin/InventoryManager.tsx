@@ -31,6 +31,7 @@ export function InventoryManager() {
   const [products, setProducts] = useState<Product[]>([]);
   const [moves, setMoves] = useState<Movement[]>([]);
   const [variants, setVariants] = useState<VariantStock[]>([]);
+  const [variantProductIds, setVariantProductIds] = useState<string[]>([]);
   const [variant, setVariant] = useState('');
   const [variantKind, setVariantKind] = useState('restock');
   const [variantQuantity, setVariantQuantity] = useState('1');
@@ -66,7 +67,6 @@ export function InventoryManager() {
         supabase
           .from('product_variants')
           .select('id,product_id,size,color,sku,stock_quantity,low_stock_threshold,is_active,products(title)')
-          .eq('is_active', true)
           .order('product_id')
           .order('sort_order'),
       ]);
@@ -76,8 +76,11 @@ export function InventoryManager() {
       if (variantResult.error && !['42P01', 'PGRST205'].includes(variantResult.error.code || '')) throw variantResult.error;
 
       const nextProducts = (productResult.data ?? []) as Product[];
-      const nextVariants = variantResult.error ? [] : (variantResult.data ?? []) as VariantStock[];
-      setProducts(nextProducts);
+      const allVariants = variantResult.error ? [] : (variantResult.data ?? []) as VariantStock[];
+      const nextVariants = allVariants.filter((item) => item.is_active);
+      const nextVariantProductIds = [...new Set(allVariants.map((item) => item.product_id))];
+      setVariantProductIds(nextVariantProductIds);
+      setProducts(nextProducts.filter((item) => !nextVariantProductIds.includes(item.id)));
       setVariants(nextVariants);
       setVariant((current) => nextVariants.some((item) => item.id === current) ? current : nextVariants[0]?.id || '');
       setMoves((movementResult.data ?? []) as Movement[]);
