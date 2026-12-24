@@ -59,6 +59,9 @@ jobs:
       - name: Commerce security smoke checks
         working-directory: mezoria_project
         run: node scripts/security-audit.mjs
+      - name: Payment least-privilege regression audit
+        working-directory: mezoria_project
+        run: node scripts/payments-access-regression-audit.mjs
       - name: Checkout and auth regression audit
         working-directory: mezoria_project
         run: npm run audit:checkout
