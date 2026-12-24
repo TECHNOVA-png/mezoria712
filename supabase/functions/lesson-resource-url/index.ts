@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 8 * 1024;
 async function readJsonObject(req: Request): Promise<Record<string, unknown>> {
-  if (!/^application\\/json(?:;|$)/i.test(req.headers.get("content-type") || "")) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers.get("content-type") || "")) {
     throw new TypeError("A JSON request body is required.");
   }
   const declared = Number(req.headers.get("content-length") || 0);
