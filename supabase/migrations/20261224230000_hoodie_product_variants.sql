@@ -45,10 +45,10 @@ grant insert, update, delete on public.product_variants to authenticated;
 create policy "public read active variants for published products"
   on public.product_variants for select to anon, authenticated
   using (
-    exists (
+    (is_active and exists (
       select 1 from public.products p
       where p.id = product_variants.product_id and p.status = 'published'
-    ) or (select private.is_admin())
+    )) or (select private.is_admin())
   );
 create policy "admin insert product variants"
   on public.product_variants for insert to authenticated
