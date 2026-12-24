@@ -28,6 +28,7 @@ const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
 const hoodieVariantMigration = read('../supabase/migrations/20261224230000_hoodie_product_variants.sql');
+const variantHistoryMigration = read('../supabase/migrations/20261224250000_preserve_variant_inventory_history.sql');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
@@ -222,6 +223,8 @@ checks.push(
   ['Checkout submits selected variant IDs and displays the selected variant label', checkout.includes('variant_id:p.selected_variant_id||null') && checkout.includes('p.selected_variant_label')],
   ['Create-order validates variant IDs and calculates prices from the trusted variant record', createOrderFunction.includes('admin.from("product_variants")') && createOrderFunction.includes('variant?.price??p.sale_price')],
   ['Customer order details preserve the hoodie SKU snapshot', customerOrders.includes('variant_sku') && customerOrders.includes("SKU '+i.variant_sku")],
+  ['Hoodie variants with inventory history cannot be deleted and must be deactivated', variantHistoryMigration.includes('before delete on public.product_variants') && variantHistoryMigration.includes('movement.variant_id = old.id') && variantHistoryMigration.includes("ord.status in ('pending', 'awaiting_payment')") && app.includes('set is_active:false')],
+  ['Variant reservation release processes SKU movements in deterministic product and variant order', hoodieVariantMigration.includes('order by product_id, variant_id')],
   ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
   ['Hoodie variants migration uses balanced PostgreSQL dollar-quoted blocks', (hoodieVariantMigration.match(/\$\$/g) || []).length > 0 && (hoodieVariantMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^\$;$/m.test(hoodieVariantMigration) && !/^(?:do|as) \$(?!\$)/m.test(hoodieVariantMigration)],
 );
