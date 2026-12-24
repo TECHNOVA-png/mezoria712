@@ -11,6 +11,7 @@ const socialCover = read('public/og-cover.svg');
 const vercel = JSON.parse(read('vercel.json'));
 const robots = read('public/robots.txt');
 const downloadsFunction = read('../supabase/functions/get-my-downloads/index.ts');
+const courseOrderFunction = read('../supabase/functions/create-course-order/index.ts');
 const dashboardStart = app.indexOf('function Dashboard()');
 const adminStart = app.indexOf('function Admin()');
 const checkoutStart = app.indexOf('function Checkout(');
@@ -56,6 +57,7 @@ const checks = [
   ['Admin data access is blocked until admin role verification', /if\(!ok\)return <section/.test(admin) && /data\?\.role==='admin'/.test(admin)],
   ['Checkout does not create orders without an authenticated user', /if\(!user\)return <section/.test(checkout)],
   ['Download endpoint parses a standard Bearer authorization header', /authHeader\.replace\(\/\^Bearer\\s\+\/i/.test(downloadsFunction)],
+  ['Course order endpoint parses a standard Bearer authorization header', /replace\(\/\^Bearer\\s\+\/i/.test(courseOrderFunction)],
   ['Download endpoint validates the caller token before reading private files', /auth\.getUser\(token\)/.test(downloadsFunction) && /\.eq\('user_id', user\.id\)/.test(downloadsFunction)],
   ['Download links are short-lived signed URLs', /createSignedUrl\(row\.object_path, 300\)/.test(downloadsFunction)],
 ];
