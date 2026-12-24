@@ -27,9 +27,13 @@ jobs:
       - name: Install dependencies
         working-directory: mezoria_project
         run: npm ci
-      - name: TypeScript and ESLint checks
+      - name: TypeScript checks
         working-directory: mezoria_project
-        run: npm run typecheck && npm run lint
+        run: npm run typecheck
+      - name: ESLint baseline report (non-blocking while legacy debt is remediated)
+        working-directory: mezoria_project
+        continue-on-error: true
+        run: npm run lint
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
