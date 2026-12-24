@@ -19,7 +19,7 @@ const checks = [
   ['Registration route renders the registration form', /<Route path="\/register" element={<AuthPage mode="register"\/>}/.test(app)],
   ['Password recovery route renders the reset form', /<Route path="\/forgot-password" element={<AuthPage mode="forgot"\/>}/.test(app)],
   ['Customer dashboard has an authenticated session check', /if\(!user\)/.test(dashboard) && /Please sign in/.test(dashboard)],
-  ['Customer dashboard waits for session restoration', /if\(loading\)/.test(dashboard)],
+  ['Customer dashboard only loads personal data for an authenticated user', /if\(!supabase\|\|!user\)return/.test(dashboard) && /\.eq\('user_id',user\.id\)/.test(dashboard)],
   ['Admin page waits for auth restoration before role lookup', /if\(loading\)return/.test(admin)],
   ['Admin page denies unauthenticated access', /if\(!user\).*administrator account/.test(admin)],
   ['Admin page verifies the role from user_roles', /from\('user_roles'\)\.select\('role'\)\.eq\('user_id',user\.id\)/.test(admin)],
