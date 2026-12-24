@@ -73,3 +73,12 @@ jobs:
       - name: Production preview route smoke test
         working-directory: mezoria_project
         run: npm run test:preview
+      - name: Install pinned Playwright browser test runner
+        working-directory: mezoria_project
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Install Chromium for browser smoke tests
+        working-directory: mezoria_project
+        run: npx playwright install --with-deps chromium
+      - name: Responsive and application browser smoke tests
+        working-directory: mezoria_project
+        run: npm run test:browser
