@@ -67,6 +67,7 @@ export default function ProductDetails({ add }: Props) {
   }, [slug]);
 
   const isPhysical = product?.product_type === 'physical';
+  const outOfStock = isPhysical && product?.track_inventory === true && Number(product.stock_quantity ?? 0) < 1;
   const title = product ? cleanTitle(product.title) : '';
   const price = product ? money(product.sale_price ?? product.price, product.currency) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
@@ -92,7 +93,7 @@ export default function ProductDetails({ add }: Props) {
         <h1>{title}</h1>
         <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
-        <div className="product-detail-actions"><button type="button" className="product-add-button" onClick={() => { add(product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
+        <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock} onClick={() => { add(product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
         <div className="product-service-notes">
           {isPhysical ? <><div><Truck size={17}/><span><strong>Pakistan delivery</strong><small>Physical hoodie orders within Pakistan.</small></span></div><div><ShieldCheck size={17}/><span><strong>Carefully packed</strong><small>Includes a little thank-you from MÉZORIA.</small></span></div></> :
             <><div><ShieldCheck size={17}/><span><strong>Secure checkout</strong><small>Manual payment verification before access.</small></span></div><div><Check size={17}/><span><strong>Digital access</strong><small>Available in your account after approval.</small></span></div></>}
