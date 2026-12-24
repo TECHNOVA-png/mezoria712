@@ -59,7 +59,7 @@ const checks = [
   ['Login, registration and password reset routes exist', /<Route path="\/login"/.test(app) && /<Route path="\/register"/.test(app) && /<Route path="\/forgot-password"/.test(app)],
   ['Checkout and customer dashboard routes exist', /<Route path="\/checkout"/.test(app) && /<Route path="\/dashboard"/.test(app)],
   ['Admin route exists', /<Route path="\/admin"/.test(app)],
-  ['Unknown paths have a not-found fallback', /<Route path="\*" element={<Static title="Page not found\."/s.test(app)],
+  ['Unknown paths have a not-found fallback', /<Route path="\*" element={<Static title="Page not found\."/.test(app)],
   ['Preview smoke test checks SPA root on each route', /missing the React root mount/.test(preview)],
   ['Preview smoke test validates built JS and CSS assets', /Built asset .* returned HTTP/.test(preview)],
   ['Dashboard notification reads are scoped to the signed-in owner', /markNotificationRead[\s\S]*?eq\('id',id\)\.eq\('user_id',user\.id\)/.test(dashboard)],
@@ -69,7 +69,7 @@ const checks = [
   ['Download endpoint parses a standard Bearer authorization header', /authHeader\.replace\(\/\^Bearer\\s\+\/i/.test(downloadsFunction)],
   ['Course order endpoint parses a standard Bearer authorization header', /replace\(\/\^Bearer\\s\+\/i/.test(courseOrderFunction)],
   ['Download endpoint validates the caller token before reading private files', /auth\.getUser\(token\)/.test(downloadsFunction) && /\.eq\(["']user_id["'], user\.id\)/.test(downloadsFunction)],
-  ['Download links are short-lived signed URLs', /createSignedUrl\\(row\\.object_path, 300\\)/.test(downloadsFunction)],
+  ['Download links are short-lived signed URLs', /createSignedUrl\(row\.object_path, 300\)/.test(downloadsFunction)],
   ['Lesson resource URLs require a verified user session', lessonResourceFunction.includes('auth.getUser(token)') && lessonResourceFunction.includes('if (!token)')],
   ['Non-preview lessons require an active course enrolment before signing', lessonResourceFunction.includes('if (!lesson.is_preview)') && lessonResourceFunction.includes('.eq("user_id", user.id)') && lessonResourceFunction.includes('.eq("status", "active")')],
   ['Lesson resources are signed only from the private course-files bucket', lessonResourceFunction.includes('.from("course-files")') && lessonResourceFunction.includes('.createSignedUrl(objectPath, 600)')],
@@ -83,7 +83,6 @@ const checks = [
   ['Paid-order enrolment repair is idempotent and does not overwrite existing enrolments', /onConflict: "user_id,course_id", ignoreDuplicates: true/.test(adminReviewFunction)],
   ['Paid-order enrolment repair is limited to courses linked to that order', /from\("order_items"\)[\s\S]*?\.select\("id,product_id,course_id,product_title,products\(download_object_path,product_type\)"\)[\s\S]*?\.eq\("order_id", orderId\)/.test(adminReviewFunction) && /paidItems \|\| \[\]/.test(adminReviewFunction) && /item\.course_id/.test(adminReviewFunction) && /courseIds\.map\(\(courseId\) => \(\{ user_id: order\.user_id, course_id: courseId, status: "active" \}\)\)/.test(adminReviewFunction)],
 ];
-
 
 checks.push(
   ['Cookie preferences default optional categories to off and retain essential storage', /useState\(false\)/.test(cookieConsent) && (cookieConsent.match(/useState\(false\)/g)||[]).length >= 2 && /essential: true/.test(cookieConsent)],
@@ -109,10 +108,10 @@ for (const [name, result] of checks) {
   try {
     assert.ok(result, name);
     passed += 1;
-    process.stdout.write('PASS ' + name + '\n');
+    process.stdout.write('PASS ' + name + '\\n');
   } catch {
-    process.stderr.write('FAIL ' + name + '\n');
+    process.stderr.write('FAIL ' + name + '\\n');
     process.exitCode = 1;
   }
 }
-process.stdout.write('\nLaunch readiness audit: ' + passed + '/' + checks.length + ' checks passed.\n');
+process.stdout.write('\\nLaunch readiness audit: ' + passed + '/' + checks.length + ' checks passed.\\n');
