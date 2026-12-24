@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 type Item={id:string;product_title:string;variant_label?:string|null;variant_sku?:string|null;quantity:number;unit_price:number;line_total:number};
@@ -8,20 +8,23 @@ const money=(v:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency'
 const date=(v:string|null)=>v?new Date(v).toLocaleString():'Not recorded';
 export function CustomerOrders(){
  const [orders,setOrders]=useState<Order[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[busy,setBusy]=useState(''),[proofFile,setProofFile]=useState<File|null>(null),[reference,setReference]=useState('');
+ const loadSequence=useRef(0);
  const load=useCallback(async()=>{
-  if(!supabase){setError('Store connection is unavailable.');setLoading(false);return;}
+  const requestSequence=++loadSequence.current;
+  if(!supabase){if(requestSequence===loadSequence.current){setError('Store connection is unavailable.');setLoading(false);}return;}
   setLoading(true);setError('');
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
-   if(authError||!user){setOrders([]);throw new Error('Sign in to view your orders.');}
+   if(authError||!user){if(requestSequence===loadSequence.current)setOrders([]);throw new Error('Sign in to view your orders.');}
    const {data,error:queryError}=await supabase.from('orders').select('id,status,total,currency,created_at,paid_at,payment_provider,fulfilment_status,shipping_provider,tracking_number,shipped_at,delivered_at,order_items(id,product_title,variant_label,variant_sku,quantity,unit_price,line_total),payments(id,status,provider,amount,currency,created_at)').eq('user_id',user.id).order('created_at',{ascending:false});
    if(queryError)throw queryError;
    const rows=(data||[]) as unknown as Order[];
+   if(requestSequence!==loadSequence.current)return;
    setOrders(rows);setSelected(current=>current&&rows.some(x=>x.id===current)?current:rows[0]?.id||'');
-  }catch(e){setError(e instanceof Error?e.message:'Could not load your orders. Please try again.');}
-  finally{setLoading(false);}
+  }catch(e){if(requestSequence===loadSequence.current)setError(e instanceof Error?e.message:'Could not load your orders. Please try again.');}
+  finally{if(requestSequence===loadSequence.current)setLoading(false);}
  },[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void load();return()=>{loadSequence.current+=1;};},[load]);
  useEffect(()=>{
   if(!supabase)return;
   let active=true;
