@@ -150,7 +150,7 @@ checks.push(
 );
 
 checks.push(
-  ['Inventory dashboard separates low-stock and sold-out product counts', inventoryManager.includes('const outOfStockProducts = products.filter') && inventoryManager.includes('<span>Out of stock</span>') === false && inventoryManager.includes('<span>Low stock</span>')],
+  ['Inventory dashboard separates low-stock and sold-out product counts', inventoryManager.includes('const outOfStockProducts = products.filter') && inventoryManager.includes('<strong>{outOfStockProducts.length}</strong>') && inventoryManager.includes('<strong>{lowStockProducts.length}</strong>')],
   ['Inventory dashboard lists products requiring restock', inventoryManager.includes('Restock attention') && inventoryManager.includes('lowStockProducts.map')],
 );
 
