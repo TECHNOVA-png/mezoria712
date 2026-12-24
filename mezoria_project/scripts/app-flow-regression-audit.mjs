@@ -24,6 +24,7 @@ const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
+const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
@@ -129,6 +130,16 @@ checks.push(
 checks.push(
   ['Admin records shipped and delivered timestamps during fulfilment updates', app.includes("patch.shipped_at=timestamp") && app.includes("patch.delivered_at=timestamp")],
   ['Admin fulfilment update detects stale concurrent order changes', app.includes("if(!updatedOrder)setError('This order changed in another session.") && app.includes(".select('id').maybeSingle()")],
+);
+
+checks.push(
+  ['Customer order page subscribes to only the signed-in user order changes', customerOrders.includes("customer-orders-live-'+user.id") && customerOrders.includes("filter:'user_id=eq.'+user.id")],
+  ['Customer order realtime channel is cleaned up on unmount', customerOrders.includes('removeChannel(channel)')],
+  ['Admin shipping updates validate courier and tracking input', app.includes('Tracking number must contain at least 3 characters.') && app.includes('Add a valid courier name before saving.')],
+  ['Admin shipping updates guard against concurrent order status changes', app.includes(".eq('id',order.id).eq('status',order.status).select('id').maybeSingle()")],
+  ['Admin shipping updates surface success and failure states', app.includes('setShippingNotice') && app.includes('Shipping details could not be saved.')],
+  ['Inventory movements validate positive whole-number quantities', inventoryManager.includes('Number.isSafeInteger(amount)') && inventoryManager.includes('amount < 1')],
+  ['Inventory movements use the atomic stock adjustment RPC', inventoryManager.includes("rpc('admin_adjust_product_stock'")],
 );
 
 let passed=0;
