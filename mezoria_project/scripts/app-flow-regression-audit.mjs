@@ -22,6 +22,7 @@ const shop = read('src/pages/Shop/Shop.tsx');
 const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
+const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
@@ -101,6 +102,14 @@ checks.push(
   ['Shop marks tracked physical products with zero stock as sold out', shop.includes('Number(product.stock_quantity ?? 0) < 1') && shop.includes('SOLD OUT')],
   ['Shop prevents adding tracked sold-out products to the cart', shop.includes('disabled={outOfStock}') && shop.includes("outOfStock ? <span>Sold out</span>")],
   ['Product detail page also blocks adding tracked sold-out products', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock}')],
+);
+
+checks.push(
+  ['Customer order history identifies COD as pay-on-delivery', customerOrders.includes("?'Cash on delivery':active.payment_provider") && customerOrders.includes('Pay the courier in cash when your parcel arrives')],
+  ['Customer COD orders never display an advance payment-proof form', customerOrders.includes("active.payment_provider?.toLowerCase()!=='cod'") && customerOrders.includes("p.provider?.toLowerCase()==='cod'")],
+  ['Admin can advance COD fulfilment while payment remains pending', app.includes("o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod'") && app.includes('valid COD orders can enter fulfilment')],
+  ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
+  ['COD fulfilment updates use the observed order status as a concurrency guard', app.includes(".eq('id',o.id).eq('status',o.status)")],
 );
 
 let passed=0;
