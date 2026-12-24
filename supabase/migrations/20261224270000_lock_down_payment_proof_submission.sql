@@ -72,7 +72,7 @@ begin
   if v_resubmission and v_order.inventory_reservation_released_at is not null then
     raise exception 'This rejected order no longer holds stock. Please place a new order before submitting payment' using errcode = '55000';
   end if;
-  if v_payment.status not in ('pending','rejected','proof_submitted') then
+  if v_payment.status not in ('pending','rejected') then
     raise exception 'Payment is not eligible for proof submission' using errcode = '55000';
   end if;
 
