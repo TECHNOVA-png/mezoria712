@@ -208,6 +208,7 @@ const checks = [
   ["Admin refund queue uses audited refund RPC", refundAdmin.includes("admin_update_refund_request")],
   ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
   ["COD action is hidden until delivery", /fulfilment_status\s*===\s*'delivered'/.test(codAdmin)],
+  ["COD payment finalization requires delivered status server-side", adminOrderReview.includes('fulfilment_status !== "delivered"') && adminOrderReview.includes("payment can only be reconciled after the order is marked delivered.")],
   ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
