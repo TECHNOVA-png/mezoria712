@@ -169,3 +169,12 @@ Record the release commit, policy version/date, markets enabled, SDK register re
 - Five live functions have `verify_jwt=false`: `whop-checkout`, `mezoria-assistant`, `affiliate-track-click`, `whop-webhook`, and `verify-course-certificate`. Some may intentionally be public/webhook endpoints; verify per-function request authentication, rate limiting and signature checks. Do not enable JWT blindly on webhook or public tracking/verification endpoints.
 - Documentation drift found: the earlier checklist described the live Edge Function inventory as 12 functions. The latest live listing returned 25 ACTIVE functions. Reconcile inventory before release.
 - This inventory is read-only evidence; no functions, buckets, policies, secrets or customer files were changed.
+
+
+### N. Follow-up production privilege and RPC verification (read-only, 2026-12-25)
+
+- Production still exposes the legacy three-argument `submit_payment_proof_atomic(uuid,text,text)` as SECURITY DEFINER, with `search_path=public, pg_temp` and EXECUTE granted to `authenticated`. The hardened four-argument service-role-only RPC in branch migration `20261224270000` is not live. Treat this as a release blocker; do not submit proof through the old RPC after the Edge Function has been switched. Apply only after disposable-project regression tests.
+- Production `payments` still has authenticated column-level INSERT and UPDATE grants across payment fields, including `raw_event`; it also has SELECT. The staged migration `20261224320000` revokes browser write access and grants a limited read-column list. Validate all nested PostgREST reads and the manual payment lifecycle before applying.
+- Production `cancel_unpaid_customer_order(uuid,text)` is SECURITY DEFINER with an empty search path and authenticated EXECUTE; this is consistent with the customer-owned cancellation RPC design. The branch version adds transactional stock restoration and idempotent inventory release; it remains unapplied and requires checkout/cancellation/expiry concurrency tests.
+- Branch AI tutor quota migration `20261223120000` adds service-role-only quota storage and a bounded quota RPC. Branch Edge Function expects `AI_TUTOR_QUOTA_HMAC_SECRET`; verify this secret is configured in the target environment before deploying that function. Do not expose or log secret values.
+- No production grants, functions, migrations, orders, payment rows or inventory were changed during this verification.
