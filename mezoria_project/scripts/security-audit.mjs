@@ -220,7 +220,7 @@ const checks = [
   ["Store order endpoint rejects non-object payloads", storeOrder.includes("Array.isArray(parsed)") && storeOrder.includes("Invalid checkout request.")],
   ["Store order endpoint validates ISO country codes", storeOrder.includes("/^[A-Z]{2}$/")],
   ["Store order endpoint sanitizes unexpected server errors", storeOrder.includes("Order creation failed") && storeOrder.includes("Could not create your order.") && !storeOrder.includes('e instanceof Error?e.message')],
-  ["Store order endpoint only returns allowlisted checkout conflict messages", storeOrder.includes("const stockConflict=/has only \\d+ unit\\(s\\) currently in stock|selected product is no longer available|price changed during checkout|checkout reservation has expired|checkout request key belongs to another customer/i.test(message)") && storeOrder.includes("stockConflict?message:")],
+  ["Store order endpoint only returns allowlisted checkout conflict messages", storeOrder.includes("const stockConflict=/has only \\d+ unit\\(s\\) currently in stock|selected product is no longer available|selected hoodie|size and colour|product price changed during checkout|checkout reservation has expired|checkout request key belongs to another customer/i.test(message)") && storeOrder.includes("stockConflict?message:")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
