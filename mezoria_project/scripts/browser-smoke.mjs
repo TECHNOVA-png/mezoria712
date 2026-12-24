@@ -63,9 +63,22 @@ try {
       assert.equal(await page.getByRole('button', { name: 'Open menu' }).getAttribute('aria-expanded'), 'false');
       const drawer = page.locator('.mobile-drawer');
       assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
+      assert.equal(await drawer.evaluate(element => element.inert), true, 'Closed mobile drawer must be inert');
+      assert.equal(await page.locator('.site-header .mobile-menu-toggle').getAttribute('aria-expanded'), 'false');
     }
     await page.close();
   }
+
+  const accessibility = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  accessibility.on('pageerror', error => failures.push(`accessibility: ${error.message}`));
+  await accessibility.goto(origin, { waitUntil: 'networkidle' });
+  await accessibility.keyboard.press('Tab');
+  assert.equal(await accessibility.evaluate(() => document.activeElement?.classList.contains('skip-link')), true, 'Skip link must be the first keyboard focus target');
+  await accessibility.keyboard.press('Enter');
+  assert.equal(await accessibility.evaluate(() => document.activeElement?.id), 'main-content', 'Skip link must move focus to main content');
+  await accessibility.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await accessibility.locator('.skip-link').evaluate(element => getComputedStyle(element).transitionDuration), '0s', 'Skip link transition must be disabled for reduced motion');
+  await accessibility.close();
 
   const auth = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   auth.on('pageerror', error => failures.push(`auth: ${error.message}`));
@@ -81,7 +94,7 @@ try {
   await auth.close();
 
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join(' | ')}`);
-  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile menu keyboard behavior and auth form rendering.`);
+  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile drawer inert/keyboard behavior, skip-link focus, reduced-motion preference and auth form rendering.`);
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
