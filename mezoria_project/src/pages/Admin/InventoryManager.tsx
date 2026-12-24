@@ -72,6 +72,15 @@ export function InventoryManager() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!supabase) return;
+    const channel = supabase.channel('admin-inventory-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_movements' }, () => { void load(); })
+      .subscribe();
+    return () => { void supabase?.removeChannel(channel); };
+  }, [load]);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || busy) return;
