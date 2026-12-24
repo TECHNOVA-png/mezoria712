@@ -13,6 +13,11 @@ const robots = read('public/robots.txt');
 const downloadsFunction = read('../supabase/functions/get-my-downloads/index.ts');
 const courseOrderFunction = read('../supabase/functions/create-course-order/index.ts');
 const adminReviewFunction = read('../supabase/functions/admin-review-order/index.ts');
+const cookieConsent = read('src/components/privacy/CookieConsent.tsx');
+const privacyRequestPage = read('src/pages/Privacy/PrivacyRequestPage.tsx');
+const adminPrivacyRequests = read('src/pages/Admin/AdminPrivacyRequests.tsx');
+const privacyMigration = read('../supabase/migrations/20261224290000_privacy_requests.sql');
+const siteShell = read('src/components/layout/SiteShell.tsx');
 const dashboardStart = app.indexOf('function Dashboard()');
 const adminStart = app.indexOf('function Admin()');
 const checkoutStart = app.indexOf('function Checkout(');
@@ -67,6 +72,22 @@ const checks = [
   ['Paid-order enrolment repair is idempotent and does not overwrite existing enrolments', /onConflict: "user_id,course_id", ignoreDuplicates: true/.test(adminReviewFunction)],
   ['Paid-order enrolment repair is limited to courses linked to that order', /from\("order_items"\)[\s\S]*?\.select\("id,product_id,course_id,product_title,products\(download_object_path,product_type\)"\)[\s\S]*?\.eq\("order_id", orderId\)/.test(adminReviewFunction) && /paidItems \|\| \[\]/.test(adminReviewFunction) && /item\.course_id/.test(adminReviewFunction) && /courseIds\.map\(\(courseId\) => \(\{ user_id: order\.user_id, course_id: courseId, status: "active" \}\)\)/.test(adminReviewFunction)],
 ];
+
+
+checks.push(
+  ['Cookie preferences default optional categories to off and retain essential storage', /analytics: false/.test(cookieConsent) && /marketing: false/.test(cookieConsent) && /essential: true/.test(cookieConsent)],
+  ['Cookie consent offers accept, reject and customize actions', /Accept all/.test(cookieConsent) && /Reject optional/.test(cookieConsent) && /Customize/.test(cookieConsent)],
+  ['Cookie preferences are versioned and expire after 180 days', /version: 1/.test(cookieConsent) && /180 \* 86400000/.test(cookieConsent)],
+  ['Cookie preferences are reachable after initial choice', /cookie-settings-trigger/.test(cookieConsent) && /function reopen/.test(cookieConsent)],
+  ['Cookie manager explicitly does not activate unconfigured tracking tags', /No analytics tags are enabled/.test(cookieConsent) && /No marketing pixels are enabled/.test(cookieConsent)],
+  ['Customer privacy request form requires authentication and bounded details', /supabase\.auth\.getUser\(\)/.test(privacyRequestPage) && /maxLength=\{2000\}/.test(privacyRequestPage)],
+  ['Customer privacy requests support access, export, correction and deletion', /value:'access'/.test(privacyRequestPage) && /value:'export'/.test(privacyRequestPage) && /value:'correction'/.test(privacyRequestPage) && /value:'deletion'/.test(privacyRequestPage)],
+  ['Privacy request migration enforces owner RLS and admin-only updates', /user_id = \(select auth\.uid\(\)\)/.test(privacyMigration) && /private\.is_admin\(\)/.test(privacyMigration) && /for update to authenticated/.test(privacyMigration)],
+  ['Privacy requests do not expose public or anonymous table access', /revoke all on public\.privacy_requests from public, anon/.test(privacyMigration)],
+  ['Privacy request admin page checks admin role before loading records', /eq\('role','admin'\)/.test(adminPrivacyRequests) && /privacy_requests/.test(adminPrivacyRequests)],
+  ['Privacy centre and admin queue are registered and linked from the site footer', /path="\/privacy-request"/.test(app) && /path="\/admin\/privacy-requests"/.test(app) && /to="\/privacy-request"/.test(siteShell)],
+  ['Cookie preferences are mounted on the public site shell', /<CookieConsent\/>/.test(siteShell) && /import CookieConsent/.test(siteShell)]
+);
 
 let passed = 0;
 for (const [name, result] of checks) {
