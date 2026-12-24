@@ -26,3 +26,12 @@
 - The cute bear sticker product is still draft and its customer ZIP is not uploaded to the private `product-files` bucket. Do not publish it until that upload is completed.
 - Bank transfer / Payoneer payment instructions are not fully configured in site settings; the order endpoint returns the configured message, and checkout displays it. Confirm the payment destination details before accepting payment.
 - Do not deploy the frontend publicly until local build and the manual payment/download flow have been tested.
+
+
+## Current feature-branch verification — 24 December 2026
+- GitHub Actions workflow **MÉZORIA build verification**, run **#968**, completed with conclusion **success** for commit `1fb8a6d186816387e50cc6f43edc5e1ab318b902`.
+- The workflow includes dependency installation, two Supabase Edge Function type checks, route/security/auth/checkout/notification/dashboard/launch/application-flow/accessibility/link audits, production build, bundle credential scan and production-preview route smoke test.
+- This is CI verification for the feature branch, not proof of authenticated browser E2E, responsive visual QA, real payment processing or production deployment.
+- Pull request #2 remains open and draft. No merge or deployment has been performed.
+- The manual browser checklist is maintained in `BROWSER-QA-MATRIX.md`; complete it with dedicated test accounts before release.
+- Historical checks and blockers below are retained as a dated record from 7 December 2026 and must not be interpreted as a fresh 24 December production audit.
