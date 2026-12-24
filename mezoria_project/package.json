@@ -16,7 +16,8 @@
     "audit:dashboard": "node scripts/dashboard-regression-audit.mjs",
     "audit:auth": "node scripts/auth-regression-audit.mjs",
     "audit:launch": "node scripts/launch-readiness-audit.mjs",
-    "audit:links": "node scripts/external-link-audit.mjs"
+    "audit:links": "node scripts/external-link-audit.mjs",
+    "audit:a11y": "node scripts/accessibility-regression-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
