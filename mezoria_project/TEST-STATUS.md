@@ -35,3 +35,9 @@
 - Pull request #2 remains open and draft. No merge or deployment has been performed.
 - The manual browser checklist is maintained in `BROWSER-QA-MATRIX.md`; complete it with dedicated test accounts before release.
 - Historical checks and blockers below are retained as a dated record from 7 December 2026 and must not be interpreted as a fresh 24 December production audit.
+
+## Feature-branch verification — 24 December 2026 (latest)
+- GitHub Actions workflow run **#1018** (`51484889927`) completed successfully for commit `2333166e20003f3a755baf9d4c618fa7b7ced89f`.
+- The single `build` job completed with **success**; all 23 numbered workflow steps completed successfully, including quiz/payment-proof Edge Function type checks, route/import integrity, commerce security, checkout/auth, notification/dashboard, launch/accessibility/link audits, production build, bundle credential scan, preview route smoke test and Playwright responsive/application browser smoke tests.
+- This verifies the exact commit above in CI. It does not prove live Supabase migration state, real payment processing, authenticated production customer journeys, or production deployment.
+- PR #2 remains open and draft; no merge or deployment has been performed.
