@@ -110,6 +110,9 @@ export function InventoryManager() {
     }
   }
 
+  const lowStockProducts = products.filter((item) => item.stock_quantity <= item.low_stock_threshold);
+  const outOfStockProducts = products.filter((item) => item.stock_quantity <= 0);
+
   return (
     <section className="admin-module">
       <div className="admin-section-heading">
@@ -128,9 +131,11 @@ export function InventoryManager() {
 
       <div className="admin-stats-grid">
         <article className="admin-stat-card"><span>Tracked products</span><strong>{products.length}</strong></article>
-        <article className="admin-stat-card"><span>Low stock</span><strong>{products.filter((item) => item.stock_quantity <= item.low_stock_threshold).length}</strong></article>
+        <article className="admin-stat-card"><span>Low stock</span><strong>{lowStockProducts.length}</strong></article>
+        <article className="admin-stat-card"><span>Out of stock</span><strong>{outOfStockProducts.length}</strong></article>
         <article className="admin-stat-card"><span>Recent movements</span><strong>{moves.length}</strong></article>
       </div>
+      {lowStockProducts.length > 0 && <div className="form-panel" role="status"><h3>Restock attention</h3><p>These products are at or below their configured low-stock threshold.</p><ul>{lowStockProducts.map((item) => <li key={item.id}><strong>{item.title}</strong> — {item.stock_quantity <= 0 ? 'Out of stock' : `${item.stock_quantity} left`} (alert at {item.low_stock_threshold})</li>)}</ul></div>}
 
       <form className="form-panel" onSubmit={submit}>
         <h3>Record stock movement</h3>
