@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { supabase } from '../../config/supabase';
 import { getPublishedProducts } from '../../services/productService';
 import type { Product, ProductCategory } from '../../types';
 
@@ -23,18 +24,25 @@ export default function Shop({ add }: Props) {
 
   useEffect(() => {
     let active = true;
-    getPublishedProducts().then((result) => {
-      if (!active) return;
-      setProducts(result.products);
-      setCategories(result.categories);
-      setError(result.error ?? '');
-      setLoading(false);
-    }).catch((err) => {
-      if (!active) return;
-      setError(err instanceof Error ? err.message : 'Products could not be loaded.');
-      setLoading(false);
-    });
-    return () => { active = false; };
+    const refresh = async () => {
+      try {
+        const result = await getPublishedProducts();
+        if (!active) return;
+        setProducts(result.products);
+        setCategories(result.categories);
+        setError(result.error ?? '');
+        setLoading(false);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Products could not be loaded.');
+        setLoading(false);
+      }
+    };
+    void refresh();
+    const channel = supabase?.channel('shop-products-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void refresh(); })
+      .subscribe() ?? null;
+    return () => { active = false; if (channel) void supabase?.removeChannel(channel); };
   }, []);
 
   const filtered = useMemo(() => {
