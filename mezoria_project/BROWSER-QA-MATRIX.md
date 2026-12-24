@@ -75,3 +75,14 @@ This checklist is the manual browser pass required before the feature branch is 
 
 ## Current automation boundary
 The repository currently has source-level regression audits and a production preview route smoke test. These are useful automated checks, but they do not execute a real browser, authenticate test users, inspect visual layout, or prove a live Supabase payment workflow. Do not mark the manual items complete based on CI alone.
+
+## Automated Playwright smoke coverage
+The CI browser smoke script is `scripts/browser-smoke.mjs` and runs against the built Vite preview. It currently checks:
+- Direct HTTP navigation and rendered application shell on 32 route paths, including a not-found probe.
+- Four viewport sizes: 390 × 844, 360 × 800, 768 × 1024 and 1024 × 768.
+- Horizontal document overflow at each target viewport.
+- Mobile menu open/close state, Escape-key dismissal and hidden drawer state.
+- Login, registration and password-reset form controls render and accept local test input.
+- Uncaught browser page errors during the exercised routes.
+
+This is an unauthenticated UI smoke test. It does not submit credentials, contact a real customer, create orders, upload payment proofs, approve payments, verify signed downloads, or prove backend authorization. The manual checklist above remains required for those scenarios. The workflow pins its browser runner to Ubuntu 24.04 and Playwright 1.58.2 for reproducible Chromium installation.
