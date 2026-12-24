@@ -194,6 +194,7 @@ checks.push(
   ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
   ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
   ['Public shop removes both realtime channels on unmount', shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public shop ignores stale overlapping catalogue refresh responses and invalidates pending work on unmount', shop.includes('const refreshSequence = useRef(0)') && shop.includes('requestSequence !== refreshSequence.current') && shop.includes('refreshSequence.current += 1;')],
 );
 
 checks.push(
