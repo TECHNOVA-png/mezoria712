@@ -42,6 +42,12 @@ jobs:
         run: deno check supabase/functions/get-my-downloads/index.ts
       - name: Type-check certificate archive Edge Function
         run: deno check supabase/functions/archive-course-certificate/index.ts
+      - name: Type-check certificate verification Edge Function
+        run: deno check supabase/functions/verify-course-certificate/index.ts
+      - name: Type-check certificate reapplication Edge Function
+        run: deno check supabase/functions/reapply-course-certificate/index.ts
+      - name: Type-check private lesson resource Edge Function
+        run: deno check supabase/functions/lesson-resource-url/index.ts
       - name: Route and import integrity audit
         working-directory: mezoria_project
         run: npm run audit:routes
