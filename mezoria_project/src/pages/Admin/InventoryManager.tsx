@@ -94,6 +94,7 @@ export function InventoryManager() {
     const channel = supabase.channel('admin-inventory-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_movements' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants' }, () => { void load(); })
       .subscribe();
     return () => { void supabase?.removeChannel(channel); };
   }, [load]);
