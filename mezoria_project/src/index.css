@@ -759,3 +759,8 @@ html { scroll-behavior: smooth; }
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Keyboard access: visible skip link for keyboard users. */
+.skip-link{position:fixed;z-index:2000;top:12px;left:12px;padding:12px 18px;background:var(--mz-burgundy);color:#fff;border:2px solid var(--mz-cream);border-radius:999px;transform:translateY(-160%);transition:transform .18s ease;text-decoration:none;font-weight:700}.skip-link:focus{transform:translateY(0);outline:3px solid var(--mz-gold);outline-offset:3px}#main-content:focus{outline:none}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
