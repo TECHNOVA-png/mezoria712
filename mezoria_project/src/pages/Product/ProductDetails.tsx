@@ -51,26 +51,26 @@ export default function ProductDetails({ add }: Props) {
       if (current?.product_type === 'physical' && supabase) {
         const { data: variantRows, error: variantError } = await supabase.from('product_variants')
           .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-          .eq('product_id', current.id).eq('is_active', true).order('sort_order', { ascending: true }).order('size');
+          .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size');
         if (!active) return;
         if (variantError) setError(variantError.message);
         const available = (variantRows ?? []) as ProductVariant[];
         setVariants(available);
-        const firstAvailable = available.find((variant) => variant.stock_quantity > 0) ?? available[0];
+        const firstAvailable = available.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? available.find((variant) => variant.is_active) ?? available[0];
         setSelectedSize(firstAvailable?.size ?? '');
         setSelectedColor(firstAvailable?.color ?? '');
         variantChannel = supabase.channel('product-variants-live-' + current.id)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants', filter: 'product_id=eq.' + current.id }, () => {
             void supabase!.from('product_variants')
               .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-              .eq('product_id', current.id).eq('is_active', true).order('sort_order', { ascending: true }).order('size')
+              .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size')
               .then(({ data, error: refreshError }) => {
                 if (!active) return;
                 if (refreshError) { setError(refreshError.message); return; }
                 const refreshed = (data ?? []) as ProductVariant[];
                 setVariants(refreshed);
-                if (!refreshed.some((variant) => variant.size === selectedSize && variant.color === selectedColor && variant.stock_quantity > 0)) {
-                  const next = refreshed.find((variant) => variant.stock_quantity > 0) ?? refreshed[0];
+                if (!refreshed.some((variant) => variant.size === selectedSize && variant.color === selectedColor && variant.is_active && variant.stock_quantity > 0)) {
+                  const next = refreshed.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? refreshed.find((variant) => variant.is_active) ?? refreshed[0];
                   setSelectedSize(next?.size ?? '');
                   setSelectedColor(next?.color ?? '');
                 }
@@ -119,7 +119,7 @@ export default function ProductDetails({ add }: Props) {
   const variantsForSize = variants.filter((variant) => variant.size === selectedSize);
   const availableColors = [...new Set(variantsForSize.map((variant) => variant.color))];
   const selectedVariant = variants.find((variant) => variant.size === selectedSize && variant.color === selectedColor) ?? null;
-  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || selectedVariant.stock_quantity < 1 : Number(product.stock_quantity ?? 0) < 1);
+  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedVariant.stock_quantity < 1 : Number(product.stock_quantity ?? 0) < 1);
   const title = product ? cleanTitle(product.title) : '';
   const price = product ? money(selectedVariant?.price ?? product.sale_price ?? product.price, product.currency) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
@@ -146,8 +146,8 @@ export default function ProductDetails({ add }: Props) {
         <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
         {hasVariants && <div className="product-variant-selectors">
           <label>Hoodie size<select value={selectedSize} onChange={(event) => { const size = event.target.value; setSelectedSize(size); const next = variants.find((variant) => variant.size === size && variant.stock_quantity > 0) ?? variants.find((variant) => variant.size === size); setSelectedColor(next?.color ?? ''); }}><option value="">Choose size</option>{availableSizes.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-          <label>Colour<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} disabled={!selectedSize}><option value="">Choose colour</option>{availableColors.map((color) => { const variant = variantsForSize.find((item) => item.color === color); return <option key={color} value={color} disabled={!variant || variant.stock_quantity < 1}>{color}{variant && variant.stock_quantity < 1 ? ' — Sold out' : ''}</option>; })}</select></label>
-          {selectedVariant && <small className="product-variant-meta">{selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
+          <label>Colour<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} disabled={!selectedSize}><option value="">Choose colour</option>{availableColors.map((color) => { const variant = variantsForSize.find((item) => item.color === color); return <option key={color} value={color} disabled={!variant || !variant.is_active || variant.stock_quantity < 1}>{color}{variant && (!variant.is_active || variant.stock_quantity < 1) ? ' — Sold out' : ''}</option>; })}</select></label>
+          {selectedVariant && <small className="product-variant-meta">{selectedVariant.is_active && selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
         </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':Number(product.stock_quantity??0)<=Number(product.low_stock_threshold??0)?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
         <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant)} onClick={() => { add(selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
