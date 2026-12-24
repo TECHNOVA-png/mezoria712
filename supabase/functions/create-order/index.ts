@@ -36,6 +36,8 @@ Deno.serve(async(req:Request)=>{
   if(!items.length||items.length>30)return json({error:"Add at least one product to your order."},400);
   const normalized=new Map<string,number>();for(const item of items){const id=String(item?.product_id||"");const raw=Number(item?.quantity??1);if(!id||!Number.isInteger(raw)||raw<1||raw>20)return json({error:"Each product needs a valid quantity from 1 to 20."},400);normalized.set(id,(normalized.get(id)||0)+raw);}if([...normalized.values()].some(q=>q>20))return json({error:"Maximum 20 units per product per order."},400);const ids=[...normalized.keys()];
   const admin=createClient(url,service);
+  const {error:expiryError}=await admin.rpc("expire_checkout_inventory_reservations");
+  if(expiryError)return json({error:"Checkout inventory service is temporarily unavailable. Please try again shortly."},503);
   const [{data:settings},{data:paymentSettings}]=await Promise.all([
    admin.from("site_settings").select("value").eq("key","currency_settings").maybeSingle(),
    admin.from("site_settings").select("value").eq("key","payment_settings").maybeSingle()
@@ -43,6 +45,25 @@ Deno.serve(async(req:Request)=>{
   const rate=Number(settings?.value?.usd_to_pkr_rate||276.8);
   if(!Number.isFinite(rate)||rate<1)return json({error:"Currency conversion is not configured"},503);
   const pay=paymentSettings?.value||{};
+  const paymentInstructions=(selectedMethod:string)=>{
+   if(selectedMethod==="cod")return "Cash on delivery: pay the courier in cash when your parcel arrives. Admin will confirm collection before the order is marked paid.";
+   if(selectedMethod==="jazzcash")return `JazzCash: Send payment to ${pay.jazzcash}. Use order ID as payment reference.`;
+   if(selectedMethod==="easypaisa")return `Easypaisa: Send payment to ${pay.easypaisa}. Use order ID as payment reference.`;
+   if(selectedMethod==="bank_transfer")return pay.bank_instructions||"Bank transfer details are not configured yet. Contact MÉZORIA before sending payment.";
+   if(selectedMethod==="payoneer")return pay.payoneer_instructions||"Payoneer details are not configured yet. Contact MÉZORIA before sending payment.";
+   return "Payment instructions are not configured. Contact MÉZORIA support before sending payment.";
+  };
+  const {data:existingOrder,error:existingOrderError}=await admin.from("orders")
+   .select("id,user_id,status,total,currency,payment_provider,metadata,inventory_reservation_released_at")
+   .eq("checkout_request_id",checkoutRequestId).maybeSingle();
+  if(existingOrderError)return json({error:"Could not verify the previous checkout attempt. Please contact MÉZORIA support."},503);
+  if(existingOrder){
+   if(existingOrder.user_id!==user.id)return json({error:"This checkout request key cannot be reused."},409);
+   if(existingOrder.inventory_reservation_released_at||existingOrder.status==="failed")return json({error:"This checkout reservation has expired. Start a new checkout."},409);
+   if(existingOrder.status!=="pending")return json({error:`This order is already ${existingOrder.status}. Open your orders to continue.`},409);
+   const existingMethod=String(existingOrder.payment_provider||method);
+   return json({order_id:existingOrder.id,total:Number(existingOrder.total),currency:existingOrder.currency,status:existingOrder.status,country_code:existingOrder.metadata?.country_code||country,payment_method:existingMethod,payment_instructions:paymentInstructions(existingMethod),exchange_rate:Number(existingOrder.metadata?.exchange_rate||rate),replayed:true});
+  }
   const allowed=country==="PK"?[
    ...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),
    ...(pay.easypaisa_enabled?["easypaisa"]:[]),
@@ -53,12 +74,11 @@ Deno.serve(async(req:Request)=>{
   if(pErr||!products||products.length!==ids.length)return json({error:"One or more products are unavailable"},400);
   let affiliate:any=null;if(referralCode){const {data:found}=await admin.from("affiliates").select("id,referral_code,commission_rate,status").eq("referral_code",referralCode).eq("status","approved").maybeSingle();if(found)affiliate=found;}
   const byId=new Map(products.map((p:any)=>[p.id,p]));
-  const orderItems=[...normalized.entries()].map(([productId,quantity])=>{const p:any=byId.get(productId);if(!p||p.status!=="published")throw new CheckoutValidationError("A selected product is not available.");if(country!=="PK"&&p.product_type==="physical")throw new Error("Hoodies and physical products are currently available in Pakistan only.");if(p.track_inventory&&Number(p.stock_quantity)<quantity)throw new CheckoutValidationError(p.title+" has only "+Number(p.stock_quantity)+" unit(s) currently in stock.");let price=Number(p.sale_price??p.price??0);const base=String(p.currency||"USD").toUpperCase();if(base!=="USD"&&base!=="PKR")throw new CheckoutValidationError("This product has an unsupported currency.");if(currency==="PKR"&&base==="USD")price*=rate;if(currency==="USD"&&base==="PKR")price/=rate;price=Math.round(price*100)/100;return {product_id:p.id,product_title:p.title,quantity,unit_price:price,line_total:Math.round(price*quantity*100)/100};});
+  const orderItems=[...normalized.entries()].map(([productId,quantity])=>{const p:any=byId.get(productId);if(!p||p.status!=="published")throw new CheckoutValidationError("A selected product is not available.");if(country!=="PK"&&p.product_type==="physical")throw new Error("Hoodies and physical products are currently available in Pakistan only.");let price=Number(p.sale_price??p.price??0);const base=String(p.currency||"USD").toUpperCase();if(base!=="USD"&&base!=="PKR")throw new CheckoutValidationError("This product has an unsupported currency.");if(currency==="PKR"&&base==="USD")price*=rate;if(currency==="USD"&&base==="PKR")price/=rate;price=Math.round(price*100)/100;return {product_id:p.id,product_title:p.title,quantity,unit_price:price,line_total:Math.round(price*quantity*100)/100};});
   if(method==="cod"&&(country!=="PK"||products.some((p:any)=>p.product_type!=="physical")))return json({error:"Cash on delivery is only available for physical-product-only orders delivered in Pakistan."},400);
   for(const p of products){if(p.product_type==="physical")continue;const objectPath=String(p.download_object_path||"");if(!objectPath)return json({error:`"${p.title}" is not ready for sale yet: its customer download has not been uploaded.`},409);const parts=objectPath.split("/");const objectName=parts.pop()||"";const folder=parts.join("/");const {data:stored,error:storageError}=await admin.storage.from("product-files").list(folder,{limit:100,search:objectName});if(storageError||!stored?.some((f:any)=>f.name===objectName))return json({error:`"${p.title}" cannot be ordered yet because its private download file is missing.`},409);}
   const details=body.customer_details||{};if(products.some((p:any)=>p.product_type==="physical")){if(country!=="PK")return json({error:"Physical products can only be delivered in Pakistan."},400);if(String(details.full_name||"").trim().length<2||String(details.phone||"").trim().length<7||String(details.address||"").trim().length<5||String(details.city||"").trim().length<2)return json({error:"Complete name, phone, street address and city are required for physical delivery."},400);}
   const total=Math.round(orderItems.reduce((sum:any,x:any)=>sum+x.line_total,0)*100)/100;
-  const instructions=method==="cod"?"Cash on delivery: pay the courier in cash when your parcel arrives. Admin will confirm collection before the order is marked paid.":method==="jazzcash"?`JazzCash: Send payment to ${pay.jazzcash}. Use order ID as payment reference.`:method==="easypaisa"?`Easypaisa: Send payment to ${pay.easypaisa}. Use order ID as payment reference.`:method==="bank_transfer"?(pay.bank_instructions||"Bank transfer details are not configured yet. Contact MÉZORIA before sending payment."):(method==="payoneer"?(pay.payoneer_instructions||"Payoneer details are not configured yet. Contact MÉZORIA before sending payment."):"Payment instructions are not configured. Contact MÉZORIA support before sending payment.");
   const checkoutRequestId=String(body.checkout_request_id||"");
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(checkoutRequestId))return json({error:"Refresh checkout and try again. A valid checkout request key is required."},400);
   const customerName=String(details.full_name||user.user_metadata?.full_name||"").trim()||null;
@@ -73,7 +93,8 @@ Deno.serve(async(req:Request)=>{
    const stockConflict=/stock|available|published|checkout request key/i.test(message);
    return json({error:stockConflict?message:"Could not create your order safely. Please try again or contact MÉZORIA support."},stockConflict?409:500);
   }
-  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),currency:createdOrder.currency,status:"pending",country_code:country,payment_method:createdOrder.payment_method||method,payment_instructions:instructions,exchange_rate:rate,replayed:createdOrder.replayed===true});
+  const effectiveMethod=String(createdOrder.payment_method||method);
+  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),currency:createdOrder.currency,status:"pending",country_code:country,payment_method:effectiveMethod,payment_instructions:paymentInstructions(effectiveMethod),exchange_rate:rate,replayed:createdOrder.replayed===true});
  }catch(e){
   if(e instanceof PayloadTooLarge)return json({error:"Checkout request is too large."},413);
   if(e instanceof UnsupportedMediaType)return json({error:"Send checkout details as JSON."},415);
