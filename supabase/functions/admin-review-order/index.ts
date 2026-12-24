@@ -143,15 +143,13 @@ Deno.serve(async (req: Request) => {
     if (orderItemsForReviewError) return json({ error: orderItemsForReviewError.message }, 500);
     const isCod = order.metadata?.payment_method === "cod" || order.metadata?.fulfillment === "cash_on_delivery";
     if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.[0]?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
-    if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
-
     if (decision === "reject") {
-      const { error: updateError } = await admin.from("orders").update({ status: "failed" }).eq("id", orderId);
-      if (updateError) return json({ error: "Could not reject order: " + updateError.message }, 500);
-      const { error: paymentError } = await admin.from("payments").update({ status: "rejected" }).eq("order_id", orderId);
-      if (paymentError) return json({ error: "Order rejected, but payment record update failed: " + paymentError.message }, 500);
-      return json({ success: true, status: "failed", message: "Order rejected." });
+      const { data: rejected, error: rejectError } = await admin.rpc("reject_order_and_release_inventory", { p_order_id: orderId });
+      if (rejectError || !rejected?.success) return json({ error: rejectError?.message || "Order could not be rejected safely." }, 409);
+      return json({ success: true, status: "failed", inventory_released: rejected.inventory_released === true, message: "Order rejected and reserved stock released." });
     }
+
+    if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
 
     if (body.payment_confirmed !== true && body.paymentConfirmed !== true) {
       return json({ error: "Confirm that the money has actually arrived before approving." }, 400);
