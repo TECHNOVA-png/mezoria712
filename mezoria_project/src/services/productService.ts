@@ -7,14 +7,21 @@ export async function getPublishedProducts():Promise<{products:Product[];categor
  const rows=(p.data??[]) as Product[];
  const physicalIds=rows.filter((product)=>product.product_type==='physical'&&product.track_inventory).map((product)=>product.id);
  let stockError:string|null=null;
- const variantTotals=new Map<string,number>();
- const variantProducts=new Set<string>();
+ const variantSummaries=new Map<string,{hasVariants:boolean;availableStock:number}>();
  if(physicalIds.length){
-  const {data:variantRows,error:variantError}=await supabase.from('product_variants').select('product_id,stock_quantity').in('product_id',physicalIds).eq('is_active',true);
-  if(variantError)stockError=variantError.message;
-  else for(const variant of variantRows??[]){variantProducts.add(variant.product_id);variantTotals.set(variant.product_id,(variantTotals.get(variant.product_id)||0)+Number(variant.stock_quantity||0));}
+  const {data:summaryRows,error:summaryError}=await supabase.rpc('get_public_product_variant_stock',{p_product_ids:physicalIds});
+  if(summaryError){
+   stockError=summaryError.message;
+   // Fail closed until the safe stock-summary migration is available.
+   for(const id of physicalIds)variantSummaries.set(id,{hasVariants:true,availableStock:0});
+  }else{
+   for(const summary of summaryRows??[])variantSummaries.set(summary.product_id,{hasVariants:Boolean(summary.has_variants),availableStock:Number(summary.available_stock??0)});
+  }
  }
- const products=rows.map((product)=>variantProducts.has(product.id)?{...product,has_active_variants:true,variant_stock_available:variantTotals.get(product.id)||0}:product);
+ const products=rows.map((product)=>{
+  const summary=variantSummaries.get(product.id);
+  return summary?.hasVariants?{...product,has_variant_definitions:true,variant_stock_available:summary.availableStock}:product;
+ });
  return {products,categories:c.data??[],error:stockError||c.error?.message||null};
 }
 export async function getPublishedProductBySlug(slug:string):Promise<{product:Product|null;error:string|null}>{if(!supabase)return {product:null,error:'Supabase is not configured.'};const {data,error}=await supabase.from('products').select('*').eq('slug',slug).eq('status','published').maybeSingle();return {product:(data as Product|null)??null,error:error?.message??null}}
