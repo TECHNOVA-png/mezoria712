@@ -19,5 +19,6 @@ export type Product = {
   track_inventory?: boolean;
   stock_quantity?: number;
   low_stock_threshold?: number;
+  created_at?: string;
 };
 export type ProductCategory = { id: string; name: string };
