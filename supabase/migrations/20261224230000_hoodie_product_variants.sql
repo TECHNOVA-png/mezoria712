@@ -45,10 +45,10 @@ grant insert, update, delete on public.product_variants to authenticated;
 create policy "public read active variants for published products"
   on public.product_variants for select to anon, authenticated
   using (
-    (is_active and exists (
+    exists (
       select 1 from public.products p
       where p.id = product_variants.product_id and p.status = 'published'
-    )) or (select private.is_admin())
+    ) or (select private.is_admin())
   );
 create policy "admin insert product variants"
   on public.product_variants for insert to authenticated
@@ -274,7 +274,7 @@ begin
     v_expected_price := coalesce(v_product.sale_price, v_product.price, 0);
     select count(*) into v_variant_count
       from public.product_variants pv
-      where pv.product_id = v_product.id and pv.is_active = true;
+      where pv.product_id = v_product.id;
     if v_product.product_type = 'physical' and v_variant_count > 0 and v_variant_id is null then
       raise exception 'Select a size and colour for % before checkout', v_product.title;
     end if;
@@ -359,7 +359,7 @@ begin
           set stock_quantity = stock_quantity - v_quantity, updated_at = now()
           where id = v_variant_id and product_id = v_product.id and stock_quantity >= v_quantity
           returning stock_quantity into v_after;
-      elsif not exists (select 1 from public.product_variants pv where pv.product_id = v_product.id and pv.is_active = true) then
+      elsif not exists (select 1 from public.product_variants pv where pv.product_id = v_product.id) then
         update public.products
           set stock_quantity = stock_quantity - v_quantity, updated_at = now()
           where id = v_product.id and stock_quantity >= v_quantity
