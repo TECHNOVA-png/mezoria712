@@ -126,6 +126,11 @@ checks.push(
   ['Published product query selects creation timestamps', productService.includes('low_stock_threshold,created_at')],
 );
 
+checks.push(
+  ['Admin records shipped and delivered timestamps during fulfilment updates', app.includes("patch.shipped_at=timestamp") && app.includes("patch.delivered_at=timestamp")],
+  ['Admin fulfilment update detects stale concurrent order changes', app.includes("if(!updatedOrder)setError('This order changed in another session.") && app.includes(".select('id').maybeSingle()")],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
