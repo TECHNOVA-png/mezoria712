@@ -774,3 +774,16 @@ html { scroll-behavior: smooth; }
 .product-variant-selectors select:disabled{opacity:.55;cursor:not-allowed}
 .product-variant-meta{grid-column:1/-1;color:#765c64;font-size:12px}
 @media(max-width:560px){.product-variant-selectors{grid-template-columns:1fr}}
+
+
+/* Legal and privacy policy pages */
+.legal-policy{max-width:900px;margin:0 auto;padding:clamp(22px,5vw,52px)}
+.legal-policy-updated{padding-bottom:18px;border-bottom:1px solid rgba(75,16,36,.14);color:#98745f;font-size:11px;font-weight:700}
+.legal-policy>section{padding:22px 0;border-bottom:1px solid rgba(75,16,36,.1)}
+.legal-policy>section:last-of-type{border-bottom:0}
+.legal-policy h2{margin:0 0 12px;color:#4b1024;font:500 clamp(22px,3vw,29px)/1.2 var(--serif)}
+.legal-policy p{color:#66565b;font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.legal-policy-contact{margin-top:28px;padding:22px;border:1px solid rgba(197,164,119,.55);background:rgba(197,164,119,.1)}
+.legal-policy-contact strong{color:#4b1024;font-size:13px}
+.legal-policy-contact a{color:#4b1024;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.legal-policy{padding:20px 17px}.legal-policy>section{padding:18px 0}.legal-policy p{font-size:12px}}
