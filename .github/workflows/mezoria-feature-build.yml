@@ -36,6 +36,8 @@ jobs:
         run: deno check supabase/functions/submit-payment-proof/index.ts
       - name: Type-check admin order review Edge Function
         run: deno check supabase/functions/admin-review-order/index.ts
+      - name: Type-check atomic store order Edge Function
+        run: deno check supabase/functions/create-order/index.ts
       - name: Type-check course order Edge Function
         run: deno check supabase/functions/create-course-order/index.ts
       - name: Type-check private downloads Edge Function
