@@ -9,6 +9,43 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_BODY_BYTES = 8 * 1024;
+async function readJsonObject(req: Request): Promise<Record<string, unknown>> {
+  if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+    throw new TypeError("A JSON request body is required.");
+  }
+  const declared = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new RangeError("Request body is too large.");
+  if (!req.body) throw new SyntaxError("Request body is empty.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new RangeError("Request body is too large.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SyntaxError("A JSON object is required.");
+  }
+  return parsed as Record<string, unknown>;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -25,7 +62,7 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await auth.auth.getUser(token);
     if (authError || !user) return json({ error: "Session expired. Sign in again." }, 401);
 
-    const body = await req.json();
+    const body = await readJsonObject(req);
     const enrollmentId = String(body.enrollment_id ?? "");
     if (!uuid.test(enrollmentId)) return json({ error: "Invalid enrollment ID." }, 400);
     const admin = createClient(url, service);
@@ -75,6 +112,9 @@ Deno.serve(async (req: Request) => {
     if (!updated) return json({ error: "No rejected request is available to reapply. Refresh your learning page." }, 409);
     return json({ request: updated });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected error." }, 400);
+    if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413);
+    if (error instanceof SyntaxError || error instanceof TypeError) return json({ error: "A valid JSON object is required." }, 400);
+    console.error("Certificate reapplication failed:", error);
+    return json({ error: "Certificate reapplication is temporarily unavailable." }, 500);
   }
 });
