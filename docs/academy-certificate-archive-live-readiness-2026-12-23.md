@@ -18,6 +18,14 @@ This is a read-only production review plus repository-only fixes. No migration, 
 8. **Live verification function compatibility:** inspected the deployed `verify-course-certificate` v4 source. It selects `certificate_code,status,issued_at,user_id,courses(title)` and does not reference `revoked_at`, so the currently deployed function is compatible with the current live certificate schema. The repository version selects `revoked_at`; deploying that repository version before the lifecycle migration adds the column would cause the verification query to fail. Apply and verify the schema prerequisite before deploying the updated verifier. The deployed function has `verify_jwt=false` and performs its own public certificate-code validation; preserve this behavior unless a separately reviewed auth design replaces it.
 9. **Live unique-constraint name:** queried `pg_constraint` read-only. The enrollment uniqueness constraint is exactly `course_certificates_enrollment_unique`, matching the name dropped by the versioned reissue migration. The migration does not accidentally leave the original unique constraint in place.
 
+## 2026-12-24 read-only refresh
+
+- Live migration ledger contains 42 versions and includes `20261223190003` (`atomic_payment_proof_submission`). The 12 other branch migrations remain unrecorded and must be reconciled individually.
+- `public.submit_payment_proof_atomic(uuid,text,text)` exists. Catalog privilege checks returned `authenticated=true`, `anon=false`, and `service_role=false`; the RPC uses the authenticated user's identity. The deployed payment-proof Edge Function remains v6 and was not changed.
+- The live catalog still lacks `expire_memberships`, `consume_ai_tutor_quota`, `save_lesson_progress`, `admin_create_course_quiz_question`, `learner_course_progress`, `course_certificate_events`, `course_certificate_archives`, and the `course-certificates` Storage bucket. The older `admin_review_course_certificate` function already exists but requires the versioned lifecycle migration before it can support the repository reissue flow.
+- Read-only data counts: 0 quiz attempts, 0 certificates, 0 lesson-progress rows, 0 enrollments, 0 memberships, and 1 contact message. No customer or production records were inserted, updated, or deleted.
+- The current repository CI run for the refreshed branch is still pending/in progress; do not infer a pass from earlier commits.
+
 ## Live certificate schema facts
 
 Verified from the linked project's read-only catalog and deployed function source:
