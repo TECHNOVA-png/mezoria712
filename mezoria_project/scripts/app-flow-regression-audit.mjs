@@ -23,6 +23,8 @@ const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
+const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
+const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
@@ -110,6 +112,12 @@ checks.push(
   ['Admin can advance COD fulfilment while payment remains pending', app.includes("o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod'") && app.includes('valid COD orders can enter fulfilment')],
   ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
   ['COD fulfilment updates use the observed order status as a concurrency guard', app.includes(".eq('id',o.id).eq('status',o.status)")],
+);
+
+checks.push(
+  ['COD server review rejects cash collection before delivery', adminOrderReview.includes('fulfilment_status !== "delivered"') && adminOrderReview.includes('payment can only be reconciled after the order is marked delivered.')],
+  ['COD checkout backend limits orders to physical-only Pakistan orders', createOrderFunction.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
+  ['Store order backend validates available tracked stock before creating orders', createOrderFunction.includes('p.track_inventory&&Number(p.stock_quantity)<quantity')],
 );
 
 let passed=0;
