@@ -105,7 +105,8 @@ checks.push(
   ['Published product catalogue fetches stock availability fields', productService.includes('track_inventory,stock_quantity,low_stock_threshold')],
   ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
   ['Shop marks tracked physical products with zero stock as sold out', shop.includes('Number(product.stock_quantity ?? 0) < 1') && shop.includes('SOLD OUT')],
-  ['Shop prevents adding tracked sold-out products to the cart', shop.includes('disabled={outOfStock}') && shop.includes("outOfStock ? <span>Sold out</span>")],
+  ['Shop prevents adding tracked sold-out digital products to the cart', shop.includes('disabled={outOfStock}') && shop.includes("outOfStock ? <span>Sold out</span>")],
+  ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour')],
   ['Product detail page also blocks adding tracked sold-out products', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock}')],
 );
 
