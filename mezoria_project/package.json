@@ -20,7 +20,8 @@
     "audit:a11y": "node scripts/accessibility-regression-audit.mjs",
     "audit:flows": "node scripts/app-flow-regression-audit.mjs",
     "audit:bundle": "node scripts/bundle-security-audit.mjs",
-    "test:browser": "node scripts/browser-smoke.mjs"
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "audit:privacy": "node scripts/privacy-regression-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
