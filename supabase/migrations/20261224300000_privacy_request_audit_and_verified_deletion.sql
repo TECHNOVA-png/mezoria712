@@ -41,7 +41,7 @@ create or replace function public.prepare_privacy_request_update()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   new.updated_at := now();
   if new.status = 'fulfilled' and old.status is distinct from new.status then
@@ -49,7 +49,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.prepare_privacy_request_update() from public, anon, authenticated;
 
