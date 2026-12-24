@@ -31,7 +31,6 @@ export function InventoryManager() {
   const [products, setProducts] = useState<Product[]>([]);
   const [moves, setMoves] = useState<Movement[]>([]);
   const [variants, setVariants] = useState<VariantStock[]>([]);
-  const [variantProductIds, setVariantProductIds] = useState<string[]>([]);
   const [variant, setVariant] = useState('');
   const [variantKind, setVariantKind] = useState('restock');
   const [variantQuantity, setVariantQuantity] = useState('1');
@@ -79,7 +78,6 @@ export function InventoryManager() {
       const allVariants = variantResult.error ? [] : (variantResult.data ?? []) as VariantStock[];
       const nextVariants = allVariants.filter((item) => item.is_active);
       const nextVariantProductIds = [...new Set(allVariants.map((item) => item.product_id))];
-      setVariantProductIds(nextVariantProductIds);
       setProducts(nextProducts.filter((item) => !nextVariantProductIds.includes(item.id)));
       setVariants(nextVariants);
       setVariant((current) => nextVariants.some((item) => item.id === current) ? current : nextVariants[0]?.id || '');
