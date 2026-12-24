@@ -27,6 +27,7 @@ const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
+const atomicMigrationHasBalancedDollarQuotes = (atomicCheckoutMigration.match(/\$\$/g) || []).length > 0 && (atomicCheckoutMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^as \$/m.test(atomicCheckoutMigration) && !/^\$;$/m.test(atomicCheckoutMigration);
 const hoodieVariantMigration = read('../supabase/migrations/20261224230000_hoodie_product_variants.sql');
 const variantHistoryMigration = read('../supabase/migrations/20261224250000_preserve_variant_inventory_history.sql');
 const checkoutStart = app.indexOf('function Checkout(');
@@ -195,6 +196,7 @@ checks.push(
   ['Checkout persists a UUID idempotency key across page reloads and retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('localStorage.getItem(checkoutStorageKey)') && checkout.includes('checkout_request_id:requestId') && checkout.includes('localStorage.removeItem(checkoutStorageKey)') && checkout.includes('checkoutRequestId.current=null') ],
   ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
   ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
+  ['Atomic checkout migration uses valid balanced PostgreSQL dollar-quoted blocks', atomicMigrationHasBalancedDollarQuotes],
   ['Atomic checkout serializes idempotent requests and locks products', atomicCheckoutMigration.includes('pg_advisory_xact_lock') && atomicCheckoutMigration.includes('for update of p')],
   ['Atomic checkout verifies the live product price and order-item total under lock', atomicCheckoutMigration.includes('v_expected_price') && atomicCheckoutMigration.includes('A product price changed during checkout') && atomicCheckoutMigration.includes('Order total does not match checkout items')],
   ['Atomic checkout records stock deductions in the inventory ledger', atomicCheckoutMigration.includes("'order_deduction'") && atomicCheckoutMigration.includes("'Stock reserved by checkout'")],
