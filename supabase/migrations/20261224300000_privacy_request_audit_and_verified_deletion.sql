@@ -37,6 +37,22 @@ grant select on public.privacy_request_events to authenticated;
 grant update (status, admin_note, updated_at, identity_verified_at, fulfilled_at)
   on public.privacy_requests to authenticated;
 
+create or replace function public.prepare_privacy_request_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  new.updated_at := now();
+  if new.status = 'fulfilled' and old.status is distinct from new.status then
+    new.fulfilled_at := coalesce(new.fulfilled_at, now());
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.prepare_privacy_request_update() from public, anon, authenticated;
+
 create or replace function public.log_privacy_request_event()
 returns trigger
 language plpgsql
@@ -73,17 +89,18 @@ begin
     values (new.id, auth.uid(), 'admin', 'admin_note_changed', old.status, new.status);
   end if;
 
-  if new.status = 'fulfilled' and old.status is distinct from new.status then
-    new.fulfilled_at := coalesce(new.fulfilled_at, now());
-  end if;
-  new.updated_at := now();
   return new;
 end;
 $$;
 
 drop trigger if exists privacy_request_event_audit on public.privacy_requests;
+drop trigger if exists privacy_request_prepare_update on public.privacy_requests;
+create trigger privacy_request_prepare_update
+  before update on public.privacy_requests
+  for each row execute function public.prepare_privacy_request_update();
+
 create trigger privacy_request_event_audit
-  before insert or update on public.privacy_requests
+  after insert or update on public.privacy_requests
   for each row execute function public.log_privacy_request_event();
 
 revoke all on function public.log_privacy_request_event() from public, anon, authenticated;
