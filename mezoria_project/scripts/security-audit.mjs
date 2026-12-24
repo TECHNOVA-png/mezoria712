@@ -135,6 +135,7 @@ const checks = [
   ["Course orders exclude self-referrals", courseOrder.includes("found.user_id!==user.id")],
   ["Store orders persist approved affiliate attribution", storeOrder.includes("affiliate_id:affiliate.id") && storeOrder.includes("affiliate_referral_code:affiliate.referral_code") && storeOrder.includes("affiliate_commission_rate:Number(affiliate.commission_rate??10)")],
   ["Order review blocks self-referrals before recording commissions", adminOrderReview.includes("affiliate.user_id === order.user_id")],
+  ["Admin order review endpoint enforces bounded JSON bodies and safe parser errors", adminOrderReview.includes("MAX_BODY_BYTES = 8 * 1024") && adminOrderReview.includes("reader.cancel()") && adminOrderReview.includes("total > MAX_BODY_BYTES") && adminOrderReview.includes("/^application\\/json(?:;|$)/i.test(contentType)") && adminOrderReview.includes("Array.isArray(parsed)") && adminOrderReview.includes("Order review could not be completed. Please try again.")],
   ["Order review records eligible affiliate conversions", adminOrderReview.includes("affiliate_conversions") && adminOrderReview.includes("eligibleSubtotal")],
   ["Order review creates commissions idempotently per conversion", adminOrderReview.includes("affiliate_commissions") && adminOrderReview.includes("conversion_id") && adminOrderReview.includes("23505")],
   ["Customer service enquiries subscribe to own project updates", serviceEnquiries.includes("postgres_changes") && serviceEnquiries.includes("user_id=eq.")],
