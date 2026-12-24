@@ -163,6 +163,11 @@ checks.push(
   ['Admin shipping fields remain disabled for unpaid non-COD orders', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
 );
 
+checks.push(
+  ['Admin inventory refreshes when products or stock movements change', inventoryManager.includes("channel=supabase.channel('admin-inventory-live')") && inventoryManager.includes("table: 'products'") && inventoryManager.includes("table: 'inventory_movements'")],
+  ['Admin inventory realtime listener is removed on unmount', inventoryManager.includes('removeChannel(channel)')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
