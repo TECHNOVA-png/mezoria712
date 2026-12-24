@@ -6,6 +6,8 @@
 begin;
 
 revoke all on table public.payments from public, anon, authenticated;
+-- Table-level REVOKE does not remove separately granted column privileges.
+revoke all privileges (raw_event) on table public.payments from public, anon, authenticated;
 
 grant select (
   id,
