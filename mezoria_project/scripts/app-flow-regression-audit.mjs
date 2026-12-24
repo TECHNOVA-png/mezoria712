@@ -37,7 +37,7 @@ const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
-const atomicMigrationHasBalancedDollarQuotes = (atomicCheckoutMigration.match(/\$\$/g) || []).length > 0 && (atomicCheckoutMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^as \$/m.test(atomicCheckoutMigration) && !/^\$;$/m.test(atomicCheckoutMigration);
+const atomicMigrationHasBalancedDollarQuotes = (atomicCheckoutMigration.match(/\$\$/g) || []).length > 0 && (atomicCheckoutMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^as \$$/m.test(atomicCheckoutMigration) && !/^\$;$/m.test(atomicCheckoutMigration);
 const hoodieVariantMigration = read('../supabase/migrations/20261224230000_hoodie_product_variants.sql');
 const variantHistoryMigration = read('../supabase/migrations/20261224250000_preserve_variant_inventory_history.sql');
 const contactEnquiryMigration = read('../supabase/migrations/20261223150000_customer_service_enquiry_tracking.sql');
