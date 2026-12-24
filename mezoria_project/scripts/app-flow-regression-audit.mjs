@@ -16,6 +16,7 @@ const dashboard = app.slice(dashboardStart, dashboardEnd > dashboardStart ? dash
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
 const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
+const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
@@ -66,6 +67,12 @@ checks.push(
   ['COD cash collection requires a courier reference and explicit confirmation', codReconciliation.includes('reference.length < 4') && codReconciliation.includes('window.confirm(')],
   ['COD collection is available only after delivery and while unpaid', codReconciliation.includes("row.fulfilment_status === 'delivered'") && codReconciliation.includes("row.status !== 'paid'")],
   ['COD collection handles failures and always clears the busy state', codReconciliation.includes('finally {') && codReconciliation.includes("setBusy('')")],
+);
+
+checks.push(
+  ['Affiliate payout requests block duplicate clicks and always clear pending state', affiliatePage.includes('if(!client||!application||payoutBusy)return') && affiliatePage.includes('finally{setPayoutBusy(false);}'),],
+  ['Affiliate payout request errors are surfaced to the partner', affiliatePage.includes('Payout request failed. Please try again.')],
+  ['Affiliate payout history is refreshed with an explicit error path after submission', affiliatePage.includes('refreshError') && affiliatePage.includes('setStats(old=>[...old.filter(x=>x.kind!==\'payouts\')')],
 );
 
 let passed=0;
