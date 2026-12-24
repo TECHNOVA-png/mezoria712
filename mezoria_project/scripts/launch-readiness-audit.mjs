@@ -11,6 +11,8 @@ const socialCover = read('public/og-cover.svg');
 const vercel = JSON.parse(read('vercel.json'));
 const robots = read('public/robots.txt');
 const downloadsFunction = read('../supabase/functions/get-my-downloads/index.ts');
+const lessonResourceFunction = read('../supabase/functions/lesson-resource-url/index.ts');
+const certificateArchiveMigration = read('../supabase/migrations/20261223200000_private_certificate_pdf_archive.sql');
 const courseOrderFunction = read('../supabase/functions/create-course-order/index.ts');
 const adminReviewFunction = read('../supabase/functions/admin-review-order/index.ts');
 const cookieConsent = read('src/components/privacy/CookieConsent.tsx');
@@ -67,7 +69,14 @@ const checks = [
   ['Download endpoint parses a standard Bearer authorization header', /authHeader\.replace\(\/\^Bearer\\s\+\/i/.test(downloadsFunction)],
   ['Course order endpoint parses a standard Bearer authorization header', /replace\(\/\^Bearer\\s\+\/i/.test(courseOrderFunction)],
   ['Download endpoint validates the caller token before reading private files', /auth\.getUser\(token\)/.test(downloadsFunction) && /\.eq\(["']user_id["'], user\.id\)/.test(downloadsFunction)],
-  ['Download links are short-lived signed URLs', /createSignedUrl\(row\.object_path, 300\)/.test(downloadsFunction)],
+  ['Download links are short-lived signed URLs', /createSignedUrl\\(row\\.object_path, 300\\)/.test(downloadsFunction)],
+  ['Lesson resource URLs require a verified user session', /auth\\.getUser\\(token\\)/.test(lessonResourceFunction) && /if \\(!token\\)/.test(lessonResourceFunction)],
+  ['Non-preview lessons require an active course enrolment before signing', /if \\(!lesson\\.is_preview\\)/.test(lessonResourceFunction) && /\\.eq\\("user_id", user\\.id\\)/.test(lessonResourceFunction) && /\\.eq\\("status", "active"\\)/.test(lessonResourceFunction)],
+  ['Lesson resources are signed only from the private course-files bucket', /from\\("course-files"\\)\\s*\\.createSignedUrl\\(objectPath, 600\\)/.test(lessonResourceFunction)],
+  ['Lesson resource paths reject external URLs and traversal', /https\\?:\\\\\\/\\\\\\//.test(lessonResourceFunction) && /objectPath\\.includes\\("\\.\\."\\)/.test(lessonResourceFunction) && /objectPath\\.startsWith\\("course-files\\/"\\)/.test(lessonResourceFunction)],
+  ['Private download and lesson links have bounded positive expirations', /createSignedUrl\\(row\\.object_path, 300\\)/.test(downloadsFunction) && /createSignedUrl\\(objectPath, 600\\)/.test(lessonResourceFunction)],
+  ['Certificate archive bucket is private and PDF-only', /values \\('course-certificates', 'course-certificates', false, 5242880, array\\['application\\/pdf'\\]\\)/.test(certificateArchiveMigration)],
+  ['Certificate archive has owner/admin read policies and no browser storage policies', /using \\(\\(select auth\\.uid\\(\\)\\) = user_id\\)/.test(certificateArchiveMigration) && /using \\(\\(select private\\.is_admin\\(\\)\\)\\)/.test(certificateArchiveMigration) && /Intentionally no browser policies on storage\\.objects/.test(certificateArchiveMigration)],
   ['Download authorization checks the joined order relation before signing', /row\.order_items\?\.\[0\]/.test(downloadsFunction) && /item\?\.orders\?\.\[0\]/.test(downloadsFunction)],
   ['Download metadata reads the joined product relation safely', /row\.products\?\.\[0\]/.test(downloadsFunction) && /product\?\.title/.test(downloadsFunction)],
   ['Admin review verifies both paid order and paid payment before enrolment repair', /order\.status === "paid" && currentPayment\.status === "approved" && decision === "approve"/.test(adminReviewFunction)],
