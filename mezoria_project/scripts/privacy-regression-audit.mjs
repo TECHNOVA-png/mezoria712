@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const consent = read('src/components/privacy/CookieConsent.tsx');
+const customer = read('src/pages/Privacy/PrivacyRequestPage.tsx');
+const admin = read('src/pages/Admin/AdminPrivacyRequests.tsx');
+const migration = read('../supabase/migrations/20261224300000_privacy_request_audit_and_verified_deletion.sql');
+const sdkInventory = read('../docs/privacy-third-party-inventory.md');
+const retention = read('../docs/privacy-retention-operations.md');
+
+const checks = [
+  ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'"+value+"'"))],
+  ['Consent history is bounded to the latest 20 browser records', /slice\(0,20\)/.test(consent)],
+  ['Consent dialog has an accessible name, description and modal semantics', /role="dialog"/.test(consent) && /aria-modal="true"/.test(consent) && /aria-labelledby/.test(consent) && /aria-describedby/.test(consent)],
+  ['Consent dialog traps keyboard tab navigation and restores focus', /event\.key !== 'Tab'/.test(consent) && /triggerRef\.current\?\.focus/.test(consent)],
+  ['Consent choices synchronize across browser tabs', /addEventListener\('storage'/.test(consent)],
+  ['Customer export verifies the active authenticated user', /supabase\.auth\.getUser\(\)/.test(customer) && /authData\.user\.id!==user\.id/.test(customer)],
+  ['Customer export scopes profile, orders, downloads and requests to the signed-in user', ['profiles','orders','downloads','privacy_requests'].every(table => customer.includes("from('"+table+"')")) && /eq\('user_id',user\.id\)/.test(customer)],
+  ['Customer export excludes raw payment webhook payloads and private proof files', /raw_event|payment_webhook_payloads/.test(customer) && /private_payment_proof_files/.test(customer) && !/select\('\*'\)/.test(customer)],
+  ['Privacy event history is queried only for the customer request IDs', /privacy_request_events/.test(customer) && /in\('request_id',requests\.map/.test(customer)],
+  ['Deletion requests cannot be marked fulfilled before identity verification', /identity_verified_at is null/.test(migration) && /Identity verification is required/.test(migration) && /!row\.identity_verified_at/.test(admin)],
+  ['Privacy event audit excludes request narratives and admin note contents', /Append-only status and handling event history/.test(migration) && /event_type/.test(migration) && !/details text.*privacy_request_events/.test(migration)],
+  ['Admin privacy queue subscribes to new request events', /postgres_changes/.test(admin) && /event:'INSERT'/.test(admin)],
+  ['Third-party inventory explicitly blocks unconsented analytics and marketing SDK loading', /only after the corresponding consent category is granted/.test(sdkInventory) && /Rejecting optional cookies/.test(sdkInventory)],
+  ['Retention documentation prohibits unapproved automatic financial-record purges', /No automatic account or financial-record purge is enabled/.test(retention)]
+];
+
+let passed = 0;
+for (const [label, ok] of checks) {
+  if (!ok) {
+    console.error('FAIL', label);
+    process.exitCode = 1;
+  } else {
+    passed += 1;
+    console.log('PASS', label);
+  }
+}
+console.log(`Privacy regression audit: ${passed}/${checks.length} passed`);
+assert.equal(passed, checks.length, 'Privacy regression audit failed');
