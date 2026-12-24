@@ -109,8 +109,23 @@ try {
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty password reset form must fail native validation');
   await auth.close();
 
+  const contact = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  contact.on('pageerror', error => failures.push(`contact: ${error.message}`));
+  await contact.goto(new URL('/contact', origin).href, { waitUntil: 'networkidle' });
+  const contactName = contact.getByLabel('Your name');
+  const contactEmail = contact.getByLabel('Email address');
+  const contactMessage = contact.getByLabel('Your message');
+  assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty contact form must fail native validation');
+  await contactName.fill('MÉZORIA QA');
+  await contactEmail.fill('not-an-email');
+  await contactMessage.fill('This is a sufficiently long QA message.');
+  assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), false, 'Invalid contact email must fail native validation');
+  await contactEmail.fill('qa@example.invalid');
+  assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), true, 'Valid contact fields must pass native validation');
+  await contact.close();
+
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join(' | ')}`);
-  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile drawer inert/keyboard behavior, skip-link focus, reduced-motion preference and auth form rendering and native required/email validation.`);
+  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile drawer inert/keyboard behavior, skip-link focus, reduced-motion preference and auth and contact form native required/email validation.`);
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
