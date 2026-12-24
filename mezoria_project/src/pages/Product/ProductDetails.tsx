@@ -91,7 +91,7 @@ export default function ProductDetails({ add }: Props) {
       <div className="product-detail-copy">
         <span className="product-detail-kicker">MÉZORIA / {isPhysical ? 'THE HOODIE EDIT' : 'DIGITAL LIBRARY'}</span>
         <h1>{title}</h1>
-        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
+        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span></div>{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':Number(product.stock_quantity??0)<=Number(product.low_stock_threshold??0)?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
         <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock} onClick={() => { add(product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
         <div className="product-service-notes">
