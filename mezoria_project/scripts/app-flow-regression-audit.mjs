@@ -183,7 +183,7 @@ checks.push(
   ['Public shop refreshes stock when hoodie variants change and cleans up both realtime channels', shop.includes("supabase?.channel('shop-variants-live')") && shop.includes("table: 'product_variants'") && shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
   ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
   ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
-  ['Public shop removes its realtime channel on unmount', shop.includes('removeChannel(channel)')],
+  ['Public shop removes both realtime channels on unmount', shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
 );
 
 checks.push(
