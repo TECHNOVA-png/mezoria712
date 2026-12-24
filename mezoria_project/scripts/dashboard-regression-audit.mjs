@@ -7,6 +7,7 @@ const customerSupport = read('../src/pages/Dashboard/CustomerSupport.tsx');
 const membership = read('../src/pages/Dashboard/MembershipCentre.tsx');
 const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
 const app = read('../src/App.tsx');
+const browserSmoke = read('../scripts/browser-smoke.mjs');
 
 const checks = [
   ['Customer notification loading handles thrown errors', notifications.includes('Could not load notifications. Please try again.')],
@@ -34,6 +35,13 @@ const checks = [
   ['Membership loading handles rejected requests', membership.includes('Could not load membership details. Please try again.')],
   ['Membership loading state always resets', /finally\s*\{\s*if\(alive\)setLoading\(false\);\s*\}/s.test(membership)],
   ['Membership queries scope records to the signed-in user', membership.includes(".eq('user_id',user.id)")],
+  ['Customer payment proof rejects unsupported MIME types', orders.includes('if(!allowed.includes(proofFile.type))')],
+  ['Customer payment proof rejects empty and oversized files', orders.includes('if(proofFile.size===0)') && orders.includes('proofFile.size>10*1024*1024')],
+  ['Customer payment proof validates trimmed transaction reference length', orders.includes('reference.trim().length<4||reference.trim().length>120')],
+  ['Customer payment proof prevents concurrent duplicate submissions', orders.includes('if(!supabase||!proofFile||busy)return;')],
+  ['Customer payment proof button disables during any in-flight order action', orders.includes('disabled={!!busy||!proofFile||reference.trim().length<4||reference.trim().length>120}')],
+  ['Customer payment reference field enforces native required and length limits', orders.includes('required minLength={4} maxLength={120} autoComplete="off"')],
+  ['Browser smoke independently checks short passwords and contact message length', browserSmoke.includes('Short login password must fail native minimum-length validation') && browserSmoke.includes('Short registration password must fail native minimum-length validation') && browserSmoke.includes('Short contact message must fail minimum-length validation with all other fields valid')],
 
 
 
