@@ -9,13 +9,24 @@ export async function getPublishedProducts():Promise<{products:Product[];categor
  let stockError:string|null=null;
  const variantSummaries=new Map<string,{hasVariants:boolean;availableStock:number}>();
  if(physicalIds.length){
-  const {data:summaryRows,error:summaryError}=await supabase.rpc('get_public_product_variant_stock',{p_product_ids:physicalIds});
-  if(summaryError){
-   stockError=summaryError.message;
-   // Fail closed until the safe stock-summary migration is available.
-   for(const id of physicalIds)variantSummaries.set(id,{hasVariants:true,availableStock:0});
-  }else{
-   for(const summary of summaryRows??[])variantSummaries.set(summary.product_id,{hasVariants:Boolean(summary.has_variants),availableStock:Number(summary.available_stock??0)});
+  // The public summary RPC intentionally caps each request at 100 IDs.
+  // Chunk the catalogue so larger stores never silently fall back to stale base stock.
+  for(let offset=0;offset<physicalIds.length;offset+=100){
+   const batch=physicalIds.slice(offset,offset+100);
+   const {data:summaryRows,error:summaryError}=await supabase.rpc('get_public_product_variant_stock',{p_product_ids:batch});
+   if(summaryError){
+    stockError=stockError||summaryError.message;
+    // Fail closed for this batch until its variant inventory can be verified.
+    for(const id of batch)variantSummaries.set(id,{hasVariants:true,availableStock:0});
+    continue;
+   }
+   const returned=new Set<string>();
+   for(const summary of summaryRows??[]){
+    returned.add(summary.product_id);
+    variantSummaries.set(summary.product_id,{hasVariants:Boolean(summary.has_variants),availableStock:Number(summary.available_stock??0)});
+   }
+   // Missing rows are unexpected for published physical IDs; don't trust base stock.
+   for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0});
   }
  }
  const products=rows.map((product)=>{
