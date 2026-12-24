@@ -9,7 +9,7 @@ const migration = read('../supabase/migrations/20261224300000_privacy_request_au
 const outboxMigration = read('../supabase/migrations/20261224310000_privacy_notification_outbox.sql');
 const browserSmoke = read('scripts/browser-smoke.mjs');
 const adminPage = admin;
-const outboxTable = outboxMigration.match(/create table if not exists public\\.privacy_notification_outbox \\(([\\s\\S]*?)\\n\\);/)?.[1] || '';
+const outboxTable = outboxMigration.match(/create table if not exists public\.privacy_notification_outbox \(([\s\S]*?)\n\);/)?.[1] || '';
 const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
 
