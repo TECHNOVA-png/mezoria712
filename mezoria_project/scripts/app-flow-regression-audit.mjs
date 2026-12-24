@@ -23,7 +23,7 @@ const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
 const checkoutStart = app.indexOf('function Checkout(');
-const checkoutEnd = app.indexOf('\\nfunction Dashboard(', checkoutStart);
+const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
 
 const checks = [
