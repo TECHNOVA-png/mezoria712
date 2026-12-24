@@ -22,6 +22,19 @@ export function CustomerOrders(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  if(!supabase)return;
+  let active=true;
+  let channel:ReturnType<typeof supabase.channel>|null=null;
+  void (async()=>{
+   const {data:{user},error}=await supabase.auth.getUser();
+   if(!active||error||!user)return;
+   channel=supabase.channel('customer-orders-live-'+user.id)
+    .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'user_id=eq.'+user.id},()=>{if(active)void load();})
+    .subscribe();
+  })();
+  return()=>{active=false;if(channel)void supabase?.removeChannel(channel);};
+ },[load]);
  const active=orders.find(o=>o.id===selected)||null;
  async function cancel(o:Order){if(!supabase||busy||!window.confirm('Cancel this unpaid order?'))return;setBusy(o.id);setError('');try{const {error}=await supabase.rpc('cancel_unpaid_customer_order',{p_order_id:o.id,p_reason:'Customer cancelled from order details'});if(error)throw error;await load();}catch(e){setError(e instanceof Error?e.message:'Could not cancel this order.');}finally{setBusy('');}}
  async function submitProof(o:Order){
