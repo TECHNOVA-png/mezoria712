@@ -1,11 +1,11 @@
-# Supabase migration reconciliation runbook — 2026-12-23
+# Supabase migration reconciliation runbook — 2026-12-23 (refreshed 2026-12-24)
 
 Read-only production preflight. This document does not authorize or perform a database change.
 
 ## Current verified state
 
-- Linked project migration history ends at `20261223115730`.
-- Repository contains `20261223110000_atomic_payment_proof_submission.sql` and `20261223113000_membership_lifecycle.sql`; neither version appears in the live migration history.
+- Read-only refresh on 2026-12-24: linked project migration history includes `20261223190003` (`atomic_payment_proof_submission`); 12 other branch migrations remain pending.
+- Repository contains `20261223190003_atomic_payment_proof_submission.sql` and `20261223113000_membership_lifecycle.sql`; the payment-proof RPC migration is now recorded live, while the membership lifecycle migration remains pending.
 - Live catalog does not contain:
   - `public.submit_payment_proof_atomic(uuid,text,text)`
   - `public.expire_memberships(timestamptz)`
@@ -18,7 +18,7 @@ Read-only production preflight. This document does not authorize or perform a da
 ## Do not do this
 
 - Do not run an unreviewed bulk `supabase db push`.
-- Do not mark versions `20261223110000` or `20261223113000` applied just to silence the migration diff. Their database objects are absent.
+- Do not mark version `20261223113000` or any other pending version applied just to silence the migration diff. Confirm the exact live objects before considering a ledger repair.
 - Do not deploy the repository payment-proof Edge Function until its RPC has been installed and verified.
 - Do not rewrite or delete live migration history as a shortcut.
 
@@ -70,8 +70,8 @@ where conrelid = 'public.payment_audit_log'::regclass;
 
 1. Export a recoverable database backup and capture the current migration history.
 2. Compare the full live schema, function definitions, grants, policies, triggers and indexes against both missing migration files. Do not rely on table/column presence alone.
-3. Decide explicitly whether to repair migration history or author a new forward-only migration. The decision must account for the already-applied later version `20261223115730` and every pending repository migration.
-4. For payment proof, install and verify the atomic RPC first. Test a disposable order and confirm order, payment and audit rows commit together or all roll back. Then deploy the hardened Edge Function and test a valid proof plus invalid MIME, signature, size and ownership cases.
+3. Decide explicitly whether to repair migration history or author a new forward-only migration. The decision must account for the already-applied versions through `20261223115730`, the separately recorded `20261223190003`, and every pending repository migration.
+4. For payment proof, re-verify the already-recorded atomic RPC first. Test a disposable order and confirm order, payment and audit rows commit together or all roll back. Then deploy the hardened Edge Function and test a valid proof plus invalid MIME, signature, size and ownership cases.
 5. For memberships, install expiry RPC and renewal view only after confirming the exact function body and service-role-only grants. Test against disposable membership rows and a fixed `p_as_of` timestamp.
 6. Re-run the read-only checks and application smoke tests. Keep production deployment and PR merge as separate explicit approvals.
 
