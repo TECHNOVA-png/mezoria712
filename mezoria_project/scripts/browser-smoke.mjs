@@ -111,6 +111,7 @@ try {
   accessibility.on('pageerror', error => failures.push(`accessibility: ${error.message}`));
   await accessibility.goto(origin, { waitUntil: 'networkidle' });
   await dismissCookieConsent(accessibility);
+  await accessibility.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
   await accessibility.keyboard.press('Tab');
   assert.equal(await accessibility.evaluate(() => document.activeElement?.classList.contains('skip-link')), true, 'Skip link must be the first keyboard focus target');
   await accessibility.keyboard.press('Enter');
