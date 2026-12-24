@@ -6,6 +6,9 @@ const consent = read('src/components/privacy/CookieConsent.tsx');
 const customer = read('src/pages/Privacy/PrivacyRequestPage.tsx');
 const admin = read('src/pages/Admin/AdminPrivacyRequests.tsx');
 const migration = read('../supabase/migrations/20261224300000_privacy_request_audit_and_verified_deletion.sql');
+const outboxMigration = read('../supabase/migrations/20261224310000_privacy_notification_outbox.sql');
+const browserSmoke = read('scripts/browser-smoke.mjs');
+const adminPage = admin;
 const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
 
@@ -23,7 +26,13 @@ const checks = [
   ['Privacy event audit excludes request narratives and admin note contents', /Append-only status and handling event history/.test(migration) && /event_type/.test(migration) && !/details text.*privacy_request_events/.test(migration)],
   ['Admin privacy queue subscribes to new request events', /postgres_changes/.test(admin) && /event:'INSERT'/.test(admin)],
   ['Third-party inventory explicitly blocks unconsented analytics and marketing SDK loading', /only after the corresponding consent category is granted/.test(sdkInventory) && /Rejecting optional cookies/.test(sdkInventory)],
-  ['Retention documentation prohibits unapproved automatic financial-record purges', /No automatic account or financial-record purge is enabled/.test(retention)]
+  ['Retention documentation prohibits unapproved automatic financial-record purges', /No automatic account or financial-record purge is enabled/.test(retention)],
+  ['Privacy notification outbox contains only minimal lifecycle metadata', /request_type/.test(outboxMigration) && /status/.test(outboxMigration) && !/details|email|proof_path|identity evidence/i.test(outboxMigration)],
+  ['Notification outbox is protected by RLS and admin-only reads', /enable row level security/.test(outboxMigration) && /private\.is_admin\(\)/.test(outboxMigration)],
+  ['Notification delivery is deferred until an approved provider worker exists', /delivery remains disabled until an approved provider worker is configured/.test(outboxMigration)],
+  ['Admin privacy console displays notification queue state', /privacy_notification_outbox/.test(adminPage) && /delivery_status/.test(adminPage)],
+  ['Browser smoke resolves consent before mobile menu and skip-link checks', /dismissCookieConsent\(page\)/.test(browserSmoke) && /dismissCookieConsent\(accessibility\)/.test(browserSmoke)],
+  ['Browser smoke tests reject, customize, history and withdrawal flows', ['Reject optional','Save choices','Consent history','Withdraw optional consent'].every(value => browserSmoke.includes(value)))]
 ];
 
 let passed = 0;
