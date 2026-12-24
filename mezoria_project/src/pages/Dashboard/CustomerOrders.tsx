@@ -32,6 +32,7 @@ export function CustomerOrders(){
   if(proofFile.size>10*1024*1024){setError('Payment proof must be 10 MB or smaller.');return;}
   if(reference.trim().length<4||reference.trim().length>120){setError('Transaction reference must be 4–120 characters.');return;}
   setBusy(o.id);setError('');
+  let uploadedPath:string|null=null;
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(authError||!user)throw new Error('Your session expired. Please sign in again.');
@@ -39,6 +40,7 @@ export function CustomerOrders(){
    const path=`${user.id}/${o.id}/${crypto.randomUUID()}.${extension}`;
    const upload=await supabase.storage.from('payment-proofs').upload(path,proofFile,{upsert:false,contentType:proofFile.type});
    if(upload.error)throw upload.error;
+   uploadedPath=path;
    const {data:{session}}=await supabase.auth.getSession();
    if(!session?.access_token)throw new Error('Your session expired. Please sign in again.');
    const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-payment-proof`,{
@@ -47,10 +49,17 @@ export function CustomerOrders(){
    });
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||'Could not submit payment proof.');
+   uploadedPath=null;
    setProofFile(null);setReference('');
    await load();
    setError('Payment proof submitted. MÉZORIA will review it before confirming your order.');
-  }catch(e:any){setError(e?.message||'Could not submit payment proof.');}
+  }catch(e:any){
+   if(uploadedPath){
+    const cleanup=await supabase.storage.from('payment-proofs').remove([uploadedPath]);
+    if(cleanup.error)console.warn('Could not clean up an unsubmitted payment proof upload.',cleanup.error);
+   }
+   setError(e?.message||'Could not submit payment proof.');
+  }
   finally{setBusy('');}
  }
  async function refund(o:Order){if(!supabase||busy)return;const reason=window.prompt('Tell us why you are requesting a refund (at least 10 characters):');if(!reason)return;if(reason.trim().length<10){setError('Please provide at least 10 characters.');return;}setBusy(o.id);setError('');try{const {error}=await supabase.rpc('request_order_refund',{p_order_id:o.id,p_reason:reason.trim()});if(error)throw error;setError('Refund request submitted for MÉZORIA admin review.');}catch(e){setError(e instanceof Error?e.message:'Could not submit your refund request.');}finally{setBusy('');}}
