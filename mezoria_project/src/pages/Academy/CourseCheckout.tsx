@@ -145,6 +145,8 @@ export default function CourseCheckout() {
         <label>Transaction/reference number<input required minLength={4} maxLength={120} autoComplete="off" value={reference} onChange={e => setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
         <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e => {
           const selected = e.target.files?.[0] || null;
+          // Keep the File in React state while allowing the same file to be selected again later.
+          e.target.value = '';
           if (selected && (!allowedProofTypes.includes(selected.type) || selected.size <= 0 || selected.size > maxProofBytes)) {
             setFile(null);
             setMessage('Choose a PNG, JPG, WEBP or PDF file greater than 0 bytes and up to 10 MB.');
