@@ -39,10 +39,17 @@ export default function Shop({ add }: Props) {
       }
     };
     void refresh();
-    const channel = supabase?.channel('shop-products-live')
+    const productChannel = supabase?.channel('shop-products-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void refresh(); })
       .subscribe() ?? null;
-    return () => { active = false; if (channel) void supabase?.removeChannel(channel); };
+    const variantChannel = supabase?.channel('shop-variants-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants' }, () => { void refresh(); })
+      .subscribe() ?? null;
+    return () => {
+      active = false;
+      if (productChannel) void supabase?.removeChannel(productChannel);
+      if (variantChannel) void supabase?.removeChannel(variantChannel);
+    };
   }, []);
 
   const filtered = useMemo(() => {
