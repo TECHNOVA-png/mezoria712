@@ -85,6 +85,7 @@ The CI browser smoke script is `scripts/browser-smoke.mjs` and runs against the 
 - Skip link is the first keyboard focus target and moves focus to `#main-content`.
 - Reduced-motion emulation disables the skip-link transition.
 - Login, registration and password-reset form controls render; native required-field and email input validation are checked without submitting credentials or triggering auth requests.
+- Contact form rejects empty fields and malformed email, and accepts valid local test values without sending a message.
 - Uncaught browser page errors during the exercised routes.
 
 This is an unauthenticated UI smoke test. It does not submit credentials, contact a real customer, create orders, upload payment proofs, approve payments, verify signed downloads, or prove backend authorization. The manual checklist above remains required for those scenarios. The workflow pins its browser runner to Ubuntu 24.04 and Playwright 1.58.2 for reproducible Chromium installation.
