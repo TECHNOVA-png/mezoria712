@@ -186,6 +186,7 @@ checks.push(
 
 
 checks.push(
+  ['Checkout consolidates repeated cart entries into one quantity per product variant', checkout.includes('const checkoutItems=Array.from(new Map(items.map(p=>[cartLineKey(p),p])).values())') && checkout.includes('quantity:items.filter(item=>cartLineKey(item)===cartLineKey(p)).length') && checkout.includes('items:checkoutItems')],
   ['Checkout persists a UUID idempotency key across page reloads and retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('localStorage.getItem(checkoutStorageKey)') && checkout.includes('checkout_request_id:requestId') && checkout.includes('localStorage.removeItem(checkoutStorageKey)') && checkout.includes('checkoutRequestId.current=null') ],
   ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
   ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
