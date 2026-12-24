@@ -29,6 +29,7 @@ export default function ProductDetails({ add }: Props) {
   useEffect(() => {
     let active = true;
     setLoading(true); setProduct(null); setGallery([]); setActiveImage(0); setError('');
+    setVariants([]); setHasVariantDefinitions(false); setSelectedSize(''); setSelectedColor('');
     if (!slug) { setError('Product link is invalid.'); setLoading(false); return; }
     let variantChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
     const channel = supabase?.channel('product-stock-live-' + slug)
@@ -124,7 +125,9 @@ export default function ProductDetails({ add }: Props) {
   const variantsForSize = variants.filter((variant) => variant.size === selectedSize);
   const availableColors = [...new Set(variantsForSize.map((variant) => variant.color))];
   const selectedVariant = variants.find((variant) => variant.size === selectedSize && variant.color === selectedColor) ?? null;
-  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedVariant.stock_quantity < 1 : Number(product.stock_quantity ?? 0) < 1);
+  const selectedStock = hasVariants ? Number(selectedVariant?.stock_quantity ?? 0) : Number(product?.stock_quantity ?? 0);
+  const selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0) : Number(product?.low_stock_threshold ?? 0);
+  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : selectedStock < 1);
   const title = product ? cleanTitle(product.title) : '';
   const price = product ? money(selectedVariant?.price ?? product.sale_price ?? product.price, product.currency) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
@@ -153,7 +156,7 @@ export default function ProductDetails({ add }: Props) {
           <label>Hoodie size<select value={selectedSize} onChange={(event) => { const size = event.target.value; setSelectedSize(size); const next = variants.find((variant) => variant.size === size && variant.stock_quantity > 0) ?? variants.find((variant) => variant.size === size); setSelectedColor(next?.color ?? ''); }}><option value="">Choose size</option>{availableSizes.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
           <label>Colour<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} disabled={!selectedSize}><option value="">Choose colour</option>{availableColors.map((color) => { const variant = variantsForSize.find((item) => item.color === color); return <option key={color} value={color} disabled={!variant || !variant.is_active || variant.stock_quantity < 1}>{color}{variant && (!variant.is_active || variant.stock_quantity < 1) ? ' — Sold out' : ''}</option>; })}</select></label>
           {selectedVariant && <small className="product-variant-meta">{selectedVariant.is_active && selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
-        </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':Number(product.stock_quantity??0)<=Number(product.low_stock_threshold??0)?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
+        </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':selectedStock<=selectedLowStockThreshold?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
         <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant)} onClick={() => { add(selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
         <div className="product-service-notes">
