@@ -35,26 +35,38 @@ export function AdminCertificates() {
   const [certificatePage, setCertificatePage] = useState(1);
 
   async function load() {
-    if (!supabase) { setMessage('Supabase is not configured.'); setLoading(false); return; }
+    if (!supabase) {
+      setMessage('Supabase is not configured.');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    const [requests, issued, history] = await Promise.all([
-      supabase.from('course_certificate_requests')
-        .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,reviewed_at,reviewed_by,courses(title)')
-        .order('requested_at', { ascending: false }),
-      supabase.from('course_certificates')
-        .select('id,user_id,course_id,certificate_code,issued_at,status,revoked_at,revoked_by,certificate_version,reissued_from_certificate_id,courses(title)')
-        .order('issued_at', { ascending: false }),
-      supabase.from('course_certificate_events')
-        .select('id,entity_type,entity_id,user_id,course_id,event_type,actor_id,old_status,new_status,occurred_at,metadata')
-        .order('occurred_at', { ascending: false }).limit(50),
-    ]);
-    setRequestError(requests.error?.message || '');
-    setCertificateError(issued.error?.message || '');
-    if (!requests.error) setRows((requests.data || []) as unknown as Request[]);
-    if (!issued.error) setCertificates((issued.data || []) as unknown as Certificate[]);
-    setEventError(history.error?.message || '');
-    if (!history.error) setEvents((history.data || []) as unknown as CertificateEvent[]);
-    setLoading(false);
+    try {
+      const [requests, issued, history] = await Promise.all([
+        supabase.from('course_certificate_requests')
+          .select('id,user_id,course_id,enrollment_id,status,requested_at,admin_note,reviewed_at,reviewed_by,courses(title)')
+          .order('requested_at', { ascending: false }),
+        supabase.from('course_certificates')
+          .select('id,user_id,course_id,certificate_code,issued_at,status,revoked_at,revoked_by,certificate_version,reissued_from_certificate_id,courses(title)')
+          .order('issued_at', { ascending: false }),
+        supabase.from('course_certificate_events')
+          .select('id,entity_type,entity_id,user_id,course_id,event_type,actor_id,old_status,new_status,occurred_at,metadata')
+          .order('occurred_at', { ascending: false }).limit(50),
+      ]);
+      setRequestError(requests.error?.message || '');
+      setCertificateError(issued.error?.message || '');
+      if (!requests.error) setRows((requests.data || []) as unknown as Request[]);
+      if (!issued.error) setCertificates((issued.data || []) as unknown as Certificate[]);
+      setEventError(history.error?.message || '');
+      if (!history.error) setEvents((history.data || []) as unknown as CertificateEvent[]);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Could not load certificate records.';
+      setRequestError(old => old || message);
+      setCertificateError(old => old || message);
+      setEventError(old => old || message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { void load(); }, []);
@@ -89,23 +101,36 @@ export function AdminCertificates() {
   async function review(row: Request, decision: 'approved' | 'rejected') {
     if (!supabase || busy) return;
     if (decision === 'approved' && !window.confirm('Verify course completion and issue this certificate?')) return;
-    setBusy(row.id); setMessage('');
-    const { data, error } = await supabase.rpc('admin_review_course_certificate', {
-      p_request_id: row.id, p_decision: decision,
-    });
-    setBusy(null);
-    if (error) { setMessage(error.message); return; }
-    setMessage(decision === 'approved' ? 'Certificate issued: ' + data.certificate_code : 'Certificate request rejected.');
-    await load();
+    setBusy(row.id);
+    setMessage('');
+    try {
+      const { data, error } = await supabase.rpc('admin_review_course_certificate', {
+        p_request_id: row.id, p_decision: decision,
+      });
+      if (error) throw error;
+      setMessage(decision === 'approved' ? 'Certificate issued: ' + data.certificate_code : 'Certificate request rejected.');
+      await load();
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Could not review this certificate request.');
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function revoke(row: Certificate) {
     if (!supabase || busy || !window.confirm('Revoke certificate ' + row.certificate_code + '?')) return;
-    setBusy(row.id); setMessage('');
-    const { error } = await supabase.rpc('admin_revoke_course_certificate', { p_certificate_id: row.id });
-    setBusy(null);
-    if (error) setMessage(error.message);
-    else { setMessage('Certificate revoked.'); await load(); }
+    setBusy(row.id);
+    setMessage('');
+    try {
+      const { error } = await supabase.rpc('admin_revoke_course_certificate', { p_certificate_id: row.id });
+      if (error) throw error;
+      setMessage('Certificate revoked.');
+      await load();
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Could not revoke this certificate.');
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
