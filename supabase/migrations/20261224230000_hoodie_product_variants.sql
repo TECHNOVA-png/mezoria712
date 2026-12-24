@@ -60,7 +60,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_movement record;
@@ -111,8 +111,7 @@ begin
     where id = p_order_id;
   return true;
 end;
-$;
-
+$$;
 
 revoke all on function public.release_order_inventory_reservation(uuid, text) from public, anon, authenticated;
 grant execute on function public.release_order_inventory_reservation(uuid, text) to service_role;
