@@ -26,7 +26,7 @@ const checks = [
   ['Support conversation loading catches failures and clears loading state', support.includes('Could not load this conversation.') && /finally\s*\{\s*setLoadingMessages\(false\);\s*\}/s.test(support)],
   ['Support ticket updates prevent duplicate submissions', support.includes('if(!supabase||!selected||updating)return;') && support.includes('finally{setUpdating(false);}')],
   ['Support ticket layout adapts to narrow screens', support.includes('repeat(auto-fit,minmax(min(100%,320px),1fr))')],
-  ['Customer order loading catches failures and always clears loading state', orders.includes('Could not load your orders. Please try again.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(orders)],
+  ['Customer order loading catches failures and always clears loading state', orders.includes('Could not load your orders. Please try again.') && /finally\s*\{\s*if\(requestSequence===loadSequence\.current\)setLoading\(false\);\s*\}/s.test(orders)],
   ['Empty payment proof files are rejected', orders.includes("The selected payment proof file is empty.")],
   ['Customer order cancellation always clears its busy state', orders.includes('Could not cancel this order.') && orders.includes("finally{setBusy('');}")],
   ['Customer refund requests always clear their busy state', orders.includes('Could not submit your refund request.') && orders.includes("finally{setBusy('');}")],
