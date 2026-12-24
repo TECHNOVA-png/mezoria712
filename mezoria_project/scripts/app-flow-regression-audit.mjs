@@ -144,7 +144,7 @@ checks.push(
 
 checks.push(
   ['Admin order refresh prevents duplicate queue loads', app.includes('if(!supabase||ordersLoadingRef.current)return') && app.includes('ordersLoadingRef.current=true') && app.includes('setOrdersLoading(true)')],
-  ['Admin order refresh always clears loading state', app.includes('finally{setOrdersLoading(false);}')],
+  ['Admin order refresh always clears loading state', app.includes('finally{ordersLoadingRef.current=false;setOrdersLoading(false);}')],
   ['Admin payment proof links are signed independently without failing the order queue', app.includes('Promise.all(list.map(async o=>') && app.includes('Could not create temporary payment proof link.')],
   ['Admin order queue has a clear empty state', app.includes('No customer orders yet. New purchases will appear here.')],
 );
