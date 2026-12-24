@@ -89,6 +89,8 @@ export default function CourseCheckout() {
 
     setBusy(true);
     setMessage('');
+    let uploadedPath: string | null = null;
+    let submissionRequestStarted = false;
     try {
       const [{ data: { user }, error: userError }, { data: { session }, error: sessionError }] = await Promise.all([
         client.auth.getUser(),
@@ -100,15 +102,28 @@ export default function CourseCheckout() {
       const path = user.id + '/' + orderId + '/' + crypto.randomUUID() + '.' + ext;
       const upload = await client.storage.from('payment-proofs').upload(path, file, { upsert: false, contentType: file.type });
       if (upload.error) throw upload.error;
+      uploadedPath = path;
 
+      submissionRequestStarted = true;
       const { data, error } = await client.functions.invoke('submit-payment-proof', {
         body: { order_id: orderId, proof_path: path, reference: reference.trim() },
       });
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not submit payment proof.');
+      uploadedPath = null;
       setMessage('Payment proof submitted. Course access will appear in My Learning only after admin verifies your payment.');
       setFile(null);
       setReference('');
     } catch (error) {
+      if (uploadedPath && !submissionRequestStarted) {
+        try {
+          const cleanup = await client.storage.from('payment-proofs').remove([uploadedPath]);
+          if (cleanup.error) console.warn('Could not clean up an unsubmitted academy payment proof upload.', cleanup.error);
+        } catch (cleanupError) {
+          console.warn('Could not clean up an unsubmitted academy payment proof upload.', cleanupError);
+        }
+      } else if (uploadedPath && submissionRequestStarted) {
+        console.warn('Academy payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
+      }
       setMessage(error instanceof Error ? error.message : 'Could not submit payment proof. Please try again.');
     } finally {
       setBusy(false);
