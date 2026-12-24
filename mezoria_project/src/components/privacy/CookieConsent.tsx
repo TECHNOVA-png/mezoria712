@@ -33,13 +33,13 @@ export default function CookieConsent() {
         else window.localStorage.removeItem(KEY);
       } else setVisible(true);
       const savedHistory = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]');
-      if (Array.isArray(savedHistory)) setHistory(savedHistory.filter((entry): entry is ConsentEvent => !!entry && typeof entry.savedAt === 'string' && typeof entry.analytics === 'boolean' && typeof entry.marketing === 'boolean').slice(0,20));
+      if (Array.isArray(savedHistory)) setHistory(savedHistory.filter((entry): entry is ConsentEvent => !!entry && typeof entry.savedAt === 'string' && typeof entry.analytics === 'boolean' && typeof entry.marketing === 'boolean' && ['accepted','rejected','customized','withdrawn'].includes(entry.action)).slice(0,20));
     } catch { setVisible(true); }
   }, []);
 
   useEffect(() => {
     if (!visible) return;
-    firstActionRef.current?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('button:not([disabled]),a[href],input:not([disabled])')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab' || !dialogRef.current) return;
       const controls = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled])'));
