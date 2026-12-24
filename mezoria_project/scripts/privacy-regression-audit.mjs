@@ -14,13 +14,13 @@ const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
 
 const checks = [
-  ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'"+value+"'"))],
+  ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'" + value + "'"))],
   ['Consent history is bounded to the latest 20 browser records', /slice\(0,20\)/.test(consent)],
   ['Consent dialog has an accessible name, description and modal semantics', /role="dialog"/.test(consent) && /aria-modal="true"/.test(consent) && /aria-labelledby/.test(consent) && /aria-describedby/.test(consent)],
   ['Consent dialog traps keyboard tab navigation and restores focus', /event\.key !== 'Tab'/.test(consent) && /triggerRef\.current\?\.focus/.test(consent)],
   ['Consent choices synchronize across browser tabs', /addEventListener\('storage'/.test(consent)],
   ['Customer export verifies the active authenticated user', /supabase\.auth\.getUser\(\)/.test(customer) && /authData\.user\.id!==user\.id/.test(customer)],
-  ['Customer export scopes profile, orders, downloads and requests to the signed-in user', ['profiles','orders','downloads','privacy_requests'].every(table => customer.includes("from('"+table+"')")) && /eq\('user_id',user\.id\)/.test(customer)],
+  ['Customer export scopes profile, orders, downloads and requests to the signed-in user', ['profiles','orders','downloads','privacy_requests'].every(table => customer.includes("from('" + table + "')")) && /eq\('user_id',user\.id\)/.test(customer)],
   ['Customer export excludes raw payment webhook payloads and private proof files', /raw_event|payment_webhook_payloads/.test(customer) && /private_payment_proof_files/.test(customer) && !/select\('\*'\)/.test(customer)],
   ['Privacy event history is queried only for the customer request IDs', /privacy_request_events/.test(customer) && /in\('request_id',requests\.map/.test(customer)],
   ['Deletion requests cannot be marked fulfilled before identity verification', /identity_verified_at is null/.test(migration) && /Identity verification is required/.test(migration) && /!row\.identity_verified_at/.test(admin)],
@@ -33,7 +33,7 @@ const checks = [
   ['Notification delivery is deferred until an approved provider worker exists', /delivery remains disabled until an approved provider worker is configured/.test(outboxMigration)],
   ['Admin privacy console displays notification queue state', /privacy_notification_outbox/.test(adminPage) && /delivery_status/.test(adminPage)],
   ['Browser smoke resolves consent before mobile menu and skip-link checks', /dismissCookieConsent\(page\)/.test(browserSmoke) && /dismissCookieConsent\(accessibility\)/.test(browserSmoke)],
-  ['Browser smoke tests reject, customize, history and withdrawal flows', ['Reject optional','Save choices','Consent history','Withdraw optional consent'].every(value => browserSmoke.includes(value)))]
+  ['Browser smoke tests reject, customize, history and withdrawal flows', ['Reject optional','Save choices','Consent history','Withdraw optional consent'].every(value => browserSmoke.includes(value))]
 ];
 
 let passed = 0;
