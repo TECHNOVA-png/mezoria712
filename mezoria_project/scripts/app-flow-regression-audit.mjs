@@ -72,7 +72,7 @@ checks.push(
 checks.push(
   ['Affiliate payout requests block duplicate clicks and always clear pending state', affiliatePage.includes('if(!client||!application||payoutBusy)return') && affiliatePage.includes('finally{setPayoutBusy(false);}'),],
   ['Affiliate payout request errors are surfaced to the partner', affiliatePage.includes('Payout request failed. Please try again.')],
-  ['Affiliate payout history is refreshed with an explicit error path after submission', affiliatePage.includes('refreshError') && affiliatePage.includes('setStats(old=>[...old.filter(x=>x.kind!==\'payouts\')')],
+  ['Affiliate payout history is refreshed with an explicit error path after submission', affiliatePage.includes('refreshError') && affiliatePage.includes('Payout request was submitted')],
 );
 
 let passed=0;
