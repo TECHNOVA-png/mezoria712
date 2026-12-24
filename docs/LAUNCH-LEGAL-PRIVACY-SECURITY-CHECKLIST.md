@@ -110,6 +110,16 @@ The live Supabase Security Advisor also reports four authenticated-executable SE
 
 All 12 branch Edge Functions are wrapped with an origin allowlist, but the production `ALLOWED_ORIGINS` secret has not been verified/configured. Set it to the exact approved production origin(s), plus only the necessary trusted preview/development origins, before deploying those functions. The final domain is not yet confirmed, so the allowlist cannot yet be completed.
 
+## H. Live Supabase RLS and column-access snapshot (read-only review, 2026-12-25)
+
+- All inspected public base tables had RLS enabled and at least one policy; the catalog query found no public base table with zero policies. This is a useful baseline, not proof that every policy is correct.
+- Orders, order items, payments, downloads, enrolments, memberships, profiles and user roles have owner-scoped read policies plus admin-only mutation policies in the inspected live catalog. Affiliate click/conversion/commission/payout records likewise have affiliate-owner read rules and admin-only writes.
+- Private storage policy review showed payment proofs restricted to the uploading user's UID folder for customer read/upload, with admin read/delete. Private product/course file buckets are admin-managed. Public product/site media has public read access.
+- The public `site_settings` read policy is limited by key to `brand_settings`, `homepage_settings`, and `payment_settings`. The observed payment settings object includes public payment-method enablement and contact/account display fields; keep secrets, API credentials and private operational settings out of these public JSON values.
+- **Column-level concern:** the live `payments` table contains a `raw_event` JSONB column, and `authenticated` currently has SELECT privilege on that column. The customer read policy is row-scoped to payments belonging to the caller's own order, so this is not cross-customer access under the observed policy, but it can still disclose provider/webhook payload details to the customer who owns the payment. Inspect actual application reads and payload contents in a safe environment, then move raw provider events to a service-role-only store or expose a minimal safe view/RPC. Do not simply revoke the column grant until admin and payment workflows are migrated and tested.
+- Authenticated has broad table-level CRUD grants on many public tables, but RLS policies are the effective row gate in the inspected catalog. Continue reviewing both grants and policies together; do not assume RLS alone validates every writable field or workflow transition.
+- This is a live catalog snapshot, not a penetration test. It does not test real user A/B/admin sessions, every RPC, storage object access, edge-function secrets, or production browser traffic.
+
 ## G. Final sign-off
 
 Record the release commit, policy version/date, markets enabled, SDK register revision, test evidence, unresolved risks, reviewer and approval date. Any material change to payment providers, analytics, AI processing, shipping countries or data collection requires a fresh review.
