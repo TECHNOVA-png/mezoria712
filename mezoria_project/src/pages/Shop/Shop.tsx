@@ -45,9 +45,10 @@ export default function Shop({ add }: Props) {
       return matchesSearch && (type === 'all' || product.product_type === type) &&
         (category === 'all' || product.category_id === category);
     });
+    if (sort === 'featured') list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) || Number(Boolean(b.is_bestseller)) - Number(Boolean(a.is_bestseller)) || Number(Boolean(b.is_new)) - Number(Boolean(a.is_new)));
     if (sort === 'price-low') list.sort((a, b) => Number(a.sale_price ?? a.price ?? 0) - Number(b.sale_price ?? b.price ?? 0));
     if (sort === 'price-high') list.sort((a, b) => Number(b.sale_price ?? b.price ?? 0) - Number(a.sale_price ?? a.price ?? 0));
-    if (sort === 'newest') list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)));
+    if (sort === 'newest') list.sort((a, b) => Date.parse(b.created_at || '') - Date.parse(a.created_at || ''));
     return list;
   }, [products, search, type, category, sort]);
 
