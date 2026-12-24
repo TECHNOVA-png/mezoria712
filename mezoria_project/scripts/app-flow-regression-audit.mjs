@@ -13,6 +13,7 @@ const admin = app.slice(adminStart, adminEnd > adminStart ? adminEnd : undefined
 const dashboardStart = app.indexOf('function Dashboard(');
 const dashboardEnd = app.indexOf('\nfunction Admin(', dashboardStart);
 const dashboard = app.slice(dashboardStart, dashboardEnd > dashboardStart ? dashboardEnd : undefined);
+const inventory = read('src/pages/Admin/InventoryManager.tsx');
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
