@@ -62,7 +62,7 @@ export default function ProductDetails({ add }: Props) {
         if (summaryError) setError(summaryError.message);
         const available = (variantRows ?? []) as ProductVariant[];
         setVariants(available);
-        setHasVariantDefinitions(Boolean(stockSummary?.[0]?.has_variants) || available.length > 0);
+        setHasVariantDefinitions(Boolean(summaryError) || !stockSummary?.length || Boolean(stockSummary[0]?.has_variants) || available.length > 0);
         const firstAvailable = available.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? available.find((variant) => variant.is_active) ?? available[0];
         setSelectedSize(firstAvailable?.size ?? '');
         setSelectedColor(firstAvailable?.color ?? '');
