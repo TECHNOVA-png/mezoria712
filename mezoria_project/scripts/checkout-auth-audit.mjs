@@ -14,6 +14,10 @@ const checks = [
   ["academy checkout restricts payment proof MIME types", /const allowedProofTypes = \['image\/png', 'image\/jpeg', 'image\/webp', 'application\/pdf'\]/.test(academy)],
   ["academy checkout caps transaction references", /maxLength=\{120\}/.test(academy)],
   ["academy course loading always clears its loading state", /finally \{\s*if \(active\) setLoading\(false\);\s*\}/.test(academy)],
+  ["academy proof upload is cleaned up if submission never starts", academy.includes("let uploadedPath: string | null = null;") && academy.includes("uploadedPath && !submissionRequestStarted") && academy.includes("remove([uploadedPath])")],
+  ["academy proof upload is retained when submission outcome is uncertain", academy.includes("submissionRequestStarted = true;") && academy.includes("outcome is uncertain")],
+  ["academy proof upload is only marked committed after successful function response", academy.indexOf("if (error || data?.error)") < academy.indexOf("uploadedPath = null;")],
+  ["academy proof cleanup failures cannot interrupt checkout error handling", /try \\{\\s*const cleanup = await client\\.storage\\.from\\('payment-proofs'\\)\\.remove\\(\\[uploadedPath\\]\\);[\\s\\S]*?catch \\(cleanupError\\)/.test(academy)],
   ["auth page enforces an eight-character password minimum", /minLength=\{8\} required value=\{password\}/.test(app)],
   ["auth page always resets its submitting state", /finally \{\s*setBusy\(false\);\s*\}/.test(app)],
 ];
