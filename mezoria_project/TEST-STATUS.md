@@ -1,3 +1,33 @@
+# MÉZORIA — latest feature-branch verification (24 December 2026)
+
+**Latest verified branch head before this documentation update:** `56dc1f2903d8433f9527d1545ab80bcc45c9b0ae`  
+**GitHub Actions run:** [#51532555634](https://github.com/TECHNOVA-png/mezoria712/actions/runs/51532555634) — **success**.  
+**Branch:** `feature/mezoria-chatbot-panels-20261221`  
+**PR:** [#2](https://github.com/TECHNOVA-png/mezoria712/pull/2) remains open and draft.
+
+## Exact CI result
+
+The latest run's single `build` job completed successfully. All 30 numbered workflow steps passed, including:
+
+- 9 Supabase Edge Function Deno type-checks (quiz, payment proof, admin order review, course order, private downloads, certificate archive, certificate verification, certificate reapplication and private lesson resource URL).
+- Route/import integrity, commerce security, checkout/auth, authentication, admin notifications, customer dashboard, launch/accessibility baseline, application flow/access, keyboard/accessibility and external-link safety audits.
+- Production build and production bundle credential-exposure audit.
+- Production preview route smoke test.
+- Pinned Playwright browser runner installation, Chromium installation, and responsive/application browser smoke tests.
+
+This result applies to the exact branch head above. The documentation commit that adds this section will create a new branch head and may trigger another workflow; check that new run separately before calling the updated head verified.
+
+## Release boundaries still open
+
+- CI success is not a production deployment and does not verify real payments, authenticated customer/admin journeys, or production visual QA.
+- The live Supabase preflight previously found 12 pending feature-branch migrations; reconcile each against the current live schema before applying anything. No production migrations were applied in this work.
+- Leaked-password protection and SECURITY DEFINER advisor warnings remain review items; no auth/security setting was changed.
+- ESLint is not a green CI gate and must not be described as passing.
+- PR #2 is not merged. No production deployment was performed.
+- The manual authenticated and visual checklist remains in `BROWSER-QA-MATRIX.md`.
+
+---
+
 # MÉZORIA repair and test status — 7 December 2026
 
 ## Repaired in this project package
