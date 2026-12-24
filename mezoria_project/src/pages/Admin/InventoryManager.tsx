@@ -82,7 +82,8 @@ export function InventoryManager() {
       setVariants(nextVariants);
       setVariant((current) => nextVariants.some((item) => item.id === current) ? current : nextVariants[0]?.id || '');
       setMoves((movementResult.data ?? []) as Movement[]);
-      setProduct((current) => current || nextProducts[0]?.id || '');
+      const eligibleProducts = nextProducts.filter((item) => !nextVariantProductIds.includes(item.id));
+      setProduct((current) => eligibleProducts.some((item) => item.id === current) ? current : eligibleProducts[0]?.id || '');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load inventory. Please try again.');
     } finally {
