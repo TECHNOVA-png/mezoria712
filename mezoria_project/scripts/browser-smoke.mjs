@@ -109,9 +109,13 @@ try {
 
   const accessibility = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   accessibility.on('pageerror', error => failures.push(`accessibility: ${error.message}`));
+  await accessibility.addInitScript(() => {
+    localStorage.setItem('mezoria_cookie_preferences_v1', JSON.stringify({
+      essential: true, analytics: false, marketing: false,
+      savedAt: new Date().toISOString(), version: 1
+    }));
+  });
   await accessibility.goto(origin, { waitUntil: 'networkidle' });
-  await dismissCookieConsent(accessibility);
-  await accessibility.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
   await accessibility.keyboard.press('Tab');
   assert.equal(await accessibility.evaluate(() => document.activeElement?.classList.contains('skip-link')), true, 'Skip link must be the first keyboard focus target');
   await accessibility.keyboard.press('Enter');
