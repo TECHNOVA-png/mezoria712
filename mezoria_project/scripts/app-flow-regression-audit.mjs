@@ -168,6 +168,11 @@ checks.push(
   ['Admin inventory realtime listener is removed on unmount', inventoryManager.includes('removeChannel(channel)')],
 );
 
+checks.push(
+  ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
+  ['Public shop removes its realtime channel on unmount', shop.includes('removeChannel(channel)')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
