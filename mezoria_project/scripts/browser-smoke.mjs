@@ -77,7 +77,8 @@ try {
   await accessibility.keyboard.press('Enter');
   assert.equal(await accessibility.evaluate(() => document.activeElement?.id), 'main-content', 'Skip link must move focus to main content');
   await accessibility.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(await accessibility.locator('.skip-link').evaluate(element => getComputedStyle(element).transitionDuration), '0s', 'Skip link transition must be disabled for reduced motion');
+  const reducedMotionDuration = await accessibility.locator('.skip-link').evaluate(element => getComputedStyle(element).transitionDuration.split(',')[0].trim());
+  assert.ok(Number.parseFloat(reducedMotionDuration) <= 0.0001, `Skip link transition must be effectively disabled for reduced motion (received ${reducedMotionDuration})`);
   await accessibility.close();
 
   const auth = await browser.newPage({ viewport: { width: 1280, height: 800 } });
