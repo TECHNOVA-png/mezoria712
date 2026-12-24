@@ -6,6 +6,7 @@ const support = read('../src/pages/Admin/SupportTicketsAdmin.tsx');
 const customerSupport = read('../src/pages/Dashboard/CustomerSupport.tsx');
 const membership = read('../src/pages/Dashboard/MembershipCentre.tsx');
 const orders = read('../src/pages/Dashboard/CustomerOrders.tsx');
+const myLearning = read('../src/pages/Dashboard/MyLearning.tsx');
 const app = read('../src/App.tsx');
 const browserSmoke = read('../scripts/browser-smoke.mjs');
 
@@ -48,6 +49,9 @@ const checks = [
   ['Payment proof cleanup failures cannot interrupt the form error/finally path', /if\(uploadedPath&&!submissionRequestStarted\)\{\s*try\{[\s\S]*?remove\(\[uploadedPath\]\)[\s\S]*?catch\(cleanupError\)/.test(orders)],
   ['Uploaded proof is marked committed only after a successful HTTP response', orders.indexOf('if(!response.ok)throw new Error') < orders.indexOf('uploadedPath=null;') && orders.indexOf('uploadedPath=null;') > orders.indexOf('const response=await fetch')],
   ['Browser smoke independently checks short passwords and contact message length', browserSmoke.includes('Short login password must fail native minimum-length validation') && browserSmoke.includes('Short registration password must fail native minimum-length validation') && browserSmoke.includes('Short contact message must fail minimum-length validation with all other fields valid')],
+  ['My Learning catches dashboard load failures and always clears loading state', myLearning.includes('Could not load your learning dashboard.') && /finally\{setLoading\(false\);\}/.test(myLearning)],
+  ['Lesson progress save catches rejected RPC calls', myLearning.includes('Could not save lesson progress.')],
+  ['Lesson completion controls always clear their saving state', /async function toggle\([\s\S]*?finally\{setSaving\(null\);\}/.test(myLearning)],
 
 
 
