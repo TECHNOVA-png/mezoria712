@@ -90,7 +90,7 @@ export default function LegalPolicyPage({ kind }: { kind: PolicyKind }) {
           ))}
           <div className="legal-policy-contact">
             <strong>Need help or want to make a privacy request?</strong>
-            <p>Contact the MÉZORIA team through our <Link to="/contact">Contact page</Link>.</p>
+            <p>Contact the MÉZORIA team through our <Link to="/contact">Contact page</Link> or submit a request in the <Link to="/privacy-request">Privacy Request Centre</Link>.</p>
           </div>
         </article>
       </section>
