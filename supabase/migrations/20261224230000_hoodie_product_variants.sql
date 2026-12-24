@@ -24,7 +24,7 @@ create index if not exists product_variants_product_active_idx
 create unique index if not exists product_variants_product_size_color_ci_uidx
   on public.product_variants(product_id, lower(btrim(size)), lower(btrim(color)));
 
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -410,7 +410,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_variant public.product_variants%rowtype;
   v_after integer;
