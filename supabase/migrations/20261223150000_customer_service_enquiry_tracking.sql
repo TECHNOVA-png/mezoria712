@@ -18,7 +18,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 -- The trigger owns this helper; it is not an RPC for browser clients.
 revoke all on function public.set_contact_message_owner() from public, anon, authenticated;
