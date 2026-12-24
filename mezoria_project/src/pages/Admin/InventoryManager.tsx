@@ -9,7 +9,7 @@ type Product = {
   track_inventory: boolean;
 };
 
-type VariantStock = { id: string; product_id: string; size: string; color: string; sku: string; stock_quantity: number; low_stock_threshold: number; is_active: boolean; products?: { title: string } | null };
+type VariantStock = { id: string; product_id: string; size: string; color: string; sku: string; stock_quantity: number; low_stock_threshold: number; is_active: boolean; products?: { title: string } | { title: string }[] | null };
 
 type Movement = {
   id: string;
@@ -22,6 +22,10 @@ type Movement = {
   note: string | null;
   created_at: string;
 };
+
+function getVariantProductTitle(variant: VariantStock) {
+  return (Array.isArray(variant.products) ? variant.products[0]?.title : variant.products?.title) || 'Hoodie';
+}
 
 export function InventoryManager() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -190,6 +194,7 @@ export function InventoryManager() {
         <article className="admin-stat-card"><span>Recent movements</span><strong>{moves.length}</strong></article>
         <article className="admin-stat-card"><span>Hoodie variants</span><strong>{variants.length}</strong></article>
         <article className="admin-stat-card"><span>Variant alerts</span><strong>{lowStockVariants.length}</strong></article>
+        <article className="admin-stat-card"><span>Sold out variants</span><strong>{outOfStockVariants.length}</strong></article>
       </div>
       {lowStockProducts.length > 0 && <div className="form-panel" role="status"><h3>Restock attention</h3><p>These products are at or below their configured low-stock threshold.</p><ul>{lowStockProducts.map((item) => <li key={item.id}><strong>{item.title}</strong> — {item.stock_quantity <= 0 ? 'Out of stock' : `${item.stock_quantity} left`} (alert at {item.low_stock_threshold})</li>)}</ul></div>}
 
@@ -228,11 +233,11 @@ export function InventoryManager() {
         </button>
       </form>
 
-      {lowStockVariants.length > 0 && <div className="form-panel" role="status"><h3>Hoodie variant restock attention</h3><ul>{lowStockVariants.map((item) => <li key={item.id}><strong>{item.products?.title || 'Hoodie'} · {item.size} / {item.color}</strong> — {item.stock_quantity <= 0 ? 'Sold out' : item.stock_quantity + ' left'} · SKU {item.sku}</li>)}</ul></div>}
+      {lowStockVariants.length > 0 && <div className="form-panel" role="status"><h3>Hoodie variant restock attention</h3><ul>{lowStockVariants.map((item) => <li key={item.id}><strong>{getVariantProductTitle(item)} · {item.size} / {item.color}</strong> — {item.stock_quantity <= 0 ? 'Sold out' : item.stock_quantity + ' left'} · SKU {item.sku}</li>)}</ul></div>}
 
       <form className="form-panel" onSubmit={submitVariant}>
         <h3>Adjust hoodie size / colour stock</h3>
-        <label>Variant<select required value={variant} onChange={(event) => setVariant(event.target.value)} disabled={busy || variants.length === 0}><option value="">Choose hoodie variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{item.products?.title || 'Hoodie'} · {item.size} / {item.color} · {item.stock_quantity} available · {item.sku}</option>)}</select></label>
+        <label>Variant<select required value={variant} onChange={(event) => setVariant(event.target.value)} disabled={busy || variants.length === 0}><option value="">Choose hoodie variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{getVariantProductTitle(item)} · {item.size} / {item.color} · {item.stock_quantity} available · {item.sku}</option>)}</select></label>
         <div className="form-grid">
           <label>Movement<select value={variantKind} onChange={(event) => setVariantKind(event.target.value)} disabled={busy}><option value="restock">Restock (+)</option><option value="damage">Damage / correction (-)</option><option value="correction">Correction (+)</option></select></label>
           <label>Quantity<input type="number" min="1" max="1000000" step="1" value={variantQuantity} onChange={(event) => setVariantQuantity(event.target.value)} disabled={busy}/></label>
@@ -243,7 +248,7 @@ export function InventoryManager() {
 
       <h3>Hoodie size / colour stock</h3>
       {variants.length === 0 && !busy && <p>No active hoodie variants are configured.</p>}
-      {variants.map((item) => <article className="order-card" key={item.id}><div><strong>{item.products?.title || 'Hoodie'} · {item.size} / {item.color}</strong><p>SKU {item.sku} · {item.stock_quantity} units · Alert at {item.low_stock_threshold}</p></div><strong>{item.stock_quantity <= 0 ? 'SOLD OUT' : item.stock_quantity <= item.low_stock_threshold ? 'LOW STOCK' : 'IN STOCK'}</strong></article>)}
+      {variants.map((item) => <article className="order-card" key={item.id}><div><strong>{getVariantProductTitle(item)} · {item.size} / {item.color}</strong><p>SKU {item.sku} · {item.stock_quantity} units · Alert at {item.low_stock_threshold}</p></div><strong>{item.stock_quantity <= 0 ? 'SOLD OUT' : item.stock_quantity <= item.low_stock_threshold ? 'LOW STOCK' : 'IN STOCK'}</strong></article>)}
 
       <h3>Current stock</h3>
       {products.length === 0 && !busy && <p>No tracked physical products are configured yet.</p>}
