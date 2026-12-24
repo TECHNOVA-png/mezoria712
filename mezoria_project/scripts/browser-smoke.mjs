@@ -87,18 +87,30 @@ try {
   const auth = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   auth.on('pageerror', error => failures.push(`auth: ${error.message}`));
   await auth.goto(new URL('/login', origin).href, { waitUntil: 'networkidle' });
-  await auth.getByLabel('Email', { exact: true }).fill('qa@example.invalid');
-  await auth.getByLabel('Password', { exact: true }).fill('not-a-real-password');
+  const loginEmail = auth.getByLabel('Email', { exact: true });
+  const loginPassword = auth.getByLabel('Password', { exact: true });
+  assert.equal(await loginEmail.getAttribute('type'), 'email', 'Login email must use native email input validation');
+  assert.equal(await loginEmail.evaluate(element => element.required), true, 'Login email must be required');
+  assert.equal(await loginPassword.evaluate(element => element.required), true, 'Login password must be required');
+  assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty login form must fail native validation');
+  await loginEmail.fill('qa@example.invalid');
+  await loginPassword.fill('not-a-real-password');
   assert.equal(await auth.getByRole('button', { name: 'Sign in', exact: true }).isEnabled(), true);
   await auth.goto(new URL('/register', origin).href, { waitUntil: 'networkidle' });
   assert.equal(await auth.getByLabel('Full name').count(), 1);
-  assert.equal(await auth.getByLabel('Email', { exact: true }).count(), 1);
+  const registerEmail = auth.getByLabel('Email', { exact: true });
+  assert.equal(await registerEmail.getAttribute('type'), 'email');
+  assert.equal(await registerEmail.evaluate(element => element.required), true, 'Registration email must be required');
+  assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty registration form must fail native validation');
   await auth.goto(new URL('/forgot-password', origin).href, { waitUntil: 'networkidle' });
-  assert.equal(await auth.getByLabel('Email', { exact: true }).count(), 1);
+  const resetEmail = auth.getByLabel('Email', { exact: true });
+  assert.equal(await resetEmail.getAttribute('type'), 'email');
+  assert.equal(await resetEmail.evaluate(element => element.required), true, 'Password reset email must be required');
+  assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty password reset form must fail native validation');
   await auth.close();
 
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join(' | ')}`);
-  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile drawer inert/keyboard behavior, skip-link focus, reduced-motion preference and auth form rendering.`);
+  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile drawer inert/keyboard behavior, skip-link focus, reduced-motion preference and auth form rendering and native required/email validation.`);
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
