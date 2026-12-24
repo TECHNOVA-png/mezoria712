@@ -151,3 +151,11 @@ Record the release commit, policy version/date, markets enabled, SDK register re
 - The latest PR #2 head at review time is `f74407a1955391fb2a83bc5a631662c989179373`. Its GitHub Actions run `51654617413` completed successfully, including the payment least-privilege regression audit, checkout/auth checks, notification/dashboard/privacy/accessibility/security audits, production build, bundle credential audit, preview smoke test and responsive Chromium browser tests. CI validates the branch code and static checks, not production database permissions or integration behaviour.
 - Only the production `Mezoria` Supabase project is currently connected/listed in the selected Supabase account; no disposable test project is available. Do not use production for destructive checkout, payment, proof-resubmission or stock-race tests. Create/select a separate test project before applying the staged migrations there.
 - **Release blocker:** do not enable public checkout or process real customer payments until the payment grants and legacy RPC are hardened, cancellation stock release is tested, and the migrations/Edge Function versions are deliberately deployed with post-deployment verification.
+
+## L. Latest CI follow-up (2026-12-25)
+
+- Corrected a false-negative in `mezoria_project/scripts/launch-readiness-audit.mjs`: the short-lived download URL assertion was over-escaped and did not match the actual `createSignedUrl(row.object_path, 300)` implementation. The assertion now matches the source expression directly.
+- Follow-up commit: `8d9aac52e1a0c1e896882828cc6b8897165397c9`.
+- GitHub Actions run `51656165337` has completed the CORS test, all listed Edge Function type-checks, route/import integrity, commerce/payment/auth/dashboard/privacy/accessibility regression audits, production build, bundle credential audit and preview route smoke test successfully.
+- At the time of this note, the final responsive/application Chromium browser smoke step was still running. Do not describe the full workflow as green until the run reaches a completed success conclusion.
+- This CI run does not resolve the release blockers in sections F, J and K: the hardened payment/cancellation migrations remain staged, no disposable Supabase integration project is available, production CORS origins are unverified, and domain/deployment configuration is not confirmed.
