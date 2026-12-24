@@ -12,6 +12,7 @@ const checks = [
   ["academy checkout tolerates blocked browser storage", /try \{ referralCode = window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(academy)],
   ["academy checkout rejects empty and oversized payment proofs", /file\.size <= 0 \|\| file\.size > maxProofBytes/.test(academy)],
   ["academy checkout restricts payment proof MIME types", /const allowedProofTypes = \['image\/png', 'image\/jpeg', 'image\/webp', 'application\/pdf'\]/.test(academy)],
+  ["academy proof file input resets after capturing the selected File", academy.includes("const selected = e.target.files?.[0] || null;") && academy.includes("e.target.value = '';")],
   ["academy checkout caps transaction references", /maxLength=\{120\}/.test(academy)],
   ["academy course loading always clears its loading state", /finally \{\s*if \(active\) setLoading\(false\);\s*\}/.test(academy)],
   ["academy proof upload is cleaned up if submission never starts", academy.includes("let uploadedPath: string | null = null;") && academy.includes("uploadedPath && !submissionRequestStarted") && academy.includes("remove([uploadedPath])")],
