@@ -10,6 +10,7 @@ const storeOrder = read("../supabase/functions/create-order/index.ts");
 const adminOrderReview = read("../supabase/functions/admin-review-order/index.ts");
 const serviceEnquiries = read("src/pages/Dashboard/MyServiceEnquiries.tsx");
 const certificateReapply = read("../supabase/functions/reapply-course-certificate/index.ts");
+const certificatePage = read("src/pages/Certificate/CertificateVerification.tsx");
 const certificateVerification = read("../supabase/functions/verify-course-certificate/index.ts");
 const quizSubmit = read("../supabase/functions/submit-course-quiz/index.ts");
 const quizManager = read("src/pages/Admin/CourseQuizManager.tsx");
@@ -170,6 +171,11 @@ const checks = [
   ["Admin certificate centre displays recent lifecycle events and revocation metadata", adminCertificates.includes("from('course_certificate_events')") && adminCertificates.includes("Recent certificate activity") && adminCertificates.includes("c.revoked_at") && adminCertificates.includes("c.revoked_by")],
   ["Certificate reapplication requires active enrolment and full lesson completion", certificateReapply.includes(".eq(\"status\", \"active\")") && certificateReapply.includes("lessons.some((lesson) => !completed.has(lesson.id))")],
   ["Certificate reapplication verifies all required quizzes", certificateReapply.includes(".eq(\"is_required\", true)") && certificateReapply.includes("quizzes.some((quiz) => !passed.has(quiz.id))")],
+  ["Certificate reapplication endpoint bounds streamed JSON bodies and rejects non-object payloads", certificateReapply.includes("MAX_BODY_BYTES = 8 * 1024") && certificateReapply.includes("reader.cancel()") && certificateReapply.includes("Array.isArray(parsed)") && certificateReapply.includes("Request body is too large.")],
+  ["Private lesson resource endpoint bounds streamed JSON bodies and rejects non-object payloads", lessonResourceFunction.includes("MAX_BODY_BYTES = 8 * 1024") && lessonResourceFunction.includes("reader.cancel()") && lessonResourceFunction.includes("Array.isArray(parsed)") && lessonResourceFunction.includes("Request body is too large.")],
+  ["Certificate reapplication and lesson resource errors do not expose raw server exception messages", certificateReapply.includes("Certificate reapplication is temporarily unavailable.") && lessonResourceFunction.includes("The lesson resource is temporarily unavailable.") && !certificateReapply.includes("error.message : \"Unexpected error.\"") && !lessonResourceFunction.includes("error.message : \"Unexpected error.\"")],
+  ["Learner certificate archive UI respects immutable saved PDFs", certificatePage.includes("{!archiveExists && <button") && certificatePage.includes("{archiveExists && <button") && !certificatePage.includes("Update archive & download")],
+
   ["Certificate archive refuses to overwrite an existing learner PDF", certificateArchiveFunction.includes("A PDF is already archived for this certificate.") && certificateArchiveFunction.includes("upsert: false") && !certificateArchiveFunction.includes("upsert: true")],
   ["Certificate archive metadata is inserted once rather than overwritten", certificateArchiveFunction.includes(".from(\"course_certificate_archives\").insert(") && !certificateArchiveFunction.includes(".from(\"course_certificate_archives\").upsert(")],
   ["Certificate archive removes the uploaded object if metadata insertion fails", certificateArchiveFunction.includes("if (archiveError)") && certificateArchiveFunction.includes(".remove([storagePath])") && certificateArchiveFunction.includes("Certificate archive rollback failed")],
