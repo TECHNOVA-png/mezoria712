@@ -1,0 +1,88 @@
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const port = 4181;
+const origin = `http://127.0.0.1:${port}`;
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  stdio: 'ignore',
+  env: { ...process.env, NO_COLOR: '1' },
+});
+let browser;
+
+const routes = [
+  '/', '/shop', '/academy', '/services', '/blog', '/affiliate', '/community',
+  '/projects', '/work-with-us', '/contact', '/login', '/register',
+  '/forgot-password', '/cart', '/checkout', '/dashboard', '/downloads',
+  '/orders', '/membership', '/notifications', '/profile', '/settings',
+  '/support', '/my-services', '/admin', '/shipping', '/privacy', '/terms',
+  '/refund', '/cookies', '/__browser_404_probe__',
+];
+
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (server.exitCode !== null) throw new Error(`Vite preview exited: ${server.exitCode}`);
+    try {
+      const response = await fetch(origin);
+      if (response.ok) { ready = true; break; }
+    } catch { /* Wait for Vite to start. */ }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  assert.ok(ready, 'Vite preview did not start within 20 seconds');
+  browser = await chromium.launch({ headless: true });
+  const failures = [];
+
+  for (const route of routes) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.on('pageerror', error => failures.push(`${route}: ${error.message}`));
+    const response = await page.goto(new URL(route, origin).href, { waitUntil: 'networkidle', timeout: 30000 });
+    assert.equal(response?.status(), 200, `${route} did not return HTTP 200`);
+    await page.locator('#main-content').waitFor({ state: 'attached', timeout: 10000 });
+    await page.locator('#main-content').waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await page.locator('.site-header').count(), 1, `${route} is missing the site header`);
+    assert.equal(await page.locator('.site-footer').count(), 1, `${route} is missing the site footer`);
+    await page.close();
+  }
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
+    const page = await browser.newPage({ viewport });
+    page.on('pageerror', error => failures.push(`viewport ${viewport.width}: ${error.message}`));
+    await page.goto(origin, { waitUntil: 'networkidle', timeout: 30000 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    assert.ok(dimensions.content <= dimensions.viewport + 1, `Horizontal overflow at ${viewport.width}px: ${JSON.stringify(dimensions)}`);
+    if (viewport.width < 800) {
+      const open = page.getByRole('button', { name: 'Open menu' });
+      await open.click();
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).waitFor({ state: 'visible' });
+      assert.equal(await page.getByRole('button', { name: 'Close menu' }).getAttribute('aria-expanded'), 'true');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.getByRole('button', { name: 'Open menu' }).getAttribute('aria-expanded'), 'false');
+      const drawer = page.locator('.mobile-drawer');
+      assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
+    }
+    await page.close();
+  }
+
+  const auth = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  auth.on('pageerror', error => failures.push(`auth: ${error.message}`));
+  await auth.goto(new URL('/login', origin).href, { waitUntil: 'networkidle' });
+  await auth.getByLabel('Email', { exact: true }).fill('qa@example.invalid');
+  await auth.getByLabel('Password', { exact: true }).fill('not-a-real-password');
+  assert.equal(await auth.getByRole('button', { name: 'Sign in', exact: true }).isEnabled(), true);
+  await auth.goto(new URL('/register', origin).href, { waitUntil: 'networkidle' });
+  assert.equal(await auth.getByLabel('Full name').count(), 1);
+  assert.equal(await auth.getByLabel('Email', { exact: true }).count(), 1);
+  await auth.goto(new URL('/forgot-password', origin).href, { waitUntil: 'networkidle' });
+  assert.equal(await auth.getByLabel('Email', { exact: true }).count(), 1);
+  await auth.close();
+
+  assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join(' | ')}`);
+  console.log(`Playwright browser smoke passed: ${routes.length} routes, 4 responsive viewports, mobile menu keyboard behavior and auth form rendering.`);
+} finally {
+  await browser?.close();
+  server.kill('SIGTERM');
+}
