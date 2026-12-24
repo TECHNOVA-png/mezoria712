@@ -27,6 +27,7 @@ const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
+const hoodieVariantMigration = read('../supabase/migrations/20261224230000_hoodie_product_variants.sql');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
@@ -192,6 +193,24 @@ checks.push(
   ['Submitted payment proofs are protected from automatic reservation expiry', atomicCheckoutMigration.includes("p.status = 'proof_submitted'")],
   ['Admin rejection atomically rejects payment and releases reserved inventory', adminOrderReview.includes('reject_order_and_release_inventory') && adminOrderReview.includes('inventory_released')],
   ['Checkout RPC and inventory release functions are restricted to service role', atomicCheckoutMigration.includes('to service_role') && atomicCheckoutMigration.includes('from public, anon, authenticated')],
+);
+
+
+checks.push(
+  ['Hoodie variant schema stores size, colour, SKU, price and independent stock', hoodieVariantMigration.includes('create table if not exists public.product_variants') && hoodieVariantMigration.includes('stock_quantity integer not null') && hoodieVariantMigration.includes('sku text not null') && hoodieVariantMigration.includes('price numeric')],
+  ['Hoodie variants are protected by public availability and admin-only write RLS', hoodieVariantMigration.includes('public read active variants for published products') && hoodieVariantMigration.includes('admin insert product variants') && hoodieVariantMigration.includes('admin update product variants') && hoodieVariantMigration.includes('admin delete product variants')],
+  ['Variant and product stock rows are locked in stable order during checkout', hoodieVariantMigration.includes('for update of p') && hoodieVariantMigration.includes('for update of pv')],
+  ['Checkout allows separate size and colour variants of the same product', hoodieVariantMigration.includes("count(distinct ((value->>'product_id') || ':' || coalesce(value->>'variant_id', '')))")],
+  ['Atomic checkout validates variant ownership, active status and variant-specific price', hoodieVariantMigration.includes('v_variant.product_id = v_product.id') && hoodieVariantMigration.includes('v_variant.is_active = true') && hoodieVariantMigration.includes('v_variant_price')],
+  ['Variant stock deductions and reservation releases update the matching SKU ledger', hoodieVariantMigration.includes('update public.product_variants') && hoodieVariantMigration.includes('v_movement.variant_id') && hoodieVariantMigration.includes('variant_id, quantity_change')],
+  ['Admin variant stock changes use an audited admin-only RPC', hoodieVariantMigration.includes('admin_adjust_product_variant_stock') && hoodieVariantMigration.includes('private.is_admin()') && inventoryManager.includes("rpc('admin_adjust_product_variant_stock'")],
+  ['Admin product editor validates and persists hoodie size/colour/SKU definitions', app.includes('Hoodie variants (JSON)') && app.includes('Variant SKUs and size/colour combinations must be unique.') && app.includes("upsert(rows,{onConflict:'product_id,size,color'})")],
+  ['Public product detail offers size and colour selectors with live variant stock', productDetails.includes('Hoodie size') && productDetails.includes('Colour') && productDetails.includes('product-variants-live-') && productDetails.includes('selectedVariant.stock_quantity')],
+  ['Cart keeps distinct hoodie variants separate and includes variant price', app.includes("const cartLineKey=(p:Product)=>p.id+'::'+(p.selected_variant_id||'base')") && app.includes('selected_variant_price??p.sale_price')],
+  ['Checkout submits selected variant IDs and displays the selected variant label', checkout.includes('variant_id:p.selected_variant_id||null') && checkout.includes('p.selected_variant_label')],
+  ['Create-order validates variant IDs and calculates prices from the trusted variant record', createOrderFunction.includes('admin.from("product_variants")') && createOrderFunction.includes('variant?.price??p.sale_price')],
+  ['Customer order details preserve the hoodie SKU snapshot', customerOrders.includes('variant_sku') && customerOrders.includes("SKU '+i.variant_sku")],
+  ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
 );
 
 let passed=0;
