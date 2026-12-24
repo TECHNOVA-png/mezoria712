@@ -92,6 +92,7 @@ try {
   assert.equal(await loginEmail.getAttribute('type'), 'email', 'Login email must use native email input validation');
   assert.equal(await loginEmail.evaluate(element => element.required), true, 'Login email must be required');
   assert.equal(await loginPassword.evaluate(element => element.required), true, 'Login password must be required');
+  assert.equal(await loginPassword.evaluate(element => element.minLength), 8, 'Login password must enforce the minimum length');
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty login form must fail native validation');
   await loginEmail.fill('qa@example.invalid');
   await loginPassword.fill('not-a-real-password');
@@ -101,11 +102,13 @@ try {
   const registerEmail = auth.getByLabel('Email', { exact: true });
   assert.equal(await registerEmail.getAttribute('type'), 'email');
   assert.equal(await registerEmail.evaluate(element => element.required), true, 'Registration email must be required');
+  assert.equal(await auth.getByLabel('Password', { exact: true }).evaluate(element => element.minLength), 8, 'Registration password must enforce the minimum length');
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty registration form must fail native validation');
   await auth.goto(new URL('/forgot-password', origin).href, { waitUntil: 'networkidle' });
   const resetEmail = auth.getByLabel('Email', { exact: true });
   assert.equal(await resetEmail.getAttribute('type'), 'email');
   assert.equal(await resetEmail.evaluate(element => element.required), true, 'Password reset email must be required');
+  assert.equal(await auth.getByLabel('Password', { exact: true }).count(), 0, 'Password reset must not request a password before the reset link is used');
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty password reset form must fail native validation');
   await auth.close();
 
@@ -118,6 +121,8 @@ try {
   assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), false, 'Empty contact form must fail native validation');
   await contactName.fill('MÉZORIA QA');
   await contactEmail.fill('not-an-email');
+  await contactMessage.fill('short');
+  assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), false, 'Short contact message must fail minimum-length validation');
   await contactMessage.fill('This is a sufficiently long QA message.');
   assert.equal(await contact.locator('form').first().evaluate(form => form.checkValidity()), false, 'Invalid contact email must fail native validation');
   await contactEmail.fill('qa@example.invalid');
