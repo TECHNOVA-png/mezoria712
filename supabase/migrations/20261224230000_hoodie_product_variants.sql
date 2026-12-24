@@ -403,7 +403,7 @@ begin
     raise exception 'Administrator access required';
   end if;
   if p_variant_id is null or p_quantity_change is null or p_quantity_change = 0
-     or abs(p_quantity_change) > 1000000 then
+     or p_quantity_change < -1000000 or p_quantity_change > 1000000 then
     raise exception 'Enter a non-zero whole-number stock adjustment';
   end if;
   if p_reason not in ('restock', 'correction', 'manual_adjustment') then
