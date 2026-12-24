@@ -117,6 +117,11 @@ begin
      and new.identity_verified_at is null then
     raise exception 'Identity verification is required before fulfilling a deletion request';
   end if;
+  if new.request_type = 'deletion'
+     and new.status = 'fulfilled'
+     and nullif(btrim(coalesce(new.admin_note, '')), '') is null then
+    raise exception 'Record the completed deletion scope and any retained-data rationale before fulfilment';
+  end if;
   return new;
 end;
 $$;
