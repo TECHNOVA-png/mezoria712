@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowUpRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
 import { supabase } from '../../config/supabase';
+import CookieConsent from '../privacy/CookieConsent';
 
 type Props = { children: React.ReactNode; user: { id: string } | null };
 type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown; announcement_audience?: unknown; announcement_starts_at?: unknown; announcement_ends_at?: unknown };
@@ -110,10 +111,11 @@ export default function SiteShell({ children, user }: Props) {
           </div>
           <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
-          <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link><Link to="/privacy-request">Privacy requests</Link></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
       </footer>
+      <CookieConsent/>
       <a className="mezoria-whatsapp-float" href="https://wa.me/923042228767?text=Assalam-o-alaikum%20M%C3%89ZORIA%2C%20I%20need%20help." target="_blank" rel="noreferrer" aria-label="Chat with MÉZORIA on WhatsApp" style={{ position: 'fixed', right: '22px', bottom: '22px', zIndex: 1000, display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '13px 18px', borderRadius: '999px', background: '#1f9d60', color: '#fff', textDecoration: 'none', boxShadow: '0 8px 28px rgba(0,0,0,.24)', fontWeight: 600 }}><MessageCircle size={20}/> Chat with us</a>
     </div>
   );
