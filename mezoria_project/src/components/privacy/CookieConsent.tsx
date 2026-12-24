@@ -20,7 +20,7 @@ export default function CookieConsent() {
   const [showHistory, setShowHistory] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLElementTagNameMap['section']>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
