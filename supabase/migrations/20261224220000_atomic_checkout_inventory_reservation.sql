@@ -179,6 +179,8 @@ declare
   v_unit_price numeric;
   v_line_total numeric;
   v_after integer;
+  v_expected_price numeric;
+  v_exchange_rate numeric;
   v_item_count integer;
   v_distinct_count integer;
 begin
@@ -189,8 +191,12 @@ begin
   if p_checkout_request_id is null or p_user_id is null then
     raise exception 'Checkout request and customer are required';
   end if;
-  if p_currency not in ('PKR', 'USD') or p_total is null or p_total < 0 then
+  if p_currency is null or p_currency not in ('PKR', 'USD') or p_total is null or p_total < 0 then
     raise exception 'Invalid checkout total or currency';
+  end if;
+  v_exchange_rate := nullif(p_metadata->>'exchange_rate', '')::numeric;
+  if v_exchange_rate is null or v_exchange_rate < 1 then
+    raise exception 'A valid exchange rate is required';
   end if;
   if p_order_items is null or jsonb_typeof(p_order_items) is distinct from 'array' then
     raise exception 'Checkout items must be an array';
@@ -259,6 +265,18 @@ begin
     select * into v_product from public.products where id = v_product_id;
     if not found or v_product.status <> 'published' then
       raise exception 'A selected product is no longer available';
+    end if;
+    if v_product.currency not in ('PKR', 'USD') then
+      raise exception 'Product currency is not supported';
+    end if;
+    v_expected_price := coalesce(v_product.sale_price, v_product.price, 0);
+    if p_currency = 'PKR' and v_product.currency = 'USD' then
+      v_expected_price := v_expected_price * v_exchange_rate;
+    elsif p_currency = 'USD' and v_product.currency = 'PKR' then
+      v_expected_price := v_expected_price / v_exchange_rate;
+    end if;
+    if round(v_expected_price, 2) <> round(v_unit_price, 2) then
+      raise exception 'A product price changed during checkout. Refresh your cart and try again';
     end if;
     if v_product.product_type = 'physical'
        and v_product.track_inventory
