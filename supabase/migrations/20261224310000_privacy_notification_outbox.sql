@@ -63,7 +63,7 @@ $$;
 
 drop trigger if exists privacy_request_notification_outbox on public.privacy_requests;
 create trigger privacy_request_notification_outbox
-  after insert or update of status on public.privacy_requests
+  after insert or update on public.privacy_requests
   for each row execute function public.queue_privacy_request_notification();
 
 revoke all on function public.queue_privacy_request_notification() from public, anon, authenticated;
