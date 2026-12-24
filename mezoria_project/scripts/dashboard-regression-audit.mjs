@@ -45,6 +45,8 @@ const checks = [
   ['Cancel and refund controls disable while any order action is active', (orders.match(/disabled=\{!!busy\} onClick=\{\(\)=>void (cancel|refund)\(active\)\}/g)||[]).length===2],
   ['Failed payment proof submission attempts to remove its orphaned private upload', orders.includes('let uploadedPath:string|null=null;') && orders.includes("remove([uploadedPath])") && orders.includes('if(cleanup.error)console.warn')],
   ['Payment proof file is retained when the server submission outcome is uncertain', orders.includes('submissionRequestStarted=true;') && orders.includes('uploadedPath&&!submissionRequestStarted') && orders.includes('outcome is uncertain')],
+  ['Payment proof cleanup failures cannot interrupt the form error/finally path', /if\(uploadedPath&&!submissionRequestStarted\)\{\s*try\{[\s\S]*?remove\(\[uploadedPath\]\)[\s\S]*?catch\(cleanupError\)/.test(orders)],
+  ['Uploaded proof is marked committed only after a successful HTTP response', orders.indexOf('if(!response.ok)throw new Error') < orders.indexOf('uploadedPath=null;') && orders.indexOf('uploadedPath=null;') > orders.indexOf('const response=await fetch')],
   ['Browser smoke independently checks short passwords and contact message length', browserSmoke.includes('Short login password must fail native minimum-length validation') && browserSmoke.includes('Short registration password must fail native minimum-length validation') && browserSmoke.includes('Short contact message must fail minimum-length validation with all other fields valid')],
 
 
