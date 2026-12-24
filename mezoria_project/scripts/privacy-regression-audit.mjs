@@ -9,6 +9,7 @@ const migration = read('../supabase/migrations/20261224300000_privacy_request_au
 const outboxMigration = read('../supabase/migrations/20261224310000_privacy_notification_outbox.sql');
 const browserSmoke = read('scripts/browser-smoke.mjs');
 const adminPage = admin;
+const outboxTable = outboxMigration.match(/create table if not exists public\\.privacy_notification_outbox \\(([\\s\\S]*?)\\n\\);/)?.[1] || '';
 const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
 
@@ -27,7 +28,7 @@ const checks = [
   ['Admin privacy queue subscribes to new request events', /postgres_changes/.test(admin) && /event:'INSERT'/.test(admin)],
   ['Third-party inventory explicitly blocks unconsented analytics and marketing SDK loading', /only after the corresponding consent category is granted/.test(sdkInventory) && /Rejecting optional cookies/.test(sdkInventory)],
   ['Retention documentation prohibits unapproved automatic financial-record purges', /No automatic account or financial-record purge is enabled/.test(retention)],
-  ['Privacy notification outbox contains only minimal lifecycle metadata', /request_type/.test(outboxMigration) && /status/.test(outboxMigration) && !/details|email|proof_path|identity evidence/i.test(outboxMigration)],
+  ['Privacy notification outbox contains only minimal lifecycle metadata', /request_type/.test(outboxTable) && /delivery_status/.test(outboxTable) && !/details|email|proof_path|identity/i.test(outboxTable)],
   ['Notification outbox is protected by RLS and admin-only reads', /enable row level security/.test(outboxMigration) && /private\.is_admin\(\)/.test(outboxMigration)],
   ['Notification delivery is deferred until an approved provider worker exists', /delivery remains disabled until an approved provider worker is configured/.test(outboxMigration)],
   ['Admin privacy console displays notification queue state', /privacy_notification_outbox/.test(adminPage) && /delivery_status/.test(adminPage)],
