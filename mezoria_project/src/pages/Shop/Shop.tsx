@@ -101,7 +101,8 @@ export default function Shop({ add }: Props) {
           filtered.length ? <div className="shop-product-grid">{filtered.map((product, index) => {
             const title = cleanTitle(product.title);
             const isPhysical = product.product_type === 'physical';
-            const outOfStock = isPhysical && product.track_inventory === true && Number(product.stock_quantity ?? 0) < 1;
+            const availableStock = product.has_active_variants ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
+            const outOfStock = isPhysical && product.track_inventory === true && availableStock < 1;
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> :
