@@ -96,3 +96,40 @@ Counts are point-in-time observations, not guarantees about later data.
 9. Apply and verify versioned certificate reissue (`20261223190000`) and private PDF archive (`20261223200000`) only after reconciling migration history. Deploy `archive-course-certificate` only after the private bucket/table/RLS are live; test owner/non-owner access, revoked certificates, PDF signature/size checks, archive replacement and five-minute signed URL expiry. Deploy the learner certificate archive UI only after those checks.\n10. Re-run CI, schema checks, and authenticated end-to-end tests before production release.
 
 **No live database changes or Edge Function deployments were made during this preflight.** Live payment-proof submission remains on legacy Edge Function v6 until the atomic RPC is installed and the hardened function is deployed.
+
+
+## Live read-only refresh — 2026-12-24
+
+This addendum supersedes earlier statements in this document where they describe the atomic payment-proof migration as absent.
+
+### Confirmed live state
+
+- The active Supabase project migration ledger now includes `20261223190003_atomic_payment_proof_submission`.
+- Catalog inspection confirms `public.submit_payment_proof_atomic(uuid,text,text)` exists.
+- The live `submit-payment-proof` Edge Function is ACTIVE at version 7.
+- Function ACL inspection confirms `anon` cannot execute the RPC, `authenticated` can execute it, and `service_role` does not have an explicit grant. The RPC is SECURITY DEFINER, derives identity from `auth.uid()`, locks the customer's order and payment rows, and updates order, payment and audit log in one transaction.
+- The earlier production blocker "atomic payment-proof RPC is absent" is therefore resolved in the current live snapshot. The repository frontend/Edge Function still needs authenticated customer testing with disposable orders; no payment was submitted in this read-only refresh.
+
+### Still absent in the live catalog
+
+A read-only catalog check returned NULL for all of the following:
+
+- `public.expire_memberships(timestamptz)` and `public.memberships_due_for_renewal`
+- Atomic admin quiz-question RPC
+- `public.learner_course_progress`
+- `public.save_lesson_progress(...)`
+- `public.course_certificate_events`
+- `public.course_certificate_archives`
+- `public.ai_tutor_usage` and `public.consume_ai_tutor_quota(...)`
+- Certificate reapplication RPC
+
+Do not infer that any of these migrations are live from their presence in Git. Continue to compare each migration's complete schema effects and dependencies before rollout.
+
+### Current Supabase advisors (read-only)
+
+- Security advisor: one Auth warning reports leaked-password protection is disabled. Enable it in Auth security settings after checking the user-facing password policy and signup impact.
+- Security advisor: four authenticated SECURITY DEFINER functions are flagged. The inspected functions are `admin_adjust_product_stock`, `cancel_unpaid_customer_order`, `request_order_refund`, and `submit_payment_proof_atomic`. All deny `anon`; the stock adjustment function explicitly checks `private.is_admin()`, while the three customer RPCs scope operations to `auth.uid()` and the caller's own order. Treat these as reviewed, guarded RPCs rather than blindly revoking authenticated execution, which would break intended UI flows. Keep their function bodies and grants under review.
+- Performance advisor reports 55 unused-index observations. These are informational on a young/low-traffic project; do not drop indexes solely on this snapshot.
+- Health advisor returned no lints.
+
+This refresh used only project listing, migration/function inventory, catalog SELECTs and advisor reads. No live migrations, Edge Functions, Auth settings, customer records or payment data were changed.
