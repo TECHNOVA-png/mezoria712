@@ -39,6 +39,24 @@ Deno.serve(async (req: Request) => {
     if (orderError || !order) return json({ error: "Order not found." }, 404);
     const { data: currentPayment, error: currentPaymentError } = await admin.from("payments").select("id,status").eq("order_id", orderId).maybeSingle();
     if (currentPaymentError || !currentPayment) return json({ error: "Payment record could not be verified." }, 409);
+
+    // A prior approval can finalize payment before a course-enrolment write fails.
+    // Allow an admin-only, paid-order retry to insert missing enrolments without
+    // re-opening payment review or overwriting an existing inactive enrolment.
+    if (order.status === "paid" && currentPayment.status === "paid" && decision === "approve") {
+      if (!order.user_id) return json({ error: "Paid order has no customer account for course access." }, 409);
+      const { data: paidCourseItems, error: paidCourseItemsError } = await admin
+        .from("order_items").select("course_id").eq("order_id", orderId).not("course_id", "is", null);
+      if (paidCourseItemsError) return json({ error: "Could not inspect paid course items: " + paidCourseItemsError.message }, 500);
+      const courseIds = [...new Set((paidCourseItems || []).map((item: any) => item.course_id).filter(Boolean))];
+      if (!courseIds.length) return json({ error: "Order is already paid; no course enrolments need reconciliation.", status: "paid", course_enrolments_reconciled: 0 });
+      const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
+        courseIds.map((courseId) => ({ user_id: order.user_id, course_id: courseId, status: "active" })),
+        { onConflict: "user_id,course_id", ignoreDuplicates: true }
+      );
+      if (enrolmentRepairError) return json({ error: "Payment is confirmed, but course access still needs admin attention: " + enrolmentRepairError.message }, 500);
+      return json({ success: true, status: "paid", course_enrolments_reconciled: courseIds.length, message: "Missing course enrolments were reconciled without changing payment status." });
+    }
     const rejectedProofResubmitted = order.status === "pending" && currentPayment.status === "proof_submitted" && order.metadata?.payment_proof_path;
     if (["paid", "fulfilled", "cancelled", "refunded"].includes(order.status) || (order.status === "failed" && !rejectedProofResubmitted)) {
       return json({ error: `Order is already finalized (${order.status}).` }, 409);
