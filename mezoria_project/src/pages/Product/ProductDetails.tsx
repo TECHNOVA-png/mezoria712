@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck, Truck } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
-import type { Product } from '../../types';
+import type { Product, ProductVariant } from '../../types';
 
 type Props = { add: (product: Product) => void };
 type GalleryImage = { src: string; alt: string };
@@ -21,11 +21,15 @@ export default function ProductDetails({ add }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
+  const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [selectedSize, setSelectedSize] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true); setProduct(null); setGallery([]); setActiveImage(0); setError('');
     if (!slug) { setError('Product link is invalid.'); setLoading(false); return; }
+    let variantChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
     const channel = supabase?.channel('product-stock-live-' + slug)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'slug=eq.' + slug }, () => {
         void getPublishedProductBySlug(slug).then((result) => {
@@ -44,6 +48,39 @@ export default function ProductDetails({ add }: Props) {
       setRelated((all.products ?? []).filter((item) => item.slug !== slug &&
         (current?.category_id ? item.category_id === current.category_id : item.product_type === current?.product_type)).slice(0, 4));
       setError(result.error ?? all.error ?? '');
+      if (current?.product_type === 'physical' && supabase) {
+        const { data: variantRows, error: variantError } = await supabase.from('product_variants')
+          .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+          .eq('product_id', current.id).eq('is_active', true).order('sort_order', { ascending: true }).order('size');
+        if (!active) return;
+        if (variantError) setError(variantError.message);
+        const available = (variantRows ?? []) as ProductVariant[];
+        setVariants(available);
+        const firstAvailable = available.find((variant) => variant.stock_quantity > 0) ?? available[0];
+        setSelectedSize(firstAvailable?.size ?? '');
+        setSelectedColor(firstAvailable?.color ?? '');
+        variantChannel = supabase.channel('product-variants-live-' + current.id)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants', filter: 'product_id=eq.' + current.id }, () => {
+            void supabase!.from('product_variants')
+              .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+              .eq('product_id', current.id).eq('is_active', true).order('sort_order', { ascending: true }).order('size')
+              .then(({ data, error: refreshError }) => {
+                if (!active) return;
+                if (refreshError) { setError(refreshError.message); return; }
+                const refreshed = (data ?? []) as ProductVariant[];
+                setVariants(refreshed);
+                if (!refreshed.some((variant) => variant.size === selectedSize && variant.color === selectedColor && variant.stock_quantity > 0)) {
+                  const next = refreshed.find((variant) => variant.stock_quantity > 0) ?? refreshed[0];
+                  setSelectedSize(next?.size ?? '');
+                  setSelectedColor(next?.color ?? '');
+                }
+              });
+          }).subscribe();
+      } else {
+        setVariants([]);
+        setSelectedSize('');
+        setSelectedColor('');
+      }
       if (current) {
         const images: GalleryImage[] = current.image_url ? [{ src: current.image_url, alt: cleanTitle(current.title) }] : [];
         const client = supabase;
@@ -73,13 +110,18 @@ export default function ProductDetails({ add }: Props) {
       setError(err instanceof Error ? err.message : 'Product could not be loaded.');
       setLoading(false);
     });
-    return () => { active = false; if (channel) void supabase?.removeChannel(channel); };
+    return () => { active = false; if (channel) void supabase?.removeChannel(channel); if (variantChannel) void supabase?.removeChannel(variantChannel); };
   }, [slug]);
 
   const isPhysical = product?.product_type === 'physical';
-  const outOfStock = isPhysical && product?.track_inventory === true && Number(product.stock_quantity ?? 0) < 1;
+  const hasVariants = isPhysical && variants.length > 0;
+  const availableSizes = [...new Set(variants.map((variant) => variant.size))];
+  const variantsForSize = variants.filter((variant) => variant.size === selectedSize);
+  const availableColors = [...new Set(variantsForSize.map((variant) => variant.color))];
+  const selectedVariant = variants.find((variant) => variant.size === selectedSize && variant.color === selectedColor) ?? null;
+  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || selectedVariant.stock_quantity < 1 : Number(product.stock_quantity ?? 0) < 1);
   const title = product ? cleanTitle(product.title) : '';
-  const price = product ? money(product.sale_price ?? product.price, product.currency) : '';
+  const price = product ? money(selectedVariant?.price ?? product.sale_price ?? product.price, product.currency) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
   const detailCopy = useMemo(() => product?.description || product?.short_description || 'Thoughtfully selected for your everyday.', [product]);
 
@@ -101,9 +143,14 @@ export default function ProductDetails({ add }: Props) {
       <div className="product-detail-copy">
         <span className="product-detail-kicker">MÉZORIA / {isPhysical ? 'THE HOODIE EDIT' : 'DIGITAL LIBRARY'}</span>
         <h1>{title}</h1>
-        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':Number(product.stock_quantity??0)<=Number(product.low_stock_threshold??0)?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
+        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
+        {hasVariants && <div className="product-variant-selectors">
+          <label>Hoodie size<select value={selectedSize} onChange={(event) => { const size = event.target.value; setSelectedSize(size); const next = variants.find((variant) => variant.size === size && variant.stock_quantity > 0) ?? variants.find((variant) => variant.size === size); setSelectedColor(next?.color ?? ''); }}><option value="">Choose size</option>{availableSizes.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+          <label>Colour<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} disabled={!selectedSize}><option value="">Choose colour</option>{availableColors.map((color) => { const variant = variantsForSize.find((item) => item.color === color); return <option key={color} value={color} disabled={!variant || variant.stock_quantity < 1}>{color}{variant && variant.stock_quantity < 1 ? ' — Sold out' : ''}</option>; })}</select></label>
+          {selectedVariant && <small className="product-variant-meta">{selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
+        </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':Number(product.stock_quantity??0)<=Number(product.low_stock_threshold??0)?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
-        <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock} onClick={() => { add(product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
+        <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant)} onClick={() => { add(selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
         <div className="product-service-notes">
           {isPhysical ? <><div><Truck size={17}/><span><strong>Pakistan delivery</strong><small>Physical hoodie orders within Pakistan.</small></span></div><div><ShieldCheck size={17}/><span><strong>Carefully packed</strong><small>Includes a little thank-you from MÉZORIA.</small></span></div></> :
             <><div><ShieldCheck size={17}/><span><strong>Secure checkout</strong><small>Manual payment verification before access.</small></span></div><div><Check size={17}/><span><strong>Digital access</strong><small>Available in your account after approval.</small></span></div></>}
