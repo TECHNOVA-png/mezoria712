@@ -16,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         working-directory: mezoria_project
         run: npm ci
+      - name: TypeScript and ESLint checks
+        working-directory: mezoria_project
+        run: npm run typecheck && npm run lint
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -62,6 +65,9 @@ jobs:
       - name: Payment least-privilege regression audit
         working-directory: mezoria_project
         run: node scripts/payments-access-regression-audit.mjs
+      - name: Privacy regression audit
+        working-directory: mezoria_project
+        run: npm run audit:privacy
       - name: Checkout and auth regression audit
         working-directory: mezoria_project
         run: npm run audit:checkout
