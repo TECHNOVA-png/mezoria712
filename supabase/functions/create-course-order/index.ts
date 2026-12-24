@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+import { withCors } from "../_shared/cors.ts";
+const cors = {"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
-Deno.serve(async(req:Request)=>{
+Deno.serve(withCors(async (req: Request) => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -48,4 +49,4 @@ Deno.serve(async(req:Request)=>{
   if(paymentError){await admin.from("order_items").delete().eq("order_id",order.id);await admin.from("orders").delete().eq("id",order.id);return json({error:"Could not create course payment record."},500);}
   return json({order_id:order.id,total,currency:"PKR",payment_instructions:instructions,status:"pending"});
  }catch(e){return json({error:e instanceof Error?e.message:"Unexpected error"},400);}
-});
+}));

@@ -51,6 +51,22 @@ const matchesControlCharacter = /[\u0000-\u001f]/;
 
 const vercelConfig = JSON.parse(read('vercel.json'));
 const globalHeaders = new Map(vercelConfig.headers?.[0]?.headers?.map(header => [header.key.toLowerCase(), header.value]) || []);
+const corsFunctionSources = [
+  read("../supabase/functions/admin-review-order/index.ts"),
+  read("../supabase/functions/affiliate-track-click/index.ts"),
+  read("../supabase/functions/archive-course-certificate/index.ts"),
+  read("../supabase/functions/create-course-order/index.ts"),
+  read("../supabase/functions/create-order/index.ts"),
+  read("../supabase/functions/get-my-downloads/index.ts"),
+  read("../supabase/functions/lesson-resource-url/index.ts"),
+  read("../supabase/functions/mezoria-assistant/index.ts"),
+  read("../supabase/functions/reapply-course-certificate/index.ts"),
+  read("../supabase/functions/submit-course-quiz/index.ts"),
+  read("../supabase/functions/submit-payment-proof/index.ts"),
+  read("../supabase/functions/verify-course-certificate/index.ts"),
+];
+const corsHelper = read("../supabase/functions/_shared/cors.ts");
+
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
   ["Customer payment proof enforces a 10 MB limit", app.includes("10*1024*1024")],
@@ -238,6 +254,8 @@ const checks = [
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 
   ["Global headers prevent MIME sniffing and framing", globalHeaders.get("x-content-type-options") === "nosniff" && globalHeaders.get("x-frame-options") === "DENY"],
+  ["Edge Function CORS uses exact configured origins", corsHelper.includes("ALLOWED_ORIGINS") && corsHelper.includes("allowedOrigins.has(origin)") && corsHelper.includes("Vary")],
+  ["All browser-facing Edge Functions use shared CORS and no wildcard", corsFunctionSources.length === 12 && corsFunctionSources.every(source => source.includes("withCors(") && !source.includes('"Access-Control-Allow-Origin": "*"') && !source.includes('"Access-Control-Allow-Origin":"*"'))],
   ["HSTS header is configured exactly once to avoid conflicting policies", vercelConfig.headers?.[0]?.headers?.filter(header => header.key.toLowerCase() === "strict-transport-security").length === 1],
   ["HSTS enforces HTTPS for the domain and subdomains", /max-age=63072000; includeSubDomains/.test(globalHeaders.get("strict-transport-security") || "")],
   ["Cross-origin opener isolation is enabled", globalHeaders.get("cross-origin-opener-policy") === "same-origin"],

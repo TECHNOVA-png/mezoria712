@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -29,7 +29,7 @@ function reply(body: unknown, status = 200) {
     headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   try {
@@ -151,4 +151,4 @@ Never request passwords, card numbers, OTPs, API keys or private payment credent
   } catch {
     return reply({ error: "The MÉZORIA AI Guide is temporarily unavailable. Please try again." }, 500);
   }
-});
+}));

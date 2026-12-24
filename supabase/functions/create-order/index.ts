@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+import { withCors } from "../_shared/cors.ts";
+const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
 const MAX_BODY_BYTES=16*1024;
 class PayloadTooLarge extends Error {}
@@ -17,7 +18,7 @@ async function readBoundedJson(req:Request):Promise<unknown>{
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
-Deno.serve(async(req:Request)=>{
+Deno.serve(withCors(async (req: Request) => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -105,4 +106,4 @@ Deno.serve(async(req:Request)=>{
   console.error("Order creation failed",e);
   return json({error:"Could not create your order. Please try again or contact MÉZORIA support."},500);
  }
-});
+}));

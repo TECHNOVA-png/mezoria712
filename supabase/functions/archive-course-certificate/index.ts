@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors.ts";
 
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = MAX_PDF_BYTES + 128 * 1024;
@@ -6,7 +7,6 @@ const MAX_JSON_BYTES = 16 * 1024;
 const SIGNED_URL_TTL_SECONDS = 60;
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -52,7 +52,7 @@ async function readBoundedBody(req: Request, maxBytes: number): Promise<Uint8Arr
   return bytes;
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -210,4 +210,4 @@ Deno.serve(async (req: Request) => {
     console.error("Certificate archive request failed:", error);
     return reply({ error: "The certificate archive is temporarily unavailable. Please try again." }, 500);
   }
-});
+}));

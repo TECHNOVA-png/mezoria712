@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors.ts";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -15,7 +15,7 @@ const headers = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
 
@@ -72,4 +72,4 @@ Deno.serve(async (req: Request) => {
     console.error("Certificate verification failed:", error);
     return reply({ error: "Certificate verification is temporarily unavailable." }, 500);
   }
-});
+}));
