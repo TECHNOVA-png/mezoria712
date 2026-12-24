@@ -787,3 +787,40 @@ html { scroll-behavior: smooth; }
 .legal-policy-contact strong{color:#4b1024;font-size:13px}
 .legal-policy-contact a{color:#4b1024;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.legal-policy{padding:20px 17px}.legal-policy>section{padding:18px 0}.legal-policy p{font-size:12px}}
+
+/* Cookie consent and data-rights request centre */
+.cookie-settings-trigger{position:fixed;left:18px;bottom:18px;z-index:999;min-height:38px;padding:9px 13px;border:1px solid rgba(197,164,119,.8);border-radius:999px;background:#f5ebdd;color:#4b1024;font-size:10px;font-weight:800;box-shadow:0 6px 22px rgba(33,9,16,.12)}
+.cookie-consent-backdrop{position:fixed;inset:0;z-index:1200;display:grid;align-items:end;justify-items:center;padding:20px;background:rgba(16,9,13,.48);backdrop-filter:blur(5px)}
+.cookie-consent-panel{width:min(100%,680px);max-height:min(88vh,760px);overflow:auto;padding:clamp(20px,4vw,34px);border:1px solid rgba(197,164,119,.6);background:#f8f2e9;color:#25151a;box-shadow:0 24px 90px rgba(0,0,0,.28)}
+.cookie-consent-heading h2{margin:12px 0;color:#4b1024;font:500 clamp(28px,4vw,42px)/1.05 var(--serif)}
+.cookie-consent-panel>p{color:#6d5b5e;font-size:12px;line-height:1.8}
+.cookie-preference-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid rgba(75,16,36,.13)}
+.cookie-preference-row strong,.cookie-preference-row small{display:block}
+.cookie-preference-row strong{color:#4b1024;font-size:12px}
+.cookie-preference-row small{max-width:490px;margin-top:5px;color:#76666a;font-size:10px;line-height:1.6}
+.cookie-preference-row input{width:20px;height:20px;accent-color:#4b1024}
+.cookie-always-on{white-space:nowrap;color:#735e56;font-size:10px;font-weight:800}
+.cookie-policy-note a{color:#4b1024;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.cookie-consent-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px}
+.cookie-button{min-height:42px;padding:10px 16px;border:1px solid #4b1024;font-size:10px;font-weight:800}
+.cookie-primary{background:#4b1024;color:#fff}
+.cookie-secondary{background:transparent;color:#4b1024}
+.privacy-request-page>h1{margin:12px 0;color:#4b1024;font:500 clamp(38px,6vw,64px)/1 var(--serif)}
+.privacy-request-page>p{max-width:760px;color:#75646a;font-size:12px;line-height:1.9}
+.privacy-request-page .form-panel{margin-top:24px}
+.privacy-request-history{max-width:850px;margin:35px auto}
+.privacy-request-history h2{color:#4b1024;font:500 32px var(--serif)}
+.privacy-request-card,.privacy-admin-card{margin:12px 0;padding:18px}
+.privacy-request-card>div,.privacy-admin-card-head,.privacy-admin-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.privacy-request-card small,.privacy-admin-card small{display:block;margin-top:5px;color:#88777b;font-size:9px}
+.privacy-request-card p,.privacy-admin-card p{color:#68575d;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.privacy-status{display:inline-block;padding:5px 9px;background:#eee5dc;color:#604b50;font-size:9px;font-weight:800;text-transform:uppercase}
+.privacy-status.status-fulfilled{background:#e5eee5;color:#42664a}
+.privacy-status.status-declined{background:#f4e5e0;color:#8a3c32}
+.privacy-status.status-in_review{background:#f2ead8;color:#805d24}
+.privacy-admin-heading h2{margin:8px 0;color:#4b1024;font-size:28px}
+.privacy-admin-heading p{color:#88777b;font-size:11px}
+.privacy-admin-card label{display:grid;gap:7px;color:#4b1024;font-size:10px;font-weight:800}
+.privacy-admin-card textarea{width:100%;padding:10px;border:1px solid rgba(75,16,36,.2);background:#fff;color:#25151a}
+.privacy-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){.cookie-consent-backdrop{padding:0}.cookie-consent-panel{max-height:88vh;padding:22px 17px}.cookie-consent-actions{display:grid;grid-template-columns:1fr}.cookie-button{width:100%}.cookie-settings-trigger{left:10px;bottom:10px}.privacy-admin-actions .small-button{flex:1}}
