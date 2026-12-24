@@ -181,7 +181,7 @@ checks.push(
 
 
 checks.push(
-  ['Checkout sends a stable UUID idempotency key across retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('checkout_request_id:(checkoutRequestId.current??=(crypto.randomUUID()))')],
+  ['Checkout persists a UUID idempotency key across page reloads and retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('sessionStorage.getItem(checkoutStorageKey)') && checkout.includes('checkout_request_id:requestId') && checkout.includes('sessionStorage.removeItem(checkoutStorageKey)') && checkout.includes('checkoutRequestId.current=null') ],
   ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
   ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
   ['Atomic checkout serializes idempotent requests and locks products', atomicCheckoutMigration.includes('pg_advisory_xact_lock') && atomicCheckoutMigration.includes('for update of p')],
