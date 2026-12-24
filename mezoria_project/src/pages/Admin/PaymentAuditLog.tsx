@@ -20,16 +20,18 @@ export function PaymentAuditLog(){
  const [proofBusy,setProofBusy]=useState('');
 
  const load=useCallback(async()=>{
-  if(!supabase)return;
+  if(!supabase){setError('Supabase is not configured.');setBusy(false);return;}
   setBusy(true);setError('');
-  const [orderResult,auditResult]=await Promise.all([
-   supabase.from('orders').select('id,customer_name,customer_email,status,fulfilment_status,total,currency,payment_provider,paid_at,created_at,tracking_number,shipping_provider,metadata,payments(id,provider,status,amount,currency,provider_payment_id,created_at)').order('created_at',{ascending:false}).limit(250),
-   supabase.from('payment_audit_log').select('id,order_id,payment_id,affiliate_payout_id,event_source,event_name,previous_value,new_value,actor_id,created_at').order('created_at',{ascending:false}).limit(150)
-  ]);
-  if(orderResult.error||auditResult.error)setError(orderResult.error?.message||auditResult.error?.message||'Could not load financial records.');
-  setOrders((orderResult.data||[]) as unknown as Order[]);
-  setRows((auditResult.data||[]) as Audit[]);
-  setBusy(false);
+  try{
+   const [orderResult,auditResult]=await Promise.all([
+    supabase.from('orders').select('id,customer_name,customer_email,status,fulfilment_status,total,currency,payment_provider,paid_at,created_at,tracking_number,shipping_provider,metadata,payments(id,provider,status,amount,currency,provider_payment_id,created_at)').order('created_at',{ascending:false}).limit(250),
+    supabase.from('payment_audit_log').select('id,order_id,payment_id,affiliate_payout_id,event_source,event_name,previous_value,new_value,actor_id,created_at').order('created_at',{ascending:false}).limit(150)
+   ]);
+   if(orderResult.error||auditResult.error)setError(orderResult.error?.message||auditResult.error?.message||'Could not load financial records.');
+   setOrders((orderResult.data||[]) as unknown as Order[]);
+   setRows((auditResult.data||[]) as Audit[]);
+  }catch(e){setError(e instanceof Error?e.message:'Could not load financial records.');}
+  finally{setBusy(false);}
  },[]);
 
  useEffect(()=>{void load();if(!supabase)return;const channel=supabase.channel('admin-financial-monitor').on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'payments'},()=>void load()).on('postgres_changes',{event:'INSERT',schema:'public',table:'payment_audit_log'},()=>void load()).subscribe();return()=>{void supabase?.removeChannel(channel)}},[load]);
@@ -46,10 +48,12 @@ export function PaymentAuditLog(){
   const path=order.metadata?.payment_proof_path;
   if(typeof path!=='string'||!path||!supabase)return;
   setProofBusy(order.id);setError('');
-  const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(path,300);
-  setProofBusy('');
-  if(error){setError(error.message);return;}
-  if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer');
+  try{
+   const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(path,300);
+   if(error){setError(error.message);return;}
+   if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer');
+  }catch(e){setError(e instanceof Error?e.message:'Could not open the private payment proof.');}
+  finally{setProofBusy('');}
  }
 
  return <section className="admin-module" id="payment-audit">
