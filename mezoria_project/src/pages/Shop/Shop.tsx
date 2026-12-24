@@ -92,16 +92,17 @@ export default function Shop({ add }: Props) {
           filtered.length ? <div className="shop-product-grid">{filtered.map((product, index) => {
             const title = cleanTitle(product.title);
             const isPhysical = product.product_type === 'physical';
+            const outOfStock = isPhysical && product.track_inventory === true && Number(product.stock_quantity ?? 0) < 1;
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> :
                   <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>DIGITAL EDITION</small></div>}
                 <span className="shop-image-index">0{index + 1}</span>
-                {product.is_new && <span className="shop-product-label">NEW EDITION</span>}
+                {product.is_new && <span className="shop-product-label">NEW EDITION</span>}{outOfStock && <span className="shop-product-label">SOLD OUT</span>}
               </Link>
               <div className="shop-product-meta">
                 <Link to={`/product/${product.slug}`} className="shop-product-title">{title}</Link>
-                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}</strong><button type="button" onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}><ShoppingBag size={15}/><span>{added === product.id ? 'Added' : 'Add to bag'}</span></button></div>
+                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}</strong><button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={outOfStock ? `${title} is sold out` : `Add ${title} to cart`}>{outOfStock ? <span>Sold out</span> : <><ShoppingBag size={15}/><span>{added === product.id ? 'Added' : 'Add to bag'}</span></>}</button></div>
               </div>
             </article>;
           })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
