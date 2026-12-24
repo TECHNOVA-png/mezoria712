@@ -41,6 +41,7 @@ const checks = [
   ['Customer payment proof prevents concurrent duplicate submissions', orders.includes('if(!supabase||!proofFile||busy)return;')],
   ['Customer payment proof button disables during any in-flight order action', orders.includes('disabled={!!busy||!proofFile||reference.trim().length<4||reference.trim().length>120}')],
   ['Customer payment reference field enforces native required and length limits', orders.includes('required minLength={4} maxLength={120} autoComplete="off"')],
+  ['Payment proof success notice is set after refresh clears transient messages', orders.indexOf('await load();\n   setError(\'Payment proof submitted.') > orders.indexOf('const response=await fetch')],
   ['Browser smoke independently checks short passwords and contact message length', browserSmoke.includes('Short login password must fail native minimum-length validation') && browserSmoke.includes('Short registration password must fail native minimum-length validation') && browserSmoke.includes('Short contact message must fail minimum-length validation with all other fields valid')],
 
 
