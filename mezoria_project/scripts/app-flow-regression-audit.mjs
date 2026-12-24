@@ -14,6 +14,7 @@ const dashboardStart = app.indexOf('function Dashboard(');
 const dashboardEnd = app.indexOf('\nfunction Admin(', dashboardStart);
 const dashboard = app.slice(dashboardStart, dashboardEnd > dashboardStart ? dashboardEnd : undefined);
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
@@ -47,6 +48,15 @@ checks.push(
   ['Inventory updates reject missing product selection and invalid quantities', inventory.includes('if (!product)') && inventory.includes('Number.isSafeInteger(amount)')],
   ['Inventory update prevents duplicate submissions and surfaces RPC errors', inventory.includes('if (!supabase || busy) return;') && inventory.includes('if (movementError) throw movementError;')],
   ['Inventory form has an explicit empty-stock state', inventory.includes('No tracked physical products available') && inventory.includes('!products.length')],
+);
+
+checks.push(
+  ['Affiliate admin loader handles rejected queries and always exits loading state', affiliateAdmin.includes('catch(cause)') && affiliateAdmin.includes('finally{setPartnersLoading(false);}')],
+  ['Affiliate analytics failures are isolated per partner', affiliateAdmin.includes('const partnerHasError=!!(clicks.error||conversions.error||commissions.error)') && affiliateAdmin.includes('setMetricsErrors(nextErrors)')],
+  ['Affiliate payout loader reports errors instead of leaving stale loading UI', affiliateAdmin.includes('Payout requests could not be loaded')],
+  ['Affiliate payout actions validate paid references and prevent concurrent actions', affiliateAdmin.includes('reference.length<4') && affiliateAdmin.includes('if(!supabase||busy)return;')],
+  ['Affiliate review actions always release the busy state after failures', (affiliateAdmin.match(/finally\{setBusy\(''\);\}/g)||[]).length >= 4],
+  ['Affiliate commission rates are validated within the supported percentage range', affiliateAdmin.includes('value<0||value>100')],
 );
 
 let passed=0;
