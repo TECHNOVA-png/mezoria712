@@ -150,6 +150,7 @@ checks.push(
 );
 
 checks.push(
+  ['Customer order history ignores stale overlapping refresh responses and invalidates pending loads on unmount', customerOrders.includes('const loadSequence=useRef(0)') && customerOrders.includes('requestSequence!==loadSequence.current') && customerOrders.includes('loadSequence.current+=1;')],
   ['Customer order page subscribes to only the signed-in user order changes', customerOrders.includes("customer-orders-live-'+user.id") && customerOrders.includes("filter:'user_id=eq.'+user.id")],
   ['Customer order realtime channel is cleaned up on unmount', customerOrders.includes('removeChannel(channel)')],
   ['Admin shipping updates validate courier and tracking input', app.includes('Tracking number must contain at least 3 characters.') && app.includes('Add a valid courier name before saving.')],
