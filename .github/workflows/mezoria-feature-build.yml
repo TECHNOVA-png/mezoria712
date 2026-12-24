@@ -1,4 +1,5 @@
 name: MÉZORIA build verification
+# Variant checkout regression verification refresh
 
 on:
   push:
