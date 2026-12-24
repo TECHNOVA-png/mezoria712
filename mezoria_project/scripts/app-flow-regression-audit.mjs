@@ -173,6 +173,11 @@ checks.push(
   ['Public shop removes its realtime channel on unmount', shop.includes('removeChannel(channel)')],
 );
 
+checks.push(
+  ['Product detail page refreshes availability after a matching product update', productDetails.includes("product-stock-live-' + slug") && productDetails.includes("filter: 'slug=eq.' + slug") && productDetails.includes('setProduct(result.product)')],
+  ['Product detail realtime subscription is cleaned up on route change', productDetails.includes('removeChannel(channel)')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
