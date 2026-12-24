@@ -6,7 +6,8 @@ const KEY = 'mezoria_cookie_preferences_v1';
 const valid = (value: unknown): value is Preferences => {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<Preferences>;
-  return item.version === 1 && item.essential === true && typeof item.analytics === 'boolean' && typeof item.marketing === 'boolean' && typeof item.savedAt === 'string' && Date.now() - new Date(item.savedAt).getTime() < 180 * 86400000;
+  const age = typeof item.savedAt === 'string' ? Date.now() - new Date(item.savedAt).getTime() : Number.NaN;
+  return item.version === 1 && item.essential === true && typeof item.analytics === 'boolean' && typeof item.marketing === 'boolean' && Number.isFinite(age) && age >= 0 && age < 180 * 86400000;
 };
 
 export default function CookieConsent() {
