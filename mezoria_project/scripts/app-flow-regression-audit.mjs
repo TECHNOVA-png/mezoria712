@@ -119,7 +119,7 @@ checks.push(
 checks.push(
   ['COD server review rejects cash collection before delivery', adminOrderReview.includes('fulfilment_status !== "delivered"') && adminOrderReview.includes('payment can only be reconciled after the order is marked delivered.')],
   ['COD checkout backend limits orders to physical-only Pakistan orders', createOrderFunction.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
-  ['Store order backend validates available tracked stock before creating orders', createOrderFunction.includes('p.track_inventory&&Number(p.stock_quantity)<quantity')],
+  ['Store order backend validates and reserves tracked stock atomically', atomicCheckoutMigration.includes('v_product.stock_quantity < v_quantity') && createOrderFunction.includes('admin.rpc("create_order_atomic"')],
 );
 
 checks.push(
