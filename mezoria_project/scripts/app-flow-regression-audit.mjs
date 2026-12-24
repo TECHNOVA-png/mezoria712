@@ -32,6 +32,11 @@ const checks = [
   ['Password reset response avoids account enumeration', /If this email is registered/.test(auth)],
   ['Desktop and mobile navigation have accessible names', /aria-label="Main navigation"/.test(shell) && /aria-label="Mobile navigation"/.test(shell)],
   ['Closed mobile drawer is inert', /aria-hidden=\{!open\} inert=\{!open\}/.test(shell)],
+  ['Contact form requires a valid email address', /type="email" maxLength=\{254\}/.test(app) && /Email address<input required/.test(app)],
+  ['Contact form enforces a minimum message length and maximum payload', /minLength=\{10\} maxLength=\{5000\}/.test(app)],
+  ['Contact form disables submission while a request is pending', /disabled=\{busy\}/.test(app) && /Sending…/.test(app)],
+  ['Cart persistence handles blocked browser storage', /try\{window\.localStorage\.setItem\('mezoria_cart'/.test(app) && /catch\(error\)\{console\.warn/.test(app)],
+  ['Cart restore handles invalid local storage JSON', /try\{return JSON\.parse\(window\.localStorage\.getItem\('mezoria_cart'/.test(app) && /catch\{return \[\]\}/.test(app)],
 ];
 
 let passed=0;
