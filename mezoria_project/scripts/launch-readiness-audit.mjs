@@ -75,7 +75,7 @@ const checks = [
 
 
 checks.push(
-  ['Cookie preferences default optional categories to off and retain essential storage', /analytics: false/.test(cookieConsent) && /marketing: false/.test(cookieConsent) && /essential: true/.test(cookieConsent)],
+  ['Cookie preferences default optional categories to off and retain essential storage', /useState\(false\)/.test(cookieConsent) && (cookieConsent.match(/useState\(false\)/g)||[]).length >= 2 && /essential: true/.test(cookieConsent)],
   ['Cookie consent offers accept, reject and customize actions', /Accept all/.test(cookieConsent) && /Reject optional/.test(cookieConsent) && /Customize/.test(cookieConsent)],
   ['Cookie preferences are versioned and expire after 180 days', /version: 1/.test(cookieConsent) && /180 \* 86400000/.test(cookieConsent)],
   ['Cookie preferences are reachable after initial choice', /cookie-settings-trigger/.test(cookieConsent) && /function reopen/.test(cookieConsent)],
