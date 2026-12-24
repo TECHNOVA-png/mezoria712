@@ -46,6 +46,7 @@ const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
 const recovery = read("src/pages/Admin/AffiliateRecoveryBalance.tsx");
 const affiliateAdmin = read("src/pages/Admin/AffiliateAdmin.tsx");
 const paymentAudit = read("src/pages/Admin/PaymentAuditLog.tsx");
+const customerOrders = read("src/pages/Dashboard/CustomerOrders.tsx");
 const controlCharacterRegex = String.raw`/[\u0000-\u001f]/`;
 const matchesControlCharacter = /[\u0000-\u001f]/;
 
@@ -241,6 +242,8 @@ const checks = [
   ["Customer cancellation restores base and hoodie-variant stock atomically and idempotently", customerCancellationLockdown.includes("inventory_reservation_released_at is null") && customerCancellationLockdown.includes("public.product_variants") && customerCancellationLockdown.includes("public.products") && customerCancellationLockdown.includes("order_deduction") && customerCancellationLockdown.includes("return_restock") && customerCancellationLockdown.includes("for update")],
   ["Customer cancellation records order and payment audit events and exposes RPC only to authenticated users", customerCancellationLockdown.includes("customer_order_cancelled") && customerCancellationLockdown.includes("customer_payment_cancelled") && customerCancellationLockdown.includes("revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon") && customerCancellationLockdown.includes("to authenticated")],
   ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
+  ["Admin payment monitor selects explicit safe payment columns and never requests raw_event", paymentAudit.includes("payments(id,provider,status,amount,currency,provider_payment_id,created_at)") && !paymentAudit.includes("raw_event")],
+  ["Customer order history selects explicit safe payment columns and never requests raw_event", customerOrders.includes("payments(id,status,provider,amount,currency,created_at)") && !customerOrders.includes("raw_event")],
   ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
   ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
   ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
