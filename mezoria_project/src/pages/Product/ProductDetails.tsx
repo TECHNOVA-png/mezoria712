@@ -68,12 +68,10 @@ export default function ProductDetails({ add }: Props) {
                 if (!active) return;
                 if (refreshError) { setError(refreshError.message); return; }
                 const refreshed = (data ?? []) as ProductVariant[];
+                // Keep the shopper's current choice stable. Availability is derived from
+                // the refreshed rows below, so a sold-out selection is disabled immediately
+                // without silently switching the size/colour they intended to buy.
                 setVariants(refreshed);
-                if (!refreshed.some((variant) => variant.size === selectedSize && variant.color === selectedColor && variant.is_active && variant.stock_quantity > 0)) {
-                  const next = refreshed.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? refreshed.find((variant) => variant.is_active) ?? refreshed[0];
-                  setSelectedSize(next?.size ?? '');
-                  setSelectedColor(next?.color ?? '');
-                }
               });
           }).subscribe();
       } else {
