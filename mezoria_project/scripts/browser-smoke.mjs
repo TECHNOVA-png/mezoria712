@@ -10,6 +10,11 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'previe
 });
 let browser;
 
+async function dismissCookieConsent(page) {
+  const rejectOptional = page.getByRole('button', { name: 'Reject optional', exact: true });
+  if (await rejectOptional.count()) await rejectOptional.click();
+}
+
 const routes = [
   '/', '/shop', '/academy', '/services', '/blog', '/affiliate', '/community',
   '/projects', '/work-with-us', '/contact', '/login', '/register',
@@ -49,6 +54,7 @@ try {
     const page = await browser.newPage({ viewport });
     page.on('pageerror', error => failures.push(`viewport ${viewport.width}: ${error.message}`));
     await page.goto(origin, { waitUntil: 'networkidle', timeout: 30000 });
+    await dismissCookieConsent(page);
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
@@ -75,6 +81,7 @@ try {
   const accessibility = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   accessibility.on('pageerror', error => failures.push(`accessibility: ${error.message}`));
   await accessibility.goto(origin, { waitUntil: 'networkidle' });
+  await dismissCookieConsent(accessibility);
   await accessibility.keyboard.press('Tab');
   assert.equal(await accessibility.evaluate(() => document.activeElement?.classList.contains('skip-link')), true, 'Skip link must be the first keyboard focus target');
   await accessibility.keyboard.press('Enter');
@@ -87,6 +94,7 @@ try {
   const auth = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   auth.on('pageerror', error => failures.push(`auth: ${error.message}`));
   await auth.goto(new URL('/login', origin).href, { waitUntil: 'networkidle' });
+  await dismissCookieConsent(auth);
   const loginEmail = auth.getByLabel('Email', { exact: true });
   const loginPassword = auth.getByLabel('Password', { exact: true });
   assert.equal(await loginEmail.getAttribute('type'), 'email', 'Login email must use native email input validation');
@@ -126,6 +134,7 @@ try {
   const contact = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   contact.on('pageerror', error => failures.push(`contact: ${error.message}`));
   await contact.goto(new URL('/contact', origin).href, { waitUntil: 'networkidle' });
+  await dismissCookieConsent(contact);
   const contactName = contact.getByLabel('Your name');
   const contactEmail = contact.getByLabel('Email address');
   const contactMessage = contact.getByLabel('Your message');
