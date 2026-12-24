@@ -39,7 +39,9 @@ create policy "Admins update privacy requests"
   with check ((select private.is_admin()));
 
 revoke all on public.privacy_requests from public, anon;
-grant select, insert on public.privacy_requests to authenticated;
+grant select on public.privacy_requests to authenticated;
+revoke insert on public.privacy_requests from authenticated;
+grant insert (user_id, request_type, details) on public.privacy_requests to authenticated;
 grant update (status, admin_note, updated_at) on public.privacy_requests to authenticated;
 
 comment on table public.privacy_requests is
