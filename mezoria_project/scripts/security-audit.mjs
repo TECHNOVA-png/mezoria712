@@ -236,7 +236,6 @@ const checks = [
   ["Store order endpoint only returns allowlisted checkout conflict messages", storeOrder.includes("const stockConflict=/has only \\d+ unit\\(s\\) currently in stock|selected product is no longer available|selected hoodie|size and colour|product price changed during checkout|checkout reservation has expired|checkout request key belongs to another customer/i.test(message)") && storeOrder.includes("stockConflict?message:")],
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
-];
 
   ["Global headers prevent MIME sniffing and framing", globalHeaders.get("x-content-type-options") === "nosniff" && globalHeaders.get("x-frame-options") === "DENY"],
   ["HSTS enforces HTTPS for the domain and subdomains", /max-age=63072000; includeSubDomains/.test(globalHeaders.get("strict-transport-security") || "")],
@@ -245,6 +244,8 @@ const checks = [
   ["DNS prefetch is disabled", globalHeaders.get("x-dns-prefetch-control") === "off"],
   ["Referrer and browser feature policies remain restrictive", globalHeaders.get("referrer-policy") === "strict-origin-when-cross-origin" && /camera=\(\), microphone=\(\), geolocation=\(\)/.test(globalHeaders.get("permissions-policy") || "")],
   ["SPA rewrite remains configured after security header changes", vercelConfig.rewrites?.some(rule => rule.source === "/(.*)" && rule.destination === "/index.html")],
+];
+
 for (const [name, passed] of checks) {
   console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
   assert.ok(passed, name);
