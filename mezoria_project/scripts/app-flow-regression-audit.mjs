@@ -19,6 +19,7 @@ const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
 const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
 const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
 const shop = read('src/pages/Shop/Shop.tsx');
+const productService = read('src/services/productService.ts');
 const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
@@ -104,7 +105,7 @@ checks.push(
   ['Uncertain payment proof submissions retain the private file for reconciliation', checkout.includes('uploadedPath&&requestStarted') && checkout.includes('retaining the private upload')],
   ['Published product catalogue fetches stock availability fields', productService.includes('track_inventory,stock_quantity,low_stock_threshold')],
   ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
-  ['Shop marks tracked physical products with zero stock as sold out', shop.includes('Number(product.stock_quantity ?? 0) < 1') && shop.includes('SOLD OUT')],
+  ['Shop marks tracked physical products sold out using variant stock totals when variants exist', productService.includes("has_active_variants:true,variant_stock_available:") && shop.includes('product.has_active_variants ? Number(product.variant_stock_available ?? 0)') && shop.includes('SOLD OUT')],
   ['Shop prevents adding tracked sold-out digital products to the cart', shop.includes('disabled={outOfStock}') && shop.includes("outOfStock ? <span>Sold out</span>")],
   ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour')],
   ['Product detail page blocks sold-out hoodie variants and requires a valid selection before add-to-cart', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock || (hasVariants && !selectedVariant)}')],
