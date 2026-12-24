@@ -31,11 +31,13 @@ Deno.serve(async (req: Request) => {
     const downloads = [];
     const now = Date.now();
     for (const row of rows || []) {
-      const item = row.order_items;
+      const item = row.order_items?.[0];
+      const linkedOrder = item?.orders?.[0];
       const linkedProductId = item?.product_id || null;
-      if (!item?.order_id || item?.orders?.status !== "paid" || (row.product_id && linkedProductId && row.product_id !== linkedProductId)) continue;
+      if (!item?.order_id || linkedOrder?.status !== "paid" || (row.product_id && linkedProductId && row.product_id !== linkedProductId)) continue;
       if (row.expires_at && new Date(row.expires_at).getTime() <= now) continue;
-      const bucket = row.products?.product_type === "course" ? "course-files" : "product-files";
+      const product = row.products?.[0];
+      const bucket = product?.product_type === "course" ? "course-files" : "product-files";
       const { data: signed, error: signError } = await admin.storage.from(bucket).createSignedUrl(row.object_path, 300);
       if (!signError && signed) {
         const fileName = row.object_path.split("/").pop() || "download";
@@ -47,7 +49,7 @@ Deno.serve(async (req: Request) => {
         };
         downloads.push({
           id: row.id,
-          title: row.products?.title || "Your download",
+          title: product?.title || "Your download",
           file_name: fileName,
           file_type: typeByExtension[ext] || "application/octet-stream",
           url: signed.signedUrl,
