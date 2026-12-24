@@ -124,10 +124,11 @@ Deno.serve(async (req: Request) => {
     }
 
     // Both order and payment changes, plus audit, commit or roll back together.
-    const { data, error } = await userClient.rpc("submit_payment_proof_atomic", {
+    const { data, error } = await admin.rpc("submit_payment_proof_atomic", {
       p_order_id: orderId,
       p_proof_path: proofPath,
       p_reference: reference,
+      p_user_id: user.id,
     });
     if (error) {
       const status = error.code === "28000" ? 401 :
