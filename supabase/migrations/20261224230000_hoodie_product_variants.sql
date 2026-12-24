@@ -176,7 +176,7 @@ begin
   if v_item_count < 1 or v_item_count > 30 then
     raise exception 'Checkout must contain between 1 and 30 items';
   end if;
-  select count(distinct (value->>'product_id')::uuid)
+  select count(distinct ((value->>'product_id') || ':' || coalesce(value->>'variant_id', '')))
     into v_distinct_count
     from jsonb_array_elements(p_order_items);
   if v_distinct_count <> v_item_count then
@@ -215,7 +215,7 @@ begin
   perform p.id
     from public.products p
     join (
-      select (value->>'product_id')::uuid as product_id
+      select distinct (value->>'product_id')::uuid as product_id
       from jsonb_array_elements(p_order_items)
     ) requested on requested.product_id = p.id
     order by p.id
@@ -382,4 +382,62 @@ $$;
 
 revoke all on function public.create_order_atomic(uuid, uuid, text, text, text, numeric, text, jsonb, jsonb, text) from public, anon, authenticated;
 grant execute on function public.create_order_atomic(uuid, uuid, text, text, text, numeric, text, jsonb, jsonb, text) to service_role;
+
+
+create or replace function public.admin_adjust_product_variant_stock(
+  p_variant_id uuid,
+  p_quantity_change integer,
+  p_reason text default 'restock',
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_variant public.product_variants%rowtype;
+  v_after integer;
+begin
+  if auth.uid() is null or not private.is_admin() then
+    raise exception 'Administrator access required';
+  end if;
+  if p_variant_id is null or p_quantity_change is null or p_quantity_change = 0
+     or abs(p_quantity_change) > 1000000 then
+    raise exception 'Enter a non-zero whole-number stock adjustment';
+  end if;
+  if p_reason not in ('restock', 'correction', 'manual_adjustment') then
+    raise exception 'Unsupported stock adjustment reason';
+  end if;
+  select * into v_variant
+    from public.product_variants
+    where id = p_variant_id
+    for update;
+  if not found then raise exception 'Hoodie variant not found'; end if;
+  if v_variant.stock_quantity + p_quantity_change < 0 then
+    raise exception 'Variant stock cannot become negative';
+  end if;
+  update public.product_variants
+    set stock_quantity = stock_quantity + p_quantity_change,
+        updated_at = now()
+    where id = p_variant_id
+    returning stock_quantity into v_after;
+  insert into public.inventory_movements (
+    product_id, variant_id, quantity_change, previous_quantity, new_quantity,
+    reason, note, changed_by
+  ) values (
+    v_variant.product_id, v_variant.id, p_quantity_change,
+    v_variant.stock_quantity, v_after, p_reason,
+    left(nullif(btrim(coalesce(p_note, '')), ''), 1000), auth.uid()
+  );
+  return jsonb_build_object(
+    'success', true, 'variant_id', v_variant.id,
+    'previous_quantity', v_variant.stock_quantity, 'new_quantity', v_after
+  );
+end;
+$;
+
+revoke all on function public.admin_adjust_product_variant_stock(uuid, integer, text, text) from public, anon;
+grant execute on function public.admin_adjust_product_variant_stock(uuid, integer, text, text) to authenticated;
+
 
