@@ -71,3 +71,13 @@ This result applies to the exact branch head above. The documentation commit tha
 - The single `build` job completed with **success**; all 23 numbered workflow steps completed successfully, including quiz/payment-proof Edge Function type checks, route/import integrity, commerce security, checkout/auth, notification/dashboard, launch/accessibility/link audits, production build, bundle credential scan, preview route smoke test and Playwright responsive/application browser smoke tests.
 - This verifies the exact commit above in CI. It does not prove live Supabase migration state, real payment processing, authenticated production customer journeys, or production deployment.
 - PR #2 remains open and draft; no merge or deployment has been performed.
+
+## Atomic checkout and inventory reservation — 24 December 2026
+- Feature-branch commit `741198cc2c94fd92565d9002f010f24bd524e229` passed GitHub Actions push run **#1311** (`51542187314`) with **35/35 steps successful**.
+- The successful run includes Deno type-checking for the new store order Edge Function, commerce security smoke checks, checkout/auth and application-flow regression audits, production build, bundle credential scan, preview smoke test, and Playwright browser tests.
+- Browser smoke verification passed for **31 routes and 4 responsive viewports**.
+- Checkout now uses a persisted idempotency key; order, order items, payment record and tracked-stock deduction are designed to commit in one database transaction.
+- New migration `20261224220000_atomic_checkout_inventory_reservation.sql` adds checkout idempotency, row-locked stock reservation, inventory movement entries, expiry/release helpers, and atomic admin rejection/restock.
+- **Production gate:** the migration has not been applied and the Edge Functions have not been deployed. Test it first in a disposable Supabase database with concurrent last-unit, retry, expiry, proof-submitted and admin-rejection scenarios.
+- Reservation expiry currently runs lazily when a new checkout starts; no scheduled `pg_cron` job is configured. Manual payment proofs remain reserved until admin review; COD holds expire after 72 hours only while fulfilment remains unfulfilled.
+- This CI result does not validate live database migration execution, real payment processing, or production deployment. PR #2 remains unmerged; no production changes were made.
