@@ -21,6 +21,23 @@ create table if not exists public.product_variants (
 create index if not exists product_variants_product_active_idx
   on public.product_variants(product_id, is_active, sort_order);
 
+create unique index if not exists product_variants_product_size_color_ci_uidx
+  on public.product_variants(product_id, lower(btrim(size)), lower(btrim(color)));
+
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'product_variants'
+     ) then
+    alter publication supabase_realtime add table public.product_variants;
+  end if;
+end;
+$;
+
 alter table public.product_variants enable row level security;
 grant select on public.product_variants to anon, authenticated;
 grant insert, update, delete on public.product_variants to authenticated;
