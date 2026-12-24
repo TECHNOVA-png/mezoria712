@@ -48,8 +48,8 @@ export function CustomerOrders(){
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||'Could not submit payment proof.');
    setProofFile(null);setReference('');
-   setError('Payment proof submitted. MÉZORIA will review it before confirming your order.');
    await load();
+   setError('Payment proof submitted. MÉZORIA will review it before confirming your order.');
   }catch(e:any){setError(e?.message||'Could not submit payment proof.');}
   finally{setBusy('');}
  }
