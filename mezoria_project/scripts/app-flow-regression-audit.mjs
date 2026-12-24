@@ -15,6 +15,7 @@ const dashboardEnd = app.indexOf('\nfunction Admin(', dashboardStart);
 const dashboard = app.slice(dashboardStart, dashboardEnd > dashboardStart ? dashboardEnd : undefined);
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
+const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
@@ -57,6 +58,14 @@ checks.push(
   ['Affiliate payout actions validate paid references and prevent concurrent actions', affiliateAdmin.includes('reference.length<4') && affiliateAdmin.includes('if(!supabase||busy)return;')],
   ['Affiliate review actions always release the busy state after failures', (affiliateAdmin.match(/finally\{setBusy\(''\);\}/g)||[]).length >= 4],
   ['Affiliate commission rates are validated within the supported percentage range', affiliateAdmin.includes('value<0||value>100')],
+);
+
+checks.push(
+  ['COD reconciliation reports missing database configuration and query failures', codReconciliation.includes('Database connection is not configured.') && codReconciliation.includes('COD orders could not be loaded')],
+  ['COD reconciliation has explicit loading and empty states', codReconciliation.includes('Loading cash-on-delivery orders…') && codReconciliation.includes('No COD orders found.')],
+  ['COD cash collection requires a courier reference and explicit confirmation', codReconciliation.includes('reference.length < 4') && codReconciliation.includes('window.confirm(')],
+  ['COD collection is available only after delivery and while unpaid', codReconciliation.includes("row.fulfilment_status === 'delivered'") && codReconciliation.includes("row.status !== 'paid'")],
+  ['COD collection handles failures and always clears the busy state', codReconciliation.includes('finally {') && codReconciliation.includes("setBusy('')")],
 );
 
 let passed=0;
