@@ -58,7 +58,7 @@ try {
       const open = page.getByRole('button', { name: 'Open menu' });
       await open.click();
       await page.getByRole('navigation', { name: 'Mobile navigation' }).waitFor({ state: 'visible' });
-      assert.equal(await page.getByRole('button', { name: 'Close menu' }).getAttribute('aria-expanded'), 'true');
+      assert.equal(await page.locator('.site-header .mobile-menu-toggle').getAttribute('aria-expanded'), 'true');
       await page.keyboard.press('Escape');
       assert.equal(await page.getByRole('button', { name: 'Open menu' }).getAttribute('aria-expanded'), 'false');
       const drawer = page.locator('.mobile-drawer');
