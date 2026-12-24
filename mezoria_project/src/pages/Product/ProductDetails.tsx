@@ -26,6 +26,16 @@ export default function ProductDetails({ add }: Props) {
     let active = true;
     setLoading(true); setProduct(null); setGallery([]); setActiveImage(0); setError('');
     if (!slug) { setError('Product link is invalid.'); setLoading(false); return; }
+    const channel = supabase?.channel('product-stock-live-' + slug)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'slug=eq.' + slug }, () => {
+        void getPublishedProductBySlug(slug).then((result) => {
+          if (!active) return;
+          setProduct(result.product);
+          if (result.error) setError(result.error);
+        }).catch((cause) => {
+          if (active) setError(cause instanceof Error ? cause.message : 'Product availability could not be refreshed.');
+        });
+      }).subscribe() ?? null;
 
     Promise.all([getPublishedProductBySlug(slug), getPublishedProducts()]).then(async ([result, all]) => {
       if (!active) return;
@@ -63,7 +73,7 @@ export default function ProductDetails({ add }: Props) {
       setError(err instanceof Error ? err.message : 'Product could not be loaded.');
       setLoading(false);
     });
-    return () => { active = false; };
+    return () => { active = false; if (channel) void supabase?.removeChannel(channel); };
   }, [slug]);
 
   const isPhysical = product?.product_type === 'physical';
