@@ -1,7 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const migrationFiles = readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((name) => name.endsWith('.sql'));
+const malformedMigrationFiles = migrationFiles.filter((name) => {
+  const sql = readFileSync(new URL('../../supabase/migrations/' + name, import.meta.url), 'utf8');
+  if (/^as \$|^\$;$/m.test(sql)) return true;
+  const delimiters = sql.match(/\$[A-Za-z_0-9]*\$/g) || [];
+  const counts = new Map();
+  for (const delimiter of delimiters) counts.set(delimiter, (counts.get(delimiter) || 0) + 1);
+  return [...counts.values()].some((count) => count % 2 !== 0);
+});
+
 const app = read('src/App.tsx');
 const shell = read('src/components/layout/SiteShell.tsx');
 const authStart = app.indexOf('function AuthPage(');
@@ -198,6 +208,7 @@ checks.push(
   ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
   ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
   ['Customer enquiry tracking migration uses a closed PostgreSQL dollar-quoted trigger function', (contactEnquiryMigration.match(/\$\$/g) || []).length === 2 && !/^\$;$/m.test(contactEnquiryMigration)],
+  ['All Supabase SQL migrations use balanced dollar quotes and valid function delimiters', migrationFiles.length > 0 && malformedMigrationFiles.length === 0],
   ['Atomic checkout migration uses valid balanced PostgreSQL dollar-quoted blocks', atomicMigrationHasBalancedDollarQuotes],
   ['Atomic checkout serializes idempotent requests and locks products', atomicCheckoutMigration.includes('pg_advisory_xact_lock') && atomicCheckoutMigration.includes('for update of p')],
   ['Atomic checkout verifies the live product price and order-item total under lock', atomicCheckoutMigration.includes('v_expected_price') && atomicCheckoutMigration.includes('A product price changed during checkout') && atomicCheckoutMigration.includes('Order total does not match checkout items')],
