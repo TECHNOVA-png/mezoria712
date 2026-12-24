@@ -155,6 +155,7 @@ checks.push(
 checks.push(
   ['Inventory dashboard separates low-stock and sold-out product counts', inventoryManager.includes('const outOfStockProducts = products.filter') && inventoryManager.includes('<strong>{outOfStockProducts.length}</strong>') && inventoryManager.includes('<strong>{lowStockProducts.length}</strong>')],
   ['Inventory dashboard lists products requiring restock', inventoryManager.includes('Restock attention') && inventoryManager.includes('lowStockProducts.map')],
+  ['Inventory dashboard keeps variant-managed products out of base-product stock controls', inventoryManager.includes('const allVariants =') && inventoryManager.includes('const nextVariantProductIds = [...new Set(allVariants.map((item) => item.product_id))]') && inventoryManager.includes('nextProducts.filter((item) => !nextVariantProductIds.includes(item.id))') && inventoryManager.includes('allVariants.filter((item) => item.is_active)')],
 );
 
 checks.push(
