@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
         .select("line_total,course_id,products(product_type)").eq("order_id", orderId);
       if (eligibleItemsError) throw new Error("Could not calculate eligible referral items: " + eligibleItemsError.message);
       const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) =>
-        sum + (item.course_id || item.products?.product_type === "digital" ? Number(item.line_total || 0) : 0), 0);
+        sum + (item.course_id || item.products?.[0]?.product_type === "digital" ? Number(item.line_total || 0) : 0), 0);
       if (eligibleSubtotal <= 0) return { recorded: false, reason: "no_eligible_items" };
       let { data: conversion, error: conversionLookupError } = await admin.from("affiliate_conversions")
         .select("id").eq("order_id", orderId).maybeSingle();
@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
     const { data: orderItemsForReview, error: orderItemsForReviewError } = await admin.from("order_items").select("id,product_id,course_id,product_title,products(download_object_path,product_type),courses(id,status)").eq("order_id", orderId);
     if (orderItemsForReviewError) return json({ error: orderItemsForReviewError.message }, 500);
     const isCod = order.metadata?.payment_method === "cod" || order.metadata?.fulfillment === "cash_on_delivery";
-    if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
+    if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.[0]?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
 
     if (decision === "reject") {
       const { error: updateError } = await admin.from("orders").update({ status: "failed" }).eq("id", orderId);
@@ -165,11 +165,11 @@ Deno.serve(async (req: Request) => {
     const missing: string[] = [];
     for (const item of items || []) {
       if (item.course_id) {
-        if (item.courses?.status !== "published") missing.push(item.product_title + " (course is not published)");
+        if (item.courses?.[0]?.status !== "published") missing.push(item.product_title + " (course is not published)");
         continue;
       }
-      if (item.products?.product_type === "physical") continue;
-      const objectPath = String(item.products?.download_object_path || "");
+      if (item.products?.[0]?.product_type === "physical") continue;
+      const objectPath = String(item.products?.[0]?.download_object_path || "");
       if (!objectPath) { missing.push(item.product_title); continue; }
       const parts = objectPath.split("/");
       const objectName = parts.pop() || "";
@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const courseItems = (items || []).filter((item: any) => Boolean(item.course_id));
-    const digitalItems = (items || []).filter((item: any) => !item.course_id && item.products?.product_type !== "physical");
+    const digitalItems = (items || []).filter((item: any) => !item.course_id && item.products?.[0]?.product_type !== "physical");
     const toInsert = [];
     for (const item of digitalItems) {
       const { data: existing, error: existingError } = await admin.from("downloads")
@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
       if (existingError) return json({ error: "Could not check existing download access: " + existingError.message }, 500);
       if (!existing) toInsert.push({
         user_id: order.user_id, order_item_id: item.id, product_id: item.product_id,
-        object_path: item.products.download_object_path
+        object_path: item.products[0].download_object_path
       });
     }
     if (toInsert.length) {
