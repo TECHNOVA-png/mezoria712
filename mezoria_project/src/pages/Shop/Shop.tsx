@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../../config/supabase';
@@ -21,19 +21,21 @@ export default function Shop({ add }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
+  const refreshSequence = useRef(0);
 
   useEffect(() => {
     let active = true;
     const refresh = async () => {
+      const requestSequence = ++refreshSequence.current;
       try {
         const result = await getPublishedProducts();
-        if (!active) return;
+        if (!active || requestSequence !== refreshSequence.current) return;
         setProducts(result.products);
         setCategories(result.categories);
         setError(result.error ?? '');
         setLoading(false);
       } catch (err) {
-        if (!active) return;
+        if (!active || requestSequence !== refreshSequence.current) return;
         setError(err instanceof Error ? err.message : 'Products could not be loaded.');
         setLoading(false);
       }
@@ -47,6 +49,7 @@ export default function Shop({ add }: Props) {
       .subscribe() ?? null;
     return () => {
       active = false;
+      refreshSequence.current += 1;
       if (productChannel) void supabase?.removeChannel(productChannel);
       if (variantChannel) void supabase?.removeChannel(variantChannel);
     };
