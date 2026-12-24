@@ -30,42 +30,49 @@ export function AdminOverview() {
   const load = useCallback(async () => {
     if (!supabase) { setBusy(false); setError('Supabase is not configured.'); return; }
     setBusy(true); setError('');
-    const since = new Date(); since.setDate(since.getDate() - 29); since.setHours(0, 0, 0, 0);
-    const [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity] = await Promise.all([
-      supabase.from('products').select('id', { count: 'exact', head: true }),
-      supabase.from('courses').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', paidStatuses),
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
-      supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-      supabase.from('affiliates').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('created_at,total,currency,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
-      supabase.from('affiliate_clicks').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
-      supabase.from('affiliate_conversions').select('created_at,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
-      supabase.from('profiles').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
-    ]);
-    const failed = [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity].find(x => x.error);
-    if (failed?.error) setError('Some analytics could not be loaded: ' + failed.error.message);
-    const recentOrders = (orderRows.data || []) as OrderRow[];
-    const recentClicks = (clicks.data || []) as ActivityRow[];
-    const recentConversions = (conversions.data || []) as ActivityRow[];
-    const recentRegistrations = (registrationActivity.data || []) as RegistrationRow[];
-    const revenueByCurrency: Record<string, number> = {};
-    recentOrders.filter(o => paidStatuses.includes(o.status)).forEach(o => {
-      const currency = o.currency || 'PKR';
-      revenueByCurrency[currency] = (revenueByCurrency[currency] || 0) + Number(o.total || 0);
-    });
-    setOrders(recentOrders); setClickRows(recentClicks); setConversionRows(recentConversions); setRegistrationRows(recentRegistrations);
-    setStats({
-      products: products.count || 0, courses: courses.count || 0, orders: allOrders.count || 0,
-      pendingOrders: pending.count || 0, paidOrders: paid.count || 0, registrations: registrations.count || 0,
-      newMessages: messages.count || 0, affiliates: affiliates.count || 0, clicks30d: recentClicks.length,
-      conversions30d: recentConversions.filter(x => !x.status || ['paid', 'approved', 'completed'].includes(x.status)).length,
-      revenueByCurrency,
-    });
-    setBusy(false);
+    try {
+      const since = new Date(); since.setDate(since.getDate() - 29); since.setHours(0, 0, 0, 0);
+      const [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity] = await Promise.all([
+        supabase.from('products').select('id', { count: 'exact', head: true }),
+        supabase.from('courses').select('id', { count: 'exact', head: true }),
+        supabase.from('orders').select('id', { count: 'exact', head: true }),
+        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', paidStatuses),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+        supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+        supabase.from('affiliates').select('id', { count: 'exact', head: true }),
+        supabase.from('orders').select('created_at,total,currency,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
+        supabase.from('affiliate_clicks').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+        supabase.from('affiliate_conversions').select('created_at,status').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(2000),
+        supabase.from('profiles').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+      ]);
+      const failed = [products, courses, allOrders, pending, paid, registrations, messages, affiliates, orderRows, clicks, conversions, registrationActivity].find(x => x.error);
+      if (failed?.error) throw failed.error;
+
+      const recentOrders = (orderRows.data || []) as OrderRow[];
+      const recentClicks = (clicks.data || []) as ActivityRow[];
+      const recentConversions = (conversions.data || []) as ActivityRow[];
+      const recentRegistrations = (registrationActivity.data || []) as RegistrationRow[];
+      const revenueByCurrency: Record<string, number> = {};
+      recentOrders.filter(o => paidStatuses.includes(o.status)).forEach(o => {
+        const currency = o.currency || 'PKR';
+        revenueByCurrency[currency] = (revenueByCurrency[currency] || 0) + Number(o.total || 0);
+      });
+      setOrders(recentOrders); setClickRows(recentClicks); setConversionRows(recentConversions); setRegistrationRows(recentRegistrations);
+      setStats({
+        products: products.count || 0, courses: courses.count || 0, orders: allOrders.count || 0,
+        pendingOrders: pending.count || 0, paidOrders: paid.count || 0, registrations: registrations.count || 0,
+        newMessages: messages.count || 0, affiliates: affiliates.count || 0, clicks30d: recentClicks.length,
+        conversions30d: recentConversions.filter(x => !x.status || ['paid', 'approved', 'completed'].includes(x.status)).length,
+        revenueByCurrency,
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? 'Business overview could not be refreshed: ' + cause.message : 'Business overview could not be refreshed. Please retry.');
+    } finally {
+      setBusy(false);
+    }
   }, []);
+
 
   useEffect(() => { void load(); }, [load]);
 
