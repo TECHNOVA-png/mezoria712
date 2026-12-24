@@ -43,6 +43,7 @@ const checks = [
   ['Customer payment reference field enforces native required and length limits', orders.includes('required minLength={4} maxLength={120} autoComplete="off"')],
   ['Payment proof success notice is set after refresh clears transient messages', orders.indexOf('await load();\n   setError(\'Payment proof submitted.') > orders.indexOf('const response=await fetch')],
   ['Cancel and refund controls disable while any order action is active', (orders.match(/disabled=\{!!busy\} onClick=\{\(\)=>void (cancel|refund)\(active\)\}/g)||[]).length===2],
+  ['Failed payment proof submission attempts to remove its orphaned private upload', orders.includes('let uploadedPath:string|null=null;') && orders.includes("remove([uploadedPath])") && orders.includes('if(cleanup.error)console.warn')],
   ['Browser smoke independently checks short passwords and contact message length', browserSmoke.includes('Short login password must fail native minimum-length validation') && browserSmoke.includes('Short registration password must fail native minimum-length validation') && browserSmoke.includes('Short contact message must fail minimum-length validation with all other fields valid')],
 
 
