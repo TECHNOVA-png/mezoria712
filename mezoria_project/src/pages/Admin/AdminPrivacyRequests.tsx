@@ -41,10 +41,13 @@ export default function AdminPrivacyRequests(){
  }
  async function verifyIdentity(row:Row){
   if(!supabase||!row.user_id)return;
-  const confirmed=window.confirm('Confirm that you have independently verified this requester identity? This does not delete data.');
+  const method=window.prompt('Enter the non-sensitive verification method used (for example, verified reply from the account email). Never enter passwords, PINs or one-time codes.');
+  if(!method||method.trim().length<6||method.trim().length>300){setError('Enter a brief verification method before recording identity verification.');return;}
+  const confirmed=window.confirm('Confirm that you independently completed this verification? This does not delete data.');
   if(!confirmed)return;
   setBusy(row.id);setError('');setNotice('');
-  const {error:saveError}=await supabase.from('privacy_requests').update({identity_verified_at:new Date().toISOString()}).eq('id',row.id);
+  const note='Identity verification method: '+method.trim();
+  const {error:saveError}=await supabase.from('privacy_requests').update({identity_verified_at:new Date().toISOString(),admin_note:note}).eq('id',row.id);
   if(saveError)setError('Identity verification could not be recorded.');
   else{setNotice('Identity verification recorded. Review retention obligations before fulfilling deletion.');await load();}
   setBusy('');
