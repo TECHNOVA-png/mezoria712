@@ -36,6 +36,7 @@ export default function CertificateVerification() {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [archiveExists, setArchiveExists] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [archiveDownloading, setArchiveDownloading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,13 +95,17 @@ export default function CertificateVerification() {
       setArchiveExists(false);
       setIsSignedIn(false);
       if (!supabase || !record?.valid || !record.certificate_code) return;
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (!active || authError || !authData.user) return;
-      setIsSignedIn(true);
-      const { data, error } = await supabase.functions.invoke('archive-course-certificate', {
-        body: { action: 'download', certificate_code: record.certificate_code },
-      });
-      if (active) setArchiveExists(!error && Boolean(data?.success && data?.signed_url));
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (!active || authError || !authData.user) return;
+        setIsSignedIn(true);
+        const { data, error } = await supabase.functions.invoke('archive-course-certificate', {
+          body: { action: 'download', certificate_code: record.certificate_code },
+        });
+        if (active) setArchiveExists(!error && Boolean(data?.success && data?.signed_url));
+      } catch {
+        if (active) setArchiveExists(false);
+      }
     }
     void checkArchive();
     return () => { active = false; };
@@ -162,7 +167,8 @@ export default function CertificateVerification() {
   }
 
   async function handleDownloadArchivedPdf() {
-    if (!supabase || !record?.valid) return;
+    if (!supabase || !record?.valid || archiveDownloading) return;
+    setArchiveDownloading(true);
     setDownloadError('');
     try {
       const { data, error } = await supabase.functions.invoke('archive-course-certificate', {
@@ -171,7 +177,9 @@ export default function CertificateVerification() {
       if (error || !data?.signed_url) throw error || new Error('No archived PDF found.');
       openCertificateDownload(data.signed_url);
     } catch {
-      setDownloadError('The saved PDF could not be retrieved. Please save it again or try later.');
+      setDownloadError('The saved PDF could not be retrieved. Please try again later.');
+    } finally {
+      setArchiveDownloading(false);
     }
   }
 
@@ -198,7 +206,7 @@ export default function CertificateVerification() {
   return <main className="content-section certificate-page">
     <div className="certificate-toolbar">
       <span className="eyebrow">OFFICIAL MÉZORIA CREDENTIAL</span>
-      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF"}</button>{isSignedIn && <>{!archiveExists && <button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : 'Save to my archive'}</button>}{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()}>Download saved PDF</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
+      <div className="certificate-download-actions no-print"><button className="pill-button" onClick={() => void handleDownloadPdf()} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF"}</button>{isSignedIn && <>{!archiveExists && <button className="pill-button" onClick={() => void handleArchivePdf()} disabled={archiving}>{archiving ? 'Saving secure PDF…' : 'Save to my archive'}</button>}{archiveExists && <button className="pill-button" onClick={() => void handleDownloadArchivedPdf()} disabled={archiveDownloading}>{archiveDownloading ? 'Preparing saved PDF…' : 'Download saved PDF'}</button>}</>}<button className="pill-button" onClick={() => window.print()}>Print certificate</button></div>
     </div>
     <article className="certificate-paper">
       <div className="certificate-inner">
