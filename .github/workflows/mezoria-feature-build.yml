@@ -34,6 +34,12 @@ jobs:
         run: deno check supabase/functions/submit-course-quiz/index.ts
       - name: Type-check payment proof Edge Function
         run: deno check supabase/functions/submit-payment-proof/index.ts
+      - name: Type-check admin order review Edge Function
+        run: deno check supabase/functions/admin-review-order/index.ts
+      - name: Type-check course order Edge Function
+        run: deno check supabase/functions/create-course-order/index.ts
+      - name: Type-check private downloads Edge Function
+        run: deno check supabase/functions/get-my-downloads/index.ts
       - name: Route and import integrity audit
         working-directory: mezoria_project
         run: npm run audit:routes
