@@ -238,6 +238,7 @@ const checks = [
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 
   ["Global headers prevent MIME sniffing and framing", globalHeaders.get("x-content-type-options") === "nosniff" && globalHeaders.get("x-frame-options") === "DENY"],
+  ["HSTS header is configured exactly once to avoid conflicting policies", vercelConfig.headers?.[0]?.headers?.filter(header => header.key.toLowerCase() === "strict-transport-security").length === 1],
   ["HSTS enforces HTTPS for the domain and subdomains", /max-age=63072000; includeSubDomains/.test(globalHeaders.get("strict-transport-security") || "")],
   ["Cross-origin opener isolation is enabled", globalHeaders.get("cross-origin-opener-policy") === "same-origin"],
   ["Legacy cross-domain policy files are disabled", globalHeaders.get("x-permitted-cross-domain-policies") === "none"],
