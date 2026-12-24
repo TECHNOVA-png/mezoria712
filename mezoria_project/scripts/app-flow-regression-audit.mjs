@@ -169,7 +169,7 @@ checks.push(
 );
 
 checks.push(
-  ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
+  ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
   ['Public shop removes its realtime channel on unmount', shop.includes('removeChannel(channel)')],
 );
 
