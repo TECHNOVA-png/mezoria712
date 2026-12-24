@@ -21,7 +21,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_movement record;
@@ -65,7 +65,7 @@ begin
     where id = p_order_id;
   return true;
 end;
-$;
+$$;
 
 revoke all on function public.release_order_inventory_reservation(uuid, text) from public, anon, authenticated;
 grant execute on function public.release_order_inventory_reservation(uuid, text) to service_role;
@@ -75,7 +75,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_order_id uuid;
   v_count integer := 0;
@@ -110,7 +110,7 @@ begin
   end loop;
   return v_count;
 end;
-$;
+$$;
 
 revoke all on function public.expire_checkout_inventory_reservations() from public, anon, authenticated;
 grant execute on function public.expire_checkout_inventory_reservations() to service_role;
@@ -120,7 +120,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_payment public.payments%rowtype;
@@ -147,7 +147,7 @@ begin
   update public.payments set status = 'rejected' where id = v_payment.id;
   return jsonb_build_object('success', true, 'status', 'failed', 'inventory_released', v_released);
 end;
-$;
+$$;
 
 revoke all on function public.reject_order_and_release_inventory(uuid) from public, anon, authenticated;
 grant execute on function public.reject_order_and_release_inventory(uuid) to service_role;
