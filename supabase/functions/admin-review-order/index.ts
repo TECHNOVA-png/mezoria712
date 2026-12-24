@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     // A prior approval can finalize payment before a course-enrolment write fails.
     // Allow an admin-only, paid-order retry to insert missing enrolments without
     // re-opening payment review or overwriting an existing inactive enrolment.
-    if (order.status === "paid" && currentPayment.status === "paid" && decision === "approve") {
+    if (order.status === "paid" && currentPayment.status === "approved" && decision === "approve") {
       if (!order.user_id) return json({ error: "Paid order has no customer account for course access." }, 409);
       const { data: paidCourseItems, error: paidCourseItemsError } = await admin
         .from("order_items").select("course_id").eq("order_id", orderId).not("course_id", "is", null);
