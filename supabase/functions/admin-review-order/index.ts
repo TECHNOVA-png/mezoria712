@@ -71,22 +71,57 @@ Deno.serve(async (req: Request) => {
     const { data: currentPayment, error: currentPaymentError } = await admin.from("payments").select("id,status").eq("order_id", orderId).maybeSingle();
     if (currentPaymentError || !currentPayment) return json({ error: "Payment record could not be verified." }, 409);
 
-    // A prior approval can finalize payment before a course-enrolment write fails.
-    // Allow an admin-only, paid-order retry to insert missing enrolments without
-    // re-opening payment review or overwriting an existing inactive enrolment.
+    // Payment is finalized before any access grants. An admin retry can safely
+    // reconcile missing digital downloads/course enrolments without re-opening payment.
     if (order.status === "paid" && currentPayment.status === "approved" && decision === "approve") {
-      if (!order.user_id) return json({ error: "Paid order has no customer account for course access." }, 409);
-      const { data: paidCourseItems, error: paidCourseItemsError } = await admin
-        .from("order_items").select("course_id").eq("order_id", orderId).not("course_id", "is", null);
-      if (paidCourseItemsError) return json({ error: "Could not inspect paid course items: " + paidCourseItemsError.message }, 500);
-      const courseIds = [...new Set((paidCourseItems || []).map((item: any) => item.course_id).filter(Boolean))];
-      if (!courseIds.length) return json({ error: "Order is already paid; no course enrolments need reconciliation.", status: "paid", course_enrolments_reconciled: 0 });
-      const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
-        courseIds.map((courseId) => ({ user_id: order.user_id, course_id: courseId, status: "active" })),
-        { onConflict: "user_id,course_id", ignoreDuplicates: true }
-      );
-      if (enrolmentRepairError) return json({ error: "Payment is confirmed, but course access still needs admin attention: " + enrolmentRepairError.message }, 500);
-      return json({ success: true, status: "paid", course_enrolments_reconciled: courseIds.length, message: "Missing course enrolments were reconciled without changing payment status." });
+      if (!order.user_id) return json({ error: "Paid order has no customer account for access reconciliation." }, 409);
+      const { data: paidItems, error: paidItemsError } = await admin.from("order_items")
+        .select("id,product_id,course_id,product_title,products(download_object_path,product_type)")
+        .eq("order_id", orderId);
+      if (paidItemsError) return json({ error: "Could not inspect paid order items: " + paidItemsError.message }, 500);
+      const paidDigitalItems = (paidItems || []).filter((item: any) => !item.course_id && item.products?.[0]?.product_type !== "physical");
+      const missingPaidFiles: string[] = [];
+      const paidDownloadRows = [];
+      for (const item of paidDigitalItems) {
+        const objectPath = String(item.products?.[0]?.download_object_path || "");
+        if (!objectPath) { missingPaidFiles.push(item.product_title); continue; }
+        const parts = objectPath.split("/");
+        const objectName = parts.pop() || "";
+        const folder = parts.join("/");
+        const { data: storedFiles, error: storageCheckError } = await admin.storage.from("product-files")
+          .list(folder, { limit: 100, search: objectName });
+        if (storageCheckError || !storedFiles?.some((file: any) => file.name === objectName)) {
+          missingPaidFiles.push(item.product_title);
+          continue;
+        }
+        const { data: existing, error: existingError } = await admin.from("downloads")
+          .select("id").eq("order_item_id", item.id).maybeSingle();
+        if (existingError) return json({ error: "Could not inspect existing download access: " + existingError.message }, 500);
+        if (!existing) paidDownloadRows.push({
+          user_id: order.user_id, order_item_id: item.id, product_id: item.product_id, object_path: objectPath
+        });
+      }
+      if (missingPaidFiles.length) return json({
+        error: "Payment is confirmed, but these digital files need admin attention before access can be granted.",
+        status: "paid", missing_products: missingPaidFiles
+      }, 409);
+      if (paidDownloadRows.length) {
+        const { error: downloadRepairError } = await admin.from("downloads").insert(paidDownloadRows);
+        if (downloadRepairError) return json({ error: "Payment is confirmed, but download access needs admin attention: " + downloadRepairError.message }, 500);
+      }
+      const courseIds = [...new Set((paidItems || []).map((item: any) => item.course_id).filter(Boolean))];
+      if (courseIds.length) {
+        const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
+          courseIds.map((courseId) => ({ user_id: order.user_id, course_id: courseId, status: "active" })),
+          { onConflict: "user_id,course_id", ignoreDuplicates: true }
+        );
+        if (enrolmentRepairError) return json({ error: "Payment is confirmed, but course access still needs admin attention: " + enrolmentRepairError.message }, 500);
+      }
+      return json({
+        success: true, status: "paid", downloads_reconciled: paidDownloadRows.length,
+        course_enrolments_reconciled: courseIds.length,
+        message: "Missing digital access was reconciled without changing payment status."
+      });
     }
     const rejectedProofResubmitted = order.status === "pending" && currentPayment.status === "proof_submitted" && order.metadata?.payment_proof_path;
     if (["paid", "fulfilled", "cancelled", "refunded"].includes(order.status) || (order.status === "failed" && !rejectedProofResubmitted)) {
@@ -219,20 +254,6 @@ Deno.serve(async (req: Request) => {
 
     const courseItems = (items || []).filter((item: any) => Boolean(item.course_id));
     const digitalItems = (items || []).filter((item: any) => !item.course_id && item.products?.[0]?.product_type !== "physical");
-    const toInsert = [];
-    for (const item of digitalItems) {
-      const { data: existing, error: existingError } = await admin.from("downloads")
-        .select("id").eq("order_item_id", item.id).maybeSingle();
-      if (existingError) return json({ error: "Could not check existing download access: " + existingError.message }, 500);
-      if (!existing) toInsert.push({
-        user_id: order.user_id, order_item_id: item.id, product_id: item.product_id,
-        object_path: item.products[0].download_object_path
-      });
-    }
-    if (toInsert.length) {
-      const { error: insertError } = await admin.from("downloads").insert(toInsert);
-      if (insertError) return json({ error: "Could not create secure download access: " + insertError.message }, 500);
-    }
 
     const verifiedAt = new Date().toISOString();
     const {data:finalized,error:finalizeError}=await admin.rpc("finalize_order_payment",{
@@ -243,6 +264,21 @@ Deno.serve(async (req: Request) => {
     });
     if(finalizeError||!finalized?.success)return json({error:finalizeError?.message||"Payment could not be finalized."},409);
 
+    // Only create private download grants after the order/payment transaction wins.
+    const toInsert = [];
+    for (const item of digitalItems) {
+      const { data: existing, error: existingError } = await admin.from("downloads")
+        .select("id").eq("order_item_id", item.id).maybeSingle();
+      if (existingError) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + existingError.message }, 200);
+      if (!existing) toInsert.push({
+        user_id: order.user_id, order_item_id: item.id, product_id: item.product_id,
+        object_path: item.products[0].download_object_path
+      });
+    }
+    if (toInsert.length) {
+      const { error: insertError } = await admin.from("downloads").insert(toInsert);
+      if (insertError) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + insertError.message }, 200);
+    }
 
     for (const item of courseItems) {
       const { error: enrollmentError } = await admin.from("enrollments").upsert(
