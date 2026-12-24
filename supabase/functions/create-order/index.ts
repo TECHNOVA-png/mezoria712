@@ -69,7 +69,7 @@ Deno.serve(withCors(async (req: Request) => {
   }
   const allowed=country==="PK"?[
    ...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),
-   ...(pay.easypaisa_enabled?["easypaisa"]:[]),
+   ...(pay.easypaisa_enabled&&String(pay.easypaisa||"").trim()?["easypaisa"]:[]),
    ...(pay.bank_enabled?["bank_transfer"]:[]),"cod"
   ]:(pay.payoneer_enabled?["payoneer"]:[]);
   if(!allowed.includes(method))return json({error:"This payment method is not enabled for the selected country. Please choose another method or contact MÉZORIA."},400);
