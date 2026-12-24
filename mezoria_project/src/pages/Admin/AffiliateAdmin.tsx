@@ -9,23 +9,40 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
  async function load(){
   if(!supabase){setPartnersError('Database connection is not configured.');setPartnersLoading(false);return;}
   setPartnersLoading(true);setPartnersError('');
-  const {data,error}=await supabase.from('affiliates').select('id,display_name,email,phone,status,referral_code,public_id,follower_count,follower_proof_url,follower_verified,commission_rate,created_at,application_note').order('created_at',{ascending:false});
-  if(error){setPartnersError('Affiliate applications could not be loaded. Check admin access and database connectivity, then retry.');setPartnersLoading(false);return;}
-  const partners=(data||[]) as Partner[];setRows(partners);
-  const next:Record<string,Metrics>={};const nextErrors:Record<string,boolean>={};const orderRows:Record<string,any[]>={};const nextRates:Record<string,string>={};const nextCommissionRows:Record<string,any[]>={};
-  await Promise.all(partners.map(async p=>{
-   const [clicks,conversions,commissions]=await Promise.all([
-    supabase!.from('affiliate_clicks').select('id,utm_source,utm_campaign').eq('affiliate_id',p.id),
-    supabase!.from('affiliate_conversions').select('*').eq('affiliate_id',p.id).order('created_at',{ascending:false}),
-    supabase!.from('affiliate_commissions').select('id,amount,currency,status,created_at').eq('affiliate_id',p.id)
-   ]);
-   const partnerHasError=!!(clicks.error||conversions.error||commissions.error);if(partnerHasError){nextErrors[p.id]=true;setMessage('Some partner analytics could not be loaded. Affected partner metrics and records are hidden; check table permissions and refresh.');}const list=partnerHasError?[]:(commissions.data||[]);orderRows[p.id]=partnerHasError?[]:(conversions.data||[]);nextRates[p.id]=String(p.commission_rate??'');nextCommissionRows[p.id]=list;
-   const currencyTotals=list.reduce((acc:any,c:any)=>{const currency=String(c.currency||'USD');const bucket=acc[currency]||(acc[currency]={total:0,pending:0,approved:0});const amount=Number(c.amount||0);bucket.total+=amount;if(c.status==='pending')bucket.pending+=amount;if(c.status==='approved'||c.status==='paid')bucket.approved+=amount;return acc;},{});const sourceTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_source||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});const campaignTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_campaign||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});if(!partnerHasError)next[p.id]={clicks:clicks.data?.length||0,conversions:conversions.data?.length||0,currencyTotals,sourceTotals,campaignTotals};
-  }));
-  setMetrics(next);setMetricsErrors(nextErrors);setOrdersByPartner(orderRows);setRates(nextRates);setCommissionRows(nextCommissionRows);setPartnersLoading(false);
+  try{
+   const {data,error}=await supabase.from('affiliates').select('id,display_name,email,phone,status,referral_code,public_id,follower_count,follower_proof_url,follower_verified,commission_rate,created_at,application_note').order('created_at',{ascending:false});
+   if(error)throw error;
+   const partners=(data||[]) as Partner[];setRows(partners);
+   const next:Record<string,Metrics>={};const nextErrors:Record<string,boolean>={};const orderRows:Record<string,any[]>={};const nextRates:Record<string,string>={};const nextCommissionRows:Record<string,any[]>={};
+   const results=await Promise.all(partners.map(async p=>{
+    const [clicks,conversions,commissions]=await Promise.all([
+     supabase!.from('affiliate_clicks').select('id,utm_source,utm_campaign').eq('affiliate_id',p.id),
+     supabase!.from('affiliate_conversions').select('*').eq('affiliate_id',p.id).order('created_at',{ascending:false}),
+     supabase!.from('affiliate_commissions').select('id,amount,currency,status,created_at').eq('affiliate_id',p.id)
+    ]);
+    const partnerHasError=!!(clicks.error||conversions.error||commissions.error);
+    const list=partnerHasError?[]:(commissions.data||[]);
+    const currencyTotals=list.reduce((acc:any,c:any)=>{const currency=String(c.currency||'USD');const bucket=acc[currency]||(acc[currency]={total:0,pending:0,approved:0});const amount=Number(c.amount||0);bucket.total+=amount;if(c.status==='pending')bucket.pending+=amount;if(c.status==='approved'||c.status==='paid')bucket.approved+=amount;return acc;},{});
+    const sourceTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_source||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
+    const campaignTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_campaign||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
+    return {id:p.id,hasError:partnerHasError,metrics:partnerHasError?null:{clicks:clicks.data?.length||0,conversions:conversions.data?.length||0,currencyTotals,sourceTotals,campaignTotals},orders:partnerHasError?[]:(conversions.data||[]),rate:String(p.commission_rate??''),commissions:list};
+   }));
+   for(const result of results){if(result.hasError)nextErrors[result.id]=true;else if(result.metrics)next[result.id]=result.metrics;orderRows[result.id]=result.orders;nextRates[result.id]=result.rate;nextCommissionRows[result.id]=result.commissions;}
+   setMetrics(next);setMetricsErrors(nextErrors);setOrdersByPartner(orderRows);setRates(nextRates);setCommissionRows(nextCommissionRows);
+   if(Object.keys(nextErrors).length)setMessage('Some partner analytics could not be loaded. Affected partner metrics and records are hidden; check table permissions and refresh.');
+  }catch(cause){
+   setPartnersError(cause instanceof Error?'Affiliate applications could not be loaded. '+cause.message:'Affiliate applications could not be loaded. Please retry.');
+  }finally{setPartnersLoading(false);}
  }
  useEffect(()=>{void load();void loadPayouts()},[]);
- async function loadPayouts(){if(!supabase)return;const {data,error}=await supabase.from('affiliate_payouts').select('id,affiliate_id,amount,currency,status,payout_method,payout_details,payout_reference,admin_note,created_at,paid_at').order('created_at',{ascending:false});if(error){setMessage(error.message);return;}setPayoutRows(data||[]);}
+ async function loadPayouts(){
+  if(!supabase)return;
+  try{
+   const {data,error}=await supabase.from('affiliate_payouts').select('id,affiliate_id,amount,currency,status,payout_method,payout_details,payout_reference,admin_note,created_at,paid_at').order('created_at',{ascending:false});
+   if(error)throw error;
+   setPayoutRows(data||[]);
+  }catch(cause){setMessage(cause instanceof Error?'Payout requests could not be loaded: '+cause.message:'Payout requests could not be loaded.');}
+ }
  async function reviewPayout(id:string,action:'approve'|'mark_paid'|'reject'){if(!supabase)return;let reference='';if(action==='mark_paid'){reference=window.prompt('Enter payout transaction/reference ID:')?.trim()||'';if(!reference)return;}const note=window.prompt('Optional admin note:')||'';setBusy(id);setMessage('');const {data,error}=await supabase.functions.invoke('admin-review-payout',{body:{payout_id:id,action,payout_reference:reference,admin_note:note}});setBusy('');if(error||data?.error)setMessage(error?.message||data?.error||'Payout review failed.');else{setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');await loadPayouts();}}
  async function decide(id:string,status:'approved'|'rejected'|'verify_followers'){
   if(!supabase)return;setBusy(id);setMessage('');
