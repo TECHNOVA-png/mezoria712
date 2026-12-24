@@ -81,7 +81,7 @@ The CI browser smoke script is `scripts/browser-smoke.mjs` and runs against the 
 - Direct HTTP navigation and rendered application shell on 32 route paths, including a not-found probe.
 - Four viewport sizes: 390 × 844, 360 × 800, 768 × 1024 and 1024 × 768.
 - Horizontal document overflow at each target viewport.
-- Mobile menu open/close state, Escape-key dismissal, `aria-hidden` state and native `inert` behavior when closed.
+- Mobile menu open/close state, Escape-key dismissal, focus remaining on the menu toggle, `aria-hidden` state, native `inert` behavior and Tab skipping the closed drawer.
 - Skip link is the first keyboard focus target and moves focus to `#main-content`.
 - Reduced-motion emulation disables the skip-link transition.
 - Login, registration and password-reset form controls render and accept local test input.
