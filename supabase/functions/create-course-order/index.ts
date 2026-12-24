@@ -5,7 +5,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
-  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
   if(!token)return json({error:"Sign in to enrol in this course."},401);
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}}});
