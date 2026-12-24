@@ -25,7 +25,7 @@ export function CustomerOrders(){
  useEffect(()=>{
   if(!supabase)return;
   let active=true;
-  let channel:ReturnType<typeof supabase.channel>|null=null;
+  let channel:ReturnType<NonNullable<typeof supabase>['channel']>|null=null;
   void (async()=>{
    const {data:{user},error}=await supabase.auth.getUser();
    if(!active||error||!user)return;
