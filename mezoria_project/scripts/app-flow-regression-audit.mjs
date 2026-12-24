@@ -212,7 +212,7 @@ checks.push(
   ['Create-order validates variant IDs and calculates prices from the trusted variant record', createOrderFunction.includes('admin.from("product_variants")') && createOrderFunction.includes('variant?.price??p.sale_price')],
   ['Customer order details preserve the hoodie SKU snapshot', customerOrders.includes('variant_sku') && customerOrders.includes("SKU '+i.variant_sku")],
   ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
-  ['Hoodie variants migration uses valid PostgreSQL dollar-quoted blocks', hoodieVariantMigration.includes('do $') && hoodieVariantMigration.includes('as $') && !/^(?:do|as) \$/m.test(hoodieVariantMigration)],
+  ['Hoodie variants migration uses valid PostgreSQL dollar-quoted blocks', hoodieVariantMigration.includes('do $') && hoodieVariantMigration.includes('as $') && !/^(?:do|as) \$(?!\$)/m.test(hoodieVariantMigration)],
 );
 
 let passed=0;
