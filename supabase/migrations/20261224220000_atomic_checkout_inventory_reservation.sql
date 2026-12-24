@@ -221,6 +221,9 @@ begin
     if v_existing.user_id <> p_user_id then
       raise exception 'Checkout request key belongs to another customer';
     end if;
+    if v_existing.status = 'failed' or v_existing.inventory_reservation_released_at is not null then
+      raise exception 'This checkout reservation has expired. Start a new checkout';
+    end if;
     return jsonb_build_object(
       'success', true,
       'replayed', true,
