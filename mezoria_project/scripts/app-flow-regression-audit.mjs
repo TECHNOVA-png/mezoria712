@@ -26,6 +26,7 @@ const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
+const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
 const checkoutStart = app.indexOf('function Checkout(');
 const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
@@ -176,6 +177,19 @@ checks.push(
 checks.push(
   ['Product detail page refreshes availability after a matching product update', productDetails.includes("product-stock-live-' + slug") && productDetails.includes("filter: 'slug=eq.' + slug") && productDetails.includes('setProduct(result.product)')],
   ['Product detail realtime subscription is cleaned up on route change', productDetails.includes('removeChannel(channel)')],
+);
+
+
+checks.push(
+  ['Checkout sends a stable UUID idempotency key across retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('checkout_request_id:(checkoutRequestId.current??=(crypto.randomUUID()))')],
+  ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
+  ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
+  ['Atomic checkout serializes idempotent requests and locks products', atomicCheckoutMigration.includes('pg_advisory_xact_lock') && atomicCheckoutMigration.includes('for update of p')],
+  ['Atomic checkout records stock deductions in the inventory ledger', atomicCheckoutMigration.includes("'order_deduction'") && atomicCheckoutMigration.includes("'Stock reserved by checkout'")],
+  ['Expired checkout reservations restore stock and mark payment expired', atomicCheckoutMigration.includes('expire_checkout_inventory_reservations') && atomicCheckoutMigration.includes("set status = 'expired'") && atomicCheckoutMigration.includes('release_order_inventory_reservation')],
+  ['Submitted payment proofs are protected from automatic reservation expiry', atomicCheckoutMigration.includes("p.status = 'proof_submitted'")],
+  ['Admin rejection atomically rejects payment and releases reserved inventory', adminOrderReview.includes('reject_order_and_release_inventory') && adminOrderReview.includes('inventory_released')],
+  ['Checkout RPC and inventory release functions are restricted to service role', atomicCheckoutMigration.includes('to service_role') && atomicCheckoutMigration.includes('from public, anon, authenticated')],
 );
 
 let passed=0;
