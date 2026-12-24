@@ -81,3 +81,15 @@ This result applies to the exact branch head above. The documentation commit tha
 - **Production gate:** the migration has not been applied and the Edge Functions have not been deployed. Test it first in a disposable Supabase database with concurrent last-unit, retry, expiry, proof-submitted and admin-rejection scenarios.
 - Reservation expiry currently runs lazily when a new checkout starts; no scheduled `pg_cron` job is configured. Manual payment proofs remain reserved until admin review; COD holds expire after 72 hours only while fulfilment remains unfulfilled.
 - This CI result does not validate live database migration execution, real payment processing, or production deployment. PR #2 remains unmerged; no production changes were made.
+
+
+## Latest verification — 25 December 2026
+
+- Verified feature branch head before this documentation update: `b764f64ff2e73ab72ccee97949b414d8e4ad7b10`.
+- GitHub Actions workflow run **#1675** (`51657368472`) completed with **success**. All 36 numbered workflow steps passed.
+- The run includes TypeScript checks; Deno type checks for the listed Edge Functions; CORS, route/import, commerce security, payment least-privilege, privacy, checkout/auth, authentication, notifications, dashboard, launch/accessibility, app-flow and external-link audits; production build; bundle credential scan; preview route smoke test; and responsive Chromium browser smoke tests.
+- The ESLint baseline step is explicitly **non-blocking** while legacy lint debt is remediated. Do not interpret its successful workflow step as a clean lint report; the known baseline is 132 legacy issues.
+- PR #2 remains open, draft and unmerged. The PR base comparison at this check reports the feature branch **911 commits ahead and 0 behind** the current base, with GitHub reporting the PR as mergeable.
+- This is feature-branch CI evidence only. It does not validate production database migrations, live payment workflows, production secrets/CORS/Auth redirects, custom-domain TLS, or deployment.
+- No production migration, Edge Function deployment, DNS change, Vercel deployment, merge, or live payment/order action was performed.
+- Release blockers remain: disposable Supabase integration testing for staged payment/cancellation/least-privilege migrations; confirmation of the exact production domain and origins; production Auth/CORS/secrets review; final policy/operator details; and owner approval.
