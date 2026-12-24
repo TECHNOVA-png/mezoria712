@@ -85,3 +85,30 @@ where conrelid = 'public.payment_audit_log'::regclass;
 The repository endpoint now requires a JSON object and reads the request body through a bounded stream (8 KiB maximum), including requests without a declared Content-Length. It cancels oversized streams, rejects unsupported content types with HTTP 415, returns HTTP 413 for oversized payloads, and avoids exposing raw RPC/parser messages to the browser. Server logs retain the RPC error code and mapped status for diagnosis. GitHub Actions runs Deno type checks for both the quiz and payment-proof Edge Functions, followed by the security smoke checks and frontend production build.
 
 This is repository-side hardening only. The live `submit-payment-proof` v6 endpoint remains unchanged and non-atomic until the payment RPC migration is reconciled and explicitly approved. Before rollout, integration-test: valid owned proof; invalid/oversized JSON; unsupported media type; missing or expired bearer token; another user's order/path; wrong MIME/signature; missing object; and a paid/closed order. Confirm that rejected/failed orders can resubmit only under the intended business rule and that the order, payment and audit row commit or roll back together.
+
+
+## Fresh production read-only verification — 2026-12-25
+
+The linked project `fwnhmhxwraxaitsiehtf` was checked again through read-only catalog queries on 2026-12-25. Project status was `ACTIVE_HEALTHY`.
+
+Observed RPC signatures and grants:
+
+| RPC | anon | authenticated | service_role |
+|---|---:|---:|---:|
+| `submit_payment_proof_atomic(uuid,text,text)` | false | **true** | false |
+| `finalize_order_payment(...)` | false | false | true |
+| `cancel_unpaid_customer_order(uuid,text)` | false | true | false |
+
+The hardened four-argument `submit_payment_proof_atomic(uuid,text,text,uuid)` signature was not present in the catalog result. Therefore the old three-argument browser-executable RPC remains a confirmed production blocker. The repository migration `20261224270000_lock_down_payment_proof_submission.sql` has not been applied to production.
+
+The cancellation RPC is also executable by authenticated users; its function body, ownership predicate, stock restoration semantics and audit behaviour must be independently reviewed before treating it as safe. This catalog query confirms grants only, not the correctness of its body.
+
+### Required pre-deployment gates
+
+1. Test the payment-proof migration and all dependent checkout/cancellation migrations against a disposable Supabase database with seeded test users/orders. Include parallel requests, duplicate submissions, rejected proof resubmission, paid/closed order rejection, and rollback assertions.
+2. Review the live definitions and grants for all payment/order RPCs, including `cancel_unpaid_customer_order`, before changing privileges.
+3. Confirm the exact production, www, local-development and trusted preview origins. Configure `ALLOWED_ORIGINS` in the Supabase Edge Function environment before deploying any of the 12 CORS-wrapped functions. The secret's current configured value was not inspected in this read-only catalog check.
+4. Apply reviewed forward-only migrations in a controlled maintenance window, then verify function signatures and grants from the live catalog before deploying the matching Edge Function code.
+5. Re-run the payment proof flow and browser CORS tests against a staging project first. Keep the public checkout disabled until the old authenticated three-argument RPC is no longer executable and the new service-role-only path is confirmed.
+
+No production SQL, migration, Edge Function, order, payment, or storage data was changed during this verification.
