@@ -84,7 +84,9 @@ Deno.serve(async (req: Request) => {
 
     if (/^multipart\/form-data(?:;|$)/i.test(contentType)) {
       const bytes = await readBoundedBody(req, MAX_MULTIPART_BYTES);
-      const form = await new Response(bytes, { headers: { "content-type": contentType } }).formData();
+      const multipartBuffer = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(multipartBuffer).set(bytes);
+      const form = await new Response(multipartBuffer, { headers: { "content-type": contentType } }).formData();
       const allowedFields = new Set(["action", "certificate_code", "file"]);
       for (const [key] of form.entries()) {
         if (!allowedFields.has(key)) return reply({ error: "Unsupported form field." }, 400);
