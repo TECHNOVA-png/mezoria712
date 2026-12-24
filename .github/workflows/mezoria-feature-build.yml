@@ -55,6 +55,9 @@ jobs:
       - name: Launch readiness and accessibility baseline audit
         working-directory: mezoria_project
         run: npm run audit:launch
+      - name: Application flow and access regression audit
+        working-directory: mezoria_project
+        run: npm run audit:flows
       - name: Keyboard and accessibility regression audit
         working-directory: mezoria_project
         run: npm run audit:a11y
@@ -64,6 +67,9 @@ jobs:
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
+      - name: Production bundle credential exposure audit
+        working-directory: mezoria_project
+        run: npm run audit:bundle
       - name: Production preview route smoke test
         working-directory: mezoria_project
         run: npm run test:preview
