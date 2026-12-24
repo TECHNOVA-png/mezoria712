@@ -213,6 +213,8 @@ const checks = [
   ["COD reconciliation requires cash reference", codAdmin.includes("transaction_reference")],
   ["COD action is hidden until delivery", /fulfilment_status\s*===\s*'delivered'/.test(codAdmin)],
   ["COD payment finalization requires delivered status server-side", adminOrderReview.includes('fulfilment_status !== "delivered"') && adminOrderReview.includes("payment can only be reconciled after the order is marked delivered.")],
+  ["Digital download grants are created only after atomic payment finalization succeeds", adminOrderReview.indexOf("if(finalizeError||!finalized?.success)") >= 0 && adminOrderReview.indexOf("if(finalizeError||!finalized?.success)") < adminOrderReview.indexOf("const toInsert = []")],
+  ["Paid-order retry can reconcile missing digital downloads without re-approving payment", adminOrderReview.includes("paidDigitalItems") && adminOrderReview.includes("downloads_reconciled") && adminOrderReview.includes("order_item_id")],
   ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Rejected payment proof cannot be resubmitted after checkout stock was released", paymentProofLockdown.includes("v_resubmission and v_order.inventory_reservation_released_at is not null") && paymentProofLockdown.includes("Please place a new order") && !read("src/pages/Dashboard/CustomerOrders.tsx").includes("active.payments?.[0]?.status||''")],
