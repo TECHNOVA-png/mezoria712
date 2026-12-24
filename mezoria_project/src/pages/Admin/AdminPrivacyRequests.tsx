@@ -4,8 +4,9 @@ import { supabase } from '../../config/supabase';
 
 type Row = {id:string;user_id:string|null;request_type:string;details:string;status:string;admin_note:string|null;identity_verified_at:string|null;fulfilled_at:string|null;created_at:string;updated_at:string};
 type EventRow = {id:string;request_id:string;actor_type:string;event_type:string;old_status:string|null;new_status:string|null;created_at:string};
+type OutboxRow = {id:string;request_id:string;event_type:string;delivery_status:string;attempt_count:number;created_at:string};
 export default function AdminPrivacyRequests(){
- const [rows,setRows]=useState<Row[]>([]);const [events,setEvents]=useState<EventRow[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState('');const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ const [rows,setRows]=useState<Row[]>([]);const [events,setEvents]=useState<EventRow[]>([]);const [outbox,setOutbox]=useState<OutboxRow[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState('');const [error,setError]=useState('');const [notice,setNotice]=useState('');
  async function load(){
   if(!supabase){setError('Supabase is not configured.');setLoading(false);return;}
   setLoading(true);setError('');
@@ -16,6 +17,8 @@ export default function AdminPrivacyRequests(){
   const {data,error:queryError}=await supabase.from('privacy_requests').select('*').order('created_at',{ascending:false}).limit(200);
   if(queryError){setError('Privacy requests could not be loaded. Check that both privacy migrations have been applied.');setLoading(false);return;}
   const next=(data||[]) as Row[];setRows(next);
+  const {data:outboxData}=await supabase.from('privacy_notification_outbox').select('id,request_id,event_type,delivery_status,attempt_count,created_at').order('created_at',{ascending:false}).limit(100);
+  setOutbox((outboxData||[]) as OutboxRow[]);
   if(next.length){const {data:eventData}=await supabase.from('privacy_request_events').select('id,request_id,actor_type,event_type,old_status,new_status,created_at').in('request_id',next.map(row=>row.id)).order('created_at',{ascending:false}).limit(500);setEvents((eventData||[]) as EventRow[]);}
   else setEvents([]);
   setLoading(false);
@@ -56,6 +59,7 @@ export default function AdminPrivacyRequests(){
   <div className="privacy-admin-heading"><div><span className="eyebrow">CUSTOMER DATA RIGHTS</span><h2>Privacy requests</h2><p>Review, verify and track customer access, correction, export and deletion requests.</p></div><button className="small-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
   <p><Link to="/admin">← Back to admin</Link></p>
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status" aria-live="polite">{notice}</p>}
+  <section className="privacy-outbox-panel"><h3>Notification queue</h3><p>Privacy lifecycle alerts are queued without request details. Email delivery remains disabled until an approved provider is configured.</p>{outbox.length?outbox.slice(0,10).map(item=><div className="privacy-outbox-row" key={item.id}><span>{item.event_type.replace(/_/g,' ')}</span><small>{item.delivery_status} · {item.attempt_count} attempts · {new Date(item.created_at).toLocaleString()}</small></div>):<small>No privacy notifications queued.</small>}</section>
   {loading?<p>Loading requests…</p>:rows.length?rows.map(row=><article className="glass-panel privacy-admin-card" key={row.id}>
    <div className="privacy-admin-card-head"><div><strong>{row.request_type.replace('_',' ')}</strong><small>{new Date(row.created_at).toLocaleString()} · {row.user_id?'User '+row.user_id:'Account removed'}</small></div><span className={'privacy-status status-'+row.status}>{row.status.replace('_',' ')}</span></div>
    <p>{row.details}</p>
