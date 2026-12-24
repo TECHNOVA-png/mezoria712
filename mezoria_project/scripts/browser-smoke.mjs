@@ -101,7 +101,9 @@ try {
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), true, 'Valid login fields must pass native validation');
   assert.equal(await auth.getByRole('button', { name: 'Sign in', exact: true }).isEnabled(), true);
   await auth.goto(new URL('/register', origin).href, { waitUntil: 'networkidle' });
-  assert.equal(await auth.getByLabel('Full name').count(), 1);
+  const registerName = auth.getByLabel('Full name');
+  assert.equal(await registerName.count(), 1);
+  await registerName.fill('MÉZORIA QA');
   const registerEmail = auth.getByLabel('Email', { exact: true });
   assert.equal(await registerEmail.getAttribute('type'), 'email');
   assert.equal(await registerEmail.evaluate(element => element.required), true, 'Registration email must be required');
