@@ -16,5 +16,8 @@ export type Product = {
   is_bestseller?: boolean;
   is_new?: boolean;
   label?: string | null;
+  track_inventory?: boolean;
+  stock_quantity?: number;
+  low_stock_threshold?: number;
 };
 export type ProductCategory = { id: string; name: string };
