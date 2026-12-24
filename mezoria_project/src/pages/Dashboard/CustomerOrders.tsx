@@ -33,6 +33,7 @@ export function CustomerOrders(){
   if(reference.trim().length<4||reference.trim().length>120){setError('Transaction reference must be 4–120 characters.');return;}
   setBusy(o.id);setError('');
   let uploadedPath:string|null=null;
+  let submissionRequestStarted=false;
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(authError||!user)throw new Error('Your session expired. Please sign in again.');
@@ -43,6 +44,7 @@ export function CustomerOrders(){
    uploadedPath=path;
    const {data:{session}}=await supabase.auth.getSession();
    if(!session?.access_token)throw new Error('Your session expired. Please sign in again.');
+   submissionRequestStarted=true;
    const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-payment-proof`,{
     method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},
     body:JSON.stringify({order_id:o.id,proof_path:path,reference:reference.trim()})
@@ -54,9 +56,13 @@ export function CustomerOrders(){
    await load();
    setError('Payment proof submitted. MÉZORIA will review it before confirming your order.');
   }catch(e:any){
-   if(uploadedPath){
-    const cleanup=await supabase.storage.from('payment-proofs').remove([uploadedPath]);
-    if(cleanup.error)console.warn('Could not clean up an unsubmitted payment proof upload.',cleanup.error);
+   if(uploadedPath&&!submissionRequestStarted){
+    try{
+     const cleanup=await supabase.storage.from('payment-proofs').remove([uploadedPath]);
+     if(cleanup.error)console.warn('Could not clean up an unsubmitted payment proof upload.',cleanup.error);
+    }catch(cleanupError){console.warn('Could not clean up an unsubmitted payment proof upload.',cleanupError);}
+   }else if(uploadedPath&&submissionRequestStarted){
+    console.warn('Payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
    }
    setError(e?.message||'Could not submit payment proof.');
   }
