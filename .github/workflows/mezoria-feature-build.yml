@@ -55,6 +55,9 @@ jobs:
       - name: Launch readiness and accessibility baseline audit
         working-directory: mezoria_project
         run: npm run audit:launch
+      - name: Keyboard and accessibility regression audit
+        working-directory: mezoria_project
+        run: npm run audit:a11y
       - name: External link safety audit
         working-directory: mezoria_project
         run: npm run audit:links
