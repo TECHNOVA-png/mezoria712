@@ -102,9 +102,13 @@ Do not assume an SDK is present merely because a dependency exists. Inspect runt
 
 ## F. Known branch/live distinction at checklist creation
 
-The feature branch contains payment-proof hardening and customer cancellation/stock-release migrations, but the live Supabase project was previously observed still exposing the older authenticated three-argument payment-proof RPC. The hardened migration is not deployed. Do not treat branch migrations as production protection until they are safely tested and deployed.
+The feature branch contains payment-proof hardening and customer cancellation/stock-release migrations, but the live Supabase project was observed on 2026-12-24 still exposing the older authenticated three-argument `submit_payment_proof_atomic(uuid,text,text)` RPC. The hardened four-argument service-role-only migration is not deployed. The live cancellation RPC also does not restore reserved inventory. Do not treat branch migrations as production protection until they are tested against a disposable project, reviewed, and deliberately deployed.
 
-The latest recorded CI run for commit `b76afcb` failed at the launch-readiness audit (44/45): its course-enrolment scope assertion was stale relative to the current paid-order repair implementation. All earlier steps in that run passed; subsequent steps were skipped. The audit assertion has now been updated in a follow-up commit, and a fresh CI run is still pending.
+A fresh GitHub Actions run for release candidate `c96560dc90c7eafb0a2a84c56d87eb569dbe9d0a` completed successfully (32/32 steps), including production build, bundle credential audit, route smoke tests, Chromium responsive/browser smoke tests, CORS tests, type checks, and application regression audits. This validates the branch CI only; it does not certify production configuration or database state.
+
+The live Supabase Security Advisor also reports four authenticated-executable SECURITY DEFINER functions: `admin_adjust_product_stock`, `cancel_unpaid_customer_order`, `request_order_refund`, and the legacy `submit_payment_proof_atomic`. Review each function's authorization logic and intended caller before changing grants; do not blindly revoke customer/admin workflows. Leaked-password protection is currently disabled and should be enabled in Supabase Auth settings after confirming the intended password policy.
+
+All 12 branch Edge Functions are wrapped with an origin allowlist, but the production `ALLOWED_ORIGINS` secret has not been verified/configured. Set it to the exact approved production origin(s), plus only the necessary trusted preview/development origins, before deploying those functions. The final domain is not yet confirmed, so the allowlist cannot yet be completed.
 
 ## G. Final sign-off
 
