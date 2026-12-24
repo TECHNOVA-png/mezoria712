@@ -120,6 +120,12 @@ checks.push(
   ['Store order backend validates available tracked stock before creating orders', createOrderFunction.includes('p.track_inventory&&Number(p.stock_quantity)<quantity')],
 );
 
+checks.push(
+  ['Product catalogue sorts featured items using merchandising flags', shop.includes("if (sort === 'featured') list.sort") && shop.includes('is_bestseller') && shop.includes('is_new')],
+  ['Newest product sort uses the actual creation timestamp', shop.includes("if (sort === 'newest') list.sort") && shop.includes("Date.parse(b.created_at || '')")],
+  ['Published product query selects creation timestamps', productService.includes('low_stock_threshold,created_at')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
