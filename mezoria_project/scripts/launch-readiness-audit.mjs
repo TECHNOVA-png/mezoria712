@@ -6,6 +6,9 @@ const html = read('index.html');
 const entry = read('src/main.tsx');
 const app = read('src/App.tsx');
 const preview = read('scripts/preview-smoke.mjs');
+const favicon = read('public/favicon.svg');
+const socialCover = read('public/og-cover.svg');
+const vercel = JSON.parse(read('vercel.json'));
 const dashboardStart = app.indexOf('function Dashboard()');
 const adminStart = app.indexOf('function Admin()');
 const checkoutStart = app.indexOf('function Checkout(');
@@ -24,6 +27,11 @@ const checks = [
   ['Twitter large-image card is configured', /name="twitter:card" content="summary_large_image"/.test(html)],
   ['Brand theme colour is declared', /name="theme-color" content="#4b1024"/.test(html)],
   ['Page has a non-empty title', /<title>[^<]+<\/title>/.test(html)],
+  ['Social preview image points to a real branded SVG asset', /property="og:image" content="\/og-cover\.svg"/.test(html) && socialCover.includes('MÉZORIA')],
+  ['Favicon uses the MÉZORIA burgundy and cream palette', favicon.includes('#4B1024') && favicon.includes('#F5EBDD')],
+  ['Vercel keeps SPA route rewrites configured', vercel.rewrites?.some((rule) => rule.source === '/(.*)' && rule.destination === '/index.html') === true],
+  ['Vercel sets anti-clickjacking and MIME-sniffing headers', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'X-Frame-Options' && header.value === 'DENY') && rule.headers?.some((header) => header.key === 'X-Content-Type-Options' && header.value === 'nosniff')) === true],
+  ['Vercel sets a restrictive browser permissions policy', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'Permissions-Policy' && header.value.includes('camera=()') && header.value.includes('microphone=()'))) === true],
   ['React root mount exists', /<div id="root"><\/div>/.test(html)],
   ['React application has an error boundary', /class AppErrorBoundary extends React\.Component/.test(entry)],
   ['Render exceptions are logged for developers', /console\.error\('MÉZORIA render error:'/.test(entry)],
