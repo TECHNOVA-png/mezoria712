@@ -65,7 +65,7 @@ const checks = [
   ['Download metadata reads the joined product relation safely', /row\.products\?\.\[0\]/.test(downloadsFunction) && /product\?\.title/.test(downloadsFunction)],
   ['Admin review verifies both paid order and paid payment before enrolment repair', /order\.status === "paid" && currentPayment\.status === "approved" && decision === "approve"/.test(adminReviewFunction)],
   ['Paid-order enrolment repair is idempotent and does not overwrite existing enrolments', /onConflict: "user_id,course_id", ignoreDuplicates: true/.test(adminReviewFunction)],
-  ['Paid-order enrolment repair is limited to courses linked to that order', /from\("order_items"\)\.select\("course_id"\)\.eq\("order_id", orderId\)/.test(adminReviewFunction)],
+  ['Paid-order enrolment repair is limited to courses linked to that order', /from\("order_items"\)[\s\S]*?\.select\("id,product_id,course_id,product_title,products\(download_object_path,product_type\)"\)[\s\S]*?\.eq\("order_id", orderId\)/.test(adminReviewFunction) && /paidItems \|\| \[\]/.test(adminReviewFunction) && /item\.course_id/.test(adminReviewFunction) && /courseIds\.map\(\(courseId\) => \(\{ user_id: order\.user_id, course_id: courseId, status: "active" \}\)\)/.test(adminReviewFunction)],
 ];
 
 let passed = 0;
