@@ -43,14 +43,55 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    setPayoutRows(data||[]);
   }catch(cause){setMessage(cause instanceof Error?'Payout requests could not be loaded: '+cause.message:'Payout requests could not be loaded.');}
  }
- async function reviewPayout(id:string,action:'approve'|'mark_paid'|'reject'){if(!supabase)return;let reference='';if(action==='mark_paid'){reference=window.prompt('Enter payout transaction/reference ID:')?.trim()||'';if(!reference)return;}const note=window.prompt('Optional admin note:')||'';setBusy(id);setMessage('');const {data,error}=await supabase.functions.invoke('admin-review-payout',{body:{payout_id:id,action,payout_reference:reference,admin_note:note}});setBusy('');if(error||data?.error)setMessage(error?.message||data?.error||'Payout review failed.');else{setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');await loadPayouts();}}
- async function decide(id:string,status:'approved'|'rejected'|'verify_followers'){
-  if(!supabase)return;setBusy(id);setMessage('');
-  const {data,error}=await supabase.functions.invoke('admin-review-affiliate',{body:{affiliate_id:id,decision:status==='approved'?'approve':status==='rejected'?'reject':'verify_followers'}});
-  setBusy('');if(error||data?.error)setMessage(error?.message||data?.error||'Affiliate review failed.');else{setMessage(status==='verify_followers'?'Follower evidence verified.':'Affiliate application '+status+'.');await load();}
+ async function reviewPayout(id:string,action:'approve'|'mark_paid'|'reject'){
+  if(!supabase||busy)return;
+  let reference='';
+  if(action==='mark_paid'){reference=window.prompt('Enter payout transaction/reference ID:')?.trim()||'';if(reference.length<4){setMessage('Enter a payout transaction reference with at least 4 characters.');return;}}
+  const note=window.prompt('Optional admin note:')||'';
+  setBusy(id);setMessage('');
+  try{
+   const {data,error}=await supabase.functions.invoke('admin-review-payout',{body:{payout_id:id,action,payout_reference:reference,admin_note:note.trim().slice(0,1000)}});
+   if(error||data?.error)throw new Error(error?.message||data?.error||'Payout review failed.');
+   setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');
+   await loadPayouts();
+  }catch(cause){setMessage(cause instanceof Error?cause.message:'Payout review failed. Please retry.');}
+  finally{setBusy('');}
  }
- async function reviewCommission(id:string,action:'approve'|'reverse'){if(!supabase)return;setBusy(id);setMessage('');const {data,error}=await supabase.functions.invoke('admin-review-commission',{body:{commission_id:id,action}});setBusy('');if(error||data?.error)setMessage(error?.message||data?.error||'Commission review failed.');else{setMessage('Commission '+action+'d.');await load();}}
- async function saveRate(id:string){const value=Number(rates[id]);if(!supabase||rates[id]?.trim()===''||!Number.isFinite(value)||value<0||value>100){setMessage('Enter a commission rate between 0 and 100%.');return;}setBusy(id);setMessage('');const {error}=await supabase.from('affiliates').update({commission_rate:value}).eq('id',id);setBusy('');if(error)setMessage(error.message);else{setMessage('Commission rate updated. This applies to future eligible commissions.');await load();}}
+ async function decide(id:string,status:'approved'|'rejected'|'verify_followers'){
+  if(!supabase||busy)return;
+  setBusy(id);setMessage('');
+  try{
+   const {data,error}=await supabase.functions.invoke('admin-review-affiliate',{body:{affiliate_id:id,decision:status==='approved'?'approve':status==='rejected'?'reject':'verify_followers'}});
+   if(error||data?.error)throw new Error(error?.message||data?.error||'Affiliate review failed.');
+   setMessage(status==='verify_followers'?'Follower evidence verified.':'Affiliate application '+status+'.');
+   await load();
+  }catch(cause){setMessage(cause instanceof Error?cause.message:'Affiliate review failed. Please retry.');}
+  finally{setBusy('');}
+ }
+ async function reviewCommission(id:string,action:'approve'|'reverse'){
+  if(!supabase||busy)return;
+  setBusy(id);setMessage('');
+  try{
+   const {data,error}=await supabase.functions.invoke('admin-review-commission',{body:{commission_id:id,action}});
+   if(error||data?.error)throw new Error(error?.message||data?.error||'Commission review failed.');
+   setMessage('Commission '+action+'d.');
+   await load();
+  }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission review failed. Please retry.');}
+  finally{setBusy('');}
+ }
+ async function saveRate(id:string){
+  const value=Number(rates[id]);
+  if(!supabase||busy)return;
+  if(rates[id]?.trim()===''||!Number.isFinite(value)||value<0||value>100){setMessage('Enter a commission rate between 0 and 100%.');return;}
+  setBusy(id);setMessage('');
+  try{
+   const {error}=await supabase.from('affiliates').update({commission_rate:value}).eq('id',id);
+   if(error)throw error;
+   setMessage('Commission rate updated. This applies to future eligible commissions.');
+   await load();
+  }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission rate could not be saved. Please retry.');}
+  finally{setBusy('');}
+ }
  return <section className="admin-module"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{partnersLoading&&<p role="status">Loading affiliate applications…</p>}{partnersError&&<p role="alert">{partnersError} <button className="small-button" onClick={()=>void load()}>Retry</button></p>}<p className="notice">Commission rates are manually assigned per partner and apply to future eligible conversions only. Existing commission records are not recalculated. Custom rates remain available.</p>{message&&<p role="status">{message}</p>}
  {!partnersLoading&&!partnersError&&rows.length?rows.map(p=>{const m=metrics[p.id];return <article className="order-card" key={p.id}><div><strong>{p.display_name||'New applicant'} · {p.status}</strong><p>{p.email||'No email'} · {p.phone||'No phone'}</p><small>Partner ID: {p.public_id||'Assigned on approval'} · Referral code: {p.referral_code||'Not assigned'} · Applied: {new Date(p.created_at).toLocaleDateString()}</small><p><b>Audience check:</b> {p.follower_count||0} followers · {p.follower_verified?'Verified':'Not verified'} {p.follower_proof_url&&<>· <a href={p.follower_proof_url} target="_blank" rel="noreferrer">Open proof ↗</a></>}</p><div className="admin-actions"><label>Configured commission rate <input aria-label={`Custom commission rate for ${p.display_name||p.email||p.id}`} type="number" min="0" max="100" step="0.5" value={rates[p.id]??String(p.commission_rate??'')} onChange={e=>setRates(old=>({...old,[p.id]:e.target.value}))}/>%</label><button className="small-button" disabled={busy===p.id} onClick={()=>saveRate(p.id)}>Save rate</button></div>{p.application_note&&<p>{p.application_note}</p>}
  <p><b>Configured commission:</b> {p.commission_rate==null?'Not set':`${p.commission_rate}%`} · <b>Traffic:</b> {m?m.clicks:metricsErrors[p.id]?'Unavailable':'—'} clicks · <b>Conversions:</b> {m?m.conversions:metricsErrors[p.id]?'Unavailable':'—'}</p><p><b>Click sources:</b> {m?Object.entries(m.sourceTotals).map(([source,count])=><span key={source} style={{display:'block'}}>{source}: {count}</span>):metricsErrors[p.id]?'Unavailable':'Loading…'} · <b>Campaigns:</b> {m?Object.entries(m.campaignTotals).map(([campaign,count])=><span key={campaign} style={{display:'block'}}>{campaign}: {count}</span>):metricsErrors[p.id]?'Unavailable':'Loading…'}</p><p><b>Commission balances:</b> {m?Object.entries(m.currencyTotals).length?Object.entries(m.currencyTotals).map(([currency,b])=><span key={currency} style={{display:'block'}}>{currency} · Total {(b as any).total.toFixed(2)} · Pending {(b as any).pending.toFixed(2)} · Approved/paid {(b as any).approved.toFixed(2)}</span>):'No commissions recorded yet.':metricsErrors[p.id]?'Unavailable':'Loading…'}</p><details><summary>Commission records ({commissionRows[p.id]?.length||0})</summary>{(commissionRows[p.id]||[]).map((c:any)=><p key={c.id}>{c.amount} {c.currency} · {c.status} {c.status==='pending'&&<><button className="small-button" disabled={busy===c.id} onClick={()=>reviewCommission(c.id,'approve')}>Approve commission</button><button className="small-button" disabled={busy===c.id} onClick={()=>reviewCommission(c.id,'reverse')}>Reverse</button></>}</p>)}</details><details><summary>View referred orders ({ordersByPartner[p.id]?.length||0})</summary>{(ordersByPartner[p.id]||[]).length?(ordersByPartner[p.id]||[]).map((c:any,i:number)=><p key={c.id||i}>Order: {c.order_id||c.order?.id||'Recorded conversion'} · {c.status||'Recorded'} · {c.created_at?new Date(c.created_at).toLocaleString():'Date unavailable'}</p>):<p>No conversion records are currently available.</p>}</details>
