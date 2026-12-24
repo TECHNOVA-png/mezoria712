@@ -86,6 +86,7 @@ The CI browser smoke script is `scripts/browser-smoke.mjs` and runs against the 
 - Reduced-motion emulation disables the skip-link transition.
 - Login and registration forms reject missing fields and passwords shorter than eight characters; valid local QA values pass native validation. Password-reset requires a valid email and does not expose a password field. No credentials are submitted and no auth requests are triggered.
 - Contact form independently rejects short messages and malformed email while the other fields are valid, and accepts valid local QA values without sending a message.
+- Customer order payment-proof UI enforces supported file MIME types, non-empty/10 MB size bounds, trimmed 4–120 character transaction references, and disables concurrent submissions while an order action is in flight.
 - Uncaught browser page errors during the exercised routes.
 
 This is an unauthenticated UI smoke test. It does not submit credentials, contact a real customer, create orders, upload payment proofs, approve payments, verify signed downloads, or prove backend authorization. The manual checklist above remains required for those scenarios. The workflow pins its browser runner to Ubuntu 24.04 and Playwright 1.58.2 for reproducible Chromium installation.
