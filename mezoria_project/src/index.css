@@ -824,3 +824,18 @@ html { scroll-behavior: smooth; }
 .privacy-admin-card textarea{width:100%;padding:10px;border:1px solid rgba(75,16,36,.2);background:#fff;color:#25151a}
 .privacy-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:600px){.cookie-consent-backdrop{padding:0}.cookie-consent-panel{max-height:88vh;padding:22px 17px}.cookie-consent-actions{display:grid;grid-template-columns:1fr}.cookie-button{width:100%}.cookie-settings-trigger{left:10px;bottom:10px}.privacy-admin-actions .small-button{flex:1}}
+
+/* Privacy consent history, request audit timeline and deletion verification */
+.cookie-consent-panel :focus-visible,.cookie-settings-trigger:focus-visible{outline:3px solid #c5a477;outline-offset:4px}
+.cookie-consent-history,.privacy-event-timeline{margin:14px 0;padding-left:22px}
+.cookie-consent-history li,.privacy-event-timeline li{padding:8px 0;color:#4b1024;font-size:11px}
+.cookie-consent-history small,.privacy-event-timeline small{display:block;margin-top:4px;color:#88777b;font-size:9px;line-height:1.6}
+.privacy-export-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:22px 0;padding:20px}
+.privacy-export-panel strong{color:#4b1024;font-size:13px}
+.privacy-export-panel p{max-width:600px;margin:7px 0 0;color:#75646a;font-size:11px;line-height:1.8}
+.privacy-verification-state{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid rgba(197,164,119,.55);background:rgba(197,164,119,.09)}
+.privacy-verification-state strong{color:#4b1024;font-size:11px}
+.privacy-verification-state small{color:#75646a;font-size:10px;line-height:1.7}
+.privacy-event-timeline{border-left:1px solid rgba(75,16,36,.16)}
+.privacy-event-timeline li{padding-left:8px}
+@media(max-width:600px){.privacy-export-panel{align-items:stretch;flex-direction:column}.privacy-export-panel .pill-button{width:100%}}
