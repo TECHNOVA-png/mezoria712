@@ -154,6 +154,11 @@ checks.push(
   ['Inventory dashboard lists products requiring restock', inventoryManager.includes('Restock attention') && inventoryManager.includes('lowStockProducts.map')],
 );
 
+checks.push(
+  ['Product detail page distinguishes sold-out, limited and available stock', productDetails.includes('Currently sold out') && productDetails.includes('Limited stock available') && productDetails.includes('In stock and ready to ship within Pakistan')],
+  ['Product stock status is only shown for tracked physical products', productDetails.includes('isPhysical&&product.track_inventory&&')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
