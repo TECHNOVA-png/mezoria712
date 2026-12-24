@@ -142,6 +142,13 @@ checks.push(
   ['Inventory movements use the atomic stock adjustment RPC', inventoryManager.includes("rpc('admin_adjust_product_stock'")],
 );
 
+checks.push(
+  ['Admin order refresh prevents duplicate queue loads', app.includes('if(!supabase||ordersLoading)return') && app.includes('setOrdersLoading(true)')],
+  ['Admin order refresh always clears loading state', app.includes('finally{setOrdersLoading(false);}')],
+  ['Admin payment proof links are signed independently without failing the order queue', app.includes('Promise.all(list.map(async o=>') && app.includes('Could not create temporary payment proof link.')],
+  ['Admin order queue has a clear empty state', app.includes('No customer orders yet. New purchases will appear here.')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
