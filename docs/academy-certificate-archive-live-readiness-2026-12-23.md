@@ -1,6 +1,6 @@
 # Academy certificate archive — live readiness review
 
-Date: 2026-12-23  
+Date: 2026-12-23 (refreshed 2026-12-24)  
 Repository branch: `feature/mezoria-chatbot-panels-20261221`  
 Reviewed repository head at this documentation update: `d0d7c6aa`.
 
@@ -9,7 +9,7 @@ This is a read-only production review plus repository-only fixes. No migration, 
 ## Review outcomes
 
 1. **CI:** latest code build verification for `ef3a8011` completed successfully (2/2). The subsequent documentation-only commit `45ae80e4` did not trigger a workflow run.
-2. **Migration ledger:** live migration history ends at `20261223115730`. The repository contains 13 Academy/payment/support migrations after or around that point which are not recorded in live history (including the new quiz-answer validation hardening migration). Treat these as pending until each effect is reconciled; do not bulk-push or fabricate ledger entries.
+2. **Migration ledger (read-only refresh 2026-12-24):** live migration history now includes `20261223190003` (`atomic_payment_proof_submission`). Of the 13 relevant repository migrations reviewed, that payment-proof RPC migration is recorded live and the other 12 remain pending. Do not bulk-push or fabricate ledger entries.
 3. **Certificate schema:** live `course_certificates` has the original identity columns, `UNIQUE(enrollment_id)`, unique certificate code, and status check `issued|revoked`. It does not yet have `revoked_at`, `revoked_by`, `certificate_version`, or `reissued_from_certificate_id`. The live table therefore cannot yet support immutable multi-version reissue.
 4. **Archive schema:** live `course_certificate_archives` table and `course-certificates` Storage bucket are absent. The existing `course-files` and `payment-proofs` buckets are private; neither is a substitute for the certificate archive.
 5. **Archive Edge Function:** `archive-course-certificate` is absent from the live function inventory. The repository archive UI is therefore not production-functional yet and should remain behind the migration/deployment gate.
@@ -33,11 +33,11 @@ Verified from the linked project's read-only catalog and deployed function sourc
 
 ## Migration dependency review (source inspection)
 
-The 12 pending files were inspected to identify safe relative ordering. This is a source-level dependency map, not approval to apply them:
+The 12 pending files were inspected to identify safe relative ordering. The already-recorded payment-proof RPC is included below as a prerequisite reference. This is a source-level dependency map, not approval to apply them:
 
 | Migration | Required dependency / rollout note |
 |---|---|
-| `20261223110000_atomic_payment_proof_submission` | Existing orders, payments, and payment_audit_log schema; function locks order/payment rows and writes a customer proof-submission audit event. |
+| `20261223190003_atomic_payment_proof_submission` (recorded live) | Existing orders, payments, and payment_audit_log schema; function locks order/payment rows and writes a customer proof-submission audit event. Verify the live definition before deploying its repository Edge Function. |
 | `20261223113000_membership_lifecycle` | Existing memberships and audit_logs; expiry RPC is service_role-only. Renewal view is also service_role-only. |
 | `20261223120000_ai_tutor_persistent_quota` | Creates its own quota table; service_role-only RPCs. Purge is not scheduled automatically—requires a trusted scheduler. |
 | `20261223123000_academy_quiz_integrity` | Requires existing course_quiz_attempts and submit_course_quiz_for_user(uuid,uuid,jsonb); locks that RPC to service_role. |
@@ -61,7 +61,7 @@ A second catalog/data review was performed after the dependency map:
 - **Quiz submission integration:** live `submit-course-quiz` v1 verifies the bearer token with `auth.getUser(token)`, derives `p_user_id` from that user, and calls the grading RPC through a service-role client. Repository hardening now also requires `application/json`, caps the streamed request body at 64 KiB (not just the declared Content-Length), cancels oversized streams, rejects non-object top-level payloads, and rejects answer indexes above 7 before the RPC. Static security-audit assertions cover the streaming cap and index bounds. The endpoint now maps internal RPC failures to safe client messages, logs only the database error code and mapped status, returns 415 for unsupported content types, and avoids returning parser details. CI now runs `deno check` against this Edge Function using Deno 2. This is compatible with `20261223123000` revoking browser execution and granting service_role. The existing deployed SQL grading RPC accepts a JSON answer object where `selected_option` can be null: its comparison checks do not reject NULL, potentially recording a malformed answer as incorrect. Added `20261223210000_harden_quiz_answer_validation.sql` to reject non-object answers, missing/non-numeric/fractional/negative/out-of-range options before an attempt is stored. Static security-audit assertions cover these cases.
 - **Lesson progress:** live `lesson_progress` contains 0 rows. Current learner dashboard source writes progress through `save_lesson_progress` RPC and does not directly upsert/update the table. The admin lesson manager edits `lessons`, not learner progress. This supports the intended `20261223133000` then `20261223160000` sequence; still recheck other custom clients before removing direct grants.
 - **Payment proof:** live database has 4 orders and 4 matching payment rows, exactly one payment per order. Three orders are `failed` with `rejected` payments; one is `paid` with an `approved` payment. The atomic RPC allows the rejected failed orders to resubmit and rejects the paid order. The live event-source CHECK permits `order`, matching the new RPC audit event.
-- **Payment Edge Function deployment gate:** live `submit-payment-proof` v6 still performs separate order and payment updates (not atomic). Repository source now validates the stored proof and calls `submit_payment_proof_atomic`. Apply and verify `20261223110000` before deploying that repository Edge Function; deploying it first will fail because the RPC does not yet exist. Do not treat the live v6 endpoint as atomic.
+- **Payment Edge Function deployment gate:** live `submit-payment-proof` v6 still performs separate order and payment updates (not atomic). Repository source now validates the stored proof and calls `submit_payment_proof_atomic`. The `20261223190003` migration is now recorded in the live ledger and the RPC exists. Re-verify its live definition and run disposable-order integration tests before deploying the repository Edge Function. Do not treat the live v6 endpoint as atomic.
 - **Contact enquiries:** live `contact_messages` contains 1 row and currently has no trigger. The ownership migration adds a nullable `user_id` and before-insert trigger; existing row remains unassigned, while future authenticated inserts can be tied to their account. Existing admin read/update/delete policies remain present; the migration adds customer own-row reads.
 - **Membership lifecycle:** live `memberships` contains 0 rows, and the referenced `audit_logs` columns exist. The expiry function is service-role-only; no scheduler is created by this migration, so expiry will not run automatically without a trusted scheduled invocation.
 
@@ -71,7 +71,7 @@ These observations do not authorize migration application or Edge Function deplo
 
 Do not enable the archive UI in production until all gates pass:
 
-1. Reconcile all missing migration versions with the full live schema, policies, triggers, grants, indexes, functions and migration ledger. The current divergence includes `20261223110000`, `20261223113000`, `20261223120000`, `20261223123000`, `20261223130000`, `20261223133000`, `20261223150000`, `20261223160000`, `20261223170000`, `20261223180000`, `20261223190000`, `20261223200000`, and `20261223210000`.
+1. Reconcile all missing migration versions with the full live schema, policies, triggers, grants, indexes, functions and migration ledger. The current divergence includes `20261223113000`, `20261223120000`, `20261223123000`, `20261223130000`, `20261223133000`, `20261223150000`, `20261223160000`, `20261223170000`, `20261223180000`, `20261223190000`, `20261223200000`, and `20261223210000`.
 2. Confirm and install the prerequisites for certificate lifecycle audit and versioned reissue. Preserve every existing certificate code and row.
 3. Apply `20261223200000_private_certificate_pdf_archive.sql` only after its certificate-table prerequisites are live. Verify private bucket settings, RLS and the absence of browser Storage object policies.
 4. Deploy the updated `verify-course-certificate` only after `revoked_at` exists and is verified. Keep its public verification route and self-validation behavior consistent with the deployed configuration.
