@@ -18,6 +18,8 @@ const privacyRequestPage = read('src/pages/Privacy/PrivacyRequestPage.tsx');
 const adminPrivacyRequests = read('src/pages/Admin/AdminPrivacyRequests.tsx');
 const privacyMigration = read('../supabase/migrations/20261224290000_privacy_requests.sql');
 const siteShell = read('src/components/layout/SiteShell.tsx');
+const privacyAudit = read('scripts/privacy-regression-audit.mjs');
+const privacyEventsMigration = read('../supabase/migrations/20261224300000_privacy_request_audit_and_verified_deletion.sql');
 const dashboardStart = app.indexOf('function Dashboard()');
 const adminStart = app.indexOf('function Admin()');
 const checkoutStart = app.indexOf('function Checkout(');
@@ -86,7 +88,11 @@ checks.push(
   ['Privacy requests do not expose public or anonymous table access', /revoke all on public\.privacy_requests from public, anon/.test(privacyMigration)],
   ['Privacy request admin page checks admin role before loading records', /eq\('role','admin'\)/.test(adminPrivacyRequests) && /privacy_requests/.test(adminPrivacyRequests)],
   ['Privacy centre and admin queue are registered and linked from the site footer', /path="\/privacy-request"/.test(app) && /path="\/admin\/privacy-requests"/.test(app) && /to="\/privacy-request"/.test(siteShell)],
-  ['Cookie preferences are mounted on the public site shell', /<CookieConsent\/>/.test(siteShell) && /import CookieConsent/.test(siteShell)]
+  ['Cookie preferences are mounted on the public site shell', /<CookieConsent\/>/.test(siteShell) && /import CookieConsent/.test(siteShell)],
+  ['Privacy regression suite is included in project scripts', /audit:privacy/.test(read('package.json')) && /Privacy regression audit/.test(privacyAudit)],
+  ['Privacy request event audit runs after parent request insert/update', /after insert or update on public\.privacy_requests/.test(privacyEventsMigration)],
+  ['Deletion fulfilment is blocked until identity verification is recorded', /new\.identity_verified_at is null/.test(privacyEventsMigration)],
+  ['Privacy event audit preserves status metadata without copying request narratives', /privacy_request_events/.test(privacyEventsMigration) && /old_status, new_status/.test(privacyEventsMigration)]
 );
 
 let passed = 0;
