@@ -49,6 +49,8 @@ const paymentAudit = read("src/pages/Admin/PaymentAuditLog.tsx");
 const controlCharacterRegex = String.raw`/[\u0000-\u001f]/`;
 const matchesControlCharacter = /[\u0000-\u001f]/;
 
+const vercelConfig = JSON.parse(read('vercel.json'));
+const globalHeaders = new Map(vercelConfig.headers?.[0]?.headers?.map(header => [header.key.toLowerCase(), header.value]) || []);
 const checks = [
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
   ["Customer payment proof enforces a 10 MB limit", app.includes("10*1024*1024")],
@@ -236,6 +238,13 @@ const checks = [
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 ];
 
+  ["Global headers prevent MIME sniffing and framing", globalHeaders.get("x-content-type-options") === "nosniff" && globalHeaders.get("x-frame-options") === "DENY"],
+  ["HSTS enforces HTTPS for the domain and subdomains", /max-age=63072000; includeSubDomains/.test(globalHeaders.get("strict-transport-security") || "")],
+  ["Cross-origin opener isolation is enabled", globalHeaders.get("cross-origin-opener-policy") === "same-origin"],
+  ["Legacy cross-domain policy files are disabled", globalHeaders.get("x-permitted-cross-domain-policies") === "none"],
+  ["DNS prefetch is disabled", globalHeaders.get("x-dns-prefetch-control") === "off"],
+  ["Referrer and browser feature policies remain restrictive", globalHeaders.get("referrer-policy") === "strict-origin-when-cross-origin" && /camera=\(\), microphone=\(\), geolocation=\(\)/.test(globalHeaders.get("permissions-policy") || "")],
+  ["SPA rewrite remains configured after security header changes", vercelConfig.rewrites?.some(rule => rule.source === "/(.*)" && rule.destination === "/index.html")],
 for (const [name, passed] of checks) {
   console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
   assert.ok(passed, name);
