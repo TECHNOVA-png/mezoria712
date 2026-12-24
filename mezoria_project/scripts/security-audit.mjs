@@ -26,6 +26,7 @@ const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_
 const learnerProgressSummary = read("../supabase/migrations/20261223130000_learner_course_progress_summary.sql");
 const paymentProofRpc = read("../supabase/migrations/20261223190003_atomic_payment_proof_submission.sql");
 const paymentProofLockdown = read("../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql");
+const customerCancellationLockdown = read("../supabase/migrations/20261224280000_customer_order_cancellation_stock_release.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const customerDownloadsFunction = read("../supabase/functions/get-my-downloads/index.ts");
 const membershipLifecycle = read("../supabase/migrations/20261223113000_membership_lifecycle.sql");
@@ -216,6 +217,9 @@ const checks = [
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Rejected payment proof cannot be resubmitted after checkout stock was released", paymentProofLockdown.includes("v_resubmission and v_order.inventory_reservation_released_at is not null") && paymentProofLockdown.includes("Please place a new order") && !read("src/pages/Dashboard/CustomerOrders.tsx").includes("active.payments?.[0]?.status||''")],
   ["Payment proof RPC rejects duplicate submissions while a proof is already awaiting review", paymentProofLockdown.includes("if v_payment.status not in ('pending','rejected') then") && !paymentProofLockdown.includes("v_payment.status not in ('pending','rejected','proof_submitted')")],
+  ["Customer cancellation is authenticated and restricted to the owner and unpaid unfulfilled orders", customerCancellationLockdown.includes("auth.uid()") && customerCancellationLockdown.includes("user_id = v_user") && customerCancellationLockdown.includes("v_order.status <> 'pending'") && customerCancellationLockdown.includes("v_order.fulfilment_status <> 'unfulfilled'") && customerCancellationLockdown.includes("v_payment.status <> 'pending'")],
+  ["Customer cancellation restores base and hoodie-variant stock atomically and idempotently", customerCancellationLockdown.includes("inventory_reservation_released_at is null") && customerCancellationLockdown.includes("public.product_variants") && customerCancellationLockdown.includes("public.products") && customerCancellationLockdown.includes("order_deduction") && customerCancellationLockdown.includes("return_restock") && customerCancellationLockdown.includes("for update")],
+  ["Customer cancellation records order and payment audit events and exposes RPC only to authenticated users", customerCancellationLockdown.includes("customer_order_cancelled") && customerCancellationLockdown.includes("customer_payment_cancelled") && customerCancellationLockdown.includes("revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon") && customerCancellationLockdown.includes("to authenticated")],
   ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
   ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
   ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
