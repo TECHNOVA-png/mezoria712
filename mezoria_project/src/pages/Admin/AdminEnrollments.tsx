@@ -24,14 +24,19 @@ export function AdminEnrollments() {
     if (!supabase) { setLoading(false); setError('Supabase is not configured.'); return; }
     setLoading(true);
     setError('');
-    const { data, error } = await supabase
-      .from('enrollments')
-      .select('id,status,enrolled_at,user_id,course_id,courses(title)')
-      .order('enrolled_at', { ascending: false })
-      .limit(5000);
-    if (error) setError(error.message);
-    else setRows((data || []) as unknown as Row[]);
-    setLoading(false);
+    try {
+      const { data, error } = await supabase
+        .from('enrollments')
+        .select('id,status,enrolled_at,user_id,course_id,courses(title)')
+        .order('enrolled_at', { ascending: false })
+        .limit(5000);
+      if (error) setError(error.message);
+      else setRows((data || []) as unknown as Row[]);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not load course enrolments.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
