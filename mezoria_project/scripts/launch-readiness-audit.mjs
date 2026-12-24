@@ -63,7 +63,7 @@ const checks = [
   ['Download links are short-lived signed URLs', /createSignedUrl\(row\.object_path, 300\)/.test(downloadsFunction)],
   ['Download authorization checks the joined order relation before signing', /row\.order_items\?\.\[0\]/.test(downloadsFunction) && /item\?\.orders\?\.\[0\]/.test(downloadsFunction)],
   ['Download metadata reads the joined product relation safely', /row\.products\?\.\[0\]/.test(downloadsFunction) && /product\?\.title/.test(downloadsFunction)],
-  ['Admin review verifies both paid order and paid payment before enrolment repair', /order\.status === "paid" && currentPayment\.status === "paid" && decision === "approve"/.test(adminReviewFunction)],
+  ['Admin review verifies both paid order and paid payment before enrolment repair', /order\.status === "paid" && currentPayment\.status === "approved" && decision === "approve"/.test(adminReviewFunction)],
   ['Paid-order enrolment repair is idempotent and does not overwrite existing enrolments', /onConflict: "user_id,course_id", ignoreDuplicates: true/.test(adminReviewFunction)],
   ['Paid-order enrolment repair is limited to courses linked to that order', /from\("order_items"\)\.select\("course_id"\)\.eq\("order_id", orderId\)/.test(adminReviewFunction)],
 ];
