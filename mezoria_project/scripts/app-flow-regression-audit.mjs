@@ -160,6 +160,8 @@ checks.push(
 );
 
 checks.push(
+  ['Product detail stock label uses the selected hoodie variant stock and threshold', productDetails.includes('selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0)') && productDetails.includes('selectedStock<=selectedLowStockThreshold')],
+  ['Product detail resets previous hoodie variant state when navigating between products', productDetails.includes('setVariants([]); setHasVariantDefinitions(false); setSelectedSize(\'\'); setSelectedColor(\'\');')],
   ['Product detail page distinguishes sold-out, limited and available stock', productDetails.includes('Currently sold out') && productDetails.includes('Limited stock available') && productDetails.includes('In stock and ready to ship within Pakistan')],
   ['Product stock status is only shown for tracked physical products', productDetails.includes('isPhysical&&product.track_inventory&&')],
 );
@@ -175,6 +177,8 @@ checks.push(
 
 checks.push(
   ['Public shop uses variant-definition summary to prevent inactive-variant stock fallback', shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)')],
+  ['Public shop refreshes stock when hoodie variants change and cleans up both realtime channels', shop.includes("supabase?.channel('shop-variants-live')") && shop.includes("table: 'product_variants'") && shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
   ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
   ['Public shop removes its realtime channel on unmount', shop.includes('removeChannel(channel)')],
 );
