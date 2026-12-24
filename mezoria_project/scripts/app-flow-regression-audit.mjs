@@ -40,6 +40,15 @@ const checks = [
   ['Cart restore handles invalid local storage JSON', /try\{return JSON\.parse\(window\.localStorage\.getItem\('mezoria_cart'/.test(app) && /catch\{return \[\]\}/.test(app)],
 ];
 
+checks.push(
+  ['Inventory page reports missing Supabase configuration', inventory.includes('Supabase is not configured.')],
+  ['Inventory loader catches failures and clears loading state', inventory.includes('catch (cause)') && inventory.includes('finally {') && inventory.includes('setBusy(false)')],
+  ['Inventory refresh preserves the current product selection', inventory.includes('setProduct((current) => current || nextProducts[0]?.id || \'\')')],
+  ['Inventory updates reject missing product selection and invalid quantities', inventory.includes('if (!product)') && inventory.includes('Number.isSafeInteger(amount)')],
+  ['Inventory update prevents duplicate submissions and surfaces RPC errors', inventory.includes('if (!supabase || busy) return;') && inventory.includes('if (movementError) throw movementError;')],
+  ['Inventory form has an explicit empty-stock state', inventory.includes('No tracked physical products available') && inventory.includes('!products.length')],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
