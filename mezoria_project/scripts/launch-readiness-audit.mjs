@@ -58,7 +58,7 @@ const checks = [
   ['Checkout does not create orders without an authenticated user', /if\(!user\)return <section/.test(checkout)],
   ['Download endpoint parses a standard Bearer authorization header', /authHeader\.replace\(\/\^Bearer\\s\+\/i/.test(downloadsFunction)],
   ['Course order endpoint parses a standard Bearer authorization header', /replace\(\/\^Bearer\\s\+\/i/.test(courseOrderFunction)],
-  ['Download endpoint validates the caller token before reading private files', /auth\.getUser\(token\)/.test(downloadsFunction) && /\.eq\('user_id', user\.id\)/.test(downloadsFunction)],
+  ['Download endpoint validates the caller token before reading private files', /auth\.getUser\(token\)/.test(downloadsFunction) && /\.eq\(["']user_id["'], user\.id\)/.test(downloadsFunction)],
   ['Download links are short-lived signed URLs', /createSignedUrl\(row\.object_path, 300\)/.test(downloadsFunction)],
 ];
 
