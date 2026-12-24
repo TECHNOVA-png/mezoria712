@@ -18,6 +18,13 @@ const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
 const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
 const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
 const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
+const shop = read('src/pages/Shop/Shop.tsx');
+const productDetails = read('src/pages/Product/ProductDetails.tsx');
+const productService = read('src/services/productService.ts');
+const productTypes = read('src/types/index.ts');
+const checkoutStart = app.indexOf('function Checkout(');
+const checkoutEnd = app.indexOf('\\nfunction Dashboard(', checkoutStart);
+const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
 
 const checks = [
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
@@ -80,6 +87,20 @@ checks.push(
   ['Admin overview analytics fail visibly rather than replacing failed counts with zeros', adminOverview.includes('if (failed?.error) throw failed.error;') && adminOverview.includes('Business overview could not be refreshed')],
   ['Admin overview refresh always clears its loading state', adminOverview.includes('finally {') && adminOverview.includes('setBusy(false);')],
   ['Admin overview preserves currency-separated paid revenue totals', adminOverview.includes('revenueByCurrency[currency]') && adminOverview.includes("const currency = o.currency || 'PKR'")],
+);
+
+checks.push(
+  ['COD checkout confirms the order without requesting advance payment proof', checkout.includes("orderMethod==='cod'") && checkout.includes('No advance payment or payment screenshot is required')],
+  ['COD checkout clears the cart after successful order creation', checkout.includes("if((json.payment_method||method)==='cod')") && checkout.includes('clear();setFile(null);setReference(\'\')')],
+  ['COD orders show a tracking link and bypass manual payment-proof submission', checkout.includes('to="/orders"') && checkout.includes("orderMethod==='cod'") && checkout.includes('if(busy||orderMethod===\'cod\')return')],
+  ['Checkout prevents duplicate order creation and duplicate proof submissions', checkout.includes('if(busy||order)return') && checkout.includes('if(busy||orderMethod===\'cod\')return')],
+  ['Payment proof upload is removed when submission never starts', checkout.includes('uploadedPath&&!requestStarted') && checkout.includes(".remove([uploadedPath])" )],
+  ['Uncertain payment proof submissions retain the private file for reconciliation', checkout.includes('uploadedPath&&requestStarted') && checkout.includes('retaining the private upload')],
+  ['Published product catalogue fetches stock availability fields', productService.includes('track_inventory,stock_quantity,low_stock_threshold')],
+  ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
+  ['Shop marks tracked physical products with zero stock as sold out', shop.includes('Number(product.stock_quantity ?? 0) < 1') && shop.includes('SOLD OUT')],
+  ['Shop prevents adding tracked sold-out products to the cart', shop.includes('disabled={outOfStock}') && shop.includes("outOfStock ? <span>Sold out</span>")],
+  ['Product detail page also blocks adding tracked sold-out products', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock}')],
 );
 
 let passed=0;
