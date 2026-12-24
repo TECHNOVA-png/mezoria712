@@ -66,7 +66,7 @@ export default function PrivacyRequestPage() {
       }
       const payload={exported_at:new Date().toISOString(),account:{id:user.id,email:authData.user.email,created_at:authData.user.created_at},profile,orders:orders||[],payments,downloads:downloads||[],privacy_requests:requests||[],excluded:{payment_webhook_payloads:'Not included; internal security records.',private_payment_proof_files:'Not included; stored separately in private storage.',administrator_notes:'Not included.'}};
       const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='mezoria-personal-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+      const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='mezoria-personal-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
       setMessage('Your account data export has been generated in this browser.');
     }catch{setMessage('We could not generate your export. Please retry or submit an access request.');}
     finally{setExportBusy(false);}
