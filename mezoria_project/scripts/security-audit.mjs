@@ -215,6 +215,7 @@ const checks = [
   ["Paid affiliate recovery ledger is visible to admins", affiliateAdmin.includes("<RecoveryBalance") && recovery.includes("affiliate_recovery_ledger")],
   ["Affiliate repayment requires an external reference", recovery.includes("p_reference") && recovery.includes("Confirm this repayment has actually been received")],
   ["Rejected payment proof cannot be resubmitted after checkout stock was released", paymentProofLockdown.includes("v_resubmission and v_order.inventory_reservation_released_at is not null") && paymentProofLockdown.includes("Please place a new order") && !read("src/pages/Dashboard/CustomerOrders.tsx").includes("active.payments?.[0]?.status||''")],
+  ["Payment proof RPC rejects duplicate submissions while a proof is already awaiting review", paymentProofLockdown.includes("if v_payment.status not in ('pending','rejected') then") && !paymentProofLockdown.includes("v_payment.status not in ('pending','rejected','proof_submitted')")],
   ["Payment audit history is read-only", paymentAudit.includes("payment_audit_log") && !paymentAudit.includes(".update(") && !paymentAudit.includes(".delete(")],
   ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
   ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
