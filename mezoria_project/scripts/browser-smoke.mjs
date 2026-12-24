@@ -65,6 +65,9 @@ try {
       assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
       assert.equal(await drawer.evaluate(element => element.inert), true, 'Closed mobile drawer must be inert');
       assert.equal(await page.locator('.site-header .mobile-menu-toggle').getAttribute('aria-expanded'), 'false');
+      assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('mobile-menu-toggle')), true, 'Escape should leave focus on the menu toggle');
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.closest('.mobile-drawer') !== null), false, 'Tab must not move focus into a closed mobile drawer');
     }
     await page.close();
   }
