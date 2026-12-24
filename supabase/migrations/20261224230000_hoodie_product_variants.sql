@@ -36,7 +36,7 @@ begin
     alter publication supabase_realtime add table public.product_variants;
   end if;
 end;
-$;
+$$;
 
 alter table public.product_variants enable row level security;
 grant select on public.product_variants to anon, authenticated;
@@ -451,7 +451,7 @@ begin
     'previous_quantity', v_variant.stock_quantity, 'new_quantity', v_after
   );
 end;
-$;
+$$;
 
 revoke all on function public.admin_adjust_product_variant_stock(uuid, integer, text, text) from public, anon;
 grant execute on function public.admin_adjust_product_variant_stock(uuid, integer, text, text) to authenticated;
