@@ -17,7 +17,7 @@ const checks=[
  ['custom domain rows are protected by RLS',/enable row level security/.test(migration)&&/private\.is_active_seller_store_member\(store_id\)/.test(migration)],
  ['domain request RPC requires authentication',/request_seller_store_domain[\s\S]*?auth\.uid\(\)/.test(migration)],
  ['domain removal is owner-only',/remove_seller_store_domain[\s\S]*?m\.role='owner'/.test(migration)],
- ['only service role can activate verified domains',/coalesce\(auth\.role\(\),' '\)='service_role'|coalesce\(auth\.role\(\),' '\)<>\s*'service_role'/.test(migration)===false&&/grant execute on function public\.activate_seller_store_domain\(uuid,boolean\) to service_role/.test(migration)],
+ ['only service role can activate verified domains',migration.includes("if coalesce(auth.role(),'')<>'service_role'")&&migration.includes('grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role')],
  ['verification endpoint authenticates the caller',/auth\.getUser\(token\)/.test(edge)],
  ['verification endpoint checks active store membership',/seller_store_memberships/.test(edge)&&/owner","manager/.test(edge)],
  ['verification checks DNS TXT using an external resolver',/cloudflare-dns\.com/.test(edge)&&/type:"TXT"/.test(edge)],
