@@ -189,11 +189,13 @@ $$;
 revoke all on function public.request_seller_store_domain(uuid,text) from public,anon;
 revoke all on function public.get_seller_store_domain_challenge(uuid) from public,anon;
 revoke all on function public.remove_seller_store_domain(uuid) from public,anon;
-revoke all on function public.mark_seller_store_domain_verified(uuid) from public,anon,authenticated;\nrevoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
+revoke all on function public.mark_seller_store_domain_verified(uuid) from public,anon,authenticated;
+revoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.request_seller_store_domain(uuid,text) to authenticated;
 grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated;
 grant execute on function public.remove_seller_store_domain(uuid) to authenticated;
-grant execute on function public.mark_seller_store_domain_verified(uuid) to service_role;\ngrant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
+grant execute on function public.mark_seller_store_domain_verified(uuid) to service_role;
+grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
 
 comment on table public.seller_store_domains is
   'Custom-domain claims and DNS verification. Active routing requires separate host and SSL provisioning.';
