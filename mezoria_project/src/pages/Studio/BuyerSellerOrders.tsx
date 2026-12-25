@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useState,type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
+import {SellerStoreNotificationInbox} from './SellerStoreNotificationInbox';
 
 type Order={id:string;order_number:string;currency:'PKR'|'USD';subtotal:number;shipping_fee:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;updated_at:string;shipping_snapshot:Record<string,string>;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null;cancellation_reason:string|null};
 type Item={id:string;order_id:string;product_snapshot:{title?:string};variant_snapshot?:{sku?:string;options?:Record<string,string>}|null;quantity:number;line_total:number};
@@ -23,6 +24,7 @@ export function BuyerSellerOrders(){
  async function cancelOrder(event:FormEvent<HTMLFormElement>,orderId:string){event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);setCancelBusy(orderId);setError('');try{const {error:cancelError}=await supabase.rpc('cancel_unpaid_seller_store_order',{p_order_id:orderId,p_reason:String(form.get('reason')||'Buyer requested cancellation').trim()});if(cancelError)throw cancelError;await refresh();}catch(cause){setError(cause instanceof Error?cause.message:'Order cancellation failed.');}finally{setCancelBusy(null);}}
  async function submitReturn(event:FormEvent<HTMLFormElement>,orderId:string){event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);setReturnBusy(orderId);setError('');try{const {error:requestError}=await supabase.rpc('submit_seller_store_return_request',{p_order_id:orderId,p_reason:String(form.get('reason')||''),p_details:String(form.get('details')||'').trim()});if(requestError)throw requestError;await refresh();}catch(cause){setError(cause instanceof Error?cause.message:'Return request could not be submitted.');}finally{setReturnBusy(null);}}
  return <main className="content-section" style={{maxWidth:1040,margin:'0 auto'}}><div className="page-intro" style={{textAlign:'left'}}><span className="eyebrow">YOUR ACCOUNT / SELLER STORES</span><h1>Your store orders.</h1><p>Follow payment review and order status for purchases made from independent MÉZORIA seller stores.</p></div>
+  <SellerStoreNotificationInbox/>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}><Link to="/dashboard">Back to account</Link><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading}>Refresh orders</button></div>
   {error&&<p className="notice" role="alert">{error} <Link to="/login">Sign in ↗</Link></p>}
   {loading?<p>Loading orders…</p>:orders.length===0?<div className="glass-panel info-panel"><h2>No seller-store orders yet</h2><p>Orders from independent seller storefronts will appear here.</p><Link to="/website-builder">Explore MÉZORIA Studio</Link></div>:<div style={{display:'grid',gap:14,marginTop:18}}>
