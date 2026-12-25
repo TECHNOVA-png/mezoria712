@@ -11,7 +11,7 @@ const checks=[
  ['Aging risks identify stale pending and approved requests',/pending_over_72h/.test(sql)&&/approved_over_7d/.test(sql)],
  ['Only matched payouts can be marked reconciled',/Only a matched payout ledger can be marked reconciled/.test(sql)],
  ['Review annotations do not mutate ledger entries',/does not create, alter, or initiate a payout transfer/.test(sql)&&!/update public\.seller_store_ledger_entries/i.test(sql)],
- ['UI provides currency exposure, filters and admin notes',/PKR/.test(ui)&&/USD/.test(ui)&&/Ledger exceptions/.test(ui)&&/Admin reconciliation note/.test(ui)],
+ ['UI provides currency exposure, filters, search, safe CSV export and admin notes',/PKR/.test(ui)&&/USD/.test(ui)&&/Ledger exceptions/.test(ui)&&/Admin reconciliation note/.test(ui)&&/Export filtered CSV/.test(ui)&&/createObjectURL/.test(ui)&&/matchesSearch/.test(ui)],
  ['Payout reconciliation is mounted in admin payout review',/AdminSellerPayoutReconciliation/.test(payout)&&/<AdminSellerPayoutReconciliation\/>/.test(payout)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Payout reconciliation audit failed: '+name);
