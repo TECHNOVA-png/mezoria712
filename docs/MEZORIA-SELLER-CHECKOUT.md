@@ -48,3 +48,17 @@ Set these build environment variables in the Amplify console (never commit real 
 The publishable/anon client key is intended for browser use; database security must come from Supabase RLS and RPC authorization. Never put a Supabase service-role key, Gemini secret, SMTP password, or other server secret in a `VITE_*` variable.
 For React Router history fallback, configure an Amplify rewrite from app routes to `/index.html` with status 200, while leaving real asset paths untouched. Add the custom domain only after the production branch, environment variables, auth redirect URLs, and Supabase allowed origins are verified.
 Before enabling any paid AWS service, check the selected Amplify plan and its allowance model in the AWS console, create an AWS Budget alert, and confirm that the chosen plan pauses at limits or that overages are disabled. AWS plan limits and billing products can change; do not assume every AWS service is included in Amplify's free allowance.
+
+
+## Buyer storefront checkout and order tracking
+- Public route `/store/:slug` now renders the buyer storefront experience with product bag, delivery form, and checkout.
+- Buyer must be signed in with a verified email before an order can be created.
+- Checkout sends product IDs and quantities only; the database RPC calculates current prices, validates stock, enforces one currency per order, and creates the order snapshot.
+- Backend currently accepts physical products only. Digital product checkout is intentionally blocked until secure digital fulfilment/download entitlement is implemented.
+- Delivery fields are required and validated server-side: recipient, phone, address, city, region and country.
+- Payment methods currently exposed: manual wallet, bank transfer, and cash on delivery. Seller payment destination details are not stored in the seller profile yet; buyers must obtain transfer details directly from the seller before paying.
+- Payment receipt uploads go to the private `seller-payment-proofs` bucket (PNG/JPEG/WEBP/PDF, 10 MB maximum). The client submits the object path and transaction reference to the buyer-owned RPC. No public object URL is created.
+- Order confirmation links to `/my-store-orders`, where buyers can see their own order, payment proof status and delivery status.
+- Migration `20261225170000_seller_order_fulfillment_tracking.sql` adds owner/manager-only fulfilment updates. The server enforces verified payment and the sequence paid → processing → shipped → completed. Sellers may add a courier reference, HTTPS tracking URL and buyer note.
+- Courier integrations are not automatic. The seller enters a courier link; the buyer can open it from order history.
+- COD is a manual seller fulfilment workflow; it is not an online payment capture.
