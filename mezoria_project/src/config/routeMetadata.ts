@@ -22,6 +22,7 @@ const routes: Array<{ pattern: RegExp; metadata: PageMetadata }> = [
   { pattern: /^\/blog\/?$/, metadata: { title: 'The MÉZORIA Journal — Ideas, Guides & Insights', description: 'Read practical guides and ideas on creativity, digital business, technology and learning.', index: true } },
   { pattern: /^\/blog\/[^/]+\/?$/, metadata: { title: 'Journal Article | MÉZORIA', description: 'Read insights and practical ideas from the MÉZORIA Journal.', index: true } },
   { pattern: /^\/affiliate\/?$/, metadata: { title: 'MÉZORIA Partner Programme', description: 'Discover the MÉZORIA partner programme, referral guidelines and application information.', index: true } },
+  { pattern: /^\/store\/[^/]+\/?$/, metadata: { title: 'Independent Storefront | MÉZORIA', description: 'Explore an independent seller storefront powered by MÉZORIA.', index: true } },
   { pattern: /^\/website-builder\/?$/, metadata: { title: 'Website Studio | MÉZORIA', description: 'Explore the MÉZORIA Website Studio and its storefront creation experience.', index: true } },
   { pattern: /^\/seller-dashboard\/[^/]+\/products\/?$/, metadata: { title: 'Seller Product Catalogue | MÉZORIA', description: 'Manage private product drafts and published catalogue entries for your seller store.', index: false } },
   { pattern: /^\/seller-dashboard\/[^/]+\/editor\/?$/, metadata: { title: 'Storefront Editor | MÉZORIA', description: 'Customize and preview your seller storefront draft before publishing.', index: false } },
