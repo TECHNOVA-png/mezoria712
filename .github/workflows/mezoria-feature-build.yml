@@ -144,6 +144,9 @@ jobs:
       - name: Seller SKU variant checkout and stock reservation audit
         working-directory: mezoria_project
         run: npm run audit:seller-variant-checkout
+      - name: Seller return request and refund workflow audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-returns
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
