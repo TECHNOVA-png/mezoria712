@@ -23,6 +23,7 @@ const routes: Array<{ pattern: RegExp; metadata: PageMetadata }> = [
   { pattern: /^\/blog\/[^/]+\/?$/, metadata: { title: 'Journal Article | MÉZORIA', description: 'Read insights and practical ideas from the MÉZORIA Journal.', index: true } },
   { pattern: /^\/affiliate\/?$/, metadata: { title: 'MÉZORIA Partner Programme', description: 'Discover the MÉZORIA partner programme, referral guidelines and application information.', index: true } },
   { pattern: /^\/website-builder\/?$/, metadata: { title: 'Website Studio | MÉZORIA', description: 'Explore the MÉZORIA Website Studio and its storefront creation experience.', index: true } },
+  { pattern: /^\/seller-dashboard\/[^/]+\/products\/?$/, metadata: { title: 'Seller Product Catalogue | MÉZORIA', description: 'Manage private product drafts and published catalogue entries for your seller store.', index: false } },
   { pattern: /^\/seller-dashboard\/[^/]+\/editor\/?$/, metadata: { title: 'Storefront Editor | MÉZORIA', description: 'Customize and preview your seller storefront draft before publishing.', index: false } },
   { pattern: /^\/seller-studio\/?$/, metadata: { title: 'Seller Workspace Preview | MÉZORIA', description: 'Preview the MÉZORIA seller workspace. Store creation, billing and payouts are not active in this preview.', index: false } },
   { pattern: /^\/seller-onboarding-preview\/?$/, metadata: { title: 'Seller Onboarding Preview | MÉZORIA', description: 'Preview guided seller onboarding. No application is submitted and no information is saved.', index: false } },
