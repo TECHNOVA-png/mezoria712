@@ -7,21 +7,21 @@ const app=readFileSync(new URL('mezoria_project/src/App.tsx',root),'utf8');
 const dashboard=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerDashboard.tsx',root),'utf8');
 const profiles=readFileSync(new URL('supabase/migrations/20261225420000_seller_customer_profiles.sql',root),'utf8');
 const checks=[
- ['CRM RPC requires authenticated store membership',/auth\.uid\(\) is null/.test(sql)&&/m\.store_id=p_store_id/.test(sql)&&/m\.is_active=true/.test(sql)],
- ['CRM roles are limited to authorized store staff',/role in\('owner','manager','support_readonly','analyst'\)/.test(sql)],
- ['CRM scopes all customer records to the requested store',/o\.store_id=p_store_id/.test(sql)],
- ['CRM groups customer orders by email and currency',/group by email_key,currency/.test(sql)],
- ['CRM separates verified spend from refunds',/payment_status='verified'/.test(sql)&&/refunded_total/.test(sql)],
- ['CRM repeat and VIP segments use verified purchases',/paid_orders>=5/.test(sql)&&/paid_orders>=2/.test(sql)],
- ['Completed and cancelled orders are not counted as open',/status not in\('completed','cancelled','refunded'\)/.test(sql)],
- ['CRM does not return full street addresses',/shipping_snapshot->>'city'/.test(sql)&&!/shipping_snapshot->>'address' as/.test(sql)],
- ['CRM supports bounded search and customer segments',/p_segment not in\('all','new','repeat','vip'\)/.test(sql)&&/p_limit not between 1 and 250/.test(sql)],
- ['CRM UI includes search, segments and CSV export',/Search customers/.test(page)&&/Customer segment/.test(page)&&/Export CSV/.test(page)],
- ['CRM page is routed and linked from seller dashboard',/seller-dashboard\/:storeId\/customers/.test(app)&&/Customer CRM/.test(dashboard)]
- ['Customer profiles are store-scoped and RLS protected',/unique\(store_id,customer_email_key,currency\)/.test(profiles)&&/enable row level security/.test(profiles)],
- ['Only owners and managers can save customer notes and tags',/role in\('owner','manager'\)/.test(profiles)&&/save_seller_store_customer_profile/.test(profiles)],
- ['Customer notes and tags have server-side length and count limits',/char_length\(p_notes\)>2000/.test(profiles)&&/cardinality\(p_tags\)>10/.test(profiles)],
- ['CRM UI provides private notes and tags with read-only staff controls',/Private customer notes/.test(page)&&/disabled={!canManage}/.test(page)&&/Save customer profile/.test(page)]
+ ['CRM RPC requires authenticated store membership',sql.includes('auth.uid() is null')&&sql.includes('m.store_id=p_store_id')&&sql.includes('m.is_active=true')],
+ ['CRM roles are limited to authorized store staff',sql.includes("role in('owner','manager','support_readonly','analyst')")],
+ ['CRM scopes all customer records to the requested store',sql.includes('o.store_id=p_store_id')],
+ ['CRM groups customer orders by email and currency',sql.includes('group by email_key,currency')],
+ ['CRM separates verified spend from refunds',sql.includes("payment_status='verified'")&&sql.includes('refunded_total')],
+ ['CRM repeat and VIP segments use verified purchases',sql.includes('paid_orders>=5')&&sql.includes('paid_orders>=2')],
+ ['Completed and cancelled orders are not counted as open',sql.includes("status not in('completed','cancelled','refunded')")],
+ ['CRM does not return full street addresses',sql.includes("shipping_snapshot->>'city'")&&!sql.includes("shipping_snapshot->>'address' as")],
+ ['CRM supports bounded search and customer segments',sql.includes("p_segment not in('all','new','repeat','vip')")&&sql.includes('p_limit not between 1 and 250')],
+ ['CRM UI includes search, segments and CSV export',page.includes('Search customers')&&page.includes('Customer segment')&&page.includes('Export CSV')],
+ ['CRM page is routed and linked from seller dashboard',app.includes('seller-dashboard/:storeId/customers')&&dashboard.includes('Customer CRM')],
+ ['Customer profiles are store-scoped and RLS protected',profiles.includes('unique(store_id,customer_email_key,currency)')&&profiles.includes('enable row level security')],
+ ['Only owners and managers can save customer notes and tags',profiles.includes("role in('owner','manager')")&&profiles.includes('save_seller_store_customer_profile')],
+ ['Customer notes and tags have server-side length and count limits',profiles.includes('char_length(p_notes)>2000')&&profiles.includes('cardinality(p_tags)>10')],
+ ['CRM UI provides private notes and tags with read-only staff controls',page.includes('Private customer notes')&&page.includes('disabled={!canManage}')&&page.includes('Save customer profile')]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller customer CRM audit failed: '+name);
 console.log('Seller customer CRM audit passed ('+checks.length+' assertions).');
