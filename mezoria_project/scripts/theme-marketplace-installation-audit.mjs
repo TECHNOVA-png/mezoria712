@@ -27,4 +27,9 @@ for(const [name,ok] of [
  ['seller can preview a published theme before installation',/previewThemeVersionId/.test(editor)&&/STORE THEME PREVIEW/.test(editor)&&/>Preview<\\//.test(editor)],
  ['theme preview is separate from applying, saving and publishing',/Preview only\\. Installing will not publish/.test(editor)&&/applyInstalledThemeLayout/.test(editor)&&/save_seller_storefront_draft/.test(editor)&&/publish_seller_storefront/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
+
+for(const [name,ok] of [
+ ['seller editor detects newer compatible theme releases',/created_at,manifest/.test(editor)&&/Theme update available/.test(editor)],
+ ['seller can install a compatible theme update',/Update theme/.test(editor)&&/installTheme\(theme,latest\)/.test(editor)],
+]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme marketplace installation audit passed.');
