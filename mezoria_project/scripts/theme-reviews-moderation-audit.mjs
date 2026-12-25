@@ -14,7 +14,7 @@ for(const [name,ok] of [
  ['review submission requires the theme to be currently installed and published',/seller_store_theme_installs/.test(migration)&&/i\.theme_id=p_theme_id/.test(migration)&&/v\.status='published'/.test(migration)],
  ['review submission does not claim paid purchase verification',/not a paid-purchase verification/.test(migration)],
  ['moderation is administrator-only and has explicit decisions',/private\.is_admin\(\)/.test(migration)&&/p_decision not in\('approve','reject','hide'\)/.test(migration)],
- ['marketplace offers search, category filters and result counts',/liveThemeSearch/.test(market)&&/liveThemeCategory/.test(market)&&/visibleLiveThemes\.length/.test(market)],
+ ['marketplace offers search, category filters, sorting and pagination',/liveThemeSearch/.test(market)&&/liveThemeCategory/.test(market)&&/visibleLiveThemes\.length/.test(market)&&/liveThemeSort/.test(market)&&/pagedLiveThemes/.test(market)&&/liveThemePageSize=12/.test(market)],
  ['live theme catalogue remains published-only',/eq\('status','published'\)/.test(market)],
  ['approved review ratings are shown on marketplace cards',/publicThemeReviews/.test(market)&&/average\.toFixed\(1\)/.test(market)],
  ['administrator review queue supports status filters and refresh',/Seller theme reviews/.test(admin)&&/moderate_marketplace_theme_review/.test(admin)&&/Refresh reviews/.test(admin)],
