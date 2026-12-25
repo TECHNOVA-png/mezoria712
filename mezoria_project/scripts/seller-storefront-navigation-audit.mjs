@@ -23,3 +23,17 @@ const checks=[
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront navigation audit: '+checks.length+' checks passed.');
+
+const seoMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225160000_seller_storefront_seo_validation.sql',import.meta.url),'utf8');
+const seoChecks=[
+ ['editor exposes SEO title field',editor.includes('SEO title')],
+ ['editor caps SEO title at 60 characters',editor.includes('maxLength={60}')&&editor.includes('>60')],
+ ['editor exposes SEO description field',editor.includes('Meta description')],
+ ['editor caps SEO description at 160 characters',editor.includes('maxLength={160}')&&editor.includes('>160')],
+ ['public page uses configured SEO title',storefront.includes("config.seo?.title")],
+ ['public page uses configured SEO description',storefront.includes("config.seo?.description")],
+ ['database enforces SEO title and description limits',seoMigration.includes("char_length(coalesce(v_seo ->> 'title','')) > 60")&&seoMigration.includes("char_length(coalesce(v_seo ->> 'description','')) > 160")],
+ ['database trigger validates storefront SEO drafts',seoMigration.includes('before insert or update of draft_config')]
+];
+for(const [name,ok] of seoChecks){assert.ok(ok,name);console.log('PASS',name);}
+console.log('Seller storefront SEO audit: '+seoChecks.length+' checks passed.');
