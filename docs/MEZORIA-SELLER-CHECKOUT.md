@@ -120,3 +120,7 @@ Migration `20261225210000_seller_custom_work_orders.sql` adds an optional appare
 - Completion requires the full balance to be collected. A paid work order cannot be cancelled until a refund workflow exists.
 - UI route: `/seller-dashboard/:storeId/work-orders`, linked from Business Manager. Only active store owners and managers can create/update work orders; store members can read the work-order records under RLS.
 - This module is for seller-created custom apparel/work orders and is separate from online storefront orders, online seller revenue and POS sales. Do not double-count custom work-order payments in the existing net-profit report until a dedicated reconciliation is added.
+
+
+## Seller business type
+Migration `20261225220000_seller_business_types.sql` adds owner-controlled business type selection: Mixed / General Store, Clothing & Apparel, Digital Products & Templates, Services & Freelancing, Courses & Education, and Handmade & Custom Goods. The selection is saved on the seller store and is intended to guide which tools are shown; it does not by itself enable digital checkout, payment methods or regulated business features.
