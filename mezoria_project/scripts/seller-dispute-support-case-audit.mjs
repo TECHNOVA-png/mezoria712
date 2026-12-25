@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url);
-const sql=fs.readFileSync(new URL('supabase/migrations/20261225500000_seller_dispute_support_case_history.sql',root),'utf8');
+const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225490000_seller_dispute_support_case_history.sql',root),'utf8');
 const ui=fs.readFileSync(new URL('src/pages/Admin/AdminSellerDisputeCases.tsx',root),'utf8');
 const app=fs.readFileSync(new URL('src/App.tsx',root),'utf8');
 for(const token of ['seller_return_dispute_support_links','seller_return_dispute_case_history','private.is_admin()','admin_list_seller_dispute_cases','admin_escalate_seller_return_dispute','support_escalated','for update','support_ticket_id']) assert.ok(sql.includes(token),`Missing SQL contract: ${token}`);
