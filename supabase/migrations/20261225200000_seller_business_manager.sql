@@ -221,6 +221,7 @@ begin
      or pg_catalog.jsonb_array_length(p_items) not between 1 and 30 then
     raise exception 'Choose between 1 and 30 products from one store' using errcode = '22023';
   end if;
+  if (select count(*) from pg_catalog.jsonb_array_elements(p_items) as item(value)) <> (select count(distinct value->>'product_id') from pg_catalog.jsonb_array_elements(p_items) as item(value)) then raise exception 'Each product can appear only once per order; combine quantities' using errcode='22023'; end if;
   if pg_catalog.octet_length(coalesce(p_shipping_snapshot,'{}'::jsonb)::text) > 8192
      or pg_catalog.jsonb_typeof(coalesce(p_shipping_snapshot,'{}'::jsonb)) <> 'object' then
     raise exception 'Shipping details are invalid' using errcode = '22023';
