@@ -4,6 +4,17 @@
 **Target branch:** `feature/mezoria-chatbot-panels-20261221`  
 **Safety boundary:** no production migration, Edge Function deployment, Auth setting change, payout activation, paid infrastructure, merge, or public launch without explicit approval.
 
+## Implementation progress — 25 December 2026
+
+This section records code that exists on the feature branch; a checked item is not a production release claim.
+
+- **Step 546 — partially completed:** confirmed the app's session hook was inline in `src/App.tsx`; the legacy `src/context/AuthContext.tsx` and `CartContext.tsx` files are empty on this branch. The new shared hook is extracted, but a full repository-wide import/dead-code trace is still required before removing either empty file.
+- **Step 547 — implemented in the frontend:** added a typed `UserIdentity` contract with user ID, email, email-verification state and nullable profile-completion metadata.
+- **Step 549 — not implemented:** a shared route-guard strategy has not yet been added. Existing admin checks remain local to the admin experience.
+- **Step 550 — reinforced in code:** the identity contract explicitly marks profile metadata as display-only; it is not an authorization claim. Server-side role enforcement remains mandatory.
+- **Step 551 — partially implemented:** session restore failures are represented as safe auth state; dedicated route-level expired-session UX and safe return-path handling remain open.
+- Added `scripts/auth-identity-contract-audit.mjs` with 11 regression assertions and registered it in `audit:release`. CI verification for the newest commit is pending.
+
 ## Current baseline and blockers
 
 - PR #2 is open, draft, and unmerged.
