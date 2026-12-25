@@ -17,7 +17,7 @@ const requiredRoutes = [
 const checks = [
   ['Primary destinations remain separate React routes', requiredRoutes.every((route) => {
     if (route === '/') return /<Route path="\/" element=/.test(app);
-    const routePattern = route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:[^/]+/g, '[^/]+');
+    const routePattern = route.split('/').map((part) => part.startsWith(':') ? '[^/]+' : part).join('/');
     return new RegExp('<Route path="' + routePattern + '"').test(app);
   })],
   ['Every page change applies route-aware metadata', /applyPageMetadata\(location\.pathname,window\.location\.origin\)/.test(app)],
