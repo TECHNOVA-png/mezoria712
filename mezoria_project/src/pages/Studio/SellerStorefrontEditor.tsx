@@ -15,6 +15,7 @@ type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; 
 type StoreCustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{title:string;body:string}[]};status:string;sort_order:number};
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
+  brand: { logoUrl: '', tagline: '' },
   seo: { title: '', description: '' },
   navigation: [{ id: 'nav-home', label: 'Home', target: 'hero-1' }, { id: 'nav-collection', label: 'Collection', target: 'collection-1' }],
   sections: [
