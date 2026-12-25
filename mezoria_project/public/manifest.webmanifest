@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "MÉZORIA — Learn, Create, Grow",
+  "short_name": "MÉZORIA",
+  "description": "A global commerce and creative business platform.",
+  "lang": "en",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5EBDD",
+  "theme_color": "#4B1024",
+  "icons": [
+    { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "categories": ["business", "shopping", "education", "productivity"]
+}
