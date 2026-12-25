@@ -314,7 +314,7 @@ export function SellerStorefrontEditor() {
           {!themeHistoryError&&themeHistory.length===0&&<small>No theme installation backups yet. A backup is recorded when a theme is installed, updated or removed.</small>}
           {themeHistory.map(item=><div key={item.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:9}}>
             <span><strong>{item.theme_title} · {item.action}</strong><small style={{display:'block'}}>v{item.version_label||'—'} · {new Date(item.created_at).toLocaleString()}</small></span>
-            <button type="button" className="small-button" disabled={busy||!item.theme_version_id||item.action==='removed'||(activeTheme?.theme_version_id===item.theme_version_id)} onClick={()=>void restoreThemeHistory(item)}>{activeTheme?.theme_version_id===item.theme_version_id?'Active':'Restore theme'}</button>
+            <button type="button" className="small-button" disabled={busy||!item.theme_version_id||(activeTheme?.theme_version_id===item.theme_version_id)} onClick={()=>void restoreThemeHistory(item)}>{activeTheme?.theme_version_id===item.theme_version_id?'Active':'Restore theme'}</button>
           </div>)}
         </section>
         <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
