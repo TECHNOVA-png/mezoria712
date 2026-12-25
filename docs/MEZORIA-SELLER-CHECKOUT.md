@@ -109,3 +109,14 @@ Migration `20261225200000_seller_business_manager.sql` adds the first seller ope
 - Barcode/SKU values can be recorded; the current quick lookup supports keyboard-wedge barcode scanners that type into the field. It does not yet request camera permission or scan using the camera.
 - Inventory is initially populated by seller stock adjustments. Existing published catalogue inventory values are not automatically imported into the new inventory table.
 - These migrations and screens remain branch-only. No production database migration, live checkout activation, deployment or money movement is performed here.
+
+
+## Custom apparel work orders
+Migration `20261225210000_seller_custom_work_orders.sql` adds an optional apparel and made-to-order workflow for sellers:
+- Create a work order for hoodies, stitching, alterations or other custom garments with customer name/phone, due date, currency, total price and advance payment.
+- Capture common measurements (length, shoulder, sleeve, chest, waist, hem, collar, trouser measurements) plus fabric, design and notes as a bounded JSON snapshot.
+- Track pending → in progress → ready → completed status, with outstanding balance calculated by the database.
+- Record advance and later collection transactions in a separate payment history.
+- Completion requires the full balance to be collected. A paid work order cannot be cancelled until a refund workflow exists.
+- UI route: `/seller-dashboard/:storeId/work-orders`, linked from Business Manager. Only active store owners and managers can create/update work orders; store members can read the work-order records under RLS.
+- This module is for seller-created custom apparel/work orders and is separate from online storefront orders, online seller revenue and POS sales. Do not double-count custom work-order payments in the existing net-profit report until a dedicated reconciliation is added.
