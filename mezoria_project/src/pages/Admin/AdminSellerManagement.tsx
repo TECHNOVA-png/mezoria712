@@ -130,7 +130,7 @@ export function AdminSellerManagement() {
           <summary>Store activity ({history.length})</summary>
           {history.length ? history.slice(0,8).map(event=><p key={event.id} style={{fontSize:12,margin:'8px 0'}}>
             <strong>{event.event_type.replaceAll('_',' ')}</strong> · {new Date(event.created_at).toLocaleString()}
-            {event.metadata?.from_status && <> · {String(event.metadata.from_status)} → {String(event.metadata.to_status || '')}</>}
+            {typeof event.metadata?.from_status === 'string' && <> · {event.metadata.from_status} → {String(event.metadata.to_status || '')}</>}
             {event.actor_user_id && <><br/><small>Actor: {event.actor_user_id}</small></>}
           </p>) : <small>No activity events recorded.</small>}
         </details>
