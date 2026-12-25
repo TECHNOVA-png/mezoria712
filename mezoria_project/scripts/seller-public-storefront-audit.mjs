@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 const ui=readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const checks=[
+['section image URLs are typed and rendered with alt text',/imageUrl\?:string/.test(ui)&&/alt=\{section\.title\|\|'Storefront section image'\}/.test(ui)],
+['public section images are HTTPS-only and credential-free',/url\.protocol==='https:'/.test(ui)&&/!url\.username&&!url\.password/.test(ui)],
+['public images are lazy-loaded without referrer leakage',/loading="lazy"/.test(ui)&&/referrerPolicy="no-referrer"/.test(ui)],
+
 ['public storefront route exists',/path="\/store\/:slug"/.test(app)],
 ['only published stores are fetched',/eq\('status','published'\)/.test(ui)],
 ['published storefront snapshot is required',/published_config/.test(ui)],
