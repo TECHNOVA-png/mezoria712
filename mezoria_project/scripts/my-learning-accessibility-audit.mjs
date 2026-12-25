@@ -13,4 +13,9 @@ assert.match(learning, /Complete all course lessons before requesting a certific
 assert.match(learning, /Pass all required quizzes before requesting your certificate/, 'Certificate requests must retain required quiz checks.');
 assert.match(quiz, /submit-course-quiz/, 'Quiz grading must continue through the server-side submission function.');
 assert.match(quiz, /correct_option/, 'Correct answers must be returned only in post-submission feedback.');
-console.log('My Learning accessibility and workflow audit passed (9 assertions).');
+assert.match(learning, /mezoria:learning-notes:/, 'Private study notes must be scoped to the signed-in learner on this device.');
+assert.match(learning, /Bookmark lesson/, 'Learners must be able to bookmark individual lessons.');
+assert.match(learning, /Private study note/, 'Learners must be able to write private lesson notes.');
+assert.match(learning, /maxLength=\{3000\}/, 'Study notes must have a bounded length.');
+assert.match(learning, /localStorage\.setItem\(notesStorageKey/, 'Study notes must persist locally between sessions.');
+console.log('My Learning accessibility and workflow audit passed (14 assertions).');
