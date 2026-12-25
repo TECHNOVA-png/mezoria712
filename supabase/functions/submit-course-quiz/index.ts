@@ -57,7 +57,7 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return json({ error: "Sign in to submit a quiz." }, 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
@@ -73,6 +73,9 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Invalid quiz submission." }, 400);
     }
     const body = parsed as Record<string, unknown>;
+    if (Object.keys(body).some((key) => key !== "quiz_id" && key !== "answers")) {
+      return json({ error: "Unsupported quiz submission fields." }, 400);
+    }
     const quizId = String(body.quiz_id ?? "");
     const answers = body.answers;
     if (!uuid.test(quizId)) return json({ error: "Invalid quiz ID." }, 400);
@@ -81,6 +84,7 @@ Deno.serve(withCors(async (req: Request) => {
     }
     if (answers.some((answer) =>
       !answer || typeof answer !== "object" || Array.isArray(answer) ||
+      Object.keys(answer as Record<string, unknown>).some((key) => key !== "question_id" && key !== "selected_option") ||
       !uuid.test(String((answer as Record<string, unknown>).question_id ?? "")) ||
       !Number.isSafeInteger((answer as Record<string, unknown>).selected_option) ||
       Number((answer as Record<string, unknown>).selected_option) < 0 ||
