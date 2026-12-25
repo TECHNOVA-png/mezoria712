@@ -31,6 +31,8 @@ const checks = [
   ['Course enrolment is excluded from indexing', metadata.includes('Course Enrolment | MÉZORIA Academy') && metadata.includes("index: false")],
   ['Admin subpages inherit restricted metadata', metadata.includes('Restricted MÉZORIA administration workspace') && metadata.includes('/admin')],
   ['Public legal and contact pages have dedicated metadata', /Shipping & Delivery Policy/.test(metadata) && /Privacy Policy/.test(metadata) && /Contact MÉZORIA/.test(metadata)],
+  ['Dynamic slugs safely decode URL text', /decodeURIComponent\(slug\)/.test(metadata) && /catch/.test(metadata)],
+  ['Dynamic slugs normalize hyphens and underscores', /replace\(\/\[-_\]\+\/g, ' '\)/.test(metadata)],
   ['HTML includes a meaningful default title and description', /<title>MÉZORIA/.test(html) && /name="description"/.test(html)],
 ];
 
