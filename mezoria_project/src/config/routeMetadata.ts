@@ -85,8 +85,12 @@ export function applyPageMetadata(pathname: string, origin: string): void {
   setMeta('meta[property="og:title"]', 'property', 'og:title', metadata.title);
   setMeta('meta[property="og:description"]', 'property', 'og:description', metadata.description);
   setMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
+  setMeta('meta[property="og:site_name"]', 'property', 'og:site_name', brand);
+  setMeta('meta[property="og:image"]', 'property', 'og:image', new URL('/og-cover.svg', origin).toString());
+  setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', 'MÉZORIA — Learn, Create, Grow');
   setMeta('meta[property="og:url"]', 'property', 'og:url', new URL(pathname, origin).toString());
   setMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
+  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', new URL('/og-cover.svg', origin).toString());
   setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', metadata.title);
   setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', metadata.description);
   setMeta('meta[name="robots"]', 'name', 'robots', metadata.index ? 'index, follow, max-image-preview:large' : 'noindex, nofollow');
