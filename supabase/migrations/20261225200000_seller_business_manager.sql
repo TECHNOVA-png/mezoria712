@@ -283,6 +283,7 @@ begin
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'Stock manager access required' using errcode='42501';end if;
  select * into v_product from public.seller_store_products p where p.id=p_product_id and p.store_id=p_store_id and p.status<>'archived' for update;
  if not found then raise exception 'Product not found' using errcode='P0002';end if;
+ if coalesce(v_product.published_data->>'product_type','')<>'physical' then raise exception 'Inventory can only be tracked for physical products' using errcode='22023';end if;
  select * into v_stock from public.seller_store_inventory i where i.store_id=p_store_id and i.product_id=p_product_id for update;
  if found then v_new:=v_stock.quantity_on_hand+p_quantity_delta;else v_new:=p_quantity_delta;end if;
  if v_new<0 then raise exception 'Insufficient stock for this adjustment' using errcode='22023';end if;
@@ -317,7 +318,7 @@ declare v_actor uuid:=auth.uid();v_item jsonb;v_product public.seller_store_prod
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'POS access required' using errcode='42501';end if;
- if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items) not between 1 and 50 or p_payment_method not in ('cash','card','bank_transfer','wallet','other') or coalesce(p_discount,0)<0 or coalesce(p_tax,0)<0 or (p_note is not null and char_length(p_note)>500) then raise exception 'POS sale details are invalid' using errcode='22023';end if;
+ if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items) not between 1 and 50 or p_payment_method is null or p_payment_method not in ('cash','card','bank_transfer','wallet','other') or coalesce(p_discount,0)<0 or coalesce(p_tax,0)<0 or (p_note is not null and char_length(p_note)>500) then raise exception 'POS sale details are invalid' using errcode='22023';end if;
  if p_customer is not null and jsonb_typeof(p_customer)<>'object' then raise exception 'Customer details are invalid' using errcode='22023';end if;
  if (select count(*) from jsonb_array_elements(p_items) as item(value))<>(select count(distinct value->>'product_id') from jsonb_array_elements(p_items) as item(value)) then raise exception 'Each product can appear only once per POS sale; combine quantities' using errcode='22023';end if;
  if nullif(btrim(coalesce(p_customer->>'full_name','')),'') is not null then
@@ -331,6 +332,7 @@ begin
   v_qty:=(v_item->>'quantity')::integer;
   select * into v_product from public.seller_store_products p where p.id=(v_item->>'product_id')::uuid and p.store_id=p_store_id and p.status='published' and p.published_data is not null for update;
   if not found then raise exception 'A selected product is unavailable' using errcode='P0002';end if;
+  if coalesce(v_product.published_data->>'product_type','')<>'physical' then raise exception 'POS can only sell physical products' using errcode='22023';end if;
   v_price:=(v_product.published_data->>'price')::numeric;
   if v_currency is null then v_currency:=upper(v_product.published_data->>'currency');elsif v_currency<>upper(v_product.published_data->>'currency') then raise exception 'A POS sale must use one currency' using errcode='22023';end if;
   select * into v_stock from public.seller_store_inventory i where i.store_id=p_store_id and i.product_id=v_product.id for update;
