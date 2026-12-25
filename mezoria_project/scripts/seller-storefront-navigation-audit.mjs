@@ -31,7 +31,7 @@ checks.push(
  ['editor offers About, FAQ and Contact templates',editor.includes("(['about','faq','contact'] as const)")],
  ['FAQ editor explains question and answer format',editor.includes('Questions and answers (one per line, separate each with |)')],
  ['public storefront renders FAQ items accessibly',storefront.includes('<details key={index}')&&storefront.includes('<summary style={{cursor:\'pointer\'' )],
- ['public storefront labels reusable page layouts',storefront.includes('section.layout||section.kind')]
+ ['public storefront labels reusable page layouts',storefront.includes("'layout' in section&&section.layout?section.layout:section.kind")]
 );
 for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront navigation audit: '+checks.length+' checks passed.');
