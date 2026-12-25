@@ -1,5 +1,20 @@
 -- Buyer-initiated seller-store returns. Approval is not a money transfer;
 -- actual refunds continue through the existing seller refund ledger RPC.
+alter table public.seller_store_orders add column if not exists completed_at timestamptz;
+update public.seller_store_orders set completed_at=updated_at
+ where status='completed' and completed_at is null;
+create or replace function private.set_seller_store_order_completed_at()
+returns trigger language plpgsql set search_path='' as $
+begin
+ if new.status='completed' and old.status is distinct from new.status then
+  new.completed_at:=coalesce(new.completed_at,pg_catalog.now());
+ end if;
+ return new;
+end;$;
+drop trigger if exists seller_store_order_completed_at on public.seller_store_orders;
+create trigger seller_store_order_completed_at before update of status on public.seller_store_orders
+ for each row execute function private.set_seller_store_order_completed_at();
+revoke all on function private.set_seller_store_order_completed_at() from public,anon,authenticated;
 create table if not exists public.seller_store_return_requests (
  id uuid primary key default gen_random_uuid(),
  store_id uuid not null references public.seller_stores(id) on delete restrict,
@@ -43,7 +58,7 @@ begin
  if not found then raise exception 'Order not found' using errcode='P0002';end if;
  if v_order.payment_status<>'verified' or v_order.status<>'completed' then
   raise exception 'Returns are available after a paid order is marked completed' using errcode='55000';end if;
- if v_order.updated_at<pg_catalog.now()-interval '30 days' then
+ if v_order.completed_at is null or v_order.completed_at<pg_catalog.now()-interval '30 days' then
   raise exception 'The 30-day return request window has ended' using errcode='55000';end if;
  if exists(select 1 from public.seller_store_order_refunds r where r.order_id=v_order.id and r.store_id=v_order.store_id) then
   raise exception 'A refunded order cannot open a new return request' using errcode='55000';end if;
