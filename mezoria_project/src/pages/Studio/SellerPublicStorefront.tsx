@@ -103,6 +103,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
+ const storeBasePath=domainSlug?'':'/s/'+store.slug;
  const pageLayouts:Record<string,NonNullable<Section['layout']>>={about:'about',faq:'faq',contact:'contact'};
  const requestedLayout=pageLayouts[page.toLowerCase()];
  const pageSections=requestedLayout?config.sections.filter(section=>section.layout===requestedLayout):config.sections;
@@ -110,19 +111,19 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
  const pageMissing=(isPageRoute&&(!requestedLayout||pageSections.length===0)&&!customPage)||(Boolean(collectionSlug)&&!activeCollection);
  const pageSlug=(section:Section)=>section.layout&&['about','faq','contact'].includes(section.layout)?section.layout:'';
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
- if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={'/s/'+store.slug}>Return to storefront</Link></div></main>;
+ if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={storeBasePath||'/' }>Return to storefront</Link></div></main>;
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
   <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
    <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>
    <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
-    {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?'/s/'+store.slug+'/'+route:'/s/'+store.slug+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
-    {customPages.map(item=><Link key={item.id} to={'/s/'+store.slug+'/'+encodeURIComponent(item.slug)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.title}</Link>)}
+    {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?storeBasePath+'/'+route:storeBasePath+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
+    {customPages.map(item=><Link key={item.id} to={storeBasePath+'/'+encodeURIComponent(item.slug)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.title}</Link>)}
     <span style={{fontSize:10,letterSpacing:2}}>INDEPENDENT STORE</span>
    </nav>
   </header>
   <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
    {isPageRoute&&<p style={{paddingTop:18}}><Link to={'/s/'+store.slug} style={{color:theme.accent}}>← Back to {store.name}</Link></p>}
-   {!isPageRoute&&collections.length>0&&<nav aria-label="Product collections" style={{display:'flex',gap:10,flexWrap:'wrap',padding:'18px 0'}}>{collections.map(item=><Link key={item.id} to={'/s/'+store.slug+'/collections/'+encodeURIComponent(item.published_slug)} style={{color:theme.accent,border:'1px solid currentColor',borderRadius:999,padding:'8px 13px',textDecoration:'none'}}>{item.published_title}</Link>)}</nav>}
+   {!isPageRoute&&collections.length>0&&<nav aria-label="Product collections" style={{display:'flex',gap:10,flexWrap:'wrap',padding:'18px 0'}}>{collections.map(item=><Link key={item.id} to={storeBasePath+'/collections/'+encodeURIComponent(item.published_slug)} style={{color:theme.accent,border:'1px solid currentColor',borderRadius:999,padding:'8px 13px',textDecoration:'none'}}>{item.published_title}</Link>)}</nav>}
    {activeCollection&&<header style={{padding:'28px 0',borderBottom:'1px solid currentColor'}}><small style={{letterSpacing:2}}>COLLECTION</small><h1 style={{fontFamily:'Georgia,serif',fontSize:'clamp(30px,5vw,48px)'}}>{activeCollection.published_title}</h1><p>{activeCollection.published_description}</p></header>}
    {(customPage?customPage.content.sections:pageSections).map((section,index)=><section id={'id' in section&&section.id?section.id:'custom-page-section-'+index} key={'id' in section&&section.id?section.id:index} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
     <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{'layout' in section&&section.layout?section.layout:section.kind}</small>
