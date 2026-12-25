@@ -88,9 +88,10 @@ const themeConcepts = [
 export function ThemeMarketPreview() {
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState('atelier');
+  const [search, setSearch] = useState('');
   const categories = ['All', ...Array.from(new Set(themeConcepts.map(theme => theme.category)))];
-  const visible = useMemo(() => category === 'All' ? themeConcepts : themeConcepts.filter(theme => theme.category === category), [category]);
-  const active = themeConcepts.find(theme => theme.id === selected) || themeConcepts[0];
+  const visible = useMemo(() => themeConcepts.filter(theme => (category === 'All' || theme.category === category) && (!search.trim() || [theme.name,theme.description,theme.category,...theme.tags].some(value => value.toLowerCase().includes(search.trim().toLowerCase()))), [category,search]);
+  const active = visible.find(theme => theme.id === selected) || visible[0] || themeConcepts[0];
   return <main style={{ color: '#24151b' }}>
     <section className="page-intro">
       <span className="eyebrow">MÉZORIA / THEME MARKET</span>
@@ -98,14 +99,16 @@ export function ThemeMarketPreview() {
       <p>Explore early layout directions for the future theme marketplace. These are concept previews, not live downloadable or purchasable themes.</p>
     </section>
     <section className="content-section">
+      <label style={{display:'grid',gap:6,maxWidth:520,marginBottom:16}}>Search theme concepts<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search by name, style or feature" aria-label="Search theme concepts"/></label>
+      <p style={{...muted,marginBottom:12}}>{visible.length} {visible.length===1?'concept':'concepts'} shown · preview only</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }} aria-label="Filter theme concepts">
         {categories.map(item => <button type="button" key={item} className="small-button" aria-pressed={category === item} onClick={() => { setCategory(item); const first = item === 'All' ? themeConcepts[0] : themeConcepts.find(theme => theme.category === item); if (first) setSelected(first.id); }} style={{ background: category === item ? '#4B1024' : '#fffaf4', color: category === item ? '#F5EBDD' : '#4B1024' }}>{item}</button>)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
-        {visible.map(theme => <button type="button" key={theme.id} onClick={() => setSelected(theme.id)} aria-pressed={selected === theme.id} style={{ textAlign: 'left', cursor: 'pointer', border: selected === theme.id ? '2px solid #4B1024' : '1px solid rgba(75,16,36,.14)', borderRadius: 18, overflow: 'hidden', padding: 0, background: '#fffaf4', color: '#24151b' }}>
+        {visible.length?visible.map(theme => <button type="button" key={theme.id} onClick={() => setSelected(theme.id)} aria-pressed={selected === theme.id} style={{ textAlign: 'left', cursor: 'pointer', border: selected === theme.id ? '2px solid #4B1024' : '1px solid rgba(75,16,36,.14)', borderRadius: 18, overflow: 'hidden', padding: 0, background: '#fffaf4', color: '#24151b' }}>
           <div style={{ minHeight: 118, padding: 18, background: theme.accent, color: '#F5EBDD', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}><small style={{ letterSpacing: 2 }}>MÉZORIA / CONCEPT</small><strong style={{ fontFamily: 'Georgia,serif', fontSize: 25 }}>{theme.name}</strong></div>
           <div style={{ padding: 16 }}><small className="eyebrow">{theme.category}</small><p style={{ color: '#786970', lineHeight: 1.6 }}>{theme.description}</p><span style={{ color: '#4B1024', fontWeight: 600 }}> {selected === theme.id ? 'Selected preview' : 'View concept'}</span></div>
-        </button>)}
+        </button>):<p role="status" style={muted}>No theme concepts match. Try another search or category.</p>}
       </div>
       <article style={{ ...cardStyle, marginTop: 18 }}>
         <span className="eyebrow">SELECTED CONCEPT</span><h2 style={{ fontSize: 30 }}>{active.name}</h2><p style={muted}>{active.description}</p>
