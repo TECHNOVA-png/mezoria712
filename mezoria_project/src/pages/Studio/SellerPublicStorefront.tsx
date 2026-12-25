@@ -104,6 +104,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
  const storeBasePath=domainSlug?'':'/s/'+store.slug;
+ const checkoutPath=domainSlug?'/checkout':'/store/'+store.slug;
  const pageLayouts:Record<string,NonNullable<Section['layout']>>={about:'about',faq:'faq',contact:'contact'};
  const requestedLayout=pageLayouts[page.toLowerCase()];
  const pageSections=requestedLayout?config.sections.filter(section=>section.layout===requestedLayout):config.sections;
@@ -118,6 +119,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
    <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
     {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?storeBasePath+'/'+route:storeBasePath+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
     {customPages.map(item=><Link key={item.id} to={storeBasePath+'/'+encodeURIComponent(item.slug)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.title}</Link>)}
+    <Link to={checkoutPath} style={{fontSize:13,color:theme.accent,textDecoration:"none",fontWeight:600}}>Shop products ↗</Link>
     <span style={{fontSize:10,letterSpacing:2}}>INDEPENDENT STORE</span>
    </nav>
   </header>
