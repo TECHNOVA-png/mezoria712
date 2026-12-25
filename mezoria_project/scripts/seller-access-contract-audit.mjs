@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/types/sellerAccess.ts', import.meta.url), 'utf8');
-const spec = readFileSync(new URL('../../../docs/MEZORIA-SELLER-ACCESS-MATRIX.md', import.meta.url), 'utf8');
+const spec = readFileSync(new URL('../../docs/MEZORIA-SELLER-ACCESS-MATRIX.md', import.meta.url), 'utf8');
 const checks = [
   ['owner role exists', /owner: \[/.test(source)],
   ['manager role exists', /manager: \[/.test(source)],
