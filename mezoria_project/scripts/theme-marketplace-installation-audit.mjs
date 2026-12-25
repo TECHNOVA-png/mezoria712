@@ -15,6 +15,8 @@ for(const [name,ok] of [
  ['seller editor loads published theme catalogue',/from\('marketplace_themes'\)/.test(editor)&&/from\('marketplace_theme_versions'\)/.test(editor)],
  ['seller editor reads store installation',/from\('seller_store_theme_installs'\)/.test(editor)],
  ['seller editor invokes install and remove RPCs',/rpc\('install_seller_store_theme'/.test(editor)&&/rpc\('remove_seller_store_theme'/.test(editor)],
+ ['seller editor applies layouts only to local draft state',/applyInstalledThemeLayout/.test(editor)&&/setConfig\(current=>\(\(\.\.\.current,theme:nextTheme,sections:nextSections/.test(editor)],
+ ['seller editor requires explicit theme layout application',/Apply theme layout to draft/.test(editor)],
  ['seller editor protects existing content',/Your existing page content is not deleted/.test(editor)],
  ['storefront remains an independent saved draft editor',/save_seller_storefront_draft/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
