@@ -26,6 +26,7 @@ assert.ok(ui.includes('Stock movement history'));
 assert.ok(ui.includes('Quick POS sale'));
 assert.ok(ui.includes('Record business expense'));
 assert.ok(ui.includes('Online order tracking'));
+assert.ok(ui.includes('exportBusinessCsv')&&ui.includes('Export business CSV'));
 assert.ok(dashboard.includes('/business'));
 assert.ok(app.includes('SellerBusinessManager'));
 console.log('Seller business manager audit passed.');
