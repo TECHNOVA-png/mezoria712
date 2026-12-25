@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived';
+type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string };
+type MembershipRow = { store_id: string; role: string; is_active: boolean };
+
+const statusLabel: Record<StoreStatus,string> = {
+  draft: 'Draft', in_review: 'In review', published: 'Published',
+  suspended: 'Suspended', archived: 'Archived',
+};
+const slugify = (value: string) => value.toLowerCase().normalize('NFKD')
+  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
+
+export function SellerDashboard() {
+  const [stores,setStores] = useState<StoreRow[]>([]);
+  const [roles,setRoles] = useState<Record<string,string>>({});
+  const [name,setName] = useState('');
+  const [slug,setSlug] = useState('');
+  const [editing,setEditing] = useState<string|null>(null);
+  const [editName,setEditName] = useState('');
+  const [editSlug,setEditSlug] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [notice,setNotice] = useState('');
+
+  const refresh = useCallback(async () => {
+    if (!supabase) { setNotice('Seller workspace is unavailable because Supabase is not configured.'); setLoading(false); return; }
+    setLoading(true);
+    try {
+      const { data: membershipRows, error: membershipError } = await supabase
+        .from('seller_store_memberships').select('store_id,role,is_active').eq('is_active',true);
+      if (membershipError) throw membershipError;
+      const memberships = (membershipRows || []) as MembershipRow[];
+      const ids = memberships.map(row => row.store_id);
+      setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
+      if (!ids.length) { setStores([]); return; }
+      const { data, error } = await supabase.from('seller_stores')
+        .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
+      if (error) throw error;
+      setStores((data || []) as StoreRow[]);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not load your seller stores.');
+    } finally { setLoading(false); }
+  },[]);
+
+  useEffect(() => { void refresh(); },[refresh]);
+
+  async function createStore(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setNotice('');
+    try {
+      const { data,error } = await supabase.rpc('create_seller_store',{p_name:name.trim(),p_slug:slugify(slug || name)});
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Store could not be created.');
+      setName(''); setSlug('');
+      setNotice('Your draft store has been created.');
+      await refresh();
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'Store creation failed.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submitForReview(storeId: string) {
+    if (!supabase) return;
+    setBusy(true); setNotice('');
+    try {
+      const { data,error } = await supabase.rpc('submit_seller_store_for_review',{p_store_id:storeId});
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Submission failed.');
+      setNotice('Store submitted. The MÉZORIA team can now review it.');
+      await refresh();
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not submit store.'); }
+    finally { setBusy(false); }
+  }
+
+  async function saveProfile(event: FormEvent, storeId: string) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setNotice('');
+    try {
+      const { data,error } = await supabase.rpc('update_seller_store_profile',{
+        p_store_id:storeId,p_name:editName.trim(),p_slug:slugify(editSlug),
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Store settings were not saved.');
+      setEditing(null); setNotice('Store profile updated.'); await refresh();
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not update store profile.'); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="content-section" style={{maxWidth:1120,margin:'0 auto'}}>
+    <div className="page-intro" style={{textAlign:'left'}}>
+      <span className="eyebrow">MÉZORIA SELLER SPACE</span>
+      <h1>Your store workspace.</h1>
+      <p>Create a storefront, manage its identity and send it for review before it goes public.</p>
+    </div>
+    <section className="glass-panel info-panel" style={{marginBottom:24}}>
+      <h2>Create a store</h2>
+      <form className="form-panel" onSubmit={createStore}>
+        <label>Store name<input required minLength={2} maxLength={80} value={name} onChange={event=>{setName(event.target.value);if(!slug)setSlug(slugify(event.target.value));}} placeholder="Your brand name"/></label>
+        <label>Store URL slug<input required minLength={3} maxLength={48} pattern="[a-z0-9]([a-z0-9-]{1,46}[a-z0-9])?" value={slug} onChange={event=>setSlug(slugify(event.target.value))} placeholder="your-brand"/></label>
+        <small>Use lowercase letters, numbers and hyphens. Your store starts as a private draft.</small>
+        <button className="pill-button" disabled={busy}>{busy?'Please wait…':'Create draft store'}</button>
+      </form>
+    </section>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+      <h2>Your stores</h2><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||busy}>Refresh</button>
+    </div>
+    {notice&&<div className="notice" role="status" aria-live="polite">{notice}</div>}
+    {loading?<p>Loading your stores…</p>:stores.length===0?<div className="glass-panel info-panel"><p>You do not have a seller store yet. Create your first draft above to get started.</p></div>:<div style={{display:'grid',gap:16}}>
+      {stores.map(store=><article className="glass-panel info-panel" key={store.id}>
+        <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
+          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small></div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            {store.status==='draft'&&roles[store.id]==='owner'&&<button className="pill-button" disabled={busy} onClick={()=>void submitForReview(store.id)}>Submit for review</button>}
+            {roles[store.id]==='owner'&&store.status!=='suspended'&&store.status!=='archived'&&<button className="small-button" disabled={busy} onClick={()=>{setEditing(editing===store.id?null:store.id);setEditName(store.name);setEditSlug(store.slug);}}>Edit profile</button>}
+          </div>
+        </div>
+        {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
+        {store.status==='published'&&<p>Your store has been approved. Storefront page builder and product publishing are the next setup steps.</p>}
+        {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
+        {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
+          <label>Store name<input required minLength={2} maxLength={80} value={editName} onChange={event=>setEditName(event.target.value)}/></label>
+          <label>Store URL slug<input required minLength={3} maxLength={48} value={editSlug} onChange={event=>setEditSlug(slugify(event.target.value))}/></label>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="pill-button" disabled={busy}>Save changes</button><button type="button" className="small-button" onClick={()=>setEditing(null)}>Cancel</button></div>
+        </form>}
+      </article>)}
+    </div>}
+    <p style={{marginTop:24}}><Link to="/website-builder">Explore the MÉZORIA website builder ↗</Link></p>
+  </main>;
+}
