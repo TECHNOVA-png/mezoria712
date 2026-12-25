@@ -15,7 +15,7 @@ export function SellerStoreBuyerCheckout(){
  const [qty,setQty]=useState<Record<string,number>>({});
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[proofBusy,setProofBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
- const [method,setMethod]=useState<'manual_wallet'|'manual_bank'|'cash_on_delivery'>('manual_wallet');
+ const [method,setMethod]=useState<'manual_wallet'|'manual_bank'>('manual_wallet');
  const [shipping,setShipping]=useState({full_name:'',phone:'',address:'',city:'',region:'',postal_code:'',country:'Pakistan'});
  const [note,setNote]=useState('');
  const [order,setOrder]=useState<Order|null>(null);
@@ -37,7 +37,7 @@ export function SellerStoreBuyerCheckout(){
   const {data,error:oe}=await client.rpc('create_seller_store_order',{p_store_id:store.id,p_items:lines.map(x=>({product_id:x.p.id,quantity:x.q})),p_shipping_snapshot:shipping,p_payment_method:method,p_buyer_note:note.trim()||null});
   if(oe)throw oe;if(!data?.success||!data.order_id)throw new Error('Order could not be created.');
   setOrder({id:data.order_id,order_number:data.order_number,currency:data.currency,total:Number(data.total),reservation_expires_at:data.reservation_expires_at});
-  setNotice(method==='cash_on_delivery'?'Cash-on-delivery order placed. The seller will contact you to confirm delivery.':'Order created. Obtain payment details from the seller, complete the transfer, then submit your receipt below.');setQty({});
+  setNotice('Order created. Obtain payment details from the seller, complete the transfer, then submit your receipt below.');setQty({});
  }catch(e){setError(e instanceof Error?e.message:'Checkout failed.');}finally{setBusy(false);}}
  async function uploadProof(e:FormEvent){e.preventDefault();const client=supabase;if(!client||!order||!file)return;setProofBusy(true);setError('');
   if(file.size>10*1024*1024||!['image/png','image/jpeg','image/webp','application/pdf'].includes(file.type)){setError('Upload PNG, JPG, WEBP or PDF up to 10 MB.');setProofBusy(false);return;}
@@ -63,13 +63,13 @@ export function SellerStoreBuyerCheckout(){
     <h3>Delivery details</h3>{([['full_name','Full name'],['phone','Phone / WhatsApp'],['address','Street address'],['city','City'],['region','Province / region'],['postal_code','Postal code'],['country','Country']] as const).map(([k,label])=><label key={k} style={{display:'grid',gap:5}}>{label}<input required maxLength={k==='address'?1000:120} style={field} value={shipping[k]} onChange={e=>change(k,e.target.value)}/></label>)}
     <label>Order note (optional)<textarea style={field} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label><h3>Payment</h3>
     <label><input type="radio" checked={method==='manual_wallet'} onChange={()=>setMethod('manual_wallet')}/> Manual wallet</label><label><input type="radio" checked={method==='manual_bank'} onChange={()=>setMethod('manual_bank')}/> Bank transfer</label><label><input type="radio" checked={method==='cash_on_delivery'} onChange={()=>setMethod('cash_on_delivery')}/> Cash on delivery</label>
-    {method!=='cash_on_delivery'&&<p>Ask the seller for their payment details before transferring. Never share your PIN, password or OTP. Proof submission does not mean payment is approved.</p>}
+    <p>Ask the seller for their payment details before transferring. Never share your PIN, password or OTP. Proof submission does not mean payment is approved.</p>
     <p><small>Physical items only. One currency per order. The server checks the current product prices and stock; inventory is reserved for 20 minutes.</small></p>
     {mixed&&<p role="alert">Remove products in another currency; one order must use one currency.</p>}
     <button className="pill-button" disabled={busy||mixed||!physical}>{busy?'Placing order…':'Place order'}</button>
    </form>}
    {order&&<article style={{maxWidth:700,border:'1px solid currentColor',borderRadius:14,padding:18,marginTop:18}}><small>ORDER CREATED</small><h3>{order.order_number}</h3><p>Total: <strong>{money(order.total,order.currency)}</strong></p><p>{notice}</p>
-    {method!=='cash_on_delivery'&&!proofSent&&<form onSubmit={uploadProof} style={{display:'grid',gap:12}}><label>Transaction reference<input required minLength={4} maxLength={120} style={field} value={reference} onChange={e=>setReference(e.target.value)}/></label><label>Sender name (optional)<input style={field} maxLength={120} value={sender} onChange={e=>setSender(e.target.value)}/></label><label>Receipt (PNG/JPG/WEBP/PDF, max 10 MB)<input required type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="pill-button" disabled={proofBusy||!file}>{proofBusy?'Uploading…':'Submit payment proof'}</button><small>Reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></form>}
+    {!proofSent&&<form onSubmit={uploadProof} style={{display:'grid',gap:12}}><label>Transaction reference<input required minLength={4} maxLength={120} style={field} value={reference} onChange={e=>setReference(e.target.value)}/></label><label>Sender name (optional)<input style={field} maxLength={120} value={sender} onChange={e=>setSender(e.target.value)}/></label><label>Receipt (PNG/JPG/WEBP/PDF, max 10 MB)<input required type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="pill-button" disabled={proofBusy||!file}>{proofBusy?'Uploading…':'Submit payment proof'}</button><small>Reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></form>}
     {proofSent&&<p>Proof submitted. Please wait for admin verification.</p>}<p><Link to="/my-store-orders">View all your seller-store orders ↗</Link></p>
    </article>}
    {error&&<p className="notice" role="alert">{error}</p>}
