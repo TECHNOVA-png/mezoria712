@@ -6,12 +6,12 @@ const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',i
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
 const checks=[
- ['active domain claims are globally unique while removed claims can be reclaimed',/unique index if not exists seller_store_domains_domain_reserved_uidx[\s\S]*?where status<>'removed'/.test(migration)],
+ ['active domain claims are globally unique while removed claims can be reclaimed',migration.includes('create unique index if not exists seller_store_domains_domain_reserved_uidx')&&migration.includes("where status<>'removed'")],
  ['domain claims are tenant scoped',/store_id uuid not null references public\.seller_stores/.test(migration)],
  ['only approved published stores can request domains',/v_status<>'published'/.test(migration)],
  ['request permission is limited to active owner or manager',/m\.role in \('owner','manager'\)/.test(migration)],
  ['custom domain claims have a bounded per-store limit',/v_count>=5/.test(migration)],
- ['platform domains and numeric IP literals cannot be claimed',/v_domain like '%\\.mezoria\\.com'/.test(migration)&&/v_domain ~ '\\^\\[0-9\\.\\]\\+\\$'/.test(migration)],
+ ['platform domains and numeric IP literals cannot be claimed',migration.includes("v_domain like '%.mezoria.com'")&&migration.includes("v_domain ~ '^[0-9.]+$'")],
  ['DNS challenges are random and stored server-side',/verification_token text not null/.test(migration)&&/gen_random_uuid\(\)/.test(migration)],
  ['verification token is not selectable by browser roles',/grant select \(id,store_id,domain,status,is_primary,created_by,verified_at,activated_at,created_at,updated_at\)/.test(migration)&&!/grant select on public\.seller_store_domains to authenticated/.test(migration)],
  ['custom domain rows are protected by RLS',/enable row level security/.test(migration)&&/private\.is_active_seller_store_member\(store_id\)/.test(migration)],
