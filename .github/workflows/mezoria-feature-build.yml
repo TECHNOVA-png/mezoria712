@@ -70,6 +70,9 @@ jobs:
       - name: Admin order review and manual payment authorization audit
         working-directory: mezoria_project
         run: npm run audit:admin-order-review
+      - name: Admin fulfilment customer notification audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-fulfilment-notifications
       - name: Academy certificate and quiz eligibility regression audit
         working-directory: mezoria_project
         run: npm run audit:academy-certificates
