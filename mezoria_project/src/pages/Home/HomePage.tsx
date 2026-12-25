@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, MoveUpRight, Sparkles } from 'lucide-react';
 
 type Props = { heroImage: string };
@@ -24,13 +24,19 @@ function TopographicMark() {
 }
 
 export default function HomePage({ heroImage }: Props) {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const heroArtY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, -34]);
+  const heroArtScale = useTransform(scrollYProgress, [0, 1], reduceMotion ? [1, 1] : [1, 0.96]);
+  const heroArtRotateX = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 3]);
   const [activeLook, setActiveLook] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const look = looks[activeLook];
 
   return (
     <div className="home-editorial">
-      <section className="norden-hero">
+      <section className="norden-hero" ref={heroRef}>
         <TopographicMark/>
         <div className="hero-kicker"><span>AN INDEPENDENT CREATIVE ECOSYSTEM</span><span>EST. 2026 · ONLINE WORLDWIDE</span></div>
         <div className="norden-hero-grid">
@@ -41,11 +47,11 @@ export default function HomePage({ heroImage }: Props) {
             <div className="norden-actions"><Link to="/shop" className="button-burgundy">Explore MÉZORIA <ArrowUpRight size={16}/></Link><Link to="/academy" className="text-arrow-link">Discover the Academy <ArrowRight size={15}/></Link></div>
             <div className="hero-index"><span>01 / 04</span><span>LEARN · CREATE · GROW</span></div>
           </div>
-          <div className="norden-art">
+          <motion.div className="norden-art" style={{ y: heroArtY, scale: heroArtScale, rotateX: heroArtRotateX }}>
             <div className="hero-image-frame"><img src={heroImage} alt="MÉZORIA signature hoodie collection" /></div>
             <div className="hero-image-caption"><span>THE MÉZORIA EDIT</span><span>DESIGNED FOR YOUR EVERYDAY ↗</span></div>
             <div className="hero-seal"><span>MAKE</span><b>ROOM</b><span>FOR MORE</span></div>
-          </div>
+          </motion.div>
         </div>
         <div className="hero-bottomline"><span>THOUGHTFULLY MADE. OPEN TO THE WORLD.</span><a href="#virtualfit">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
       </section>
