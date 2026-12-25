@@ -9,6 +9,7 @@ type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
+  navigation: [{ id: 'nav-home', label: 'Home', target: 'hero-1' }, { id: 'nav-collection', label: 'Collection', target: 'collection-1' }],
   sections: [
     { id: 'hero-1', kind: 'hero', title: 'A store with your point of view.', body: 'Introduce your brand and the products you care about.' },
     { id: 'story-1', kind: 'text', title: 'Designed with intention', body: 'Tell visitors what makes your collection different.' },
