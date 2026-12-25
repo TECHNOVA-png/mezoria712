@@ -20,7 +20,7 @@ const checks=[
  ['CRM page is routed and linked from seller dashboard',app.includes('seller-dashboard/:storeId/customers')&&dashboard.includes('Customer CRM')],
  ['Customer profiles are store-scoped and RLS protected',profiles.includes('unique(store_id,customer_email_key,currency)')&&profiles.includes('enable row level security')],
  ['Only owners and managers can save customer notes and tags',profiles.includes("role in('owner','manager')")&&profiles.includes('save_seller_store_customer_profile')],
- ['Customer notes and tags have server-side length and count limits',profiles.includes('char_length(p_notes)>2000')&&profiles.includes('cardinality(p_tags)>10')],
+ ['Customer notes and tags have server-side length and count limits',profiles.includes('char_length(p_notes)>2000')&&profiles.includes('coalesce(cardinality(p_tags),0)>10')&&profiles.includes('cardinality(v_tags)>10')],
  ['CRM UI provides private notes and tags with read-only staff controls',page.includes('Private customer notes')&&page.includes('disabled={!canManage}')&&page.includes('Save customer profile')]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller customer CRM audit failed: '+name);
