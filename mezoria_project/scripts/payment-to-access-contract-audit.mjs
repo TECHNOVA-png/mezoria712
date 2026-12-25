@@ -8,6 +8,7 @@ const adminReview = read('../../supabase/functions/admin-review-order/index.ts')
 const downloads = read('../../supabase/functions/get-my-downloads/index.ts');
 const cancellation = read('../../supabase/migrations/20261224280000_customer_order_cancellation_stock_release.sql');
 const customerOrders = read('../src/pages/Dashboard/CustomerOrders.tsx');
+const refundAdmin = read('../src/pages/Admin/RefundRequestsAdmin.tsx');
 
 const checks = [
   ['payment proof endpoint authenticates the user before processing', proofEdge.includes('auth.getUser(token)')],
@@ -51,6 +52,9 @@ const checks = [
   ['customer can see refund status, admin note and processed reference', customerOrders.includes('r.status.replaceAll') && customerOrders.includes('Admin update:') && customerOrders.includes('Refund reference:')],
   ['customer refund request refreshes order data after successful submission', customerOrders.includes("await load();setError('Refund request submitted. Its review status is now shown in this order.')")],
   ['customer cannot submit duplicate refund requests while one is active or processed', customerOrders.includes("!active.refund_requests?.some(r=>['requested','under_review','approved','processed'].includes(r.status))")],
+  ['customer order screen refreshes refund state through user-scoped realtime subscription', customerOrders.includes("table:'refund_requests',filter:'user_id=eq.'+user.id")],
+  ['admin refund rejection requires a customer-facing reason and note length is bounded', refundAdmin.includes("next==='rejected'&&note.length<10") && refundAdmin.includes('note.length>1000')],
+  ['admin cannot mark refund processed without a bounded external reference and explicit confirmation', refundAdmin.includes('reference.length<4||reference.length>160') && refundAdmin.includes('refund has actually been sent')],
  ];
 
 for (const [label, ok] of checks) {
