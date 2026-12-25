@@ -91,7 +91,7 @@ export function ThemeMarketPreview() {
   const [search, setSearch] = useState('');
   const categories = ['All', ...Array.from(new Set(themeConcepts.map(theme => theme.category)))];
   const visible = useMemo(() => themeConcepts.filter(theme => (category === 'All' || theme.category === category) && (!search.trim() || [theme.name,theme.description,theme.category,...theme.tags].some(value => value.toLowerCase().includes(search.trim().toLowerCase()))), [category,search]);
-  const active = visible.find(theme => theme.id === selected) || visible[0] || themeConcepts[0];
+  const active = visible.find(theme => theme.id === selected) || visible[0] || null;
   return <main style={{ color: '#24151b' }}>
     <section className="page-intro">
       <span className="eyebrow">MÉZORIA / THEME MARKET</span>
@@ -110,12 +110,12 @@ export function ThemeMarketPreview() {
           <div style={{ padding: 16 }}><small className="eyebrow">{theme.category}</small><p style={{ color: '#786970', lineHeight: 1.6 }}>{theme.description}</p><span style={{ color: '#4B1024', fontWeight: 600 }}> {selected === theme.id ? 'Selected preview' : 'View concept'}</span></div>
         </button>):<p role="status" style={muted}>No theme concepts match. Try another search or category.</p>}
       </div>
-      <article style={{ ...cardStyle, marginTop: 18 }}>
+      {active?<article style={{ ...cardStyle, marginTop: 18 }}>
         <span className="eyebrow">SELECTED CONCEPT</span><h2 style={{ fontSize: 30 }}>{active.name}</h2><p style={muted}>{active.description}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{active.tags.map(tag => <span key={tag} style={{ border: '1px solid rgba(75,16,36,.18)', borderRadius: 999, padding: '7px 11px', fontSize: 12 }}>{tag}</span>)}</div>
         <p style={{ ...muted, marginTop: 16 }}>Compatibility, accessibility, responsive behaviour, licence, version history and full preview must be verified before any theme is listed for sale.</p>
         <strong style={{ color: '#4B1024' }}>Status: concept only · no purchase or download</strong>
-      </article>
+      </article>:<p role="status" style={muted}>No concept is selected because there are no matching results.</p>}
     </section>
   </main>;
 }
