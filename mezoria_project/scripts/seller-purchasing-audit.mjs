@@ -31,4 +31,19 @@ assert.ok(ui.includes('Record supplier payment'));
 assert.ok(ui.includes('Save payment record'));
 assert.ok(ui.includes('supplierPayments.filter'));
 
-console.log('Seller supplier purchasing and settlement audit passed.');
+
+const refunds=read('../supabase/migrations/20261225250000_seller_order_refund_ledger.sql');
+const ordersUi=read('../src/pages/Studio/SellerOrdersManager.tsx');
+assert.ok(refunds.includes('seller_store_order_refunds'));
+assert.ok(refunds.includes('record_seller_store_order_refund'));
+assert.ok(refunds.includes('Only store owners and managers can record order refunds'));
+assert.ok(refunds.includes('Refund exceeds the remaining refundable order balance'));
+assert.ok(refunds.includes('payment_status<>\u0027verified\u0027'));
+assert.ok(refunds.includes('for update'));
+assert.ok(refunds.includes('enable row level security'));
+assert.ok(ordersUi.includes('seller_store_order_refunds'));
+assert.ok(ordersUi.includes('record_seller_store_order_refund'));
+assert.ok(ordersUi.includes('Refund ledger'));
+assert.ok(ordersUi.includes('MÉZORIA does not transfer funds'));
+console.log('Seller purchasing, supplier settlement and order refund audits passed.');
+
