@@ -153,4 +153,7 @@ jobs:
       - name: Responsive and application browser smoke tests
         working-directory: mezoria_project
         run: npm run test:browser
-\n      - name: Seller storefront navigation audit\n        working-directory: mezoria_project\n        run: npm run audit:seller-storefront-navigation
+
+      - name: Seller storefront navigation audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-storefront-navigation
