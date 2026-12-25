@@ -43,7 +43,7 @@ export function InstructorPerformance(){
    submissions:sum('assignment_submissions'),graded:sum('graded_submissions'),
    sessions:sum('scheduled_sessions'),attendance:sum('attendance_records'),
    present:sum('present_or_late'),
-   avgProgress:visible.length?visible.reduce((total,row)=>total+Number(row.average_lesson_progress||0),0)/visible.length:0
+   avgProgress:visible.reduce((total,row)=>total+Number(row.average_lesson_progress||0)*Number(row.active_learners||0),0)/Math.max(1,visible.reduce((total,row)=>total+Number(row.active_learners||0),0))
   };
  },[visible]);
  function exportCsv(){
