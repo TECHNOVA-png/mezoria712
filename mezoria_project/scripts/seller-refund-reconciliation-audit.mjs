@@ -13,7 +13,7 @@ const checks=[
  ['Review notes are bounded and admin-only',/between 10 and 1000/.test(sql)&&/Admins read seller refund reconciliation reviews/.test(sql)],
  ['Only matched ledger rows can be marked reconciled',/p_review_status='reconciled' and v_status is distinct from 'matched'/.test(sql)],
  ['Original refund ledger remains append-only and does not send money',/after insert on public\.seller_store_order_refunds/.test(fix)&&/never sends money/i.test(refund)&&!/update public\.seller_store_ledger_entries/i.test(sql)],
- ['Admin UI provides exception queue, search and review controls',/missing_ledger_entry/.test(ui)&&/Mark investigating/.test(ui)&&/Record exception/.test(ui)],
+ ['Admin UI provides exception queue, search, review and filtered CSV export',/missing_ledger_entry/.test(ui)&&/Mark investigating/.test(ui)&&/Record exception/.test(ui)&&/Export filtered CSV/.test(ui)&&/createObjectURL/.test(ui)&&/filtered\.map/.test(ui)],\n ['CSV export protects against spreadsheet formula injection',/raw\\)\\)\\{raw=\"'\"\\+raw/.test(ui)||/if\\(\/[\^=\\+@]/.test(ui)],
  ['Admin UI is mounted in protected admin workspace',/AdminSellerRefundReconciliation/.test(app)&&/<AdminSellerRefundReconciliation\/>/.test(app)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller refund reconciliation audit failed: '+name);
