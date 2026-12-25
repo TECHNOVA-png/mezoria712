@@ -7,6 +7,8 @@ type Order={id:string;order_number:string;currency:'PKR'|'USD';subtotal:number;s
 type ShippingSettings={enabled:boolean;fee_currency:'PKR'|'USD';flat_fee:number;free_shipping_threshold:number|null;allowed_countries:string[]};
 type PaySettings={wallet_enabled:boolean;wallet_provider:string|null;wallet_account_title:string|null;wallet_account_reference:string|null;bank_enabled:boolean;bank_name:string|null;bank_account_title:string|null;bank_account_reference:string|null;payment_note:string|null};
 const money=(n:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
+const countryCodes:Record<string,string>={'PAKISTAN':'PK','PK':'PK','UNITED STATES':'US','UNITED STATES OF AMERICA':'US','USA':'US','US':'US','UNITED KINGDOM':'GB','UK':'GB','GB':'GB','UAE':'AE','UNITED ARAB EMIRATES':'AE','SAUDI ARABIA':'SA','CANADA':'CA','AUSTRALIA':'AU','INDIA':'IN','BANGLADESH':'BD','GERMANY':'DE','FRANCE':'FR','TURKEY':'TR','TÜRKIYE':'TR','QATAR':'QA','KUWAIT':'KW','OMAN':'OM','BAHRAIN':'BH','SINGAPORE':'SG','MALAYSIA':'MY','CHINA':'CN','JAPAN':'JP','SOUTH KOREA':'KR','NEW ZEALAND':'NZ','NETHERLANDS':'NL','ITALY':'IT','SPAIN':'ES','SWEDEN':'SE','NORWAY':'NO','SWITZERLAND':'CH','IRELAND':'IE','SOUTH AFRICA':'ZA'};
+const toCountryCode=(value:string)=>{const key=value.trim().toUpperCase();return countryCodes[key]||(/^[A-Z]{2}$/.test(key)?key:key);};
 const field={width:'100%',padding:12,border:'1px solid rgba(75,16,36,.25)',borderRadius:10,background:'#fffaf4',color:'#24151b'} as const;
 
 export function SellerStoreBuyerCheckout(){
@@ -31,7 +33,7 @@ export function SellerStoreBuyerCheckout(){
  const lines=useMemo(()=>products.filter(p=>(qty[p.id]||0)>0).map(p=>({p,q:qty[p.id]})),[products,qty]);
  const currency=lines[0]?.p.published_data.currency||'PKR',mixed=lines.some(x=>x.p.published_data.currency!==currency),total=lines.reduce((s,x)=>s+Number(x.p.published_data.price)*x.q,0);
  const physical=lines.every(x=>x.p.published_data.product_type==='physical');
- const countryCode=shipping.country.trim().toLowerCase()==='pakistan'?'PK':shipping.country.trim().toUpperCase();
+ const countryCode=toCountryCode(shipping.country);
  const countryAllowed=!shippingSettings?.allowed_countries?.length||shippingSettings.allowed_countries.includes(countryCode);
  const shippingCurrencyMatches=!shippingSettings?.enabled||!lines.length||shippingSettings.fee_currency===currency;
  const shippingFee=shippingSettings?.enabled&&countryAllowed&&!(shippingSettings.free_shipping_threshold!=null&&total>=shippingSettings.free_shipping_threshold)?Number(shippingSettings.flat_fee):0;
