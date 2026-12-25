@@ -43,3 +43,8 @@ Managers cannot change or remove memberships in this first secure release. Owner
 8. Obtain explicit approval before applying to production.
 
 This seller domain is separate from first-party MÉZORIA customer orders/payments, customer memberships and affiliate payouts. No seller catalogue, customer, order, theme publishing, subscription or payout ledger is enabled by these migrations.
+
+## Seller store profile settings (staged)
+Migration `20261225100000_seller_store_profile_settings.sql` adds `update_seller_store_profile(store_id, name, slug)`. The RPC derives the actor from `auth.uid()`, requires the canonical active store owner, rejects suspended/archived stores, validates the name and lowercase URL slug, locks the store row, and updates the timestamp. Unique slug collisions return a controlled error. A slug change records old/new values in the store event history. No direct browser table writes are enabled. The companion `npm run audit:seller-store-profile` checks 16 static SQL contracts.
+
+Store theme, logo upload, custom domains, seller status review, and manager-scoped settings permissions remain separate work. The slug RPC does not create redirects or guarantee external search-engine continuity; that needs a separately designed redirect/history table before publishing.
