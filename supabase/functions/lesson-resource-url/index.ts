@@ -40,7 +40,7 @@ async function readJsonObject(req: Request): Promise<Record<string, unknown>> {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new SyntaxError("A JSON object is required.");
   }
