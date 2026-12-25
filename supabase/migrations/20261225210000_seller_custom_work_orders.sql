@@ -93,6 +93,7 @@ begin
   update public.seller_store_work_orders set amount_paid=amount_paid+p_payment_amount,updated_at=now() where id=v_order.id returning * into v_order;
  end if;
  if p_new_status='cancelled' and v_order.amount_paid>0 then raise exception 'A work order with collected money needs a refund before cancellation' using errcode='55000';end if;
+ if p_new_status='pending' and v_order.status<>'pending' then raise exception 'A work order cannot return to pending' using errcode='55000';end if;
  if p_new_status='in_progress' and v_order.status<>'pending' then raise exception 'Only pending work orders can be started' using errcode='55000';end if;
  if p_new_status='ready' and v_order.status<>'in_progress' then raise exception 'Only in-progress work orders can be marked ready' using errcode='55000';end if;
  if p_new_status='completed' and (v_order.status<>'ready' or v_order.balance_due>0) then raise exception 'Collect the full balance before completing a ready work order' using errcode='55000';end if;
