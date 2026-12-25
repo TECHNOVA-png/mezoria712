@@ -9,7 +9,7 @@ type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:strin
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
 export function SellerPublicStorefront(){
- const {slug=''}=useParams();
+ const {slug='',page=''}=useParams();
  const [store,setStore]=useState<Store|null>(null);
  const [config,setConfig]=useState<Config|null>(null);
  const [products,setProducts]=useState<Product[]>([]);
@@ -85,17 +85,25 @@ export function SellerPublicStorefront(){
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
+ const pageLayouts:Record<string,NonNullable<Section['layout']>>={about:'about',faq:'faq',contact:'contact'};
+ const requestedLayout=pageLayouts[page.toLowerCase()];
+ const pageSections=requestedLayout?config.sections.filter(section=>section.layout===requestedLayout):config.sections;
+ const isPageRoute=Boolean(page);
+ const pageMissing=isPageRoute&&(!requestedLayout||pageSections.length===0);
+ const pageSlug=(section:Section)=>section.layout&&['about','faq','contact'].includes(section.layout)?section.layout:'';
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
+ if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={'/s/'+store.slug}>Return to storefront</Link></div></main>;
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
   <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
    <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>
    <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
-    {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=><a key={item.id} href={'#'+encodeURIComponent(item.target)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</a>)}
+    {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?'/s/'+store.slug+'/'+route:'/s/'+store.slug+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
     <span style={{fontSize:10,letterSpacing:2}}>INDEPENDENT STORE</span>
    </nav>
   </header>
   <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
-   {config.sections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
+   {isPageRoute&&<p style={{paddingTop:18}}><Link to={'/s/'+store.slug} style={{color:theme.accent}}>← Back to {store.name}</Link></p>}
+   {pageSections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
     <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.layout||section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
     {section.layout==='faq'?<div style={{maxWidth:760,display:'grid',gap:10,marginTop:18}}>{section.body.split('\n').filter(line=>line.trim()).map((line,index)=>{const split=line.indexOf('|');const question=split>=0?line.slice(0,split).trim():line.trim();const answer=split>=0?line.slice(split+1).trim():'';return <details key={index} style={{border:'1px solid currentColor',borderRadius:12,padding:14}}><summary style={{cursor:'pointer',fontWeight:600}}>{question}</summary>{answer&&<p style={{lineHeight:1.7,marginBottom:0,whiteSpace:'pre-wrap'}}>{answer}</p>}</details>;})}</div>:<p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>}
