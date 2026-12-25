@@ -126,3 +126,18 @@ The connected production database was inspected read-only. No SQL writes, migrat
 Create a distinct seller/store domain with explicit membership records and RLS, rather than converting customer `memberships`, first-party `orders`, or affiliate payout tables into marketplace records. The seller domain should initially be isolated from real payment settlement. Any eventual bridge to provider payments must be an explicit server-side integration with verified order ownership, provider settlement evidence, idempotent ledger posting and reconciliation.
 
 This discovery is a snapshot of the connected production schema at the time stated. Re-check before writing migrations; do not use it as a substitute for disposable-environment testing.
+
+
+## Preview implementation update (2026-12-25)
+
+A non-transactional UI preview has now been added on the feature branch:
+
+- `/website-builder` introduces the MÉZORIA Website Studio and Theme Market concept.
+- `/seller-studio` introduces a clearly labelled seller workspace preview with an empty store switcher, no live balance, and illustrative plan tiers.
+- The primary navigation and footer link to Website Studio.
+- The preview does not create stores, accept seller applications, write database records, collect subscriptions, calculate live commissions, or initiate withdrawals.
+- The component intentionally displays no fabricated seller metrics. Plan prices and fees remain unannounced/inactive.
+
+Files: `mezoria_project/src/pages/Studio/StudioPreview.tsx`, `mezoria_project/src/App.tsx`, and `mezoria_project/src/components/layout/SiteShell.tsx`.
+
+Verification status: GitHub Actions returned no workflow runs for the latest feature-branch commit when checked. No local build was run in this environment. Treat TypeScript/build and mobile browser checks as pending. PR #2 remains draft/open and must not be merged or deployed without approval.
