@@ -10,8 +10,11 @@ type PublicCollection={id:string;published_title:string;published_slug:string;pu
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string;imageUrl?:string;layout?:'standard'|'about'|'faq'|'contact'}[]};status:string};
 
-export function SellerPublicStorefront(){
- const {slug='',page='',collectionSlug=''}=useParams();
+export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSlug}:{domainSlug?:string;domainPage?:string;domainCollectionSlug?:string}={}){
+ const routeParams=useParams();
+ const slug=domainSlug||routeParams.slug||'';
+ const page=domainPage??routeParams.page??'';
+ const collectionSlug=domainCollectionSlug??routeParams.collectionSlug??'';
  const [store,setStore]=useState<Store|null>(null);
  const [config,setConfig]=useState<Config|null>(null);
  const [products,setProducts]=useState<Product[]>([]);
