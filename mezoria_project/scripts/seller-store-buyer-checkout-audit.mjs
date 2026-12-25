@@ -17,5 +17,7 @@ assert.ok(page.includes("d.product_type!=='physical'") && page.includes('Digital
 assert.ok(page.includes('mixed') && page.includes('20 minutes'));
 assert.ok(migration.includes("p_payment_method not in ('manual_bank','manual_wallet','cash_on_delivery','other_manual')"));
 assert.ok(migration.includes('v_order.buyer_user_id=v_actor'));
+assert.ok(migration.includes('Complete valid delivery details are required'));
+assert.ok(migration.includes('Digital product checkout is not enabled yet'));
 assert.ok(migration.includes("v_order.payment_method = 'cash_on_delivery'"));
 console.log('Seller storefront buyer checkout audit passed.');
