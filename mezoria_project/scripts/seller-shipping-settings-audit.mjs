@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+const migration=readFileSync(new URL('../../supabase/migrations/20261225190000_seller_shipping_settings.sql',import.meta.url),'utf8');
+const settings=readFileSync(new URL('../src/pages/Studio/SellerShippingSettings.tsx',import.meta.url),'utf8');
+const buyer=readFileSync(new URL('../src/pages/Studio/SellerStoreBuyerCheckout.tsx',import.meta.url),'utf8');
+const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+assert.ok(migration.includes('shipping_fee numeric(12,2)'));
+assert.ok(migration.includes('free_shipping_threshold'));
+assert.ok(migration.includes('allowed_countries'));
+assert.ok(migration.includes('fee_currency text'));
+assert.ok(migration.includes('seller does not ship to this country')||migration.includes('Seller does not ship to this country'));
+assert.ok(migration.includes('shipping fee currency does not match')||migration.includes('shipping fee currency does not match this product currency'));
+assert.ok(migration.includes('grant execute on function public.save_seller_store_shipping_settings(uuid,boolean,text,numeric,numeric,text[])'));
+assert.ok(settings.includes('save_seller_store_shipping_settings')&&settings.includes('p_fee_currency'));
+assert.ok(buyer.includes('shipping_fee')&&buyer.includes('shippingCurrencyMatches')&&buyer.includes('country_code'));
+assert.ok(dashboard.includes('/shipping')&&app.includes('SellerShippingSettings'));
+console.log('Seller shipping settings and checkout audit passed.');
