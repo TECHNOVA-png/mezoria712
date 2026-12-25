@@ -99,7 +99,9 @@ export function SupportTicketsAdmin(){
   const term=search.trim().toLowerCase();
   return tickets.filter(ticket=>(statusFilter==='all'||ticket.status===statusFilter)&&(priorityFilter==='all'||ticket.priority===priorityFilter)&&(categoryFilter==='all'||ticket.category===categoryFilter)&&(!term||[ticket.subject,ticket.id,ticket.user_id,ticket.order_id||''].some(v=>v.toLowerCase().includes(term))));
  },[tickets,statusFilter,priorityFilter,categoryFilter,search]);
- const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length};
+ const ticketAgeHours=(t:Ticket)=>Math.max(0,(Date.now()-new Date(t.created_at).getTime())/3600000);
+ const overdue=(t:Ticket)=>!['resolved','closed'].includes(t.status)&&ticketAgeHours(t)>48;
+ const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length,overdue:tickets.filter(overdue).length};
  const selectedTicket=tickets.find(t=>t.id===selected);
 
  return <section className="admin-module" id="support-tickets-admin">
@@ -110,6 +112,7 @@ export function SupportTicketsAdmin(){
    <article className="admin-stat-card"><span>Active queue</span><strong>{counts.active}</strong></article>
    <article className="admin-stat-card"><span>High priority</span><strong>{counts.high}</strong></article>
    <article className="admin-stat-card"><span>Resolved / closed</span><strong>{counts.resolved}</strong></article>
+   <article className="admin-stat-card"><span>Overdue · 48h+</span><strong>{counts.overdue}</strong></article>
   </div>
   <div className="form-grid">
    <label>Search subject, ticket, customer or order<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search support tickets…"/></label>
@@ -124,6 +127,7 @@ export function SupportTicketsAdmin(){
      <strong>{ticket.subject}</strong>
      <p>{ticket.category} · {ticket.priority} priority</p>
      <small>{ticket.status.replaceAll('_',' ')} · {ticket.user_id.slice(0,8)} · {dateLabel(ticket.last_message_at)}</small>
+     <p><small>{Math.floor(ticketAgeHours(ticket))}h since ticket opened · {overdue(ticket)?'OVERDUE · 48h SLA':'Within 48h SLA'}</small></p>
     </button>)}
     {!loadingTickets&&!filtered.length&&<p>No tickets match the selected filters.</p>}
    </div>
