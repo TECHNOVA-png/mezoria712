@@ -32,7 +32,7 @@ create policy "Enrolled learners submit course reviews" on public.course_reviews
  );
 drop policy if exists "Learners edit pending course reviews" on public.course_reviews;
 create policy "Learners edit pending course reviews" on public.course_reviews
- for update to authenticated using(user_id=(select auth.uid()) and status='pending')
+ for update to authenticated using(user_id=(select auth.uid()) and status in ('pending','rejected'))
  with check(user_id=(select auth.uid()) and status='pending' and moderated_by is null and moderated_at is null
   and exists(select 1 from public.enrollments e where e.course_id=course_reviews.course_id and e.user_id=(select auth.uid()) and e.status='active'));
 drop policy if exists "Admins moderate course reviews" on public.course_reviews;
