@@ -4,7 +4,8 @@ import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
-type StoreNavItem = { id: string; label: string; target: string };\ntype StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[] };
+type StoreNavItem = { id: string; label: string; target: string };
+type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[] };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
@@ -111,7 +112,9 @@ export function SellerStorefrontEditor() {
   async function saveDraft(){
     if(!supabase||!store||busy)return;
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
-    if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}\n    const nav=config.navigation||[];\n    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
+    if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
+    const nav=config.navigation||[];
+    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
     for(const section of config.sections){
       const image=section.imageUrl?.trim();
       if(image){
