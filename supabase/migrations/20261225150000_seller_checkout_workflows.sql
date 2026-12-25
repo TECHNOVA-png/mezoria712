@@ -397,6 +397,31 @@ grant execute on function public.admin_set_seller_store_commerce_settings(uuid,i
 revoke all on function public.expire_seller_store_inventory_reservations() from public,anon,authenticated;
 grant execute on function public.expire_seller_store_inventory_reservations() to service_role;
 
+create or replace function public.admin_list_seller_store_payment_proofs()
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_rows jsonb;
+begin
+  if not coalesce((select private.is_admin()),false) then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  select coalesce(jsonb_agg(row_to_json(p)::jsonb order by p.created_at desc),'[]'::jsonb) into v_rows
+  from (
+    select proof.id,proof.store_id,store.name as store_name,proof.order_id,orders.order_number,
+      orders.buyer_email,proof.object_path,proof.transaction_reference,proof.sender_name,
+      proof.amount,proof.currency,proof.status,proof.created_at
+    from public.seller_store_payment_proofs proof
+    join public.seller_store_orders orders on orders.id=proof.order_id
+    join public.seller_stores store on store.id=proof.store_id
+    where proof.status in ('submitted','under_review') and orders.status='payment_review'
+    order by proof.created_at desc limit 100
+  ) p;
+  return v_rows;
+end;
+$$;
+revoke all on function public.admin_list_seller_store_payment_proofs() from public,anon;
+grant execute on function public.admin_list_seller_store_payment_proofs() to authenticated;
 comment on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) is
   'Authenticated single-store seller checkout; server-priced items and time-limited stock holds. Shipping/tax are zero until separately configured.';
 comment on function public.submit_seller_store_payment_proof(uuid,text,text,numeric,text,text) is
