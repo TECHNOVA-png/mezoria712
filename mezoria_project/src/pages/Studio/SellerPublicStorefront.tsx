@@ -35,8 +35,9 @@ export function SellerPublicStorefront(){
  },[slug]);
  useEffect(()=>{
   if(!store||!config)return;
-  const title=store.name+' | MÉZORIA';
-  const description=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\\s+/g,' ').trim().slice(0,160);
+  const title=(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
+  const fallback=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\s+/g,' ').trim().slice(0,160);
+  const description=(config.seo?.description||'').trim()||fallback;
   document.title=title;
   const setMeta=(selector:string,attribute:string,key:string,value:string)=>{
    let element=document.head.querySelector<HTMLMetaElement>(selector);
