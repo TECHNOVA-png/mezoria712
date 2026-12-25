@@ -16,4 +16,12 @@ const checks=[
 ['catalogue remains separate from first-party product table',/seller_store_products/.test(sql)&&!/alter table public\.products/.test(sql)],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
-console.log('Seller catalogue UI audit passed ('+checks.length+' assertions).');
+const extraChecks=[
+['seller catalogue search covers title URL and description',ui.includes('productSearch')&&ui.includes('draft_data.description')],
+['seller catalogue can filter by draft published and archived status',ui.includes('productStatus')&&ui.includes('<option value="archived">Archived</option>')],
+['seller catalogue can sort by title and price',ui.includes('productSort')&&ui.includes('price-low')&&ui.includes('price-high')],
+['seller catalogue displays filtered result count',ui.includes('visibleProducts.length}/{products.length}')],
+['seller catalogue has a clear-filter empty state',ui.includes('No products match these filters')&&ui.includes("setProductStatus('all')")]
+];
+for(const [name,ok] of extraChecks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
+console.log('Seller catalogue UI audit passed ('+(checks.length+extraChecks.length)+' assertions).');
