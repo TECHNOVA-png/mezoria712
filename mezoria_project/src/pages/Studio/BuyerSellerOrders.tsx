@@ -2,7 +2,7 @@ import { useCallback,useEffect,useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type Order={id:string;order_number:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;updated_at:string;shipping_snapshot:Record<string,string>};
+type Order={id:string;order_number:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;updated_at:string;shipping_snapshot:Record<string,string>;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null};
 type Item={id:string;order_id:string;product_snapshot:{title?:string};quantity:number;line_total:number};
 type Proof={id:string;order_id:string;status:string;transaction_reference:string;review_note:string|null;created_at:string};
 const money=(n:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n));
@@ -12,7 +12,7 @@ export function BuyerSellerOrders(){
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
  const refresh=useCallback(async()=>{const client=supabase;if(!client){setError('Orders are unavailable.');setLoading(false);return;}setLoading(true);setError('');
  try{const {data:{user},error:ue}=await client.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Sign in to view your seller-store orders.');
-  const {data,error:oe}=await client.from('seller_store_orders').select('id,order_number,currency,subtotal,total,status,payment_status,payment_method,created_at,updated_at,shipping_snapshot').eq('buyer_user_id',user.id).order('created_at',{ascending:false}).limit(100);
+  const {data,error:oe}=await client.from('seller_store_orders').select('id,order_number,currency,subtotal,total,status,payment_status,payment_method,created_at,updated_at,shipping_snapshot,tracking_reference,tracking_url,fulfillment_note').eq('buyer_user_id',user.id).order('created_at',{ascending:false}).limit(100);
   if(oe)throw oe;const rows=(data||[]) as Order[];const ids=rows.map(x=>x.id);let itemRows:Item[]=[],proofRows:Proof[]=[];
   if(ids.length){const [ir,pr]=await Promise.all([client.from('seller_store_order_items').select('id,order_id,product_snapshot,quantity,line_total').in('order_id',ids),client.from('seller_store_payment_proofs').select('id,order_id,status,transaction_reference,review_note,created_at').in('order_id',ids).order('created_at',{ascending:false})]);if(ir.error)throw ir.error;if(pr.error)throw pr.error;itemRows=(ir.data||[]) as Item[];proofRows=(pr.data||[]) as Proof[];}
   setOrders(rows);setItems(itemRows);setProofs(proofRows);
@@ -25,11 +25,11 @@ export function BuyerSellerOrders(){
    {orders.map(o=><article className="glass-panel info-panel" key={o.id}><div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div><span className="eyebrow">{o.order_number}</span><h2>{money(o.total,o.currency)}</h2><small>Placed {new Date(o.created_at).toLocaleString()}</small></div><div style={{display:'flex',gap:6,flexWrap:'wrap',alignContent:'flex-start'}}><span className="small-button">{label(o.status)}</span><span className="small-button">{label(o.payment_status)}</span></div></div>
     <div style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:10,marginTop:10}}><strong>Items</strong>{items.filter(i=>i.order_id===o.id).map(i=><div key={i.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'6px 0'}}><span>{i.product_snapshot?.title||'Seller product'} × {i.quantity}</span><strong>{money(i.line_total,o.currency)}</strong></div>)}
      <p><small>Payment method: {label(o.payment_method||'not selected')} · Last updated: {new Date(o.updated_at).toLocaleString()}</small></p>
-     {o.shipping_snapshot&&<p><small>Delivery to: {[o.shipping_snapshot.full_name,o.shipping_snapshot.city,o.shipping_snapshot.country].filter(Boolean).join(', ')}</small></p>}
+     {o.shipping_snapshot&&<p><small>Delivery to: {[o.shipping_snapshot.full_name,o.shipping_snapshot.city,o.shipping_snapshot.country].filter(Boolean).join(', ')}</small></p>}{o.tracking_reference&&<p><small>Tracking reference: {o.tracking_reference}</small></p>}{o.tracking_url&&<p><a href={o.tracking_url} target="_blank" rel="noreferrer">Track shipment ↗</a></p>}{o.fulfillment_note&&<p><small>Seller update: {o.fulfillment_note}</small></p>}
      {proofs.filter(p=>p.order_id===o.id).map(p=><p key={p.id}><small>Payment proof: {label(p.status)} · Ref {p.transaction_reference}{p.review_note?' · '+p.review_note:''}</small></p>)}
     </div>
    </article>)}
   </div>}
-  <p style={{marginTop:18}}><small>Showing up to 100 recent orders. Shipping progress is shown when the seller updates the order status; live courier tracking is not yet integrated.</small></p>
+  <p style={{marginTop:18}}><small>Showing up to 100 recent orders. Shipping progress and a seller-provided courier link appear when the seller updates the order. Courier integrations are not automated.</small></p>
  </main>;
 }
