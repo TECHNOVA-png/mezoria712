@@ -5,7 +5,8 @@ import { supabase } from '../../config/supabase';
 type Summary={currency:string;orders:number;gross_sales:number;refunded_orders:number;refunded_total:number;average_order_value:number};
 type Daily={day:string;currency:string;orders:number;sales:number};
 type Product={title:string;quantity:number;sales:number;currency:string};
-type Analytics={summary:Summary[];daily:Daily[];top_products:Product[];order_statuses:Record<string,number>;from:string;to:string};
+type Promotion={code:string;currency:string;redemptions:number;discount_total:number};
+type Analytics={summary:Summary[];daily:Daily[];top_products:Product[];order_statuses:Record<string,number>;promotions:Promotion[];from:string;to:string};
 const dateInput=(date:Date)=>date.toISOString().slice(0,10);
 const money=(value:number,currency:string)=>new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:2}).format(Number(value||0));
 
@@ -47,6 +48,7 @@ export function SellerAnalytics(){
    </div>
    <section className="glass-panel info-panel" style={{marginBottom:20}}><h2>Daily sales</h2>{data.daily.length===0?<p>No verified sales in this period.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}><thead><tr><th>Day (UTC)</th><th>Currency</th><th>Orders</th><th>Sales</th></tr></thead><tbody>{data.daily.map((row,index)=><tr key={row.day+row.currency+index}><td>{row.day}</td><td>{row.currency}</td><td>{row.orders}</td><td>{money(row.sales,row.currency)}</td></tr>)}</tbody></table></div>}</section>
    <section className="glass-panel info-panel" style={{marginBottom:20}}><h2>Top products</h2>{data.top_products.length===0?<p>No product sales in this period.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}><thead><tr><th>Product</th><th>Units</th><th>Currency</th><th>Sales</th></tr></thead><tbody>{data.top_products.map((item,index)=><tr key={item.title+item.currency+index}><td>{item.title}</td><td>{item.quantity}</td><td>{item.currency}</td><td>{money(item.sales,item.currency)}</td></tr>)}</tbody></table></div>}</section>
+   <section className="glass-panel info-panel" style={{marginBottom:20}}><h2>Coupon performance</h2>{!data.promotions?.length?<p>No verified coupon redemptions in this period.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}><thead><tr><th>Coupon</th><th>Currency</th><th>Verified uses</th><th>Discount given</th></tr></thead><tbody>{data.promotions.map((item,index)=><tr key={item.code+item.currency+index}><td>{item.code}</td><td>{item.currency}</td><td>{item.redemptions}</td><td>{money(item.discount_total,item.currency)}</td></tr>)}</tbody></table></div>}<small>Only orders with verified payments are included.</small></section>
    <section className="glass-panel info-panel"><h2>Order status</h2>{Object.keys(data.order_statuses).length===0?<p>No orders in this period.</p>:<div style={{display:'flex',gap:16,flexWrap:'wrap'}}>{Object.entries(data.order_statuses).map(([status,count])=><div key={status}><small>{status.replaceAll('_',' ')}</small><strong style={{display:'block'}}>{count}</strong></div>)}</div>}</section>
   </>}
  </main>;
