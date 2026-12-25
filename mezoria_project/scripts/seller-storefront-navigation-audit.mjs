@@ -36,7 +36,7 @@ checks.push(
 for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront navigation audit: '+checks.length+' checks passed.');
 
-const seoMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225160000_seller_storefront_seo_validation.sql',import.meta.url),'utf8');
+const seoMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225572000_seller_storefront_seo_validation.sql',import.meta.url),'utf8');
 const seoChecks=[
  ['editor exposes SEO title field',editor.includes('SEO title')],
  ['editor caps SEO title at 60 characters',editor.includes('maxLength={60}')&&editor.includes('>60')],
@@ -50,7 +50,7 @@ const seoChecks=[
 for(const [name,ok] of seoChecks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront SEO audit: '+seoChecks.length+' checks passed.');
 
-const layoutMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225170000_seller_storefront_section_layouts.sql',import.meta.url),'utf8');
+const layoutMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225573000_seller_storefront_section_layouts.sql',import.meta.url),'utf8');
 const layoutChecks=[
  ['database allowlists standard, About, FAQ and Contact layouts',layoutMigration.includes("('standard','about','faq','contact')")],
  ['database rejects unsupported section layouts',layoutMigration.includes('Unsupported storefront section layout')],
