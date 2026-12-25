@@ -7,6 +7,7 @@ const proofMigration = read('../../supabase/migrations/20261224270000_lock_down_
 const adminReview = read('../../supabase/functions/admin-review-order/index.ts');
 const downloads = read('../../supabase/functions/get-my-downloads/index.ts');
 const cancellation = read('../../supabase/migrations/20261224280000_customer_order_cancellation_stock_release.sql');
+const customerOrders = read('../src/pages/Dashboard/CustomerOrders.tsx');
 
 const checks = [
   ['payment proof endpoint authenticates the user before processing', proofEdge.includes('auth.getUser(token)')],
@@ -44,6 +45,8 @@ const checks = [
   ['customer cancellation updates payment only while still pending', cancellation.includes("where id = v_payment.id and status = 'pending'") && cancellation.includes('Payment state changed; cancellation was not completed')],
   ['customer cancellation records order and payment audit events', cancellation.includes("'customer_order_cancelled'") && cancellation.includes("'customer_payment_cancelled'")],
   ['customer cancellation RPC is unavailable to anonymous users', cancellation.includes('revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon') && cancellation.includes('grant execute on function public.cancel_unpaid_customer_order(uuid, text) to authenticated')],
+  ['customer order screen calls the guarded cancellation RPC', customerOrders.includes('rpc(\'cancel_unpaid_customer_order\'')],
+  ['customer order screen only offers cancellation while payment is pending and fulfilment is unfulfilled', customerOrders.includes("active.fulfilment_status==='unfulfilled'&&active.payments?.[0]?.status==='pending'")],
  ];
 
 for (const [label, ok] of checks) {
