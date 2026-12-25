@@ -52,7 +52,7 @@ begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'Custom order manager access required' using errcode='42501';end if;
  if char_length(btrim(coalesce(p_customer_name,''))) not between 2 and 120 or char_length(btrim(coalesce(p_customer_phone,''))) not between 6 and 40
-  or char_length(btrim(coalesce(p_garment_type,''))) not between 2 and 120 or p_currency not in ('PKR','USD')
+  or char_length(btrim(coalesce(p_garment_type,''))) not between 2 and 120 or p_currency is null or p_currency not in ('PKR','USD')
   or p_total_amount is null or p_total_amount<=0 or p_total_amount>999999999.99 or coalesce(p_advance_amount,0)<0 or coalesce(p_advance_amount,0)>p_total_amount
   or (p_due_date is not null and p_due_date<current_date) or jsonb_typeof(coalesce(p_measurements,'{}'::jsonb))<>'object'
   or octet_length(coalesce(p_measurements,'{}'::jsonb)::text)>8192 or (p_notes is not null and char_length(p_notes)>1000) then
@@ -80,13 +80,13 @@ create or replace function public.update_seller_store_work_order(
 declare v_actor uuid:=auth.uid();v_order public.seller_store_work_orders%rowtype;v_balance numeric(12,2);v_status text;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
- if p_new_status not in ('pending','in_progress','ready','completed','cancelled') or coalesce(p_payment_amount,0)<0 or (p_payment_reference is not null and char_length(p_payment_reference)>120) then raise exception 'Work order update is invalid' using errcode='22023';end if;
+ if p_new_status is null or p_new_status not in ('pending','in_progress','ready','completed','cancelled') or coalesce(p_payment_amount,0)<0 or (p_payment_reference is not null and char_length(p_payment_reference)>120) then raise exception 'Work order update is invalid' using errcode='22023';end if;
  select * into v_order from public.seller_store_work_orders where id=p_work_order_id for update;
  if not found then raise exception 'Work order not found' using errcode='P0002';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=v_order.store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'Custom order manager access required' using errcode='42501';end if;
  if v_order.status in ('completed','cancelled') then raise exception 'This work order is already closed' using errcode='55000';end if;
  if p_payment_amount>0 then
-  if p_payment_method not in ('cash','bank_transfer','wallet','other') then raise exception 'Payment method is invalid' using errcode='22023';end if;
+  if p_payment_method is null or p_payment_method not in ('cash','bank_transfer','wallet','other') then raise exception 'Payment method is invalid' using errcode='22023';end if;
   if p_payment_amount>v_order.balance_due then raise exception 'Payment exceeds the outstanding balance' using errcode='22023';end if;
   insert into public.seller_store_work_order_payments(store_id,work_order_id,amount,currency,payment_method,reference,received_by)
   values(v_order.store_id,v_order.id,p_payment_amount,v_order.currency,p_payment_method,nullif(btrim(coalesce(p_payment_reference,'')),''),v_actor);
