@@ -26,11 +26,15 @@ begin
   values
     (v_order.store_id,v_order.id,'order_gross',v_order.total,v_order.currency,'order-gross:'||v_order.id::text,
       jsonb_build_object('order_number',v_order.order_number)),
-    (v_order.store_id,v_order.id,'platform_fee',v_order.platform_fee_amount,v_order.currency,'platform-fee:'||v_order.id::text,
-      jsonb_build_object('fee_bps',v_order.platform_fee_bps_snapshot)),
     (v_order.store_id,v_order.id,'seller_net',v_net,v_order.currency,'seller-net:'||v_order.id::text,
       jsonb_build_object('payment_status','verified'))
   on conflict(idempotency_key) do nothing;
+  if v_order.platform_fee_amount > 0 then
+    insert into public.seller_store_ledger_entries(store_id,order_id,entry_type,amount,currency,idempotency_key,metadata)
+    values(v_order.store_id,v_order.id,'platform_fee',v_order.platform_fee_amount,v_order.currency,
+      'platform-fee:'||v_order.id::text,jsonb_build_object('fee_bps',v_order.platform_fee_bps_snapshot))
+    on conflict(idempotency_key) do nothing;
+  end if;
 end;
 $$;
 
