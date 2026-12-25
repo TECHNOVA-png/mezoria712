@@ -15,7 +15,7 @@ const checks = [
   ["uses server-side service key", /SUPABASE_SERVICE_ROLE_KEY/],
   ["only reviews pending commission", /commission\.status !== "pending"/],
   ["compare-and-set prevents concurrent review", /\.eq\("status", "pending"\)[\s\S]{0,100}maybeSingle\(\)/],
-  ["does not initiate money transfer", /No money was transferred/],
+  ["reuses conversions only after verifying affiliate, amount, currency and approved state", /conversion\\.affiliate_id !== affiliate\\.id[\\s\\S]*Number\\(conversion\\.amount\\) !== eligibleSubtotal[\\s\\S]*conversion\\.currency[\\s\\S]*conversion\\.status !== "approved"/],\n  ["reuses commissions only after verifying affiliate, amount, currency and payable state", /existingCommission\\.affiliate_id !== affiliate\\.id[\\s\\S]*Number\\(existingCommission\\.amount\\) !== commissionAmount[\\s\\S]*existingCommission\\.currency[\\s\\S]*!\\["pending", "approved", "paid"\\]\\.includes\\(existingCommission\\.status\\)/],\n  ["does not initiate money transfer", /No money was transferred/],
 ];
 for (const [label, pattern] of checks) {
   assert.match(source, pattern, label);
