@@ -11,6 +11,7 @@ const checks = [
   ['only active editor roles can save drafts', /m\.role in \('owner','manager','designer'\)/.test(sql)],
   ['publishing is owner-only and requires approved store', /v_status <> 'published'[\s\S]*m\.role = 'owner'/.test(sql)],
   ['draft and publish actions are audited', /'storefront_draft_saved'/.test(sql) && /'storefront_published'/.test(sql)],
+  ['anonymous access exposes published snapshot columns only',/grant select \(store_id,published_config,published_at\) on public\.seller_storefront_configs to anon/.test(sql)],
   ['RPCs are not executable by anon', /revoke all on function public\.save_seller_storefront_draft[\s\S]*revoke all on function public\.publish_seller_storefront/.test(sql)],
 ];
 for (const [name, ok] of checks) assert.equal(ok, true, 'Seller storefront audit failed: ' + name);
