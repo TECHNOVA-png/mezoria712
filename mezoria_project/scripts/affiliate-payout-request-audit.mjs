@@ -12,7 +12,10 @@ const checks=[
  ['payout insert starts in requested state',migration.includes("'requested'")],
  ['RPC execution is restricted to authenticated users',migration.includes('revoke all on function public.request_affiliate_payout() from public, anon')],
  ['endpoint verifies user session',endpoint.includes('auth.getUser(token)')],
- ['endpoint does not accept a client-supplied payout amount',endpoint.includes('Object.keys(body).length!==0')],
+ ['endpoint accepts only a strict bearer token',endpoint.includes('authorization.match(/^Bearer\\s+(.+)$/i)')],
+ ['endpoint bounds streamed request bytes before buffering',endpoint.includes('reader.read()') && endpoint.includes('total > MAX_BODY_BYTES')],
+ ['endpoint rejects non-JSON requests',endpoint.includes('A JSON request is required.')],
+ ['endpoint does not accept a client-supplied payout amount',endpoint.includes('Object.keys(body as Record<string, unknown>).length !== 0')],
  ['endpoint calls the atomic RPC using the user session',endpoint.includes('userClient.rpc("request_affiliate_payout")')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
