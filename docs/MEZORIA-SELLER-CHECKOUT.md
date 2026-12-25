@@ -18,7 +18,7 @@ Migration `20261225150000_seller_checkout_workflows.sql` adds authenticated sing
 - Submission changes the order to payment review; it does not approve payment.
 - Only the server-side administrator check can verify/reject a proof.
 - Verification commits active inventory reservations. Rejection returns the order to awaiting payment.
-- Storage bucket creation, private upload policy, upload UI, proof notification and payment reconciliation remain separate prerequisites. Never upload proofs to a public bucket.
+- The migration creates a private 10 MB proof bucket with PNG/JPG/WEBP/PDF allowlisting. Uploads are restricted to the signed-in buyer’s active order and its unexpired reservation; cash-on-delivery uploads are blocked. Read access requires a matching submitted proof and buyer/admin/authorized seller role. The buyer upload UI, proof notifications and payment reconciliation remain separate prerequisites. Never upload proofs to a public bucket.
 
 ## Important limitations
 - No guest checkout, cross-store cart, shipping/tax engine, gateway integration, COD dispatch workflow, refund processing, digital file delivery, ledger posting or payout disbursement is enabled by this migration. A read-only seller orders page is available in the staged frontend.
