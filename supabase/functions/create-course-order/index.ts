@@ -8,6 +8,41 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
+const MAX_BODY_BYTES = 8 * 1024;
+class PayloadTooLarge extends Error {}
+class UnsupportedMediaType extends Error {}
+
+async function readBoundedJson(req: Request): Promise<unknown> {
+  const contentType = req.headers.get("Content-Type") || "";
+  if (!/^application\\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
+  const declaredLength = Number(req.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) throw new PayloadTooLarge();
+  if (!req.body) throw new Error("Request body is required.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new PayloadTooLarge();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
 
 Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -26,12 +61,21 @@ Deno.serve(withCors(async (req: Request) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser(token);
     if (authError || !user) return json({ error: "Your session is invalid. Please sign in again." }, 401);
 
-    const body = await req.json();
-    const courseId = String(body.course_id || "");
-    const method = String(body.payment_method || "jazzcash");
-    const referralCode = String(body.referral_code || "").trim().slice(0, 64);
-    const country = String(body.country_code || "PK").toUpperCase();
-    if (!courseId) return json({ error: "Choose a course first." }, 400);
+    const parsed = await readBoundedJson(req);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Invalid course checkout request." }, 400);
+    }
+    const body = parsed as Record<string, unknown>;
+    const courseId = typeof body.course_id === "string" ? body.course_id : "";
+    const method = typeof body.payment_method === "string" ? body.payment_method : "jazzcash";
+    const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim() : "";
+    const country = typeof body.country_code === "string" ? body.country_code.toUpperCase() : "PK";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(courseId)) {
+      return json({ error: "Choose a valid course first." }, 400);
+    }
+    if (referralCode && !/^[a-zA-Z0-9_-]{3,64}$/.test(referralCode)) {
+      return json({ error: "Referral code is invalid." }, 400);
+    }
     if (country !== "PK") {
       return json({ error: "Course checkout is currently configured for Pakistan. Contact MÉZORIA for international enrolment." }, 400);
     }
@@ -39,9 +83,6 @@ Deno.serve(withCors(async (req: Request) => {
     const admin = createClient(url, service);
     let affiliate: any = null;
     if (referralCode) {
-      if (!/^[a-zA-Z0-9_-]{3,64}$/.test(referralCode)) {
-        return json({ error: "Referral code is invalid." }, 400);
-      }
       const { data: found, error: affiliateError } = await admin
         .from("affiliates")
         .select("id,user_id,referral_code,commission_rate,status")
@@ -147,6 +188,12 @@ Deno.serve(withCors(async (req: Request) => {
       reused_pending: checkout.reused_pending === true || checkout.replayed === true,
     });
   } catch (error) {
+    if (error instanceof PayloadTooLarge) {
+      return json({ error: "Course checkout request is too large." }, 413);
+    }
+    if (error instanceof UnsupportedMediaType) {
+      return json({ error: "Course checkout must use application/json." }, 415);
+    }
     console.error("Course checkout request failed", error);
     return json({ error: "Course checkout could not be completed. Please retry." }, 400);
   }
