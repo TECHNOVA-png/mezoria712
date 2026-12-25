@@ -65,7 +65,7 @@ const routeChecks=[
  ['public storefront has dedicated nested page route',fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8').includes('<Route path="/s/:slug/:page" element={<SellerPublicStorefront/>}/>')],
  ['seller editor links to the public storefront route',editor.includes("to={'/s/'+store.slug}>View public storefront")],
  ['public storefront resolves About, FAQ and Contact page layouts',storefront.includes("about:'about',faq:'faq',contact:'contact'")],
- ['public storefront filters content for selected page route',storefront.includes('pageSections.map(section=>')],
+ ['public storefront filters content for selected page route',storefront.includes('(customPage?customPage.content.sections:pageSections).map((section,index)=>')],
  ['public storefront navigation opens dedicated page routes',storefront.includes("'/s/'+store.slug+'/'+route")]
 ];
 for(const [name,ok] of routeChecks){assert.ok(ok,name);console.log('PASS',name);}
