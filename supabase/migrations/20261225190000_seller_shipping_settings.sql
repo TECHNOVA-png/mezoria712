@@ -156,7 +156,7 @@ begin
   v_shipping_country := upper(btrim(coalesce(p_shipping_snapshot->>'country_code',p_shipping_snapshot->>'country')));
   if not found then v_shipping_fee:=0; v_free_shipping_threshold:=null; v_allowed_countries:='{}'; v_shipping_currency:=v_currency; end if;
   if v_shipping_currency is distinct from v_currency then raise exception 'Seller shipping fee currency does not match this product currency' using errcode='22023'; end if;
-  if cardinality(v_allowed_countries)>0 and not (v_shipping_country=any(v_allowed_countries)) then raise exception 'Seller does not ship to this country' using errcode='22023'; end if;
+  if cardinality(v_allowed_countries)>0 and (v_shipping_country is null or not (v_shipping_country=any(v_allowed_countries))) then raise exception 'Seller does not ship to this country' using errcode='22023'; end if;
   if v_free_shipping_threshold is not null and v_subtotal >= v_free_shipping_threshold then v_shipping_fee:=0; end if;
   v_total := v_subtotal + v_shipping_fee;
   v_fee := round(v_subtotal*v_fee_bps/10000.0,2);
@@ -197,8 +197,9 @@ begin
     'reservation_expires_at',v_expires
   );
 end;
-$$;
-
+$;
+revoke all on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) from public,anon;
+grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated;
 
 ) then raise exception 'Use ISO 2-letter country codes' using errcode='22023'; end if;
  select status into v_status from public.seller_stores where id=p_store_id for update;
