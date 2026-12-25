@@ -78,7 +78,7 @@ begin
  and m.role in('owner','manager','designer')
  for update of h;
  if not found then raise exception 'Theme backup not found or design access is unavailable' using errcode='42501'; end if;
- if v_backup.action='removed' or v_backup.theme_id is null or v_backup.theme_version_id is null then
+ if v_backup.theme_id is null or v_backup.theme_version_id is null then
   raise exception 'This history entry records a removal and cannot be restored as a theme' using errcode='22023';
  end if;
  v_result:=public.install_seller_store_theme(v_backup.store_id,v_backup.theme_id,v_backup.theme_version_id);
