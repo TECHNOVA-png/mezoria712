@@ -54,6 +54,7 @@ import { MembershipCentre } from './pages/Dashboard/MembershipCentre';
 import { CustomerNotifications } from './pages/Dashboard/CustomerNotifications';
 import { SupportTicketsAdmin } from './pages/Admin/SupportTicketsAdmin';
 import { RefundRequestsAdmin } from './pages/Admin/RefundRequestsAdmin';
+import { AdminSellerRefundReconciliation } from './pages/Admin/AdminSellerRefundReconciliation';
 import { CodReconciliation } from './pages/Admin/CodReconciliation';
 import { PaymentAuditLog } from './pages/Admin/PaymentAuditLog';
 import LegalPolicyPage from './pages/Legal/LegalPolicies';
@@ -214,6 +215,7 @@ function Admin(){
    <div style={{padding:'12px 10px 24px',borderBottom:'1px solid #68404b',marginBottom:8}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
    {nav.map(([id,label],i)=>id==='privacy'?<Link key={id} to="/admin/privacy-requests" style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,fontSize:14}}>▤　{label} ↗</Link>:<a key={id} href={'#admin-'+id} style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,background:i===0?'#4B1024':'transparent',fontSize:14}}>{['⌂','♙','▣','▤','▤','✧','▤','♧','▧','✉','♙','♧','▣','▤','▤','▤','⚙'][i]}　{label}</a>)}
    <Link to="/admin/theme-marketplace" style={{color:"inherit",textDecoration:"none",padding:"12px 13px",borderRadius:12,fontSize:14}}>Theme review queue</Link>
+   <a href="#admin-refund-reconciliation" style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,fontSize:14}}>▤　Refund reconciliation</a>
    <div style={{marginTop:'auto',padding:14,border:'1px solid #68404b',borderRadius:16}}><strong>MÉZORIA AI Studio</strong><p style={{fontSize:12,opacity:.75}}>Learn. Create. Earn.</p><a href="#admin-overview" style={{color:'#F5EBDD'}}>View analytics →</a></div>
   </aside>
   <div style={{minWidth:0,background:'#F5EBDD',borderRadius:22,padding:'clamp(14px,2vw,28px)',color:'#210910'}}>
@@ -230,6 +232,7 @@ function Admin(){
    <section id="admin-inbox" style={{scrollMarginTop:20,marginTop:24}}><ContactInbox/></section>
    <section id="admin-support" style={{scrollMarginTop:20,marginTop:24}}><SupportTicketsAdmin/></section>
    <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
+   <section id="admin-refund-reconciliation" style={{scrollMarginTop:20,marginTop:24}}><AdminSellerRefundReconciliation/></section>
    <section id="admin-cod" style={{scrollMarginTop:20,marginTop:24}}><CodReconciliation/></section>
    <section id="admin-payment-audit" style={{scrollMarginTop:20,marginTop:24}}><PaymentAuditLog/></section>
    <section id="admin-talent" style={{scrollMarginTop:20,marginTop:24}}><TalentApplicationsManager/></section>
