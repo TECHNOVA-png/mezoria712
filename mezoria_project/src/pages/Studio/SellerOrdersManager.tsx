@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
+import {SellerStoreNotificationInbox} from './SellerStoreNotificationInbox';
 
 type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;shipping_fee:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null;cancellation_reason:string|null};
 type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};variant_snapshot?:{sku?:string;options?:Record<string,string>}|null;quantity:number;unit_price:number;line_total:number};
@@ -91,6 +92,7 @@ export function SellerOrdersManager(){
    <div><span className="eyebrow">MÉZORIA / SELLER ORDERS</span><h1 style={{margin:'8px 0'}}>{store.name} orders</h1><p style={{margin:0}}>Private orders and manual payment-review status for this store.</p></div>
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><button className="small-button" type="button" onClick={()=>void refresh()}>Refresh orders</button></div>
   </div>
+  <SellerStoreNotificationInbox storeId={storeId}/>
   {error&&<p className="notice" role="alert">{error}</p>}
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,margin:'20px 0'}}>
    {[['Orders',orders.length],['Payment verified',paid],['Awaiting review',review],['Verified order value',money(total,orders[0]?.currency||'USD')]].map(([title,value])=><article key={String(title)} style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:16,padding:16}}><small>{title}</small><h2 style={{margin:'8px 0 0'}}>{value}</h2></article>)}
