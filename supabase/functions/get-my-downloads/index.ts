@@ -23,7 +23,7 @@ Deno.serve(withCors(async (req: Request) => {
     const admin = createClient(url, service);
     const { data: rows, error: queryError } = await admin
       .from("downloads")
-      .select("id, object_path, created_at, expires_at, product_id, products(title, product_type), order_items!inner(order_id, product_id, orders!inner(status))")
+      .select("id, object_path, created_at, expires_at, product_id, products(title, product_type, download_object_path), order_items!inner(order_id, product_id, orders!inner(status))")
       .eq("user_id", user.id)
       .eq("order_items.orders.status", "paid")
       .order("created_at", { ascending: false });
@@ -34,9 +34,17 @@ Deno.serve(withCors(async (req: Request) => {
       const item = row.order_items?.[0];
       const linkedOrder = item?.orders?.[0];
       const linkedProductId = item?.product_id || null;
-      if (!item?.order_id || linkedOrder?.status !== "paid" || (row.product_id && linkedProductId && row.product_id !== linkedProductId)) continue;
-      if (row.expires_at && new Date(row.expires_at).getTime() <= now) continue;
       const product = row.products?.[0];
+      const canonicalObjectPath = product?.download_object_path;
+      const pathSegments = typeof row.object_path === "string" ? row.object_path.split("/") : [];
+      const safeObjectPath = typeof canonicalObjectPath === "string" &&
+        canonicalObjectPath.length > 0 &&
+        row.object_path === canonicalObjectPath &&
+        pathSegments.length >= 2 &&
+        pathSegments.every((segment: string) => segment.length > 0 && segment !== "." && segment !== "..");
+      if (!item?.order_id || linkedOrder?.status !== "paid" || !linkedProductId ||
+        row.product_id !== linkedProductId || !safeObjectPath) continue;
+      if (row.expires_at && new Date(row.expires_at).getTime() <= now) continue;
       const bucket = product?.product_type === "course" ? "course-files" : "product-files";
       const { data: signed, error: signError } = await admin.storage.from(bucket).createSignedUrl(row.object_path, 300);
       if (!signError && signed) {
