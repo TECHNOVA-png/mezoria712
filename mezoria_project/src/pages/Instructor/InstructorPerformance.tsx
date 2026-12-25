@@ -54,10 +54,18 @@ export function InstructorPerformance(){
   const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download='mezoria-instructor-performance.csv';link.click();URL.revokeObjectURL(url);
  }
+ function exportQuizCsv(){
+  const quote=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const header=['Course','Quiz','Publication status','Required for certificate','Attempts','Passed attempts','Pass rate (%)','Average score (%)','Latest attempt'];
+  const data=visibleQuizzes.map(row=>[row.course_title,row.quiz_title,row.is_published?'Published':'Draft',row.is_required?'Yes':'No',row.attempt_count,row.passed_attempts,row.attempt_count?Math.round(row.passed_attempts/row.attempt_count*100):0,row.average_score,row.latest_attempt_at||'']);
+  const csv=[header,...data].map(line=>line.map(quote).join(',')).join('\\r\\n');
+  const url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='mezoria-instructor-quiz-analytics.csv';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  if(authLoading||busy)return <section className="content-section"><div className="glass-panel info-panel">Loading course performance…</div></section>;
  if(!user)return <section className="content-section"><div className="glass-panel info-panel"><h2>Sign in required</h2><Link to="/login">Sign in</Link></div></section>;
  return <><section className="page-intro"><span className="eyebrow">MÉZORIA ACADEMY · INSTRUCTOR</span><h1>Course performance.</h1><p>Aggregate learner progress, quiz outcomes, assignment reviews and attendance for your active assigned courses. Individual learner records and private answer keys are not exposed here.</p></section><section className="content-section"><div className="admin-module">
-  <div className="admin-actions"><Link className="small-button" to="/instructor">← Teaching overview</Link><Link className="small-button" to="/instructor/actions">Grading & Q&A</Link><button className="small-button" type="button" onClick={()=>void load()} disabled={busy}>Refresh</button><button className="small-button" type="button" onClick={exportCsv} disabled={!visible.length}>Export CSV</button></div>
+  <div className="admin-actions"><Link className="small-button" to="/instructor">← Teaching overview</Link><Link className="small-button" to="/instructor/actions">Grading & Q&A</Link><button className="small-button" type="button" onClick={()=>void load()} disabled={busy}>Refresh</button><button className="small-button" type="button" onClick={exportCsv} disabled={!visible.length}>Export CSV</button><button className="small-button" type="button" onClick={exportQuizCsv} disabled={!visibleQuizzes.length}>Export quiz CSV</button></div>
   <div className="form-grid"><label>Course<select value={courseId} onChange={event=>setCourseId(event.target.value)}><option value="all">All assigned courses</option>{rows.map(row=><option key={row.course_id} value={row.course_id}>{row.course_title}</option>)}</select></label></div>
   {error&&<p role="alert" className="notice">{error}</p>}
   {updatedAt&&<p><small>Updated {new Date(updatedAt).toLocaleString()}</small></p>}
