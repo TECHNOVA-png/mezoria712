@@ -18,7 +18,7 @@ const checks=[
  ['platform domains and numeric IP literals cannot be claimed',migration.includes("v_domain like '%.mezoria.com'")&&migration.includes("v_domain ~ '^[0-9.]+$'")],
  ['DNS challenges are random and stored server-side',/verification_token text not null/.test(migration)&&/gen_random_uuid\(\)/.test(migration)],
  ['verification token is not selectable by browser roles',/grant select \(id,store_id,domain,status,is_primary,created_by,verified_at,activated_at,created_at,updated_at\)/.test(migration)&&!/grant select on public\.seller_store_domains to authenticated/.test(migration)],
- ['domain event constraint preserves existing storefront version history events',migration.includes("'storefront_version_restored'")&&migration.includes("'storefront_draft_saved'")&&migration.includes("'storefront_published'")],
+ ['domain event constraint preserves existing storefront and product history events',migration.includes("'storefront_version_restored'")&&migration.includes("'storefront_draft_saved'")&&migration.includes("'storefront_published'")&&migration.includes("'product_draft_saved'")&&migration.includes("'product_published'")],
  ['custom domain rows are protected by RLS',/enable row level security/.test(migration)&&/private\.is_active_seller_store_member\(store_id\)/.test(migration)],
  ['domain request RPC requires authentication',/request_seller_store_domain[\s\S]*?auth\.uid\(\)/.test(migration)],
  ['domain challenge recovery is authenticated and membership-scoped',migration.includes('get_seller_store_domain_challenge')&&migration.includes("m.role in ('owner','manager')")&&migration.includes('grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated')],
