@@ -5,7 +5,7 @@ import { supabase } from '../../config/supabase';
 type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
 type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string;imageUrl?:string};
-type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[]};
+type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
 export function SellerPublicStorefront(){
