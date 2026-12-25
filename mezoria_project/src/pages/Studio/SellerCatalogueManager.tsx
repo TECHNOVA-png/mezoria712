@@ -34,6 +34,7 @@ export function SellerCatalogueManager(){
  const [stockHistory,setStockHistory]=useState<InventoryMovement[]>([]);
  const [variants,setVariants]=useState<ProductVariant[]>([]);
  const [variantSku,setVariantSku]=useState('');const [variantSize,setVariantSize]=useState('');const [variantColour,setVariantColour]=useState('');const [variantPrice,setVariantPrice]=useState('');const [variantInventory,setVariantInventory]=useState('0');const [variantEditing,setVariantEditing]=useState<string|null>(null);
+ const [stockVariantId,setStockVariantId]=useState('');const [stockVariantDelta,setStockVariantDelta]=useState('');const [stockVariantReason,setStockVariantReason]=useState('restock');
  const [productSearch,setProductSearch]=useState('');
  const [productStatus,setProductStatus]=useState('all');
  const [productSort,setProductSort]=useState('updated');
