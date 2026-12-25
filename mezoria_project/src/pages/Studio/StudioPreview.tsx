@@ -109,6 +109,13 @@ export function ThemeMarketPreview() {
     void loadLiveThemes();
     return ()=>{active=false;};
   },[]);
+  const [liveThemeSearch,setLiveThemeSearch] = useState('');
+  const [liveThemeCategory,setLiveThemeCategory] = useState('All');
+  const liveThemeCategories = useMemo(()=>['All',...Array.from(new Set(liveThemes.map(theme=>theme.category).filter(Boolean))).sort((a,b)=>a.localeCompare(b))],[liveThemes]);
+  const visibleLiveThemes = useMemo(()=>{
+    const term=liveThemeSearch.trim().toLowerCase();
+    return liveThemes.filter(theme=>(liveThemeCategory==='All'||theme.category===liveThemeCategory)&&(!term||[theme.title,theme.description,theme.category,...liveVersions.filter(version=>version.theme_id===theme.id).map(version=>version.changelog||'')].some(value=>value.toLowerCase().includes(term))));
+  },[liveThemes,liveVersions,liveThemeSearch,liveThemeCategory]);
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState('atelier');
   const [search, setSearch] = useState('');
@@ -127,15 +134,21 @@ export function ThemeMarketPreview() {
         <h2 style={{fontSize:28}}>Ready-to-install themes</h2>
         <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="small-button" to="/theme-creator">Submit your theme</Link><Link className="small-button" to="/seller-dashboard">Open seller workspace</Link></p>
         <p style={muted}>Only reviewed, published theme versions appear here. Installations are managed from each seller storefront editor.</p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:8,margin:'12px 0'}} aria-label="Search and filter approved themes">
+          <label style={{display:'grid',gap:5,fontSize:13}}>Search approved themes<input type="search" value={liveThemeSearch} onChange={event=>setLiveThemeSearch(event.target.value)} placeholder="Name, category or release notes" aria-label="Search approved themes"/></label>
+          <label style={{display:'grid',gap:5,fontSize:13}}>Category<select value={liveThemeCategory} onChange={event=>setLiveThemeCategory(event.target.value)} aria-label="Filter approved themes by category">{liveThemeCategories.map(item=><option key={item} value={item}>{item}</option>)}</select></label>
+        </div>
+        {!liveLoading&&!liveError&&liveThemes.length>0&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:10}}><small style={muted}>{visibleLiveThemes.length} of {liveThemes.length} approved themes</small>{(liveThemeSearch||liveThemeCategory!=='All')&&<button type="button" className="small-button" onClick={()=>{setLiveThemeSearch('');setLiveThemeCategory('All');}}>Clear marketplace filters</button>}</div>}
         {liveLoading?<p role="status" style={muted}>Loading approved themes…</p>:liveError?<p role="status" style={muted}>{liveError}</p>:liveThemes.length===0?<p role="status" style={muted}>No approved themes are listed yet. Creator submissions and editorial approval will populate this catalogue.</p>:
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
-            {liveThemes.map(theme=><article key={theme.id} style={{border:'1px solid rgba(75,16,36,.14)',borderRadius:14,padding:14,background:'#fff'}}>
+            {visibleLiveThemes.map(theme=><article key={theme.id} style={{border:'1px solid rgba(75,16,36,.14)',borderRadius:14,padding:14,background:'#fff'}}>
               <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>
               <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>{(()=>{const release=liveVersions.find(version=>version.id===theme.current_version_id)||liveVersions.find(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);return release?.manifest?.sections?.length?<div style={{marginTop:12,padding:12,borderRadius:12,background:'#f5ebdd',border:'1px solid rgba(75,16,36,.12)'}}><small className="eyebrow">CURRENT RELEASE PREVIEW</small>{release.manifest.sections.map((section,index)=><div key={section.id||index} style={{padding:'9px 0',borderBottom:'1px solid rgba(75,16,36,.1)'}}><small>{section.kind||'section'}</small><strong style={{display:'block',margin:'3px 0'}}>{section.title||'Untitled section'}</strong><p style={{...muted,margin:0,fontSize:13}}>{section.body||''}</p></div>)}</div>:null;})()}
               <p style={{fontSize:12,color:'#786970'}}>Install from your approved seller store editor.</p>
               <Link className="small-button" to="/seller-dashboard">Open seller dashboard</Link>
             </article>)}
           </div>}
+        {!liveLoading&&!liveError&&liveThemes.length>0&&visibleLiveThemes.length===0&&<p role="status" style={muted}>No approved themes match those filters. Try another search or category.</p>}
       </article>
       <h2>Explore design concepts</h2>
       <p style={muted}>Concepts below are visual inspiration only, not live marketplace products.</p>
