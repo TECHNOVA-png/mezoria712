@@ -24,7 +24,7 @@ declare v_actor uuid:=auth.uid(); v_status text; v_currency text;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
  if p_store_id is null or p_fee_currency not in ('PKR','USD') or p_flat_fee is null or p_flat_fee<0 or p_flat_fee>10000000 or (p_free_shipping_threshold is not null and (p_free_shipping_threshold<=0 or p_free_shipping_threshold>100000000)) then raise exception 'Shipping values are invalid' using errcode='22023'; end if;
- if coalesce(cardinality(p_allowed_countries),0)>100 or exists(select 1 from unnest(coalesce(p_allowed_countries,'{}')) as country(code) where code !~ '^[A-Z]{2} raise exception 'Use ISO 2-letter country codes' using errcode='22023'; end if;
+ if coalesce(cardinality(p_allowed_countries),0)>100 or exists(select 1 from unnest(coalesce(p_allowed_countries,'{}')) as country(code) where code !~ '^[A-Z]{2}$') then raise exception 'Use ISO 2-letter country codes' using errcode='22023'; end if;
  select status into v_status from public.seller_stores where id=p_store_id for update;
  if not found or v_status in ('suspended','archived') then raise exception 'Store unavailable' using errcode='P0002'; end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active=true and m.role='owner') then raise exception 'Only the active store owner can change shipping settings' using errcode='42501'; end if;
