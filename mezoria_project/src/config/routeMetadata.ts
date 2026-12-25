@@ -48,22 +48,22 @@ function titleFromSlug(slug: string): string {
 }
 
 export function getPageMetadata(pathname: string): PageMetadata {
-  const path = pathname.replace(/\/+$/, '') || '/';
-  const route = routes.find(({ pattern }) => pattern.test(path));
-  if (!route) {
-    if (path.startsWith('/product/')) {
-      const slug = path.split('/')[2] || '';
-      return { ...defaults, title: `${titleFromSlug(slug)} | ${brand}`, description: `Discover ${titleFromSlug(slug)} from MÉZORIA. Explore product details and purchase information.` };
-    }
-    if (path.startsWith('/academy/')) {
-      const slug = path.split('/')[2] || '';
-      return { ...defaults, title: `${titleFromSlug(slug)} Course | MÉZORIA Academy`, description: `Explore the ${titleFromSlug(slug)} course at MÉZORIA Academy, including course information and learning details.` };
-    }
-    if (path.startsWith('/blog/')) {
-      const slug = path.split('/')[2] || '';
-      return { ...defaults, title: `${titleFromSlug(slug)} | The MÉZORIA Journal`, description: `Read ${titleFromSlug(slug)} and more practical ideas from the MÉZORIA Journal.` };
-    }
+  const path = pathname.replace(/\\/+$/, '') || '/';
+
+  if (path.startsWith('/product/')) {
+    const slug = path.split('/')[2] || '';
+    return { ...defaults, title: `${titleFromSlug(slug)} | ${brand}`, description: `Discover ${titleFromSlug(slug)} from MÉZORIA. Explore product details and purchase information.` };
   }
+  if (/^\\/academy\\/[^/]+$/.test(path)) {
+    const slug = path.split('/')[2] || '';
+    return { ...defaults, title: `${titleFromSlug(slug)} Course | MÉZORIA Academy`, description: `Explore the ${titleFromSlug(slug)} course at MÉZORIA Academy, including course information and learning details.` };
+  }
+  if (path.startsWith('/blog/')) {
+    const slug = path.split('/')[2] || '';
+    return { ...defaults, title: `${titleFromSlug(slug)} | The MÉZORIA Journal`, description: `Read ${titleFromSlug(slug)} and more practical ideas from the MÉZORIA Journal.` };
+  }
+
+  const route = routes.find(({ pattern }) => pattern.test(path));
   return route?.metadata ?? { ...defaults, title: 'Page Not Found | MÉZORIA', index: false };
 }
 
