@@ -1,0 +1,119 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors.ts";
+
+const headers = {
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers });
+const MAX_BODY_BYTES = 4096;
+
+async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+  if (!/^application\/json(?:;|$)/i.test(req.headers.get("content-type") || "")) return null;
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
+}
+
+Deno.serve(withCors(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  try {
+    const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    if (!token) return json({ error: "Authentication required." }, 401);
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anonKey || !serviceKey) return json({ error: "Affiliate review is not configured." }, 503);
+
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: auth, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !auth.user) return json({ error: "Session is invalid or expired." }, 401);
+    const { data: role, error: roleError } = await userClient.from("user_roles")
+      .select("role").eq("user_id", auth.user.id).maybeSingle();
+    if (roleError) return json({ error: "Could not verify administrator permissions." }, 500);
+    if (role?.role !== "admin") return json({ error: "Administrator access required." }, 403);
+
+    let body: Record<string, unknown> | null;
+    try {
+      body = await readBody(req);
+    } catch (error) {
+      return json({ error: error instanceof Error && error.message === "too_large"
+        ? "Request is too large." : "A valid JSON request is required." }, 400);
+    }
+    if (!body) return json({ error: "A JSON object is required." }, 400);
+    const commissionId = body.commission_id;
+    const action = body.action;
+    if (typeof commissionId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(commissionId) ||
+        (action !== "approve" && action !== "reverse")) {
+      return json({ error: "A valid commission_id and approve/reverse action are required." }, 400);
+    }
+
+    const admin = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: commission, error: lookupError } = await admin.from("affiliate_commissions")
+      .select("id,status,amount,currency").eq("id", commissionId).maybeSingle();
+    if (lookupError) return json({ error: "Commission could not be loaded." }, 500);
+    if (!commission) return json({ error: "Commission not found." }, 404);
+    if (commission.status !== "pending") {
+      return json({ error: "Only pending commissions can be reviewed. Refresh to see the latest status." }, 409);
+    }
+
+    // Compare-and-set prevents two administrators from approving/reversing the same
+    // pending commission concurrently. This operation never initiates a payout.
+    const nextStatus = action === "approve" ? "approved" : "reversed";
+    const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
+      .update({ status: nextStatus })
+      .eq("id", commissionId)
+      .eq("status", "pending")
+      .select("id,status,amount,currency")
+      .maybeSingle();
+    if (updateError) return json({ error: "Commission status could not be updated." }, 500);
+    if (!updated) return json({ error: "Commission was already reviewed. Refresh the records." }, 409);
+
+    return json({
+      success: true,
+      commission: updated,
+      message: action === "approve"
+        ? "Commission approved and added to the partner's payable balance."
+        : "Pending commission reversed. No money was transferred.",
+    });
+  } catch (error) {
+    console.error("Affiliate commission review failed:", error);
+    return json({ error: "Commission review could not be completed." }, 500);
+  }
+}));
