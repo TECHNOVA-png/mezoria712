@@ -208,7 +208,8 @@ declare
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
   if p_object_path is null
-     or p_object_path !~ '^seller-payment-proofs/[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$'\n     or p_transaction_reference is null or pg_catalog.char_length(btrim(p_transaction_reference)) not between 4 and 120
+     or p_object_path !~ '^seller-payment-proofs/[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$'
+     or p_transaction_reference is null or pg_catalog.char_length(btrim(p_transaction_reference)) not between 4 and 120
      or p_amount is null or p_amount <= 0 or p_currency is null or p_currency not in ('PKR','USD') then
     raise exception 'Payment proof details are invalid' using errcode = '22023';
   end if;
