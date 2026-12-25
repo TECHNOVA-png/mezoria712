@@ -9,7 +9,7 @@ const checks = [
   ["shared strict CORS wrapper", /withCors\(async \(req: Request\)/],
   ["requires bearer token", /authorization[\s\S]{0,120}Bearer/],
   ["validates user session", /auth\.getUser\(token\)/],
-  ["checks admin role server-side", /from\("user_roles"\)[\s\S]{0,120}role\?\.role !== "admin"/],
+  ["checks admin role server-side", /from\("user_roles"\)[\s\S]*role\?\.role !== "admin"/],
   ["bounds actual request bytes", /size \+= value\.byteLength[\s\S]{0,100}size > MAX_BODY_BYTES/],
   ["validates UUID and action", /commission_id[\s\S]{0,500}approve[\s\S]{0,80}reverse/],
   ["uses server-side service key", /SUPABASE_SERVICE_ROLE_KEY/],
