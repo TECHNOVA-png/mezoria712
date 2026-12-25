@@ -66,7 +66,7 @@ jobs:
         run: deno check supabase/functions/lesson-resource-url/index.ts
       - name: Critical payment, access and admin-domain contract audits
         working-directory: mezoria_project
-        run: npm run audit:payment-proof-rpc && npm run audit:payment-to-access && npm run audit:atomic-course-checkout && npm run audit:admin-seller-domains && npm run audit:affiliate-application-review && npm run audit:affiliate-payout-request && npm run audit:affiliate-commission-review
+        run: npm run audit:payment-proof-rpc && npm run audit:payment-to-access && npm run audit:store-checkout-inputs && npm run audit:atomic-course-checkout && npm run audit:admin-seller-domains && npm run audit:affiliate-application-review && npm run audit:affiliate-payout-request && npm run audit:affiliate-commission-review
       - name: PWA installability and offline shell audit
         working-directory: mezoria_project
         run: npm run audit:pwa
