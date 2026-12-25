@@ -10,6 +10,7 @@ type StorefrontConfig = { version: 1; theme: { accent: string; background: strin
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
+type ThemeInstallHistory = {id:string;theme_id:string|null;theme_version_id:string|null;theme_title:string;version_label:string;action:'installed'|'updated'|'removed';created_at:string};
 type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string; created_at?: string; manifest: Record<string, unknown> };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
@@ -51,6 +52,8 @@ export function SellerStorefrontEditor() {
   const [activeTheme,setActiveTheme] = useState<{theme_id:string;theme_version_id:string;installed_at:string}|null>(null);
   const [themeError,setThemeError] = useState('');
   const [previewThemeVersionId,setPreviewThemeVersionId] = useState<string|null>(null);
+  const [themeHistory,setThemeHistory] = useState<ThemeInstallHistory[]>([]);
+  const [themeHistoryError,setThemeHistoryError] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -77,6 +80,10 @@ export function SellerStorefrontEditor() {
       ]);
       if(themeRowsError||themeVersionsError||installedThemeError) setThemeError('Theme marketplace is not available yet. Apply the staged theme marketplace migration after review.');
       else {setMarketplaceThemes((themeRows||[]) as MarketplaceTheme[]);setMarketplaceVersions((versionRowsForThemes||[]) as MarketplaceThemeVersion[]);setActiveTheme(installedTheme||null);setThemeError('');}
+      const {data:themeHistoryRows,error:themeHistoryLoadError}=await supabase.from('seller_store_theme_install_history')
+        .select('id,theme_id,theme_version_id,theme_title,version_label,action,created_at').eq('store_id',storeId).order('created_at',{ascending:false}).limit(20);
+      if(themeHistoryLoadError){setThemeHistory([]);setThemeHistoryError('Theme backup history becomes available after the theme history migration is applied.');}
+      else{setThemeHistory((themeHistoryRows||[]) as ThemeInstallHistory[]);setThemeHistoryError('');}
       setStore(storeData as StoreRecord);setRole(membership.role);
       setPublishedAt(configData?.published_at||null);
       const {data:versionRows,error:versionError}=await supabase.from('seller_storefront_versions')
@@ -140,6 +147,20 @@ export function SellerStorefrontEditor() {
     }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be installed.');}
     finally{setBusy(false);}
   }
+  async function restoreThemeHistory(item:ThemeInstallHistory){
+    if(!supabase||!store||busy||!item.theme_version_id)return;
+    if(!window.confirm('Restore '+item.theme_title+' version '+item.version_label+' as this store’s active theme? Your storefront draft and published page will remain unchanged.'))return;
+    setBusy(true);setThemeError('');setNotice('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('restore_seller_store_theme_install',{p_history_id:item.id});
+      if(rpcError)throw rpcError;
+      if(data?.success===false)throw new Error(data.error||'Theme backup could not be restored.');
+      setNotice('Theme installation restored. Review the storefront draft before applying or publishing any layout changes.');
+      await load();
+    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme backup could not be restored.');}
+    finally{setBusy(false);}
+  }
+
   function applyInstalledThemeLayout(){
     if(!activeTheme){setThemeError('Install a theme before applying its layout.');return;}
     const version=marketplaceVersions.find(item=>item.id===activeTheme.theme_version_id);
@@ -285,6 +306,16 @@ export function SellerStorefrontEditor() {
               })}
             </div>;
           })}
+        </section>
+        <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
+          <strong>Theme installation history · backups</strong>
+          <small style={{opacity:.75}}>Recent installed, updated and removed theme states. Restoring changes the active theme selection only; it does not replace your storefront draft or published page.</small>
+          {themeHistoryError&&<small role="status">{themeHistoryError}</small>}
+          {!themeHistoryError&&themeHistory.length===0&&<small>No theme installation backups yet. A backup is recorded when a theme is installed, updated or removed.</small>}
+          {themeHistory.map(item=><div key={item.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:9}}>
+            <span><strong>{item.theme_title} · {item.action}</strong><small style={{display:'block'}}>v{item.version_label||'—'} · {new Date(item.created_at).toLocaleString()}</small></span>
+            <button type="button" className="small-button" disabled={busy||!item.theme_version_id||item.action==='removed'||(activeTheme?.theme_version_id===item.theme_version_id)} onClick={()=>void restoreThemeHistory(item)}>{activeTheme?.theme_version_id===item.theme_version_id?'Active':'Restore theme'}</button>
+          </div>)}
         </section>
         <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
           <div><strong>Version history</strong><p style={{fontSize:12,margin:'4px 0',opacity:.75}}>Latest 20 saved draft snapshots. Restoring never changes the live storefront.</p></div>
