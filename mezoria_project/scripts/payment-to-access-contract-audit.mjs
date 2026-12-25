@@ -13,6 +13,8 @@ const checks = [
   ['payment proof is scoped to the authenticated user and order folder', proofEdge.includes('proofPath.startsWith(`${user.id}/${orderId}/`)')],
   ['payment proof requires a valid order UUID and exact three-segment storage path', proofEdge.includes('!isUuid(orderId)') && proofEdge.includes('proofPath.split("/").length !== 3')],
   ['admin order review validates order UUID before database lookup', /test\(orderId\)/.test(adminReview)],
+  ['admin review rejects non-string transaction references', adminReview.includes('typeof rawTransactionReference !== "string"')],
+  ['admin review bounds transaction reference and rejects control characters', adminReview.includes('transactionReference.length > 120') && adminReview.includes('u0000-u001f')],
   ['payment proof checks private object metadata and file signature', proofEdge.includes('.from("payment-proofs").list(folder') && proofEdge.includes('matchesProofSignature(proofBlob')],
   ['payment proof calls the hardened four-argument atomic RPC', proofEdge.includes('rpc("submit_payment_proof_atomic"') && proofEdge.includes('p_user_id: user.id')],
   ['payment proof RPC is service-role-only', proofMigration.includes("coalesce(auth.role(), '') <> 'service_role'") && /grant execute on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+to service_role/i.test(proofMigration)],
