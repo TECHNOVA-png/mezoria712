@@ -177,30 +177,45 @@ Deno.serve(withCors(async (req: Request) => {
       const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) =>
         sum + (item.course_id || item.products?.[0]?.product_type === "digital" ? Number(item.line_total || 0) : 0), 0);
       if (eligibleSubtotal <= 0) return { recorded: false, reason: "no_eligible_items" };
+      const currency = String(order.currency || "PKR");
       let { data: conversion, error: conversionLookupError } = await admin.from("affiliate_conversions")
-        .select("id").eq("order_id", orderId).maybeSingle();
+        .select("id,affiliate_id,amount,currency,status").eq("order_id", orderId).maybeSingle();
       if (conversionLookupError) throw new Error("Could not check affiliate conversion: " + conversionLookupError.message);
       if (!conversion) {
         const { data: inserted, error: conversionInsertError } = await admin.from("affiliate_conversions")
           .insert({ affiliate_id: affiliate.id, order_id: orderId, amount: eligibleSubtotal,
-            currency: String(order.currency || "PKR"), status: "approved" }).select("id").single();
+            currency, status: "approved" }).select("id,affiliate_id,amount,currency,status").single();
         if (conversionInsertError) {
           if (conversionInsertError.code !== "23505") throw new Error("Could not record affiliate conversion: " + conversionInsertError.message);
-          const { data: existing, error: retryError } = await admin.from("affiliate_conversions").select("id").eq("order_id", orderId).maybeSingle();
+          const { data: existing, error: retryError } = await admin.from("affiliate_conversions")
+            .select("id,affiliate_id,amount,currency,status").eq("order_id", orderId).maybeSingle();
           if (retryError || !existing) throw new Error("Could not recover duplicate affiliate conversion.");
           conversion = existing;
         } else conversion = inserted;
+      }
+      if (conversion.affiliate_id !== affiliate.id ||
+          Number(conversion.amount) !== eligibleSubtotal ||
+          String(conversion.currency) !== currency ||
+          conversion.status !== "approved") {
+        throw new Error("Existing affiliate conversion does not match this order's verified attribution and eligible subtotal.");
       }
       const rate = Number(order.metadata?.affiliate_commission_rate ?? affiliate.commission_rate ?? 10);
       if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw new Error("Affiliate commission rate is invalid.");
       const commissionAmount = Math.round(eligibleSubtotal * rate) / 100;
       const { data: existingCommission, error: commissionLookupError } = await admin.from("affiliate_commissions")
-        .select("id").eq("conversion_id", conversion.id).maybeSingle();
+        .select("id,affiliate_id,amount,currency,status").eq("conversion_id", conversion.id).maybeSingle();
       if (commissionLookupError) throw new Error("Could not check affiliate commission: " + commissionLookupError.message);
-      if (!existingCommission) {
+      if (existingCommission) {
+        if (existingCommission.affiliate_id !== affiliate.id ||
+            Number(existingCommission.amount) !== commissionAmount ||
+            String(existingCommission.currency) !== currency ||
+            !["pending", "approved", "paid"].includes(existingCommission.status)) {
+          throw new Error("Existing affiliate commission does not match the verified conversion; manual reconciliation is required.");
+        }
+      } else {
         const { error: commissionInsertError } = await admin.from("affiliate_commissions").insert({
           conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
-          currency: String(order.currency || "PKR"), status: "pending"
+          currency, status: "pending"
         });
         if (commissionInsertError && commissionInsertError.code !== "23505")
           throw new Error("Could not create affiliate commission: " + commissionInsertError.message);
