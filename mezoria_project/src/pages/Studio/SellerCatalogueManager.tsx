@@ -57,8 +57,11 @@ export function SellerCatalogueManager(){
  async function save(event:FormEvent){
   event.preventDefault();if(!supabase||!store||busy||!canEdit)return;
   const title=form.title.trim(),slug=slugify(form.slug||form.title);
-  if(title.length<2||!slug||String(form.price).trim()===''||Number(form.price)<=0){setError('Add a valid title, URL and positive price.');return;}
+  const price=Number(form.price);
+  if(title.length<2||!slug||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||!Number.isFinite(price)||price<=0){setError('Add a valid title, URL slug and positive finite price.');return;}
   if(form.description.length>5000){setError('Description is limited to 5,000 characters.');return;}
+  if(form.inventory!==null&&(!Number.isInteger(form.inventory)||form.inventory<0)){setError('Inventory must be a whole number greater than or equal to zero.');return;}
+  if(!['PKR','USD'].includes(form.currency)||!['digital','physical'].includes(form.product_type)){setError('Choose a supported product currency and type.');return;}
   setBusy(true);setError('');setNotice('');
   try{
    const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory)}});
