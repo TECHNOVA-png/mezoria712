@@ -3,21 +3,21 @@ import { readFileSync } from 'node:fs';
 const editor = readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx', import.meta.url), 'utf8');
 const sql = readFileSync(new URL('../../supabase/migrations/20261225120000_seller_storefront_builder.sql', import.meta.url), 'utf8');
 const checks = [
-  ['storefront config is tenant-keyed', /store_id uuid primary key references public\\.seller_stores/.test(sql)],
-  ['RLS enabled and browser writes revoked', /enable row level security/.test(sql) && /revoke all on public\\.seller_storefront_configs from public, anon, authenticated/.test(sql)],
-  ['public can read published snapshots only', /published_config is not null[\\s\\S]*s\\.status = 'published'/.test(sql)],
-  ['draft RPC validates JSON object and size', /jsonb_typeof\\(p_config\\) <> 'object'[\\s\\S]*65536/.test(sql)],
-  ['section count and types are bounded', /jsonb_array_length\\(v_sections\\) < 1[\\s\\S]*> 40/.test(sql) && /'hero','text','products','banner'/.test(sql)],
+  ['storefront config is tenant-keyed', sql.includes('store_id uuid primary key references public.seller_stores')],
+  ['RLS enabled and browser writes revoked', sql.includes('enable row level security') && sql.includes('revoke all on public.seller_storefront_configs from public, anon, authenticated')],
+  ['public reads require a published snapshot and store', sql.includes('published_config is not null') && sql.includes("s.status = 'published'")],
+  ['draft RPC validates JSON object and size', sql.includes("jsonb_typeof(p_config) <> 'object'") && sql.includes('octet_length(p_config::text) > 65536')],
+  ['section count and types are bounded', sql.includes('jsonb_array_length(v_sections) < 1') && sql.includes('jsonb_array_length(v_sections) > 40') && sql.includes("'hero','text','products','banner'")],
   ['storefront config version is constrained', sql.includes("p_config ->> 'version'") && sql.includes("<> '1'")],
-  ['section identifiers must be unique', /count\\(distinct value ->> 'id'\\)/.test(sql) && sql.includes('unique ID')],
+  ['section identifiers must be unique', sql.includes("count(distinct value ->> 'id')") && sql.includes('unique ID')],
   ['section headings cannot be blank', sql.includes("char_length(pg_catalog.btrim(coalesce(v_section ->> 'title',''))) < 1")],
   ['server validates image URL protocol and credentials', sql.includes("^https://[^/[:space:]]+([/?#][^[:space:]]*)?$") && sql.includes("from '^https://[^/]*@'")],
-  ['theme colours require six-digit hex', /theme,accent[\\s\\S]*#[0-9A-Fa-f]\\{6\\}/.test(sql)],
-  ['only active editor roles can save drafts', /m\\.role in \\('owner','manager','designer'\\)/.test(sql)],
-  ['publishing is owner-only and requires approved store', /v_status <> 'published'[\\s\\S]*m\\.role = 'owner'/.test(sql)],
-  ['draft and publish actions are audited', /'storefront_draft_saved'/.test(sql) && /'storefront_published'/.test(sql)],
-  ['anonymous access exposes published snapshot columns only',/grant select \\(store_id,published_config,published_at\\) on public\\.seller_storefront_configs to anon/.test(sql)],
-  ['RPCs are not executable by anon', /revoke all on function public\\.save_seller_storefront_draft[\\s\\S]*revoke all on function public\\.publish_seller_storefront/.test(sql)],
+  ['theme colours require six-digit hex', sql.includes("theme,accent") && sql.includes("theme,background") && sql.includes("theme,text") && sql.includes('[0-9A-Fa-f]{6}')],
+  ['only active editor roles can save drafts', sql.includes("m.role in ('owner','manager','designer')")],
+  ['publishing is owner-only and requires approved store', sql.includes("v_status <> 'published'") && sql.includes("m.role = 'owner'")],
+  ['draft and publish actions are audited', sql.includes("'storefront_draft_saved'") && sql.includes("'storefront_published'")],
+  ['anonymous access exposes published snapshot columns only', sql.includes('grant select (store_id,published_config,published_at) on public.seller_storefront_configs to anon')],
+  ['RPCs are not executable by anon', sql.includes('revoke all on function public.save_seller_storefront_draft') && sql.includes('revoke all on function public.publish_seller_storefront')],
 ];
 for (const [name, ok] of checks) assert.equal(ok, true, 'Seller storefront audit failed: ' + name);
 const editorChecks = [
