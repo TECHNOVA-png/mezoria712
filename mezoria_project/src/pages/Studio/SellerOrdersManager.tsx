@@ -7,6 +7,7 @@ type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};quantit
 type ProofRow={id:string;order_id:string;transaction_reference:string;amount:number;currency:string;status:string;created_at:string;review_note:string|null};
 type StoreRow={id:string;name:string;status:string};
 type RefundRow={id:string;order_id:string;amount:number;currency:'PKR'|'USD';refund_method:string;refund_reference:string|null;reason:string;created_at:string};
+type ReturnRow={id:string;order_id:string;reason:string;details:string;status:string;seller_response:string|null;created_at:string};
 const money=(amount:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
 const label=(value:string)=>value.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());
 
@@ -17,6 +18,8 @@ export function SellerOrdersManager(){
  const [items,setItems]=useState<ItemRow[]>([]);
  const [proofs,setProofs]=useState<ProofRow[]>([]);
  const [refunds,setRefunds]=useState<RefundRow[]>([]);
+ const [returns,setReturns]=useState<ReturnRow[]>([]);
+ const [returnBusy,setReturnBusy]=useState<string|null>(null);
  const [refundBusy,setRefundBusy]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
@@ -34,17 +37,18 @@ export function SellerOrdersManager(){
    const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,shipping_fee,total,status,payment_status,payment_method,created_at,reservation_expires_at,tracking_reference,tracking_url,fulfillment_note').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
    if(ordersError)throw ordersError;
    const orderIds=(orderRows||[]).map(row=>row.id);
-   let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];let refundRows:RefundRow[]=[];
+   let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];let refundRows:RefundRow[]=[];let returnRows:ReturnRow[]=[];
    if(orderIds.length){
-    const [itemResult,proofResult,refundResult]=await Promise.all([
+    const [itemResult,proofResult,refundResult,returnResult]=await Promise.all([
      supabase.from('seller_store_order_items').select('id,order_id,product_snapshot,quantity,unit_price,line_total').in('order_id',orderIds),
      supabase.from('seller_store_payment_proofs').select('id,order_id,transaction_reference,amount,currency,status,created_at,review_note').in('order_id',orderIds).order('created_at',{ascending:false}),
-     supabase.from('seller_store_order_refunds').select('id,order_id,amount,currency,refund_method,refund_reference,reason,created_at').in('order_id',orderIds).order('created_at',{ascending:false})
+     supabase.from('seller_store_order_refunds').select('id,order_id,amount,currency,refund_method,refund_reference,reason,created_at').in('order_id',orderIds).order('created_at',{ascending:false}),
+     supabase.from('seller_store_return_requests').select('id,order_id,reason,details,status,seller_response,created_at').in('order_id',orderIds).order('created_at',{ascending:false})
     ]);
-    if(itemResult.error)throw itemResult.error;if(proofResult.error)throw proofResult.error;if(refundResult.error)throw refundResult.error;
-    itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];refundRows=(refundResult.data||[]) as RefundRow[];
+    if(itemResult.error)throw itemResult.error;if(proofResult.error)throw proofResult.error;if(refundResult.error)throw refundResult.error;if(returnResult.error)throw returnResult.error;
+    itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];refundRows=(refundResult.data||[]) as RefundRow[];returnRows=(returnResult.data||[]) as ReturnRow[];
    }
-   setStore(storeData as StoreRow);setRole(membership.role);setOrders((orderRows||[]) as OrderRow[]);setItems(itemRows);setProofs(proofRows);setRefunds(refundRows);
+   setStore(storeData as StoreRow);setRole(membership.role);setOrders((orderRows||[]) as OrderRow[]);setItems(itemRows);setProofs(proofRows);setRefunds(refundRows);setReturns(returnRows);
   }catch(cause){setError(cause instanceof Error?cause.message:'Orders could not be loaded.');}
   finally{setLoading(false);}
  },[storeId]);
@@ -56,6 +60,11 @@ export function SellerOrdersManager(){
    if(error)throw error;await refresh();
   }catch(cause){setError(cause instanceof Error?cause.message:'Refund record could not be saved.');}
   finally{setRefundBusy(null);}
+ }
+ async function reviewReturn(event:FormEvent<HTMLFormElement>,requestId:string,decision:'approved'|'rejected'|'closed'){
+  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);setReturnBusy(requestId);setError('');
+  try{const {error}=await supabase.rpc('review_seller_store_return_request',{p_request_id:requestId,p_decision:decision,p_response:String(form.get('seller_response')||'').trim()||null});if(error)throw error;await refresh();}
+  catch(cause){setError(cause instanceof Error?cause.message:'Return review failed.');}finally{setReturnBusy(null);}
  }
  async function updateFulfillment(event:FormEvent<HTMLFormElement>,orderId:string){
   event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);
@@ -107,6 +116,7 @@ export function SellerOrdersManager(){
      {order.tracking_url&&<p><a href={order.tracking_url} target="_blank" rel="noreferrer">Open courier tracking ↗</a></p>}
      {order.fulfillment_note&&<p><small>Fulfillment note: {order.fulfillment_note}</small></p>}
      {orderProofs.length>0&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Payment proof history</strong>{orderProofs.map(proof=><p key={proof.id} style={{margin:'8px 0'}}><small>{label(proof.status)} · {proof.transaction_reference} · {money(Number(proof.amount),proof.currency)} · {new Date(proof.created_at).toLocaleString()}{proof.review_note?' · '+proof.review_note:''}</small></p>)}</div>}
+     {returns.filter(request=>request.order_id===order.id).map(request=><section key={request.id} style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Buyer return request · {label(request.status)}</strong><p><small>{label(request.reason)} · {request.details}</small></p>{request.seller_response&&<p><small>Previous response: {request.seller_response}</small></p>}{['owner','manager'].includes(role)&&request.status==='submitted'&&<form onSubmit={event=>void reviewReturn(event,request.id,String(new FormData(event.currentTarget).get('decision')) as 'approved'|'rejected'|'closed')} style={{display:'grid',gap:8}}><label>Response (optional)<input name="seller_response" maxLength={1000}/></label><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="pill-button" type="submit" disabled={returnBusy===request.id} onClick={event=>{const form=event.currentTarget.closest('form');if(form){const input=form.querySelector('input[name=decision]') as HTMLInputElement|null;if(input)input.value='approved';}}}>Approve return</button><button className="small-button" type="button" disabled={returnBusy===request.id} onClick={event=>{const form=event.currentTarget.closest('form');if(form)void reviewReturn({preventDefault:()=>{},currentTarget:form} as unknown as FormEvent<HTMLFormElement>,request.id,'rejected');}}>Reject</button></div><input type="hidden" name="decision" value="approved"/></form>}</section>)}
      <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Refund ledger</strong><p><small>Recorded refunds: {money(refundedTotal,order.currency)} · Remaining refundable: {money(refundable,order.currency)}</small></p>{orderRefunds.map(refund=><p key={refund.id} style={{margin:'7px 0'}}><small>{money(Number(refund.amount),refund.currency)} · {label(refund.refund_method)} · {refund.reason}{refund.refund_reference?' · '+refund.refund_reference:''} · {new Date(refund.created_at).toLocaleString()}</small></p>)}
       {['owner','manager'].includes(role)&&order.payment_status==='verified'&&refundable>0&&<form onSubmit={event=>void recordRefund(event,order.id)} style={{display:'grid',gap:9,marginTop:10}}><strong>Record a refund already paid to the buyer</strong><label>Amount<input name="amount" type="number" min="0.01" max={refundable.toFixed(2)} step="0.01" required/></label><label>Refund method<select name="refund_method" required><option value="bank_transfer">Bank transfer</option><option value="mobile_wallet">Mobile wallet</option><option value="cash">Cash</option><option value="card_processor">Card processor</option><option value="store_credit">Store credit</option><option value="other">Other</option></select></label><label>Reason<input name="reason" required minLength={3} maxLength={1000}/></label><label>Reference (optional)<input name="refund_reference" maxLength={160}/></label><button className="pill-button" disabled={refundBusy===order.id}>{refundBusy===order.id?'Saving…':'Save refund record'}</button></form>}
       <small>Ledger entry only. The seller must complete the actual refund through their payment provider or chosen method; MÉZORIA does not transfer funds.</small></div>
