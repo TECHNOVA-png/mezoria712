@@ -23,8 +23,15 @@ create unique index if not exists seller_store_products_published_slug_uidx
   where status = 'published' and published_data is not null;
 
 alter table public.seller_store_products enable row level security;
+
+-- Public storefront routing exposes only safe identity columns on approved stores.
+grant select (id,name,slug,status,created_at) on public.seller_stores to anon;
+drop policy if exists "Visitors read published seller store identity" on public.seller_stores;
+create policy "Visitors read published seller store identity" on public.seller_stores
+for select to anon using (status = 'published');
 revoke all on public.seller_store_products from public,anon,authenticated;
-grant select on public.seller_store_products to anon,authenticated;
+grant select on public.seller_store_products to authenticated;
+grant select (id,store_id,status,published_data,published_at) on public.seller_store_products to anon;
 grant all on public.seller_store_products to service_role;
 
 drop policy if exists "Store members read their catalogue" on public.seller_store_products;
