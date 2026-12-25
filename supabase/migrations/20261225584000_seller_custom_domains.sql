@@ -96,6 +96,35 @@ begin
 end;
 $$;
 
+create or replace function public.get_seller_store_domain_challenge(p_domain_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare
+  v_actor uuid:=auth.uid();
+  v_domain text;
+  v_token text;
+  v_store uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
+  select d.store_id,d.domain,d.verification_token,d.status
+    into v_store,v_domain,v_token,v_status
+    from public.seller_store_domains d where d.id=p_domain_id;
+  if not found or v_status<>'pending_verification' then
+    raise exception 'A pending domain verification request was not found' using errcode='P0002';
+  end if;
+  if not exists(select 1 from public.seller_store_memberships m
+    where m.store_id=v_store and m.user_id=v_actor and m.is_active=true and m.role in ('owner','manager')) then
+    raise exception 'Active store owner or manager access is required' using errcode='42501';
+  end if;
+  return pg_catalog.jsonb_build_object(
+    'id',p_domain_id,'domain',v_domain,'status',v_status,
+    'record_name','_mezoria-verification.'||v_domain,
+    'record_value','mezoria-verification='||v_token
+  );
+end;
+$;
+
 create or replace function public.remove_seller_store_domain(p_domain_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -141,10 +170,10 @@ end;
 $$;
 
 revoke all on function public.request_seller_store_domain(uuid,text) from public,anon;
-revoke all on function public.remove_seller_store_domain(uuid) from public,anon;
+revoke all on function public.get_seller_store_domain_challenge(uuid) from public,anon;\nrevoke all on function public.remove_seller_store_domain(uuid) from public,anon;
 revoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.request_seller_store_domain(uuid,text) to authenticated;
-grant execute on function public.remove_seller_store_domain(uuid) to authenticated;
+grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated;\ngrant execute on function public.remove_seller_store_domain(uuid) to authenticated;
 grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
 
 comment on table public.seller_store_domains is
