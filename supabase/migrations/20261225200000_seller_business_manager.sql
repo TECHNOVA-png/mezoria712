@@ -146,7 +146,7 @@ grant all on public.seller_store_inventory,public.seller_store_stock_movements,p
 create policy "Store members read business inventory" on public.seller_store_inventory for select to authenticated using(private.is_active_seller_store_member(store_id));
 create policy "Store members read stock movements" on public.seller_store_stock_movements for select to authenticated using(private.is_active_seller_store_member(store_id));
 create policy "Store members read business customers" on public.seller_store_customers for select to authenticated using(private.is_active_seller_store_member(store_id));
-create policy "Finance roles read business expenses" on public.seller_store_expenses for select to authenticated using(exists(select 1 from public.seller_store_memberships m where m.store_id=store_id and m.user_id=auth.uid() and m.is_active and m.role in ('owner','manager','analyst')));
+create policy "Finance roles read business expenses" on public.seller_store_expenses for select to authenticated using(exists(select 1 from public.seller_store_memberships m where m.store_id=seller_store_expenses.store_id and m.user_id=auth.uid() and m.is_active and m.role in ('owner','manager','analyst')));
 create policy "Store members read POS sales" on public.seller_store_pos_sales for select to authenticated using(private.is_active_seller_store_member(store_id));
 create policy "Store members read POS sale items" on public.seller_store_pos_sale_items for select to authenticated using(private.is_active_seller_store_member(store_id));
 create policy "Buyers and store members read order status timeline" on public.seller_store_order_status_events for select to authenticated using(
@@ -159,7 +159,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid();v_product public.seller_store_products%rowtype;v_stock public.seller_store_inventory%rowtype;v_new integer;v_type text;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
- if p_quantity_delta is null or p_quantity_delta=0 or p_quantity_delta between -1000000000 and 1000000000 is not true or p_unit_cost is null or p_unit_cost<0 or p_unit_cost>999999999 or p_low_stock_threshold is null or p_low_stock_threshold<0 or (p_reason is not null and char_length(p_reason)>300) then raise exception 'Stock adjustment details are invalid' using errcode='22023';end if;
+ if p_quantity_delta is null or p_quantity_delta=0 or p_quantity_delta not between -1000000000 and 1000000000 or p_unit_cost is null or p_unit_cost<0 or p_unit_cost>999999999 or p_low_stock_threshold is null or p_low_stock_threshold<0 or (p_reason is not null and char_length(p_reason)>300) then raise exception 'Stock adjustment details are invalid' using errcode='22023';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'Stock manager access required' using errcode='42501';end if;
  select * into v_product from public.seller_store_products p where p.id=p_product_id and p.store_id=p_store_id and p.status<>'archived' for update;
  if not found then raise exception 'Product not found' using errcode='P0002';end if;
@@ -195,6 +195,7 @@ begin
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'POS access required' using errcode='42501';end if;
  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items) not between 1 and 50 or p_payment_method not in ('cash','card','bank_transfer','wallet','other') or coalesce(p_discount,0)<0 or coalesce(p_tax,0)<0 or (p_note is not null and char_length(p_note)>500) then raise exception 'POS sale details are invalid' using errcode='22023';end if;
  if p_customer is not null and jsonb_typeof(p_customer)<>'object' then raise exception 'Customer details are invalid' using errcode='22023';end if;
+ if (select count(*) from jsonb_array_elements(p_items) x)<>(select count(distinct x->>'product_id') from jsonb_array_elements(p_items) x) then raise exception 'Each product can appear only once per POS sale; combine quantities' using errcode='22023';end if;
  if nullif(btrim(coalesce(p_customer->>'full_name','')),'') is not null then
   if char_length(btrim(p_customer->>'full_name')) not between 2 and 120 then raise exception 'Customer name is invalid' using errcode='22023';end if;
   select id into v_customer_id from public.seller_store_customers c where c.store_id=p_store_id and ((nullif(p_customer->>'phone','') is not null and c.phone=p_customer->>'phone') or (nullif(p_customer->>'email','') is not null and lower(c.email)=lower(p_customer->>'email'))) limit 1;
@@ -248,13 +249,19 @@ begin
   from public.seller_store_orders o join public.seller_store_order_items i on i.order_id=o.id
   where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
   group by o.currency
+ ), online_sales as (
+  select o.id,o.currency,o.subtotal-o.discount_total revenue,coalesce(o.platform_fee_amount,0) platform_fees
+  from public.seller_store_orders o where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
+ ), online as (
+  select s.currency,sum(s.revenue) revenue,sum(coalesce(costs.cogs,0)) cogs,sum(coalesce(costs.unknown_cost_revenue,0)) unknown_cost_revenue,sum(s.platform_fees) platform_fees
+  from online_sales s left join lateral (select sum(case when i.cost_snapshot_recorded then i.unit_cost_snapshot*i.quantity else 0 end) cogs,sum(case when not i.cost_snapshot_recorded then i.line_total else 0 end) unknown_cost_revenue from public.seller_store_order_items i where i.order_id=s.id) costs on true group by s.currency
+ ), pos_sales as (
+  select s.id,s.currency,s.subtotal-s.discount_total revenue from public.seller_store_pos_sales s where s.store_id=p_store_id and s.status='paid' and s.created_at>=p_from and s.created_at<p_to
  ), pos as (
-  select s.currency,sum(s.subtotal-s.discount_total) revenue,sum(i.unit_cost_snapshot*i.quantity) cogs
-  from public.seller_store_pos_sales s join public.seller_store_pos_sale_items i on i.sale_id=s.id
-  where s.store_id=p_store_id and s.status='paid' and s.created_at>=p_from and s.created_at<p_to group by s.currency
+  select s.currency,sum(s.revenue) revenue,sum(coalesce(costs.cogs,0)) cogs from pos_sales s left join lateral (select sum(i.unit_cost_snapshot*i.quantity) cogs from public.seller_store_pos_sale_items i where i.sale_id=s.id) costs on true group by s.currency
  ), expenses as (
   select e.currency,sum(e.amount) amount from public.seller_store_expenses e
-  where e.store_id=p_store_id and e.expense_date>=p_from::date and e.expense_date<p_to::date group by e.currency
+  where e.store_id=p_store_id and e.expense_date>=p_from::date and e.expense_date<=p_to::date group by e.currency
  ), currencies as (
   select currency from online union select currency from pos union select currency from expenses
  ), combined as (
