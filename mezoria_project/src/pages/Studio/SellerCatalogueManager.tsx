@@ -19,6 +19,15 @@ export function SellerCatalogueManager(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
+ const [productSearch,setProductSearch]=useState('');
+ const [productStatus,setProductStatus]=useState('all');
+ const [productSort,setProductSort]=useState('updated');
+ const visibleProducts=useMemo(()=>{
+  const term=productSearch.trim().toLowerCase();
+  return [...products].filter(product=>(productStatus==='all'||product.status===productStatus)&&(!term||[product.draft_data.title,product.draft_data.slug,product.draft_data.description].some(value=>value.toLowerCase().includes(term))))
+   .sort((a,b)=>productSort==='title'?a.draft_data.title.localeCompare(b.draft_data.title):productSort==='price-low'?Number(a.draft_data.price)-Number(b.draft_data.price):productSort==='price-high'?Number(b.draft_data.price)-Number(a.draft_data.price):new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime());
+ },[products,productSearch,productStatus,productSort]);
+
  const canEdit=['owner','manager','catalog_editor'].includes(role);
  const canPublish=['owner','manager'].includes(role);
  const selectedProduct=useMemo(()=>products.find(item=>item.id===selected)||null,[products,selected]);
@@ -81,11 +90,18 @@ export function SellerCatalogueManager(){
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start',marginTop:20}}>
    <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18}}>
-    <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><h2 style={{fontSize:22}}>Products ({products.length})</h2><button className="small-button" type="button" onClick={newProduct} disabled={!canEdit}>+ New</button></div>
-    {products.length?products.map(product=><button key={product.id} type="button" onClick={()=>choose(product)} aria-pressed={selected===product.id} style={{display:'block',width:'100%',textAlign:'left',padding:12,marginTop:8,borderRadius:12,border:selected===product.id?'2px solid #4B1024':'1px solid rgba(75,16,36,.12)',background:selected===product.id?'#f5ebdd':'#fff',color:'#24151b'}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><div><h2 style={{fontSize:22}}>Products ({visibleProducts.length}/{products.length})</h2><small>Search and filter your catalogue</small></div><button className="small-button" type="button" onClick={newProduct} disabled={!canEdit}>+ New</button></div>
+    <div style={{display:'grid',gap:9,marginTop:12}}>
+     <label style={{display:'grid',gap:5}}>Search products<input type="search" value={productSearch} onChange={event=>setProductSearch(event.target.value)} placeholder="Search title, URL or description"/></label>
+     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))',gap:8}}>
+      <label style={{display:'grid',gap:5}}>Status<select value={productStatus} onChange={event=>setProductStatus(event.target.value)}><option value="all">All</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+      <label style={{display:'grid',gap:5}}>Sort<select value={productSort} onChange={event=>setProductSort(event.target.value)}><option value="updated">Recently updated</option><option value="title">Title A–Z</option><option value="price-low">Price low–high</option><option value="price-high">Price high–low</option></select></label>
+     </div>
+    </div>
+    {visibleProducts.length?visibleProducts.map(product=><button key={product.id} type="button" onClick={()=>choose(product)} aria-pressed={selected===product.id} style={{display:'block',width:'100%',textAlign:'left',padding:12,marginTop:8,borderRadius:12,border:selected===product.id?'2px solid #4B1024':'1px solid rgba(75,16,36,.12)',background:selected===product.id?'#f5ebdd':'#fff',color:'#24151b'}}>
      <strong>{product.draft_data.title}</strong><br/><small>{product.status} · {product.draft_data.currency} {product.draft_data.price}</small>
      {product.published_data&&<small style={{display:'block',color:'#47704b'}}>Public version available</small>}
-    </button>):<p>No products yet. Create your first product draft.</p>}
+    </button>):<div><p>{products.length?'No products match these filters.':'No products yet. Create your first product draft.'}</p>{products.length>0&&<button type="button" className="small-button" onClick={()=>{setProductSearch('');setProductStatus('all');}}>Clear filters</button>}</div>}
     <small style={{display:'block',marginTop:14}}>Maximum 250 products loaded in this view.</small>
    </aside>
    <section style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:20}}>
