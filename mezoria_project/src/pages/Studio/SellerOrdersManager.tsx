@@ -1,0 +1,81 @@
+import { useCallback,useEffect,useState } from 'react';
+import { Link,useParams } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null};
+type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};quantity:number;unit_price:number;line_total:number};
+type ProofRow={id:string;order_id:string;transaction_reference:string;amount:number;currency:string;status:string;created_at:string;review_note:string|null};
+type StoreRow={id:string;name:string;status:string};
+const money=(amount:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
+const label=(value:string)=>value.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+
+export function SellerOrdersManager(){
+ const {storeId=''}=useParams();
+ const [store,setStore]=useState<StoreRow|null>(null);
+ const [orders,setOrders]=useState<OrderRow[]>([]);
+ const [items,setItems]=useState<ItemRow[]>([]);
+ const [proofs,setProofs]=useState<ProofRow[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ const [role,setRole]=useState('');
+ const refresh=useCallback(async()=>{
+  if(!supabase){setError('Seller orders are unavailable because Supabase is not configured.');setLoading(false);return;}
+  setLoading(true);setError('');
+  try{
+   const {data:membership,error:membershipError}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();
+   if(membershipError)throw membershipError;
+   if(!membership||!['owner','manager','support_readonly','analyst'].includes(membership.role))throw new Error('You do not have permission to view this store’s orders.');
+   const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
+   if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
+   const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,total,status,payment_status,payment_method,created_at,reservation_expires_at').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
+   if(ordersError)throw ordersError;
+   const orderIds=(orderRows||[]).map(row=>row.id);
+   let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];
+   if(orderIds.length){
+    const [itemResult,proofResult]=await Promise.all([
+     supabase.from('seller_store_order_items').select('id,order_id,product_snapshot,quantity,unit_price,line_total').in('order_id',orderIds),
+     supabase.from('seller_store_payment_proofs').select('id,order_id,transaction_reference,amount,currency,status,created_at,review_note').in('order_id',orderIds).order('created_at',{ascending:false})
+    ]);
+    if(itemResult.error)throw itemResult.error;if(proofResult.error)throw proofResult.error;
+    itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];
+   }
+   setStore(storeData as StoreRow);setRole(membership.role);setOrders((orderRows||[]) as OrderRow[]);setItems(itemRows);setProofs(proofRows);
+  }catch(cause){setError(cause instanceof Error?cause.message:'Orders could not be loaded.');}
+  finally{setLoading(false);}
+ },[storeId]);
+ useEffect(()=>{void refresh();},[refresh]);
+ const paid=orders.filter(order=>order.payment_status==='verified').length;
+ const review=orders.filter(order=>['proof_submitted','under_review'].includes(order.payment_status)).length;
+ const total=orders.filter(order=>order.payment_status==='verified').reduce((sum,order)=>sum+Number(order.total),0);
+ if(loading)return <main className="content-section"><p>Loading seller orders…</p></main>;
+ if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
+ return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+   <div><span className="eyebrow">MÉZORIA / SELLER ORDERS</span><h1 style={{margin:'8px 0'}}>{store.name} orders</h1><p style={{margin:0}}>Private orders and manual payment-review status for this store.</p></div>
+   <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><button className="small-button" type="button" onClick={()=>void refresh()}>Refresh orders</button></div>
+  </div>
+  {error&&<p className="notice" role="alert">{error}</p>}
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,margin:'20px 0'}}>
+   {[['Orders',orders.length],['Payment verified',paid],['Awaiting review',review],['Verified order value',money(total,orders[0]?.currency||'USD')]].map(([title,value])=><article key={String(title)} style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:16,padding:16}}><small>{title}</small><h2 style={{margin:'8px 0 0'}}>{value}</h2></article>)}
+  </div>
+  {orders.length===0?<div className="glass-panel info-panel"><h2>No seller orders yet</h2><p>New orders for this store will appear here when seller checkout is enabled.</p></div>:<div style={{display:'grid',gap:14}}>
+   {orders.map(order=>{
+    const orderItems=items.filter(item=>item.order_id===order.id);
+    const orderProofs=proofs.filter(proof=>proof.order_id===order.id);
+    return <article key={order.id} className="glass-panel info-panel" style={{padding:18}}>
+     <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+      <div><span className="eyebrow">{order.order_number}</span><h2 style={{margin:'6px 0'}}>{money(Number(order.total),order.currency)}</h2><p style={{margin:'4px 0'}}>{order.buyer_email}</p><small>{new Date(order.created_at).toLocaleString()}</small></div>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',alignContent:'flex-start'}}><span className="small-button">{label(order.status)}</span><span className="small-button">{label(order.payment_status)}</span></div>
+     </div>
+     <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:14,paddingTop:12}}><strong>Items</strong>
+      {orderItems.map(item=><div key={item.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'7px 0'}}><span>{item.product_snapshot?.title||'Seller product'} × {item.quantity}</span><strong>{money(Number(item.line_total),order.currency)}</strong></div>)}
+      <p><small>Payment method: {label(order.payment_method||'not selected')} · Subtotal: {money(Number(order.subtotal),order.currency)}</small></p>
+      {order.reservation_expires_at&&order.payment_status!=='verified'&&<p><small>Inventory reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></p>}
+     </div>
+     {orderProofs.length>0&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Payment proof history</strong>{orderProofs.map(proof=><p key={proof.id} style={{margin:'8px 0'}}><small>{label(proof.status)} · {proof.transaction_reference} · {money(Number(proof.amount),proof.currency)} · {new Date(proof.created_at).toLocaleString()}{proof.review_note?' · '+proof.review_note:''}</small></p>)}</div>}
+    </article>;
+   })}
+  </div>}
+  <p style={{marginTop:18}}><small>View-only seller order workspace. Payment decisions remain admin-controlled; this page cannot approve payments, edit balances or issue refunds. Access role: {label(role)}. Showing at most 100 newest orders.</small></p>
+ </main>;
+}
