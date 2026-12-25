@@ -48,7 +48,7 @@ begin
   insert into public.seller_storefront_pages(store_id,slug,title,meta_description,content,sort_order,created_by)
   values(p_store_id,p_slug,p_title,p_description,p_content,p_sort_order,v_actor) returning id into v_id;
  else
-  update public.seller_storefront_pages set slug=p_slug,title=p_title,meta_description=p_description,content=p_content,sort_order=p_sort_order,updated_at=now()
+  update public.seller_storefront_pages set slug=p_slug,title=p_title,meta_description=p_description,content=p_content,sort_order=p_sort_order,status='draft',published_at=null,updated_at=now()
   where id=p_page_id and store_id=p_store_id returning id into v_id;
   if not found then raise exception 'Store page not found' using errcode='P0002';end if;
  end if;
