@@ -75,9 +75,9 @@ export function SellerPublicStorefront(){
  },[store,config,products]);
  useEffect(()=>{
   if(!store||!config)return;
-  const title=(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
+  const title=activeCollection?activeCollection.published_title+' | '+store.name:(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
   const fallback=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\s+/g,' ').trim().slice(0,160);
-  const description=(config.seo?.description||'').trim()||fallback;
+  const description=activeCollection?(activeCollection.published_description||'Explore '+activeCollection.published_title+' at '+store.name+'.').slice(0,160):(config.seo?.description||'').trim()||fallback;
   document.title=title;
   const setMeta=(selector:string,attribute:string,key:string,value:string)=>{
    let element=document.head.querySelector<HTMLMetaElement>(selector);
@@ -91,7 +91,7 @@ export function SellerPublicStorefront(){
   let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}
   canonical.href=window.location.origin+window.location.pathname;
- },[store,config]);
+ },[store,config,activeCollection]);
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
