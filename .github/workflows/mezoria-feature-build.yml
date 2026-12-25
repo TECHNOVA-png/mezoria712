@@ -66,6 +66,9 @@ jobs:
       - name: Seller onboarding regression audit
         working-directory: mezoria_project
         run: npm run audit:seller-onboarding
+      - name: Route-specific SEO metadata regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seo
       - name: Commerce security smoke checks
         working-directory: mezoria_project
         run: node scripts/security-audit.mjs
