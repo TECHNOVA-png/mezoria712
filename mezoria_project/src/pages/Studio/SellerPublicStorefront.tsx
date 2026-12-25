@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
-type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string};
+type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string;imageUrl?:string};
 type Config={version:number;theme:Theme;sections:Section[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
@@ -36,6 +36,7 @@ export function SellerPublicStorefront(){
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
+ const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
   <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
    <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong><span style={{fontSize:11,letterSpacing:2}}>INDEPENDENT STORE</span>
@@ -45,6 +46,7 @@ export function SellerPublicStorefront(){
     <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
     <p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>
+    {safeImage(section.imageUrl)&&<img src={safeImage(section.imageUrl)} alt={section.title||'Storefront section image'} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:980,maxHeight:560,objectFit:'cover',borderRadius:16,marginTop:22}}/>}
     {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
      {products.length?products.map(product=><article key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14}}>
       <strong>{product.published_data.title}</strong><p style={{lineHeight:1.6}}>{product.published_data.description}</p>
