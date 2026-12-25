@@ -48,3 +48,9 @@ Migration `20261225070000_create_seller_store_rpc.sql` adds
 - The browser still has no direct table write grants. Call through the authenticated Supabase client RPC; never use a service-role key in the browser.
 
 The companion `npm run audit:seller-store-rpc` checks 16 static SQL contracts. These checks are not a substitute for PostgreSQL execution tests. Before production application, still verify function owner, schema/table privileges, RLS behavior, slug race behavior, and transaction rollback on a disposable database. No production migration or function deployment has been performed.
+
+## Seller team invitations (staged)
+
+Migration `20261225080000_seller_invitation_workflows.sql` adds create, accept and revoke RPCs. Active owners/managers can invite; only owners can invite managers. Invitation roles exclude owner and expiry is capped at seven days. Acceptance locks and consumes a pending invitation, requires the authenticated account email to match, and atomically creates membership plus an audit event. Replay and cross-email acceptance are rejected. Owners may revoke any pending invitation; managers may revoke only invitations they created for non-manager roles.
+
+The trusted invite-delivery layer must generate a cryptographically random raw token, send it only to the invited email, hash it with SHA-256, and call these RPCs with the digest. Raw tokens must never be stored or logged. Email delivery is not implemented here. The companion `npm run audit:seller-invitations` checks 19 static contracts. PostgreSQL execution/concurrency tests, verified-email policy, email delivery and disposable-database RLS tests remain mandatory before production use.
