@@ -12,8 +12,9 @@ const countryCodes:Record<string,string>={'PAKISTAN':'PK','PK':'PK','UNITED STAT
 const toCountryCode=(value:string)=>{const key=value.trim().toUpperCase();return countryCodes[key]||(/^[A-Z]{2}$/.test(key)?key:key);};
 const field={width:'100%',padding:12,border:'1px solid rgba(75,16,36,.25)',borderRadius:10,background:'#fffaf4',color:'#24151b'} as const;
 
-export function SellerStoreBuyerCheckout(){
- const {slug=''}=useParams();
+export function SellerStoreBuyerCheckout({storeSlug}:{storeSlug?:string}={}){
+ const routeParams=useParams();
+ const slug=storeSlug||routeParams.slug||'';
  const [store,setStore]=useState<{id:string;name:string}|null>(null);
  const [products,setProducts]=useState<Product[]>([]);
  const [variants,setVariants]=useState<ProductVariant[]>([]);
