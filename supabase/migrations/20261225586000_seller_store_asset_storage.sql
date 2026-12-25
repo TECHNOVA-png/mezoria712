@@ -24,7 +24,7 @@ using (
   and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   and exists (
     select 1 from public.seller_store_memberships m
-    where m.store_id=((storage.foldername(name))[1])::uuid
+    where m.store_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.is_active=true
       and m.role in ('owner','manager','designer')
   )
