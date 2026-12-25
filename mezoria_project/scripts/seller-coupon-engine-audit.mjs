@@ -25,14 +25,3 @@ const checks=[
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller coupon audit failed: '+name);
 console.log('Seller coupon engine audit passed ('+checks.length+' assertions).');
-")],
- ['Coupon redemptions are created atomically with orders',sql.includes('insert into public.seller_store_coupon_redemptions')&&sql.includes('drop function public.create_seller_store_order')],
- ['Order snapshots include coupon and discount totals',sql.includes('coupon_code_snapshot')&&sql.includes('discount_total')],
- ['Buyer checkout sends coupon code and displays server-confirmed discount',checkout.includes('p_coupon_code:couponCode')&&checkout.includes('order.discount_total')],
- ['Seller coupon UI validates, edits, toggles and tracks usage',manager.includes('Create coupon')&&manager.includes('Deactivate')&&manager.includes('p_coupon_id:editingId')&&manager.includes('seller_store_coupon_redemptions')&&manager.includes('usageCounts[c.id]')],
- ['Coupon manager route and seller dashboard link are registered',app.includes('seller-dashboard/:storeId/coupons')&&dashboard.includes('Coupons & discounts')],
- ['Coupon analytics count verified orders and discounts',analyticsSql.includes("payment_status='verified'")&&analyticsSql.includes('coupon_code_snapshot')&&analyticsSql.includes('discount_total')],
- ['Seller analytics displays verified coupon performance',analyticsPage.includes('Coupon performance')&&analyticsPage.includes('data.promotions')]
-];
-for(const [name,ok] of checks)assert.equal(ok,true,'Seller coupon audit failed: '+name);
-console.log('Seller coupon engine audit passed ('+checks.length+' assertions).');
