@@ -10,5 +10,5 @@ assert.match(source, /AD_ALLOWED_PREFIXES/);
 assert.match(source, /AD_BLOCKED_PREFIXES/);
 assert.match(source, /!input.consentGranted/);
 assert.match(source, /!MEZORIA_PLANS\[input.plan\]\.adSupported/);
-assert.match(source, /'/ + 'checkout'/);
+assert.match(source, /checkout/);
 console.log('Monetization audit passed: free/paid plan entitlements and consent/sensitive-route ad safeguards are present.');
