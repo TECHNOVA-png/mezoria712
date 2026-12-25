@@ -18,6 +18,7 @@ export function SellerPublicStorefront(){
  const [collections,setCollections]=useState<PublicCollection[]>([]);
  const [activeCollection,setActiveCollection]=useState<PublicCollection|null>(null);
  const [customPage,setCustomPage]=useState<CustomPage|null>(null);
+ const [customPages,setCustomPages]=useState<CustomPage[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  useEffect(()=>{
@@ -33,6 +34,7 @@ export function SellerPublicStorefront(){
     const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,published_title,published_slug,published_description,published_product_ids').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(collectionError)throw collectionError;
     const collectionList=(collectionData||[]) as PublicCollection[];
+    const {data:publicPageData,error:publicPageError}=await supabase.from('seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('status','published').order('sort_order',{ascending:true}).limit(30);if(publicPageError)throw publicPageError;
     const builtInPages=['about','faq','contact'];let loadedCustomPage:CustomPage|null=null;if(page&&!builtInPages.includes(page.toLowerCase())){const {data:pageData,error:pageError}=await supabase.from('seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('slug',page).eq('status','published').maybeSingle();if(pageError)throw pageError;if(!pageData)throw new Error('This store page is not available.');loadedCustomPage=pageData as CustomPage;}
     const chosenCollection=collectionSlug?collectionList.find(item=>item.published_slug===collectionSlug):null;
     if(collectionSlug&&!chosenCollection)throw new Error('This collection is not available.');
@@ -40,7 +42,7 @@ export function SellerPublicStorefront(){
     if(chosenCollection)productQuery=productQuery.in('id',chosenCollection.published_product_ids.length?chosenCollection.published_product_ids:['00000000-0000-0000-0000-000000000000']);
     const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
-    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);setCustomPage(loadedCustomPage);}
+    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);setCustomPage(loadedCustomPage);setCustomPages((publicPageData||[]) as CustomPage[]);}
    }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Storefront could not be loaded.');}
    finally{if(active)setLoading(false);}
   }
@@ -111,6 +113,7 @@ export function SellerPublicStorefront(){
    <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>
    <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
     {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?'/s/'+store.slug+'/'+route:'/s/'+store.slug+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
+    {customPages.map(item=><Link key={item.id} to={'/s/'+store.slug+'/'+encodeURIComponent(item.slug)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.title}</Link>)}
     <span style={{fontSize:10,letterSpacing:2}}>INDEPENDENT STORE</span>
    </nav>
   </header>
