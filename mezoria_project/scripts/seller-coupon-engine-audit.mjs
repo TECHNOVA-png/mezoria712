@@ -7,7 +7,20 @@ const manager=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerCoupo
 const app=readFileSync(new URL('mezoria_project/src/App.tsx',root),'utf8');
 const dashboard=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerDashboard.tsx',root),'utf8');
 const checks=[
- ['Coupon codes are unique per store and bounded',/unique\\(store_id,code\\)/.test(sql)&&/code ~ '\\^\\[A-Z0-9_-/ .test(sql)],
+ ['Coupon codes are unique per store and bounded',sql.includes('unique(store_id,code)')&&sql.includes("code ~ '^[A-Z0-9_-]{3,32},
+ ['Coupon manager writes require owner or manager membership',/role in\\('owner','manager'\\)/.test(sql)&&/save_seller_store_coupon/.test(sql)],
+ ['Percentage discounts are capped at 100 percent',/p_discount_type='percent' and p_discount_value>100/.test(sql)&&/discount_value<=100/.test(sql)],
+ ['Coupon usage and per-customer limits are checked under row lock',/where c.store_id=p_store_id and c.code=v_coupon_code for update/.test(sql)&&/per_customer_limit/.test(sql)&&/usage_limit/.test(sql)],
+ ['Checkout computes discount and shipping server-side',/v_shipping_fee:=v_shipping.flat_fee/.test(sql)&&/v_discount:=round\(v_subtotal/.test(sql)],
+ ['Coupon redemptions are created atomically with orders',/insert into public.seller_store_coupon_redemptions/.test(sql)&&/drop function public.create_seller_store_order/.test(sql)],
+ ['Order snapshots include coupon and discount totals',/coupon_code_snapshot/.test(sql)&&/discount_total/.test(sql)],
+ ['Buyer checkout sends coupon code and displays server-confirmed discount',/p_coupon_code:couponCode/.test(checkout)&&/order.discount_total/.test(checkout)],
+ ['Seller coupon UI validates values and exposes activate/deactivate',/Create coupon/.test(manager)&&/Deactivate/.test(manager)&&/save_seller_store_coupon/.test(manager)],
+ ['Coupon manager route and seller dashboard link are registered',app.includes('seller-dashboard/:storeId/coupons')&&dashboard.includes('Coupons & discounts')]
+];
+for(const [name,ok] of checks)assert.equal(ok,true,'Seller coupon audit failed: '+name);
+console.log('Seller coupon engine audit passed ('+checks.length+' assertions).');
+")],
  ['Coupon manager writes require owner or manager membership',/role in\\('owner','manager'\\)/.test(sql)&&/save_seller_store_coupon/.test(sql)],
  ['Percentage discounts are capped at 100 percent',/p_discount_type='percent' and p_discount_value>100/.test(sql)&&/discount_value<=100/.test(sql)],
  ['Coupon usage and per-customer limits are checked under row lock',/where c.store_id=p_store_id and c.code=v_coupon_code for update/.test(sql)&&/per_customer_limit/.test(sql)&&/usage_limit/.test(sql)],
