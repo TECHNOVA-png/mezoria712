@@ -4,6 +4,7 @@ const migration=readFileSync(new URL('../../supabase/migrations/20261225270000_a
 const admin=readFileSync(new URL('../src/pages/Admin/CourseReviewsManager.tsx',import.meta.url),'utf8');
 const learner=readFileSync(new URL('../src/pages/Dashboard/MyLearning.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const detail=readFileSync(new URL('../src/pages/Academy/CourseDetail.tsx',import.meta.url),'utf8');
 const checks=[
 ['course review table exists',/create table if not exists public\.course_reviews/.test(migration)],
 ['one review per learner and course',/unique\(course_id,user_id\)/.test(migration)],
