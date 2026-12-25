@@ -36,16 +36,16 @@ begin
  if TG_OP='DELETE' then
   v_store_id:=old.store_id; v_theme_id:=old.theme_id; v_version_id:=old.theme_version_id;
   v_action:='removed';
+ elsif TG_OP='UPDATE' then
+  if old.theme_id is not distinct from new.theme_id and old.theme_version_id is not distinct from new.theme_version_id then
+   return new;
+  end if;
+  -- Preserve the state being replaced so it can be restored later.
+  v_store_id:=old.store_id; v_theme_id:=old.theme_id; v_version_id:=old.theme_version_id;
+  v_action:='updated';
  else
   v_store_id:=new.store_id; v_theme_id:=new.theme_id; v_version_id:=new.theme_version_id;
-  if TG_OP='UPDATE' then
-   if old.theme_id is not distinct from new.theme_id and old.theme_version_id is not distinct from new.theme_version_id then
-    return new;
-   end if;
-   v_action:=case when old.theme_id is distinct from new.theme_id then 'updated' else 'updated' end;
-  else
-   v_action:='installed';
-  end if;
+  v_action:='installed';
  end if;
  select t.title,v.version into v_title,v_version
  from public.marketplace_themes t
