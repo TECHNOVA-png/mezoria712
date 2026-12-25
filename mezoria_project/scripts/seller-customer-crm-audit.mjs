@@ -18,6 +18,10 @@ const checks=[
  ['CRM supports bounded search and customer segments',/p_segment not in\('all','new','repeat','vip'\)/.test(sql)&&/p_limit not between 1 and 250/.test(sql)],
  ['CRM UI includes search, segments and CSV export',/Search customers/.test(page)&&/Customer segment/.test(page)&&/Export CSV/.test(page)],
  ['CRM page is routed and linked from seller dashboard',/seller-dashboard\/:storeId\/customers/.test(app)&&/Customer CRM/.test(dashboard)]
+ ['Customer profiles are store-scoped and RLS protected',/unique\(store_id,customer_email_key,currency\)/.test(profiles)&&/enable row level security/.test(profiles)],
+ ['Only owners and managers can save customer notes and tags',/role in\('owner','manager'\)/.test(profiles)&&/save_seller_store_customer_profile/.test(profiles)],
+ ['Customer notes and tags have server-side length and count limits',/char_length\(p_notes\)>2000/.test(profiles)&&/cardinality\(p_tags\)>10/.test(profiles)],
+ ['CRM UI provides private notes and tags with read-only staff controls',/Private customer notes/.test(page)&&/disabled={!canManage}/.test(page)&&/Save customer profile/.test(page)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller customer CRM audit failed: '+name);
 console.log('Seller customer CRM audit passed ('+checks.length+' assertions).');
