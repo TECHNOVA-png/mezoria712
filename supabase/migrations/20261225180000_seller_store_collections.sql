@@ -38,6 +38,15 @@ create policy "Visitors read published seller collections" on public.seller_stor
  for select to anon,authenticated using(status='published' and exists(
   select 1 from public.seller_stores s where s.id=store_id and s.status='published'
  ));
+alter table public.seller_store_events
+ drop constraint if exists seller_store_events_event_type_check;
+alter table public.seller_store_events
+ add constraint seller_store_events_event_type_check check(event_type in(
+  'store_created','store_status_changed','member_invited','invitation_accepted',
+  'invitation_revoked','member_revoked','member_role_changed','ownership_transferred',
+  'slug_changed','storefront_draft_saved','storefront_published','storefront_version_restored',
+  'product_draft_saved','product_published','collection_draft_saved','collection_published'
+ ));
 create or replace function public.save_seller_store_collection(
  p_store_id uuid,p_collection_id uuid,p_title text,p_slug text,p_description text,p_product_ids uuid[]
 ) returns jsonb language plpgsql security definer set search_path='' as $$
