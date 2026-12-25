@@ -18,11 +18,11 @@ const checks=[
 ['public storefront loads published custom pages',/seller_storefront_pages/.test(publicPage)&&/loadedCustomPage/.test(publicPage)],
 ['custom pages have their own SEO metadata',/customPage\.meta_description/.test(publicPage)&&/customPage\.title/.test(publicPage)],
 ['custom pages appear in storefront navigation',/customPages\.map/.test(publicPage)],
-['store routes accept custom page slugs',/path="\\/s\\/:slug\\/:page"/.test(app)],
-['archive and restore require active owner or manager access',/m\\.role in\\('owner','manager'\\)/.test(archiveSql)&&/m\\.is_active=true/.test(archiveSql)],
+['store routes accept custom page slugs',/path="\/s\/:slug\/:page"/.test(app)],
+['archive and restore require active owner or manager access',/m\.role in\('owner','manager'\)/.test(archiveSql)&&/m\.is_active=true/.test(archiveSql)],
 ['archiving removes page from published state and clears publish timestamp',/case when p_archive then 'archived' else 'draft' end/.test(archiveSql)&&/published_at=null/.test(archiveSql)],
 ['seller editor exposes archive and restore actions',/archive_seller_storefront_page/.test(editor)&&/archiveCustomPage/.test(editor)&&/Restore draft/.test(editor)],
-['public storefront only loads published custom pages',/eq\\('status','published'\\)/.test(publicPage)]
+['public storefront only loads published custom pages',/eq\('status','published'\)/.test(publicPage)]
 ];
 for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller custom storefront page audit passed.');
