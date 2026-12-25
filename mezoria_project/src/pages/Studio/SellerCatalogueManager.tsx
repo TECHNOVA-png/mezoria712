@@ -177,6 +177,16 @@ export function SellerCatalogueManager(){
     {selectedProduct&&<div style={{borderTop:'1px solid rgba(75,16,36,.15)',marginTop:18,paddingTop:16}}>
      <p><strong>Status:</strong> {selectedProduct.status} · <strong>Last updated:</strong> {new Date(selectedProduct.updated_at).toLocaleString()}</p>
      {selectedProduct.published_data&&<p><strong>Published title:</strong> {selectedProduct.published_data.title} · {selectedProduct.published_data.currency} {selectedProduct.published_data.price}</p>}
+     {selectedProduct.draft_data.product_type==='physical'&&selectedProduct.draft_data.inventory!==null&&<section style={{border:'1px solid rgba(75,16,36,.15)',borderRadius:12,padding:12,marginTop:14}}>
+      <h3 style={{marginTop:0}}>Stock adjustment</h3><p>Current tracked stock: <strong>{selectedProduct.draft_data.inventory}</strong> units. Changes update live stock without publishing other draft edits.</p>
+      <form onSubmit={adjustStock} style={{display:'grid',gap:9}}>
+       <label>Quantity change (+ add / − remove)<input type="number" step="1" min="-100000" max="100000" required value={stockDelta} onChange={event=>setStockDelta(event.target.value)} placeholder="e.g. 15 or -2"/></label>
+       <label>Reason<select value={stockReason} onChange={event=>setStockReason(event.target.value)}><option value="restock">Restock</option><option value="damage">Damaged / lost</option><option value="stocktake">Stocktake correction</option><option value="return">Customer return</option><option value="correction">Other correction</option></select></label>
+       <label>Note (optional)<input maxLength={300} value={stockNote} onChange={event=>setStockNote(event.target.value)} placeholder="Short internal note"/></label>
+       <button type="submit" className="small-button" disabled={busy||!canEdit}>Save stock adjustment</button>
+      </form>
+      <h4>Recent stock history</h4>{stockHistory.length===0?<small>No stock adjustments recorded yet.</small>:<div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left',borderCollapse:'collapse'}}><thead><tr><th>Date</th><th>Change</th><th>Before → after</th><th>Reason</th></tr></thead><tbody>{stockHistory.map(item=><tr key={item.id}><td>{new Date(item.created_at).toLocaleDateString()}</td><td>{item.quantity_change>0?'+':''}{item.quantity_change}</td><td>{item.previous_quantity} → {item.new_quantity}</td><td>{item.reason.replaceAll('_',' ')}</td></tr>)}</tbody></table></div>}
+     </section>}
      {selectedProduct.status!=='archived'&&<button type="button" className="small-button" disabled={busy||!canPublish||store.status!=='published'} onClick={()=>void publish(selectedProduct)}>Publish saved version</button>}
      {(!canPublish||store.status!=='published')&&<small style={{display:'block',marginTop:8}}>Publishing requires an approved store and owner/manager access.</small>}
     </div>}
