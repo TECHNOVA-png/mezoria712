@@ -47,6 +47,11 @@ begin
   v_store_id:=new.store_id; v_theme_id:=new.theme_id; v_version_id:=new.theme_version_id;
   v_action:='installed';
  end if;
+ -- Store deletion cascades must not attempt to write a history row back to the deleted parent.
+ if not exists(select 1 from public.seller_stores s where s.id=v_store_id) then
+  if TG_OP='DELETE' then return old; end if;
+  return new;
+ end if;
  select t.title,v.version into v_title,v_version
  from public.marketplace_themes t
  join public.marketplace_theme_versions v on v.theme_id=t.id
