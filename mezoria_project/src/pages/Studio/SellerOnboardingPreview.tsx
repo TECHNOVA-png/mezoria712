@@ -62,13 +62,13 @@ export function SellerOnboardingPreview() {
       <h1>Start with the shape of your business.</h1>
       <p>A guided preview of the future seller application. This demo does not create an account, submit an application or save personal information.</p>
     </section>
-    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.7fr) minmax(220px,1fr)', gap: 18, alignItems: 'start' }}>
+    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 18, alignItems: 'start' }}>
       <div style={{ background: '#fffaf4', border: '1px solid rgba(75,16,36,.13)', borderRadius: 20, padding: 'clamp(18px,4vw,30px)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="eyebrow">STEP 0{step + 1} / 04</span>
           <span style={{ color: '#786970', fontSize: 12 }}>{Math.round(((step + 1) / 4) * 100)}% preview</span>
         </div>
-        <div aria-label="Onboarding progress" style={{ height: 5, background: '#eadfe1', borderRadius: 99, margin: '12px 0 24px', overflow: 'hidden' }}>
+        <div role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={(step + 1) * 25} style={{ height: 5, background: '#eadfe1', borderRadius: 99, margin: '12px 0 24px', overflow: 'hidden' }}>
           <div style={{ height: '100%', width: ((step + 1) * 25) + '%', background: '#4B1024', transition: 'width .2s ease' }} />
         </div>
         <h2 style={{ fontSize: 28, marginBottom: 20 }}>{steps[step]}</h2>
