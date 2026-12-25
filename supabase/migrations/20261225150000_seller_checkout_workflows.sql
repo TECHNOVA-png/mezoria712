@@ -51,6 +51,20 @@ using (
   )
 );
 
+drop policy if exists "Buyers read their own seller orders" on public.seller_store_orders;
+create policy "Buyers read their own seller orders" on public.seller_store_orders
+for select to authenticated using (buyer_user_id = (select auth.uid()));
+
+drop policy if exists "Buyers read their own seller order items" on public.seller_store_order_items;
+create policy "Buyers read their own seller order items" on public.seller_store_order_items
+for select to authenticated using (
+  exists (
+    select 1 from public.seller_store_orders o
+    where o.id = seller_store_order_items.order_id
+      and o.buyer_user_id = (select auth.uid())
+  )
+);
+
 create or replace function public.create_seller_store_order(
   p_store_id uuid,
   p_items jsonb,
