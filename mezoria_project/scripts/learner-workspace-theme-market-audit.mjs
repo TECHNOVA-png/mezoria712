@@ -13,4 +13,9 @@ assert.match(themes, /Search theme concepts/, 'Theme concept marketplace must ex
 assert.match(themes, /theme\.tags/, 'Theme search must include descriptive tags.');
 assert.match(themes, /No theme concepts match/, 'Theme search must have an empty state.');
 assert.match(themes, /concept only · no purchase or download/, 'Concept previews must not imply a live purchase flow.');
-console.log('Learner workspace and theme marketplace audit passed (9 assertions).');
+assert.match(learning, /function parseLessonTools/, 'Stored study notes must be parsed defensively.');
+assert.match(learning, /slice\(0,3000\)/, 'Stored notes must be bounded when loaded from browser storage.');
+assert.match(learning, /loadedNotesUserId!==userId/, 'Notes must not be written until the matching learner data is loaded.');
+assert.match(learning, /addEventListener\('storage'/, 'Study notes must sync between tabs for the same browser profile.');
+assert.match(learning, /bookmarks · .*notes/, 'The learner dashboard must summarise saved study items.');
+console.log('Learner workspace and theme marketplace audit passed (14 assertions).');
