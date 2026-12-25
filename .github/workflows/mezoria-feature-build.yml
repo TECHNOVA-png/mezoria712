@@ -75,6 +75,9 @@ jobs:
       - name: Seller custom work-order regression audit
         working-directory: mezoria_project
         run: npm run audit:seller-custom-work-orders
+      - name: Seller business type regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-business-type
       - name: Route-specific SEO metadata regression audit
         working-directory: mezoria_project
         run: npm run audit:seo
