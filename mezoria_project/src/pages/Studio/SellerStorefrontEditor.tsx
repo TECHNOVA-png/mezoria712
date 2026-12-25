@@ -36,6 +36,7 @@ export function SellerStorefrontEditor() {
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
+  const [previewMode,setPreviewMode] = useState<'desktop'|'tablet'|'mobile'>('desktop');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -87,6 +88,13 @@ export function SellerStorefrontEditor() {
     setConfig(current=>{const next=[...current.sections];const target=index+direction;if(target<0||target>=next.length)return current;[next[index],next[target]]=[next[target],next[index]];return {...current,sections:next};});
     setNotice('Section order changed. Save your draft to keep it.');
   }
+  function duplicateSection(){
+    if(!active)return;
+    if(config.sections.length>=40){setError('A storefront can contain up to 40 sections.');return;}
+    const copy={...active,id:active.kind+'-'+crypto.randomUUID().slice(0,8),title:(active.title||'Section')+' (copy)'};
+    setConfig(current=>({...current,sections:[...current.sections,copy]}));
+    setSelected(copy.id);setNotice('Section duplicated. Save your draft to keep it.');
+  }
   function removeSection(){
     if(!active||config.sections.length===1){setError('Keep at least one section in your storefront.');return;}
     const next=config.sections.filter(section=>section.id!==active.id);
@@ -96,6 +104,13 @@ export function SellerStorefrontEditor() {
     if(!supabase||!store||busy)return;
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
     if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
+    for(const section of config.sections){
+      const image=section.imageUrl?.trim();
+      if(image){
+        try{const parsed=new URL(image);if(parsed.protocol!=='https:'||parsed.username||parsed.password){setError('Section images must use a valid HTTPS URL without embedded credentials.');return;}}
+        catch{setError('Enter a valid HTTPS image URL or leave the field blank.');return;}
+      }
+    }
     setBusy(true);setError('');setNotice('');
     try{
       const {data,error:rpcError}=await supabase.rpc('save_seller_storefront_draft',{p_store_id:store.id,p_config:config});
@@ -135,7 +150,7 @@ export function SellerStorefrontEditor() {
         </div>)}
         <strong>Add section</strong>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
-        <button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button>
+        <div style={{display:'flex',gap:7,flexWrap:'wrap'}}><button type="button" className="small-button" onClick={duplicateSection} disabled={!active||config.sections.length>=40}>Duplicate selected</button><button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button></div>
         <hr/>
         <strong>Store theme presets</strong>
         <p style={{margin:0,fontSize:12,color:'#786970'}}>Choose a starting palette. You can customise every colour below.</p>
@@ -155,9 +170,13 @@ export function SellerStorefrontEditor() {
           <label style={{display:'grid',gap:6,marginTop:12}}>Heading<input value={active.title} maxLength={100} onChange={event=>updateSection({title:event.target.value})}/></label>
           <label style={{display:'grid',gap:6,marginTop:12}}>Description<textarea rows={3} value={active.body} maxLength={500} onChange={event=>updateSection({body:event.target.value})}/></label>
           <label style={{display:'grid',gap:6,marginTop:12}}>Image URL (optional, HTTPS only)<input type="url" inputMode="url" placeholder="https://…" value={active.imageUrl||''} maxLength={2048} onChange={event=>updateSection({imageUrl:event.target.value.trim()})}/></label>
-          <small>Use an image URL you own or are licensed to use. Leave blank for a text-only section.</small>
+          <small>Use an image URL you own or are licensed to use. Leave blank for a text-only section.</small>{active.imageUrl&&<button type="button" className="small-button" onClick={()=>updateSection({imageUrl:''})}>Remove section image</button>}
         </article>}
-        <article style={{background:config.theme.background,color:config.theme.text,borderRadius:18,padding:'clamp(20px,4vw,44px)',border:'1px solid rgba(0,0,0,.08)'}}>
+        <div style={{display:'flex',gap:7,alignItems:'center',justifyContent:'space-between',flexWrap:'wrap'}}>
+          <strong>Preview viewport</strong>
+          <div style={{display:'flex',gap:6}}>{(['desktop','tablet','mobile'] as const).map(mode=><button key={mode} type="button" className="small-button" aria-pressed={previewMode===mode} onClick={()=>setPreviewMode(mode)}>{mode}</button>)}</div>
+        </div>
+        <article style={{background:config.theme.background,color:config.theme.text,borderRadius:18,padding:'clamp(20px,4vw,44px)',border:'1px solid rgba(0,0,0,.08)',width:previewMode==='mobile'?'min(100%,390px)':previewMode==='tablet'?'min(100%,760px)':'100%',margin:'0 auto',transition:'width .2s ease'}}>
           <small style={{letterSpacing:2}}>STOREFRONT PREVIEW · {store.name.toUpperCase()}</small>
           {config.sections.map(section=><section key={section.id} style={{padding:'28px 0',borderBottom:'1px solid currentColor',opacity:.94}}>
             <small style={{color:config.theme.accent,textTransform:'uppercase',letterSpacing:2}}>{section.kind}</small>
