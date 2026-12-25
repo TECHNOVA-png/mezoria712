@@ -26,3 +26,13 @@ Migration `20261225150000_seller_checkout_workflows.sql` adds authenticated sing
 - A service-role-only cleanup RPC releases expired reservations; a trusted scheduled worker still needs to call it. Abandoned-order reconciliation remains required.
 - Run disposable-database concurrency and RLS tests before any production migration.
 - First-party MÉZORIA `orders`, `order_items`, `payments` and affiliate payout records are untouched.
+
+## Seller earnings and manual payouts (staged)
+Migration `20261225160000_seller_earnings_and_payout_workflows.sql` adds:
+- Atomic, idempotent ledger posting when an admin verifies a seller-store payment. It records gross order value, the fee snapshot and seller net as immutable audit entries. Seller available balance is based on seller net, payout reserves/releases/paid transfers and explicit adjustments; gross and fee rows are informational and are not double-counted.
+- A seller finance summary RPC, shown on the seller workspace for owner/manager/analyst roles.
+- Owner-only payout requests with a sanitized destination snapshot (bank transfer, JazzCash, Easypaisa or Payoneer), configured minimum and atomic balance reservation.
+- Admin approve/reject workflow. Rejection releases reserved funds. Marking an approved request paid requires a manual transfer reference; the paired release/paid entries keep the available balance correct.
+- Payout requests and ledger rows remain separate from MÉZORIA affiliate commissions and first-party payments.
+
+No money is transferred by this workflow. The platform operator must complete the transfer outside the application and record its reference. Destination details are sensitive and must not be logged or exposed publicly. The new migration is staged only; no production migration or payout is executed. Run the new `audit:seller-earnings-payouts` check and disposable-database concurrency/RLS tests before release.
