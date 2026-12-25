@@ -13,7 +13,7 @@ const checks=[
 ['public navigation has an accessible label',storefront.includes('aria-label="Store navigation"')],
 ['public navigation only renders valid section targets',storefront.includes('config.sections.some(section=>section.id===item.target)')],
 ['public navigation is limited to eight links',storefront.includes('.slice(0,8).map(item=>')],
-['section anchors use stable section IDs',storefront.includes('<section id={section.id} key={section.id}')],
+['section anchors use stable section IDs',storefront.includes("id={'id' in section&&section.id?section.id:'custom-page-section-'+index}")&&storefront.includes("key={'id' in section&&section.id?section.id:index}")],
 ['navigation uses encoded hash targets',storefront.includes("'#'+encodeURIComponent(item.target)")],
 ['SEO hook is before loading/error returns',storefront.indexOf('if(!store||!config)return;')<storefront.indexOf('if(loading)return')],
 ['database validates navigation link count',migration.includes('jsonb_array_length(v_navigation) > 8')],
