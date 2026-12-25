@@ -10,6 +10,35 @@ const MAX_BODY_BYTES = 8 * 1024;
 class PayloadTooLarge extends Error {}
 class UnsupportedMediaType extends Error {}
 
+async function insertDownloadGrantsSafely(admin: any, rows: Array<{
+  user_id: string;
+  order_item_id: string;
+  product_id: string | null;
+  object_path: string;
+}>): Promise<{ error: any | null; inserted: boolean }> {
+  if (!rows.length) return { error: null, inserted: false };
+  const { error: insertError } = await admin.from("downloads").insert(rows);
+  if (!insertError) return { error: null, inserted: true };
+  if (insertError.code !== "23505") return { error: insertError, inserted: false };
+
+  // A concurrent admin retry may have won the unique order_item_id index.
+  // Treat that as success only after verifying every expected grant matches.
+  const orderItemIds = rows.map((row) => row.order_item_id);
+  const { data: existing, error: verifyError } = await admin.from("downloads")
+    .select("user_id,order_item_id,product_id,object_path")
+    .in("order_item_id", orderItemIds);
+  if (verifyError) return { error: verifyError, inserted: false };
+  const allGrantsMatch = rows.every((expected) => (existing || []).some((actual: any) =>
+    actual.order_item_id === expected.order_item_id &&
+    actual.user_id === expected.user_id &&
+    actual.product_id === expected.product_id &&
+    actual.object_path === expected.object_path
+  ));
+  return allGrantsMatch
+    ? { error: null, inserted: false }
+    : { error: insertError, inserted: false };
+}
+
 async function readBoundedJson(req: Request): Promise<unknown> {
   const contentType = req.headers.get("Content-Type") || "";
   if (!/^application\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
@@ -112,10 +141,8 @@ Deno.serve(withCors(async (req: Request) => {
         error: "Payment is confirmed, but these digital files need admin attention before access can be granted.",
         status: "paid", missing_products: missingPaidFiles
       }, 409);
-      if (paidDownloadRows.length) {
-        const { error: downloadRepairError } = await admin.from("downloads").insert(paidDownloadRows);
-        if (downloadRepairError) return json({ error: "Payment is confirmed, but download access needs admin attention: " + downloadRepairError.message }, 500);
-      }
+      const downloadRepair = await insertDownloadGrantsSafely(admin, paidDownloadRows);
+      if (downloadRepair.error) return json({ error: "Payment is confirmed, but download access needs admin attention: " + downloadRepair.error.message }, 500);
       const courseIds = [...new Set((paidItems || []).map((item: any) => item.course_id).filter(Boolean))];
       if (courseIds.length) {
         const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
@@ -282,10 +309,8 @@ Deno.serve(withCors(async (req: Request) => {
         object_path: item.products[0].download_object_path
       });
     }
-    if (toInsert.length) {
-      const { error: insertError } = await admin.from("downloads").insert(toInsert);
-      if (insertError) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + insertError.message }, 200);
-    }
+    const downloadGrantResult = await insertDownloadGrantsSafely(admin, toInsert);
+    if (downloadGrantResult.error) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + downloadGrantResult.error.message }, 200);
 
     for (const item of courseItems) {
       const { error: enrollmentError } = await admin.from("enrollments").upsert(
