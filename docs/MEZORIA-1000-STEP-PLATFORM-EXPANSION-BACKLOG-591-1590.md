@@ -67,8 +67,6 @@
 48. Operations & observability — steps 1531–1550
 49. Performance & reliability — steps 1551–1570
 50. Quality assurance & release — steps 1571–1590
-51. Launch, growth & governance — steps 1591–1610
-
 ## Detailed engineering steps
 
 ### 1. Product strategy & positioning (steps 591–610)
@@ -1220,29 +1218,6 @@
 1588. Write operator documentation, support procedures and recovery steps for Quality assurance & release.
 1589. Run synthetic staging acceptance tests and record evidence for Quality assurance & release.
 1590. Define a rollback plan and explicit production release gate for Quality assurance & release.
-
-### 51. Launch, growth & governance (steps 1591–1610)
-
-1591. Document the user stories, edge cases and measurable acceptance criteria for Launch, growth & governance.
-1592. Map the existing repository implementation and dependencies for Launch, growth & governance; record reuse versus replacement decisions.
-1593. Define typed frontend contracts and API request/response shapes for Launch, growth & governance.
-1594. Define the database entities, ownership relations, constraints and indexes required by Launch, growth & governance.
-1595. Specify server-authoritative business rules and state transitions for Launch, growth & governance.
-1596. Define role permissions and tenant boundaries for every operation in Launch, growth & governance.
-1597. Design the primary desktop experience for Launch, growth & governance using MÉZORIA design tokens.
-1598. Design mobile and tablet states for Launch, growth & governance, including loading, empty and error states.
-1599. Add input validation, normalization and safe error messages for Launch, growth & governance.
-1600. Add audit events and trace identifiers for consequential actions in Launch, growth & governance.
-1601. Add privacy, consent and retention requirements for data handled by Launch, growth & governance.
-1602. Add abuse prevention, rate limits and replay/idempotency controls where relevant to Launch, growth & governance.
-1603. Add unit tests for core calculations and state transitions in Launch, growth & governance.
-1604. Add integration tests for database, storage and service boundaries in Launch, growth & governance.
-1605. Add negative authorization tests proving unauthorized users cannot use Launch, growth & governance.
-1606. Add accessibility and keyboard-navigation checks for the main workflows in Launch, growth & governance.
-1607. Add telemetry that measures adoption and failures without collecting unnecessary personal data for Launch, growth & governance.
-1608. Write operator documentation, support procedures and recovery steps for Launch, growth & governance.
-1609. Run synthetic staging acceptance tests and record evidence for Launch, growth & governance.
-1610. Define a rollback plan and explicit production release gate for Launch, growth & governance.
 
 ## Additional product concepts to evaluate
 
