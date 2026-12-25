@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useState } from 'react';
 import { supabase } from '../../config/supabase';
+import { AdminSellerPayoutReconciliation } from './AdminSellerPayoutReconciliation';
 
 type PayoutEvent={from_status:string|null;to_status:string;note:string|null;actor_user_id:string|null;created_at:string};
 type Payout={id:string;store_id:string;store_name:string;requested_by:string;amount:number;currency:string;destination:{method:string;account_title:string;account_reference:string;provider_label?:string};status:string;review_note:string|null;created_at:string;reviewed_at:string|null};
@@ -44,5 +45,6 @@ export function AdminSellerPayoutReview(){
    </article>)}
   </div>}
   <p><small>Only admins can view payout destinations. MÉZORIA does not initiate a bank or wallet transfer from this screen. Confirm the transfer in the provider first.</small></p>
+  <AdminSellerPayoutReconciliation/>
  </section>;
 }
