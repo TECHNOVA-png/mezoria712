@@ -4,6 +4,7 @@ const read=(p)=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const apply=read('../../supabase/functions/affiliate-apply/index.ts');
 const review=read('../../supabase/functions/admin-review-affiliate/index.ts');
 const payout=read('../../supabase/functions/admin-review-payout/index.ts');
+const idMigration=read('../../supabase/migrations/20261225587000_affiliate_public_id_generator.sql');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
@@ -14,6 +15,10 @@ const checks=[
  ['admin affiliate review checks authenticated admin role',review.includes('role?.role!=="admin"')],
  ['approval requires verified followers and proof',review.includes('!affiliate.follower_verified')],
  ['affiliate review uses pending-state compare-and-set',review.includes('.eq("status","pending")')],
+ ['affiliate approval allocates a sequential public partner ID',review.includes('rpc("next_mezoria_affiliate_id")') && review.includes('public_id:publicId')],
+ ['affiliate approval preserves the separately generated referral code',!review.includes('referral_code:publicId')],
+ ['partner ID generator uses a database sequence',idMigration.includes('create sequence if not exists public.mezoria_affiliate_public_id_seq')],
+ ['partner ID generator is service-role-only',idMigration.includes('grant execute on function public.next_mezoria_affiliate_id() to service_role')],
  ['payout review checks authenticated admin role',payout.includes('role?.role!=="admin"')],
  ['payout marking paid requires a transaction reference',payout.includes('reference.length<4')],
  ['payout state transitions use compare-and-set',payout.includes('.eq("status",payout.status)')],
