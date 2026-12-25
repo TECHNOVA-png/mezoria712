@@ -1210,7 +1210,7 @@ begin
   select s.currency,sum(s.revenue) revenue,sum(coalesce(costs.cogs,0)) cogs from pos_sales s left join lateral (select sum(i.unit_cost_snapshot*i.quantity) cogs from public.seller_store_pos_sale_items i where i.sale_id=s.id) costs on true group by s.currency
  ), expenses as (
   select e.currency,sum(e.amount) amount from public.seller_store_expenses e
-  where e.store_id=p_store_id and e.expense_date>=p_from::date and e.expense_date<=p_to::date group by e.currency
+  where e.store_id=p_store_id and e.expense_date>=p_from::date and e.expense_date<p_to::date group by e.currency
  ), currencies as (
   select currency from online union select currency from pos union select currency from expenses
  ), combined as (
