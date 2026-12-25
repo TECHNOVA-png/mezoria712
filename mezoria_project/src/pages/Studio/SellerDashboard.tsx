@@ -4,7 +4,8 @@ import { supabase } from '../../config/supabase';
 
 type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived';
 type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string };
-type MembershipRow = { store_id: string; role: string; is_active: boolean };\ntype SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
+type MembershipRow = { store_id: string; role: string; is_active: boolean };
+type SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
 
 const statusLabel: Record<StoreStatus,string> = {
   draft: 'Draft', in_review: 'In review', published: 'Published',
@@ -15,7 +16,8 @@ const slugify = (value: string) => value.toLowerCase().normalize('NFKD')
 
 export function SellerDashboard() {
   const [stores,setStores] = useState<StoreRow[]>([]);
-  const [roles,setRoles] = useState<Record<string,string>>({});\n  const [balances,setBalances] = useState<Record<string,SellerBalance[]>>({});
+  const [roles,setRoles] = useState<Record<string,string>>({});
+  const [balances,setBalances] = useState<Record<string,SellerBalance[]>>({});
   const [name,setName] = useState('');
   const [slug,setSlug] = useState('');
   const [editing,setEditing] = useState<string|null>(null);
@@ -34,7 +36,13 @@ export function SellerDashboard() {
       if (membershipError) throw membershipError;
       const memberships = (membershipRows || []) as MembershipRow[];
       const ids = memberships.map(row => row.store_id);
-      setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));\n      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager','analyst'].includes(row.role)).map(async row => {\n        const { data, error } = await supabase.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});\n        if (error) return [row.store_id, []] as const;\n        return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;\n      }));\n      setBalances(Object.fromEntries(financeRows));
+      setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
+      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager','analyst'].includes(row.role)).map(async row => {
+        const { data, error } = await supabase.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});
+        if (error) return [row.store_id, []] as const;
+        return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;
+      }));
+      setBalances(Object.fromEntries(financeRows));
       if (!ids.length) { setStores([]); return; }
       const { data, error } = await supabase.from('seller_stores')
         .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
