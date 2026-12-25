@@ -10,7 +10,7 @@ type StorefrontConfig = { version: 1; theme: { accent: string; background: strin
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
-type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string; manifest: Record<string, unknown> };
+type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string; created_at?: string; manifest: Record<string, unknown> };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
   seo: { title: '', description: '' },
@@ -72,7 +72,7 @@ export function SellerStorefrontEditor() {
       if(configError) throw configError;
       const [{data:themeRows,error:themeRowsError},{data:versionRowsForThemes,error:themeVersionsError},{data:installedTheme,error:installedThemeError}] = await Promise.all([
         supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
-        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,status,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
+        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,status,created_at,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
         supabase.from('seller_store_theme_installs').select('theme_id,theme_version_id,installed_at').eq('store_id',storeId).maybeSingle(),
       ]);
       if(themeRowsError||themeVersionsError||installedThemeError) setThemeError('Theme marketplace is not available yet. Apply the staged theme marketplace migration after review.');
@@ -247,9 +247,10 @@ export function SellerStorefrontEditor() {
           <strong>Theme marketplace</strong>
           <small style={{opacity:.75}}>Install a reviewed theme version for this store. Your existing page content is not deleted.</small>
           {themeError&&<small role="alert">{themeError}</small>}
-          {activeTheme?<div style={{border:'1px solid rgba(75,16,36,.18)',borderRadius:10,padding:10}}>
-            <strong>Active theme</strong><small style={{display:'block'}}> {marketplaceThemes.find(theme=>theme.id===activeTheme.theme_id)?.title||'Installed theme'} · {marketplaceVersions.find(version=>version.id===activeTheme.theme_version_id)?.version||'version'}</small>
-            <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}><button type="button" className="small-button" disabled={busy} onClick={applyInstalledThemeLayout}>Apply theme layout to draft</button><button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button></div>
+          {activeTheme?<div style={{border:'1px solid rgba(75,16,36,.18)',borderRadius:10,padding:10,display:'grid',gap:8}}>
+            <strong>Active theme</strong><small>{marketplaceThemes.find(theme=>theme.id===activeTheme.theme_id)?.title||'Installed theme'} · {marketplaceVersions.find(version=>version.id===activeTheme.theme_version_id)?.version||'version'}</small>
+            {(()=>{const theme=marketplaceThemes.find(item=>item.id===activeTheme.theme_id);const latest=marketplaceVersions.filter(version=>version.theme_id===activeTheme.theme_id&&version.compatibility_min<=1&&version.compatibility_max>=1).sort((left,right)=>Date.parse(right.created_at||'')-Date.parse(left.created_at||''))[0];return latest&&latest.id!==activeTheme.theme_version_id&&theme?<div role="status" style={{padding:10,borderRadius:9,background:'#f5ebdd',display:'grid',gap:5}}><strong>Theme update available · v{latest.version}</strong><small>{latest.changelog||'A newer compatible release is ready.'}</small><button type="button" className="small-button" disabled={busy} onClick={()=>void installTheme(theme,latest)}>Update theme</button></div>:null;})()}
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="small-button" disabled={busy} onClick={applyInstalledThemeLayout}>Apply theme layout to draft</button><button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button></div>
           </div>:<small>No marketplace theme installed. Your current custom storefront design remains active.</small>}
           {marketplaceThemes.length===0&&!themeError&&<small>No approved theme listings yet. The marketplace will show themes after editorial review.</small>}
           {marketplaceThemes.map(theme=>{
