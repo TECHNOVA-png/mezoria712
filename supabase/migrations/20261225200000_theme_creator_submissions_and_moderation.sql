@@ -102,6 +102,96 @@ begin
  return jsonb_build_object('theme_id',v_theme,'version_id',v_version,'status','draft');
 end; $$;
 
+create or replace function public.create_marketplace_theme_version_draft(
+ p_theme_id uuid,p_version text,p_manifest jsonb,p_changelog text default ''
+) returns jsonb language plpgsql security definer set search_path='' as $
+declare v_actor uuid:=auth.uid(); v_version_id uuid;
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ if p_version is null or p_version !~ '^[0-9]+\\.[0-9]+\\.[0-9]+
+ p_theme_id uuid,p_version_id uuid,p_rights_confirmed boolean,p_licence_type text,
+ p_terms_version text,p_creator_notes text default ''
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_actor uuid:=auth.uid(); v_submission uuid; v_type text;
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ if p_rights_confirmed is distinct from true then raise exception 'Confirm that you own or are authorised to license all submitted theme assets' using errcode='22023'; end if;
+ if p_licence_type not in('personal','commercial','extended_commercial')
+  or char_length(coalesce(p_terms_version,'')) not between 1 and 40
+  or char_length(coalesce(p_creator_notes,''))>2000 then raise exception 'Licence selection or submission notes are invalid' using errcode='22023'; end if;
+ if not exists(select 1 from public.marketplace_themes t join public.marketplace_theme_versions v on v.theme_id=t.id
+  where t.id=p_theme_id and v.id=p_version_id and t.publisher_user_id=v_actor
+   and t.status in('draft','published') and v.status='draft') then
+  raise exception 'Only your own draft theme version can be submitted' using errcode='42501';
+ end if;
+ v_type:=case when exists(select 1 from public.marketplace_theme_submissions s where s.theme_id=p_theme_id and s.status='approved') then 'update' else 'initial' end;
+ insert into public.marketplace_theme_submissions(theme_id,version_id,creator_user_id,submission_type,rights_confirmed,licence_type,licence_terms_version,creator_notes)
+ values(p_theme_id,p_version_id,v_actor,v_type,true,p_licence_type,p_terms_version,coalesce(p_creator_notes,'')) returning id into v_submission;
+ insert into public.marketplace_theme_review_events(submission_id,theme_id,actor_user_id,action,note)
+ values(v_submission,p_theme_id,v_actor,'submitted','Creator submitted theme/version for review.');
+ return jsonb_build_object('submission_id',v_submission,'status','pending');
+end; $$;
+
+create or replace function public.review_marketplace_theme_submission(
+ p_submission_id uuid,p_decision text,p_review_note text default ''
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_actor uuid:=auth.uid(); v_submission public.marketplace_theme_submissions%rowtype;
+begin
+ if v_actor is null or not (select private.is_admin()) then raise exception 'Administrator access required' using errcode='42501'; end if;
+ if p_decision not in('approve','reject') or char_length(coalesce(p_review_note,''))>2000 then
+  raise exception 'Review decision or note is invalid' using errcode='22023'; end if;
+ select * into v_submission from public.marketplace_theme_submissions where id=p_submission_id for update;
+ if not found or v_submission.status<>'pending' then raise exception 'Pending theme submission not found' using errcode='P0002'; end if;
+ if p_decision='approve' then
+  update public.marketplace_theme_versions set status='published' where id=v_submission.version_id and theme_id=v_submission.theme_id and status='draft';
+  if not found then raise exception 'Submitted theme version is no longer a draft' using errcode='55000'; end if;
+  update public.marketplace_themes set status='published',current_version_id=v_submission.version_id,updated_at=now()
+   where id=v_submission.theme_id and publisher_user_id=v_submission.creator_user_id;
+  if not found then raise exception 'Theme creator ownership could not be verified' using errcode='42501'; end if;
+  insert into public.marketplace_theme_licence_records(theme_id,version_id,creator_user_id,licence_type,terms_version,submission_id)
+  values(v_submission.theme_id,v_submission.version_id,v_submission.creator_user_id,v_submission.licence_type,v_submission.licence_terms_version,v_submission.id);
+  update public.marketplace_theme_submissions set status='approved',reviewer_user_id=v_actor,review_note=coalesce(p_review_note,''),reviewed_at=now() where id=p_submission_id;
+ else
+  update public.marketplace_theme_versions set status='rejected' where id=v_submission.version_id and theme_id=v_submission.theme_id and status='draft';
+  update public.marketplace_theme_submissions set status='rejected',reviewer_user_id=v_actor,review_note=coalesce(p_review_note,''),reviewed_at=now() where id=p_submission_id;
+ end if;
+ insert into public.marketplace_theme_review_events(submission_id,theme_id,actor_user_id,action,note)
+ values(p_submission_id,v_submission.theme_id,v_actor,case when p_decision='approve' then 'approved' else 'rejected' end,coalesce(p_review_note,''));
+ return jsonb_build_object('success',true,'submission_id',p_submission_id,'decision',p_decision);
+end; $$;
+
+revoke all on function public.create_marketplace_theme_draft(text,text,text,text,text,jsonb,text) from public,anon;
+revoke all on function public.create_marketplace_theme_version_draft(uuid,text,jsonb,text) from public,anon;
+revoke all on function public.submit_marketplace_theme(uuid,uuid,boolean,text,text,text) from public,anon;
+revoke all on function public.review_marketplace_theme_submission(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.create_marketplace_theme_draft(text,text,text,text,text,jsonb,text) to authenticated;
+grant execute on function public.create_marketplace_theme_version_draft(uuid,text,jsonb,text) to authenticated;
+grant execute on function public.submit_marketplace_theme(uuid,uuid,boolean,text,text,text) to authenticated;
+grant execute on function public.review_marketplace_theme_submission(uuid,text,text) to authenticated;
+comment on table public.marketplace_theme_licence_records is 'Immutable record of creator rights declaration and licence terms accepted for an approved theme release.';
+
+  or pg_catalog.jsonb_typeof(p_manifest)<>'object'
+  or coalesce(p_manifest->>'schema_version','')<>'1'
+  or pg_catalog.jsonb_typeof(p_manifest->'sections')<>'array'
+  or pg_catalog.jsonb_array_length(p_manifest->'sections') not between 1 and 40
+  or exists(select 1 from pg_catalog.jsonb_array_elements(p_manifest->'sections') as item(value)
+    where coalesce(value->>'kind','') not in('hero','text','products','banner')
+      or coalesce(value->>'title','')=''
+      or pg_catalog.char_length(value->>'title')>100
+      or pg_catalog.char_length(coalesce(value->>'body',''))>500
+      or value ? 'script' or value ? 'html' or value ? 'sql')
+  or octet_length(p_manifest::text)>65536
+  or char_length(coalesce(p_changelog,''))>4000 then
+  raise exception 'Theme version, changelog or manifest is invalid' using errcode='22023';
+ end if;
+ if not exists(select 1 from public.marketplace_themes where id=p_theme_id and publisher_user_id=v_actor and status in('draft','published')) then
+  raise exception 'Only your own active theme can receive a new version' using errcode='42501';
+ end if;
+ insert into public.marketplace_theme_versions(theme_id,version,manifest,changelog,status)
+ values(p_theme_id,p_version,p_manifest,coalesce(p_changelog,''),'draft') returning id into v_version_id;
+ return jsonb_build_object('theme_id',p_theme_id,'version_id',v_version_id,'status','draft');
+end; $;
+
 create or replace function public.submit_marketplace_theme(
  p_theme_id uuid,p_version_id uuid,p_rights_confirmed boolean,p_licence_type text,
  p_terms_version text,p_creator_notes text default ''
