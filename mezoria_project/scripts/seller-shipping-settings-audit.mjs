@@ -21,6 +21,9 @@ assert.ok(sellerOrders.includes('shipping_fee')&&sellerOrders.includes('money(or
 assert.ok(migration.includes('revoke all on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) from public,anon'));
 assert.ok(migration.includes('grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated'));
 assert.ok(migration.includes("code !~ '^[A-Z]{2}
+"));
+console.log('Seller shipping settings and checkout audit passed.');
+"));
 console.log('Seller shipping settings and checkout audit passed.');
 "));
 console.log('Seller shipping settings and checkout audit passed.');
