@@ -17,6 +17,7 @@ assert.ok(dashboard.includes('get_seller_store_financial_summary'), 'Seller dash
 assert.ok(dashboard.includes('available'), 'Seller dashboard must display available balance');
 assert.ok(migration.includes("entry_type in ('payout_reserve','payout_release')"), 'Reserved balance must net releases');
 assert.ok(migration.includes('if v_order.platform_fee_amount > 0 then'), 'Zero platform fees must not violate non-zero ledger constraint');
+assert.ok(migration.includes("p_decision='reject' and char_length(btrim(coalesce(p_note,'')))<3"), 'Reject RPC must require a reason server-side');
 const adminPayout = readFileSync(new URL('../src/pages/Admin/AdminSellerPayoutReview.tsx', import.meta.url), 'utf8');
 const sellerPayout = readFileSync(new URL('../src/pages/Studio/SellerPayoutRequest.tsx', import.meta.url), 'utf8');
 assert.ok(adminPayout.includes('admin_list_seller_store_payout_requests') && adminPayout.includes('admin_mark_seller_store_payout_paid'), 'Admin payout screen must use secured queue and paid RPCs');
