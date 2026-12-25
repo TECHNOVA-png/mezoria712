@@ -125,6 +125,8 @@ The Supabase security advisor also reports that authenticated users can execute 
 
 The production project currently lists active `create-order`, `create-course-order`, `submit-payment-proof`, `admin-review-order`, and `get-my-downloads` functions, among others. An active Edge Function does not prove that its required database RPC exists or that its deployed source matches the branch. Verify each deployed source/version and its database dependencies before launch.
 
+Source inspection of the currently deployed versions found additional drift: `submit-payment-proof` version 7 calls the legacy three-argument RPC through the user client; `create-order` version 14 creates orders/items/payments through separate table writes rather than the branch atomic checkout RPC; and `create-course-order` version 2 likewise creates course orders through separate writes rather than `create_course_order_atomic`. The branch contains newer implementations, but they are not live merely because they exist in GitHub. Do not accept real payments until the approved database migrations and matching Edge Function versions have been deployed and tested together.
+
 ### Security advisor findings
 
 The production security advisor reports:
