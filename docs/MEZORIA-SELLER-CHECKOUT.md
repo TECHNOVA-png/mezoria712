@@ -39,3 +39,12 @@ No money is transferred by this workflow. The platform operator must complete th
 
 ## Seller withdrawal screens
 The seller workspace now shows the financial summary and, for published-store owners, a withdrawal request form. The admin seller section includes a payout queue with approve/reject and a separate manual paid confirmation requiring a transfer reference. The admin queue exposes destination snapshots only through an admin-only RPC. Rejected requests release the reserved amount; a paid confirmation records the manual transfer and clears the reserve. The application does not initiate transfers.
+
+## Hosting preparation: AWS Amplify
+The repository now contains a root `amplify.yml` for the Vite app in `mezoria_project`. It installs from the lockfile, runs the production build, and publishes `dist`. When creating an Amplify Hosting app, connect the GitHub repository, select the feature/release branch only when ready, and confirm the app root is `mezoria_project`.
+Set these build environment variables in the Amplify console (never commit real values):
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+The publishable/anon client key is intended for browser use; database security must come from Supabase RLS and RPC authorization. Never put a Supabase service-role key, Gemini secret, SMTP password, or other server secret in a `VITE_*` variable.
+For React Router history fallback, configure an Amplify rewrite from app routes to `/index.html` with status 200, while leaving real asset paths untouched. Add the custom domain only after the production branch, environment variables, auth redirect URLs, and Supabase allowed origins are verified.
+Before enabling any paid AWS service, check the selected Amplify plan and its allowance model in the AWS console, create an AWS Budget alert, and confirm that the chosen plan pauses at limits or that overages are disabled. AWS plan limits and billing products can change; do not assume every AWS service is included in Amplify's free allowance.
