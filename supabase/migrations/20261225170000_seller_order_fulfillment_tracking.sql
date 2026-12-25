@@ -25,7 +25,7 @@ declare
   v_order public.seller_store_orders%rowtype;
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
-  if p_order_id is null or p_status not in ('processing','shipped','completed') then
+  if p_order_id is null or p_status is null or p_status not in ('processing','shipped','completed') then
     raise exception 'Choose a valid fulfillment update' using errcode = '22023';
   end if;
   if p_tracking_reference is not null and char_length(btrim(p_tracking_reference)) > 120 then
