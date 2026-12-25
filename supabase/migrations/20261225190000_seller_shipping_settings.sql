@@ -27,7 +27,7 @@ begin
  select status into v_status from public.seller_stores where id=p_store_id for update;
  if not found or v_status in ('suspended','archived') then raise exception 'Store unavailable' using errcode='P0002'; end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active=true and m.role='owner') then raise exception 'Only the active store owner can change shipping settings' using errcode='42501'; end if;
- insert into public.seller_store_shipping_settings(store_id,enabled,flat_fee,free_shipping_threshold,allowed_countries,updated_at) values(p_store_id,coalesce(p_enabled,false),p_flat_fee,p_free_shipping_threshold,nullif(coalesce(p_allowed_countries,'{}'),'{}'),now()) on conflict(store_id) do update set enabled=excluded.enabled,flat_fee=excluded.flat_fee,free_shipping_threshold=excluded.free_shipping_threshold,allowed_countries=excluded.allowed_countries,updated_at=excluded.updated_at;
+ insert into public.seller_store_shipping_settings(store_id,enabled,flat_fee,free_shipping_threshold,allowed_countries,updated_at) values(p_store_id,coalesce(p_enabled,false),p_flat_fee,p_free_shipping_threshold,coalesce(p_allowed_countries,'{}'),now()) on conflict(store_id) do update set enabled=excluded.enabled,flat_fee=excluded.flat_fee,free_shipping_threshold=excluded.free_shipping_threshold,allowed_countries=excluded.allowed_countries,updated_at=excluded.updated_at;
  return jsonb_build_object('success',true,'store_id',p_store_id);
 end; $$;
 revoke all on function public.save_seller_store_shipping_settings(uuid,boolean,numeric,numeric,text[]) from public,anon;
