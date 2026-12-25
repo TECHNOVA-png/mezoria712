@@ -209,6 +209,7 @@ function Admin(){
   <aside style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,minHeight:'78vh',display:'flex',flexDirection:'column',gap:8}}>
    <div style={{padding:'12px 10px 24px',borderBottom:'1px solid #68404b',marginBottom:8}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
    {nav.map(([id,label],i)=>id==='privacy'?<Link key={id} to="/admin/privacy-requests" style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,fontSize:14}}>▤　{label} ↗</Link>:<a key={id} href={'#admin-'+id} style={{color:'inherit',textDecoration:'none',padding:'12px 13px',borderRadius:12,background:i===0?'#4B1024':'transparent',fontSize:14}}>{['⌂','♙','▣','▤','▤','✧','▤','♧','▧','✉','♙','♧','▣','▤','▤','▤','⚙'][i]}　{label}</a>)}
+   <Link to="/admin/theme-marketplace" style={{color:"inherit",textDecoration:"none",padding:"12px 13px",borderRadius:12,fontSize:14}}>Theme review queue</Link>
    <div style={{marginTop:'auto',padding:14,border:'1px solid #68404b',borderRadius:16}}><strong>MÉZORIA AI Studio</strong><p style={{fontSize:12,opacity:.75}}>Learn. Create. Earn.</p><a href="#admin-overview" style={{color:'#F5EBDD'}}>View analytics →</a></div>
   </aside>
   <div style={{minWidth:0,background:'#F5EBDD',borderRadius:22,padding:'clamp(14px,2vw,28px)',color:'#210910'}}>
