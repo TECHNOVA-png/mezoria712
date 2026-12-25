@@ -24,14 +24,15 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "audit:privacy": "node scripts/privacy-regression-audit.mjs",
     "audit:payments": "node scripts/payments-access-regression-audit.mjs",
-    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run audit:seller-store && npm run audit:seller-tenancy-migration && npm run audit:seller-store-rpc && npm run test:preview",
+    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run audit:seller-store && npm run audit:seller-tenancy-migration && npm run audit:seller-store-rpc && npm run audit:seller-invitations && npm run test:preview",
     "audit:seller-onboarding": "node scripts/seller-onboarding-regression-audit.mjs",
     "audit:seo": "node scripts/seo-metadata-regression-audit.mjs",
     "audit:powered-by": "node scripts/powered-by-attribution-audit.mjs",
     "audit:seller-access": "node scripts/seller-access-contract-audit.mjs",
     "audit:seller-store": "node scripts/seller-store-domain-audit.mjs",
     "audit:seller-tenancy-migration": "node scripts/seller-tenancy-migration-audit.mjs",
-    "audit:seller-store-rpc": "node scripts/seller-store-rpc-audit.mjs"
+    "audit:seller-store-rpc": "node scripts/seller-store-rpc-audit.mjs",
+    "audit:seller-invitations": "node scripts/seller-invitation-workflow-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
