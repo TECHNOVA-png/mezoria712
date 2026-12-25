@@ -63,6 +63,9 @@ jobs:
       - name: Route and import integrity audit
         working-directory: mezoria_project
         run: npm run audit:routes
+      - name: Seller onboarding regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-onboarding
       - name: Commerce security smoke checks
         working-directory: mezoria_project
         run: node scripts/security-audit.mjs
