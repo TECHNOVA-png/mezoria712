@@ -30,6 +30,7 @@ export function SellerDashboard() {
   const [storeSearch,setStoreSearch] = useState('');
   const [statusFilter,setStatusFilter] = useState('all');
   const [storeSort,setStoreSort] = useState('newest');
+  const storeCounts = useMemo(()=>({total:stores.length,draft:stores.filter(store=>store.status==='draft').length,review:stores.filter(store=>store.status==='in_review').length,published:stores.filter(store=>store.status==='published').length,attention:stores.filter(store=>store.status==='suspended'||store.status==='archived').length}),[stores]);
   const visibleStores = useMemo(() => {
     const term = storeSearch.trim().toLowerCase();
     return [...stores].filter(store => (statusFilter==='all'||store.status===statusFilter) && (!term||store.name.toLowerCase().includes(term)||store.slug.toLowerCase().includes(term)))
@@ -124,6 +125,12 @@ export function SellerDashboard() {
         <button className="pill-button" disabled={busy}>{busy?'Please wait…':'Create draft store'}</button>
       </form>
     </section>
+    <div className="admin-stats-grid" style={{marginBottom:20}}>
+      <article className="admin-stat-card"><span>Total stores</span><strong>{storeCounts.total}</strong></article>
+      <article className="admin-stat-card"><span>Drafts</span><strong>{storeCounts.draft}</strong></article>
+      <article className="admin-stat-card"><span>In review</span><strong>{storeCounts.review}</strong></article>
+      <article className="admin-stat-card"><span>Published</span><strong>{storeCounts.published}</strong></article>
+    </div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <div><h2>Your stores</h2><small>{visibleStores.length} of {stores.length} stores shown</small></div><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||busy}>Refresh</button>
     </div>
