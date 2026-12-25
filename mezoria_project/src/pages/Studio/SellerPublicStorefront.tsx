@@ -1,0 +1,59 @@
+import { useEffect,useState } from 'react';
+import { Link,useParams } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type Store={id:string;name:string;slug:string};
+type Theme={accent:string;background:string;text:string};
+type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string};
+type Config={version:number;theme:Theme;sections:Section[]};
+type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
+
+export function SellerPublicStorefront(){
+ const {slug=''}=useParams();
+ const [store,setStore]=useState<Store|null>(null);
+ const [config,setConfig]=useState<Config|null>(null);
+ const [products,setProducts]=useState<Product[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ useEffect(()=>{
+  let active=true;
+  async function load(){
+   if(!supabase){setError('Storefront is temporarily unavailable.');setLoading(false);return;}
+   setLoading(true);setError('');
+   try{
+    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,slug').eq('slug',slug).eq('status','published').maybeSingle();
+    if(storeError)throw storeError;if(!storeData)throw new Error('This storefront is not available.');
+    const {data:configData,error:configError}=await supabase.from('seller_storefront_configs').select('published_config').eq('store_id',storeData.id).maybeSingle();
+    if(configError)throw configError;if(!configData?.published_config)throw new Error('This storefront has not been published yet.');
+    const {data:productData,error:productError}=await supabase.from('seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    if(productError)throw productError;
+    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);}
+   }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Storefront could not be loaded.');}
+   finally{if(active)setLoading(false);}
+  }
+  void load();return()=>{active=false};
+ },[slug]);
+ if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
+ if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
+ const theme=config.theme;
+ return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
+  <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
+   <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong><span style={{fontSize:11,letterSpacing:2}}>INDEPENDENT STORE</span>
+  </header>
+  <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
+   {config.sections.map(section=><section key={section.id} style={{padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
+    <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.kind}</small>
+    <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
+    <p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>
+    {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
+     {products.length?products.map(product=><article key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14}}>
+      <strong>{product.published_data.title}</strong><p style={{lineHeight:1.6}}>{product.published_data.description}</p>
+      <strong style={{color:theme.accent}}>{product.published_data.currency} {Number(product.published_data.price).toLocaleString()}</strong>
+      <small style={{display:'block',marginTop:6,textTransform:'capitalize'}}>{product.published_data.product_type}</small>
+     </article>):<p>Products will be added to this collection soon.</p>}
+    </div>}
+   </section>)}
+   <footer style={{padding:'24px 0',display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',fontSize:12}}><span>Independent storefront</span><a href="https://mezoria.com" style={{color:theme.accent,textDecoration:'none'}}>Powered by MÉZORIA ↗</a></footer>
+  </div>
+ </main>;
+}
