@@ -22,7 +22,7 @@ const checks=[
 ['admin fee configuration is role-checked and audited',sql.includes('admin_set_seller_store_commerce_settings')&&sql.includes('commerce_settings_changed')],
 ['expired stock holds can only be released by the trusted service role',sql.includes('expire_seller_store_inventory_reservations')&&sql.includes('to service_role')],
 ['browser cannot directly execute privileged order workflows',sql.includes('revoke all on function public.create_seller_store_order')&&sql.includes('revoke all on function public.review_seller_store_payment_proof')],
-['first-party order and payment tables remain untouched',!/alter table public\\.(orders|order_items|payments)\\b/i.test(sql)]
+['first-party order and payment tables remain untouched',!['alter table public.orders','alter table public.order_items','alter table public.payments'].some(statement=>sql.includes(statement))]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller checkout audit failed: '+name);
 console.log('Seller checkout workflow audit passed ('+checks.length+' assertions).');
