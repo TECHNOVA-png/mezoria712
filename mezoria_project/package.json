@@ -127,7 +127,8 @@
     "audit:payment-to-access": "node scripts/payment-to-access-contract-audit.mjs",
     "audit:lesson-resource": "node scripts/lesson-resource-access-audit.mjs",
     "audit:seller-dispute-support": "node scripts/seller-dispute-support-case-audit.mjs",
-    "audit:store-checkout-inputs": "node scripts/store-checkout-input-audit.mjs"
+    "audit:store-checkout-inputs": "node scripts/store-checkout-input-audit.mjs",
+    "audit:admin-order-review": "node scripts/admin-order-review-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
