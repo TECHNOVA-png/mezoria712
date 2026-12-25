@@ -24,11 +24,12 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "audit:privacy": "node scripts/privacy-regression-audit.mjs",
     "audit:payments": "node scripts/payments-access-regression-audit.mjs",
-    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run test:preview",
+    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run audit:seller-store && npm run test:preview",
     "audit:seller-onboarding": "node scripts/seller-onboarding-regression-audit.mjs",
     "audit:seo": "node scripts/seo-metadata-regression-audit.mjs",
     "audit:powered-by": "node scripts/powered-by-attribution-audit.mjs",
-    "audit:seller-access": "node scripts/seller-access-contract-audit.mjs"
+    "audit:seller-access": "node scripts/seller-access-contract-audit.mjs",
+    "audit:seller-store": "node scripts/seller-store-domain-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
