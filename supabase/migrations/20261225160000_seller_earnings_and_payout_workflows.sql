@@ -139,8 +139,9 @@ declare
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
   if not coalesce((select private.is_admin()),false) then raise exception 'Administrator access required' using errcode='42501'; end if;
-  if p_decision not in ('approve','reject') or (p_note is not null and char_length(p_note)>500) then
-    raise exception 'Choose approve or reject and keep the note under 500 characters' using errcode='22023';
+  if p_decision not in ('approve','reject') or (p_note is not null and char_length(p_note)>500)
+     or (p_decision='reject' and char_length(btrim(coalesce(p_note,'')))<3) then
+    raise exception 'Choose approve or reject; rejection requires a reason under 500 characters' using errcode='22023';
   end if;
   select * into v_request from public.seller_store_payout_requests where id=p_request_id for update;
   if not found or v_request.status not in ('requested','under_review') then
