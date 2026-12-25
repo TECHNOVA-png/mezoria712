@@ -35,7 +35,7 @@ export function SellerStoreBuyerCheckout(){
   const {data:{user},error:ue}=await client.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Sign in before checkout.');if(!user.email_confirmed_at)throw new Error('Verify your email before ordering.');
   if(!lines.length||mixed||!physical)throw new Error('Select physical products in one currency from this store.');
   const {data,error:oe}=await client.rpc('create_seller_store_order',{p_store_id:store.id,p_items:lines.map(x=>({product_id:x.p.id,quantity:x.q})),p_shipping_snapshot:shipping,p_payment_method:method,p_buyer_note:note.trim()||null});
-  if(error)throw error;if(!data?.success||!data.order_id)throw new Error('Order could not be created.');
+  if(oe)throw oe;if(!data?.success||!data.order_id)throw new Error('Order could not be created.');
   setOrder({id:data.order_id,order_number:data.order_number,currency:data.currency,total:Number(data.total),reservation_expires_at:data.reservation_expires_at});
   setNotice(method==='cash_on_delivery'?'Cash-on-delivery order placed. The seller will contact you to confirm delivery.':'Order created. Obtain payment details from the seller, complete the transfer, then submit your receipt below.');setQty({});
  }catch(e){setError(e instanceof Error?e.message:'Checkout failed.');}finally{setBusy(false);}}
