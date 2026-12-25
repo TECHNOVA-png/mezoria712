@@ -24,6 +24,7 @@ const checks = [
   ['Metadata registry includes unique titles and descriptions', /title: string/.test(metadata) && /description: string/.test(metadata)],
   ['Product, course and article slugs receive distinct metadata', /path\.startsWith\('\/product\/'\)/.test(metadata) && /path\.startsWith\('\/academy\/'\)/.test(metadata) && /path\.startsWith\('\/blog\/'\)/.test(metadata)],
   ['Open Graph and Twitter metadata update with the route', /og:title/.test(metadata) && /og:description/.test(metadata) && /twitter:title/.test(metadata) && /twitter:description/.test(metadata)],
+  ['Every route receives absolute social preview image URLs', /og:image/.test(metadata) && /twitter:image/.test(metadata) && /new URL\('\/og-cover\.svg', origin\)/.test(metadata)],
   ['Canonical URL updates for each route', /rel="canonical"/.test(metadata) && /canonical\.href/.test(metadata)],
   ['Private account and admin routes receive noindex', /index: false/.test(metadata) && /noindex, nofollow/.test(metadata)],
   ['HTML includes a meaningful default title and description', /<title>MÉZORIA/.test(html) && /name="description"/.test(html)],
