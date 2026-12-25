@@ -35,6 +35,24 @@ export function SellerPublicStorefront(){
  },[slug]);
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
+ useEffect(()=>{
+  if(!store||!config)return;
+  const title=store.name+' | MÉZORIA';
+  const description=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\\s+/g,' ').trim().slice(0,160);
+  document.title=title;
+  const setMeta=(selector:string,attribute:string,key:string,value:string)=>{
+   let element=document.head.querySelector<HTMLMetaElement>(selector);
+   if(!element){element=document.createElement('meta');element.setAttribute(attribute,key);document.head.appendChild(element);}
+   element.content=value;
+  };
+  setMeta('meta[name="description"]','name','description',description);
+  setMeta('meta[property="og:title"]','property','og:title',title);
+  setMeta('meta[property="og:description"]','property','og:description',description);
+  setMeta('meta[property="og:type"]','property','og:type','website');
+  let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}
+  canonical.href=window.location.origin+window.location.pathname;
+ },[store,config]);
  const theme=config.theme;
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
