@@ -8,7 +8,7 @@ const checks=[
 ['assignment schema exists',/create table if not exists public\.course_assignments/.test(migration)],
 ['learner submission schema is separate',/create table if not exists public\.course_assignment_submissions/.test(migration)],
 ['assignment reads require active enrolment',/e\.status = 'active'/.test(migration)],
-['only published assignments are learner-visible',/status = 'published' and exists/.test(migration)],
+['published and closed assignment history is learner-visible',/status in \\('published','closed'\\) and exists/.test(migration)],
 ['submission RPC derives learner from auth session',/v_user uuid := auth\.uid\(\)/.test(migration)],
 ['submission RPC validates response length',/between 1 and 10000/.test(migration)],
 ['attachment URLs must be HTTPS',/p_attachment_url !~ '\^https:\/\/'/.test(migration)],
