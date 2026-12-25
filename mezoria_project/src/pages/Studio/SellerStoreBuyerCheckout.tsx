@@ -70,7 +70,7 @@ export function SellerStoreBuyerCheckout(){
    </form>}
    {order&&<article style={{maxWidth:700,border:'1px solid currentColor',borderRadius:14,padding:18,marginTop:18}}><small>ORDER CREATED</small><h3>{order.order_number}</h3><p>Total: <strong>{money(order.total,order.currency)}</strong></p><p>{notice}</p>
     {method!=='cash_on_delivery'&&!proofSent&&<form onSubmit={uploadProof} style={{display:'grid',gap:12}}><label>Transaction reference<input required minLength={4} maxLength={120} style={field} value={reference} onChange={e=>setReference(e.target.value)}/></label><label>Sender name (optional)<input style={field} maxLength={120} value={sender} onChange={e=>setSender(e.target.value)}/></label><label>Receipt (PNG/JPG/WEBP/PDF, max 10 MB)<input required type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="pill-button" disabled={proofBusy||!file}>{proofBusy?'Uploading…':'Submit payment proof'}</button><small>Reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></form>}
-    {proofSent&&<p>Proof submitted. Please wait for admin verification.</p>}
+    {proofSent&&<p>Proof submitted. Please wait for admin verification.</p>}<p><Link to="/my-store-orders">View all your seller-store orders ↗</Link></p>
    </article>}
    {error&&<p className="notice" role="alert">{error}</p>}
   </section>
