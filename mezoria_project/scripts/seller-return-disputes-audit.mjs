@@ -22,11 +22,12 @@ const checks=[
  ['Admin can read disputes and dispute event timelines',/Buyer store members and admins read return disputes/.test(sql)&&/Buyer store members and admins read dispute activity/.test(sql)]
 ];
 checks.push(
- ['Expanded notification constraint preserves every pre-existing order, return and refund event type',/order_placed/.test(sql)&&/order_status_changed/.test(sql)&&/payment_status_changed/.test(sql)&&/return_submitted/.test(sql)&&/return_reviewed/.test(sql)&&/refund_recorded/.test(sql)&&/dispute_opened/.test(sql)&&/dispute_updated/.test(sql)],
- ['Dispute notification trigger fires only for insert or status changes',/after insert or update of status on public\\.seller_store_return_disputes/.test(sql)],
- ['Notification trigger is security-definer with an empty search path',/enqueue_seller_return_dispute_notifications\\(\\)[\\s\\S]*?security definer set search_path=''/i.test(sql)],
- ['Dispute-open notifications target active store owners and managers',/m\\.is_active and m\\.role in\\('owner','manager'\\)/.test(sql)],
- ['Status-update notifications are sent to the dispute buyer',/values\\(new\\.buyer_user_id,new\\.store_id,new\\.order_id,'dispute_updated'/.test(sql)]
+ ['Expanded notification constraint preserves every pre-existing order, return and refund event type', ['order_placed','order_status_changed','payment_status_changed','return_submitted','return_reviewed','refund_recorded','dispute_opened','dispute_updated'].every(type=>sql.includes("'"+type+"'"))],
+ ['Dispute notification trigger fires only for insert or status changes',sql.includes('after insert or update of status on public.seller_store_return_disputes')],
+ ['Notification trigger is security-definer with an empty search path',sql.includes('enqueue_seller_return_dispute_notifications()')&&sql.includes("security definer set search_path=''")],
+ ['Dispute-open notifications target active store owners and managers',sql.includes("m.is_active and m.role in('owner','manager')")],
+ ['Status-update notifications are sent to the dispute buyer',sql.includes("values(new.buyer_user_id,new.store_id,new.order_id,'dispute_updated'")]
 );
+
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller return dispute audit failed: '+name);
 console.log('Seller return dispute audit passed ('+checks.length+' assertions).');
