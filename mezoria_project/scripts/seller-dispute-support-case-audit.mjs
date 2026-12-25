@@ -19,7 +19,7 @@ assert.match(app,/admin-dispute-cases/);
 console.log('Seller dispute support escalation and case-history audit passed.');
 
 const supportUi=fs.readFileSync(new URL('src/pages/Admin/SupportTicketsAdmin.tsx',root),'utf8');
-assert.match(ui,/Overdue \\(48h\\+\\)/);
+assert.match(ui,/Overdue · 48h\\+/);
 assert.match(ui,/first resolution\\/update within 48h/);
 assert.match(supportUi,/ticketAgeHours/);
 assert.match(supportUi,/sla_due_at/);
