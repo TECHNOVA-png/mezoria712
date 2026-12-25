@@ -34,7 +34,7 @@ create table if not exists public.marketplace_theme_licence_records (
 );
 create table if not exists public.marketplace_theme_review_events (
  id uuid primary key default gen_random_uuid(),
- submission_id uuid not null references public.marketplace_theme_submissions(id) on delete restrict,
+ submission_id uuid references public.marketplace_theme_submissions(id) on delete set null,
  theme_id uuid not null references public.marketplace_themes(id) on delete restrict,
  actor_user_id uuid not null references auth.users(id) on delete restrict,
  action text not null check(action in ('submitted','approved','rejected','withdrawn','archived')),
@@ -217,9 +217,7 @@ begin
   where id=p_theme_id and status in('published','draft') returning title into v_title;
  if not found then raise exception 'Active marketplace theme not found' using errcode='P0002'; end if;
  insert into public.marketplace_theme_review_events(submission_id,theme_id,actor_user_id,action,note)
- select s.id,p_theme_id,v_actor,'archived',coalesce(p_reason,'Admin delisted theme.')
- from public.marketplace_theme_submissions s where s.theme_id=p_theme_id
- order by s.created_at desc limit 1;
+ values(null,p_theme_id,v_actor,'archived',coalesce(p_reason,'Admin delisted theme.'));
  return jsonb_build_object('success',true,'theme_id',p_theme_id,'title',v_title);
 end; $$;
 
