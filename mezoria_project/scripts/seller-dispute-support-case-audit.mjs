@@ -22,5 +22,6 @@ const supportUi=fs.readFileSync(new URL('src/pages/Admin/SupportTicketsAdmin.tsx
 assert.match(ui,/Overdue \\(48h\\+\\)/);
 assert.match(ui,/first resolution\\/update within 48h/);
 assert.match(supportUi,/ticketAgeHours/);
-assert.match(supportUi,/OVERDUE · 48h SLA/);
-assert.match(supportUi,/counts\.overdue/);
+assert.match(supportUi,/sla_due_at/);
+assert.match(supportUi,/SLA BREACHED/);
+assert.match(supportUi,/responseOverdue/);
