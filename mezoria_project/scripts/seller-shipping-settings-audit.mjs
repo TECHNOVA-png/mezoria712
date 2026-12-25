@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const migration=read('../../supabase/migrations/20261225190000_seller_shipping_settings.sql');
+const checkoutMigration=read('../../supabase/migrations/20261225200000_seller_business_manager.sql');
 const settings=read('../src/pages/Studio/SellerShippingSettings.tsx');
 const buyer=read('../src/pages/Studio/SellerStoreBuyerCheckout.tsx');
 const dashboard=read('../src/pages/Studio/SellerDashboard.tsx');
@@ -19,7 +20,8 @@ assert.ok(settings.includes('save_seller_store_shipping_settings')&&settings.inc
 assert.ok(buyer.includes('shipping_fee')&&buyer.includes('shippingCurrencyMatches')&&buyer.includes('country_code'));
 assert.ok(dashboard.includes('/shipping')&&app.includes('SellerShippingSettings'));
 assert.ok(history.includes('shipping_fee')&&sellerOrders.includes('shipping_fee'));
-assert.ok(migration.includes('revoke all on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) from public,anon'));
-assert.ok(migration.includes('grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated'));
+assert.ok(checkoutMigration.includes('revoke all on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) from public,anon'));
+assert.ok(checkoutMigration.includes('grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated'));
+assert.ok(checkoutMigration.includes('shipping_total,shipping_fee,total'));
 assert.ok(migration.includes("code !~ '^[A-Z]{2}$'"));
 console.log('Seller shipping settings and checkout audit passed.');
