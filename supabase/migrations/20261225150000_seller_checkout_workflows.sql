@@ -147,6 +147,15 @@ begin
      or pg_catalog.jsonb_typeof(coalesce(p_shipping_snapshot,'{}'::jsonb)) <> 'object' then
     raise exception 'Shipping details are invalid' using errcode = '22023';
   end if;
+  if pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'full_name',''))) not between 2 and 120
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'phone',''))) not between 6 and 40
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'address',''))) not between 5 and 1000
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'city',''))) not between 2 and 100
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'region',''))) not between 2 and 100
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'country',''))) not between 2 and 80
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'postal_code',''))) > 30 then
+    raise exception 'Complete valid delivery details are required' using errcode = '22023';
+  end if;
   if p_payment_method is null or p_payment_method not in ('manual_bank','manual_wallet','cash_on_delivery','other_manual') then
     raise exception 'Unsupported payment method' using errcode = '22023';
   end if;
@@ -177,6 +186,9 @@ begin
         and p.status='published' and p.published_data is not null
       for update;
     if not found then raise exception 'A selected product is unavailable' using errcode = 'P0002'; end if;
+    if coalesce(v_product.published_data->>'product_type','') <> 'physical' then
+      raise exception 'Digital product checkout is not enabled yet' using errcode = '55000';
+    end if;
     if v_count > 0 and v_currency is distinct from (v_product.published_data->>'currency') then
       raise exception 'All products in one order must use the same currency' using errcode = '22023';
     end if;
