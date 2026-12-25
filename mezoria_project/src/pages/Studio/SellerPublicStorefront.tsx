@@ -35,6 +35,36 @@ export function SellerPublicStorefront(){
  },[slug]);
  useEffect(()=>{
   if(!store||!config)return;
+  const script=document.createElement('script');
+  script.type='application/ld+json';
+  script.id='mezoria-storefront-structured-data';
+  const itemList=products.map((product,index)=>({
+   '@type':'ListItem',
+   position:index+1,
+   item:{
+    '@type':'Product',
+    name:product.published_data.title,
+    description:product.published_data.description,
+    offers:{
+     '@type':'Offer',
+     price:product.published_data.price,
+     priceCurrency:product.published_data.currency
+    }
+   }
+  }));
+  script.textContent=JSON.stringify({
+   '@context':'https://schema.org',
+   '@type':'ItemList',
+   name:store.name+' products',
+   numberOfItems:itemList.length,
+   itemListElement:itemList
+  });
+  document.head.querySelector('#mezoria-storefront-structured-data')?.remove();
+  document.head.appendChild(script);
+  return ()=>script.remove();
+ },[store,config,products]);
+ useEffect(()=>{
+  if(!store||!config)return;
   const title=(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
   const fallback=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\s+/g,' ').trim().slice(0,160);
   const description=(config.seo?.description||'').trim()||fallback;
