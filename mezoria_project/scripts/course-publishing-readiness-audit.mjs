@@ -12,6 +12,10 @@ assert.match(manager, /incomplete=lessonRows\.filter/, 'Every lesson must contai
 assert.match(manager, /image\.protocol!=='https:'/,'Course cover URLs must use HTTPS.');
 assert.match(manager, /clean URL slug/, 'Course slugs must be validated.');
 assert.match(academy, /loading="lazy"/, 'Catalogue cover images should lazy-load.');
+assert.match(academy, /type="search"/, 'Learners must be able to search the course catalogue.');
+assert.match(academy, /price-low/, 'Learners must be able to sort courses by price.');
+assert.match(academy, /filteredCourses\.map/, 'Only matching courses should be rendered.');
+assert.match(manager, /Save the new course as a draft first/, 'New courses must be saved before curriculum publishing checks.');
 assert.match(detail, /status','published'/, 'Public course details must only load published courses.');
 assert.match(detail, /is_preview',true/, 'Public syllabus must only include preview lessons.');
-console.log('Course publishing readiness audit passed (9 assertions).');
+console.log('Course publishing readiness audit passed (13 assertions).');
