@@ -16,6 +16,8 @@ for(const [name,ok] of [
  ['approval publishes version and records licence',/status='published' where id=v_submission\.version_id/.test(migration)&&/insert into public\.marketplace_theme_licence_records/.test(migration)],
  ['rejection prevents version installation',/status='rejected' where id=v_submission\.version_id/.test(migration)],
  ['creator portal creates and submits through RPC',/rpc\('create_marketplace_theme_draft'/.test(portal)&&/rpc\('submit_marketplace_theme'/.test(portal)],
+ ['creator version updates require theme ownership and draft manifest',/create or replace function public\\.create_marketplace_theme_version_draft/.test(migration)&&/publisher_user_id=v_actor/.test(migration)],
+ ['creator portal exposes version updates',/rpc\\('create_marketplace_theme_version_draft'/.test(portal)&&/Submit a version update/.test(portal)],
  ['creator portal displays submission history',/Your submissions/.test(portal)&&/from\('marketplace_theme_submissions'\)/.test(portal)],
  ['admin review portal uses protected RPC',/rpc\('review_marketplace_theme_submission'/.test(portal)&&/user_roles/.test(portal)],
  ['creator and admin routes wired',/path="\/theme-creator"/.test(app)&&/path="\/admin\/theme-marketplace"/.test(app)],
