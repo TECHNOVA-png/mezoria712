@@ -8,7 +8,7 @@ const checks=[
 ['custom pages are store scoped and slug unique',/unique\(store_id,slug\)/.test(sql)&&/store_id uuid not null/.test(sql)],
 ['public reads require published store and page',/status='published' and exists\(select 1 from public\.seller_stores/.test(sql)],
 ['draft writes require active seller editor role',/m\.is_active=true and m\.role in\('owner','manager','designer'\)/.test(sql)],
-['page content schema and text limits are enforced',/jsonb_array_length\(p_content->'sections'\) not between 1 and 20/.test(sql)&&/char_length\(coalesce\(v_section->>'body',''\)\)>3000/.test(sql)],
+['page content schema and text limits are enforced',/jsonb_array_length\(p_content->'sections'\),0\) not between 1 and 20/.test(sql)&&/char_length\(coalesce\(v_section->>'body',''\)\)>3000/.test(sql)],
 ['unsafe executable content keys are rejected',/v_section\?'html' or v_section\?'script' or v_section\?'sql'/.test(sql)],
 ['only owner or manager can publish pages',/m\.role in\('owner','manager'\)/.test(sql)&&/publish_seller_storefront_page/.test(sql)],
 ['custom page publication is explicit and reversible',/case when p_publish then 'published' else 'draft' end/.test(sql)],
