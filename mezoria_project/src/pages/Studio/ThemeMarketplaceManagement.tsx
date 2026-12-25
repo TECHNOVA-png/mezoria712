@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 import { useAuth } from '../../hooks/useAuth';
 
 type Submission = {
- id:string; theme_id:string; version_id:string; creator_user_id:string; submission_type:string;
+ id:string; theme_id:string; version_id:string; creator_user_id:string; submission_type:string; status?:string;
  licence_type:string; licence_terms_version:string; creator_notes:string; created_at:string;
  theme?:{title?:string;slug?:string}|null; version?:{version?:string}|null;
 };
@@ -20,7 +20,7 @@ export function ThemeCreatorPortal(){
  const [category,setCategory]=useState('Storefront');const [version,setVersion]=useState('1.0.0');
  const [licence,setLicence]=useState('commercial');const [rights,setRights]=useState(false);const [notes,setNotes]=useState('');
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [items,setItems]=useState<Submission[]>([]);
- async function load(){if(!supabase||!user)return;const {data,error}=await supabase.from('marketplace_theme_submissions').select('id,theme_id,version_id,submission_type,licence_type,licence_terms_version,creator_notes,created_at,theme:marketplace_themes(title,slug),version:marketplace_theme_versions(version)').order('created_at',{ascending:false}).limit(30);if(error){setMessage(error.message);return;}setItems((data||[]) as unknown as Submission[]);}
+ async function load(){if(!supabase||!user)return;const {data,error}=await supabase.from('marketplace_theme_submissions').select('id,theme_id,version_id,submission_type,status,licence_type,licence_terms_version,creator_notes,created_at,theme:marketplace_themes(title,slug),version:marketplace_theme_versions(version)').order('created_at',{ascending:false}).limit(30);if(error){setMessage(error.message);return;}setItems((data||[]) as unknown as Submission[]);}
  useEffect(()=>{void load();},[user]);
  async function submit(e:FormEvent){e.preventDefault();if(!supabase||!user)return;setBusy(true);setMessage('');try{
   const safeSlug=slug.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -42,14 +42,14 @@ export function ThemeCreatorPortal(){
    <label style={field}>Description<textarea style={input} required maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12}}>
     <label style={field}>Category<input style={input} required maxLength={60} value={category} onChange={e=>setCategory(e.target.value)}/></label>
-    <label style={field}>Version<input style={input} required pattern="\\d+\\.\\d+\\.\\d+" value={version} onChange={e=>setVersion(e.target.value)}/></label>
+    <label style={field}>Version<input style={input} required pattern="[0-9]+[.][0-9]+[.][0-9]+" value={version} onChange={e=>setVersion(e.target.value)}/></label>
     <label style={field}>Creator licence<select style={input} value={licence} onChange={e=>setLicence(e.target.value)}><option value="personal">Personal</option><option value="commercial">Commercial</option><option value="extended_commercial">Extended commercial</option></select></label>
    </div>
    <label style={field}>Notes for reviewer<textarea style={input} rows={2} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Explain included sections, intended use and any dependencies."/></label>
    <label style={{display:'flex',gap:10,alignItems:'flex-start',margin:'16px 0'}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>I confirm I own or have permission to license every submitted design, image, font and other asset, and that this submission does not contain malicious or executable code.</span></label>
    <button style={button} disabled={busy||!rights}>{busy?'Submitting…':'Submit for admin review'}</button>
   </form>{message&&<p role="status" aria-live="polite" style={{marginTop:14}}>{message}</p>}</section>
-  <section style={{...panel,marginTop:18}}><h2>Your submissions</h2>{items.length?items.map(item=><article key={item.id} style={{padding:'14px 0',borderBottom:'1px solid #eadfda'}}><strong>{item.theme?.title||'Theme submission'}</strong><p style={{margin:'5px 0',color:'#786970'}}>v{item.version?.version||'—'} · {item.submission_type} · {item.licence_type.replaceAll('_',' ')}</p><span>{new Date(item.created_at).toLocaleString()} · Pending/admin decision is recorded securely.</span></article>):<p style={{color:'#786970'}}>No submissions yet.</p>}</section>
+  <section style={{...panel,marginTop:18}}><h2>Your submissions</h2>{items.length?items.map(item=><article key={item.id} style={{padding:'14px 0',borderBottom:'1px solid #eadfda'}}><strong>{item.theme?.title||'Theme submission'}</strong><p style={{margin:'5px 0',color:'#786970'}}>v{item.version?.version||'—'} · {item.submission_type} · {item.status||'pending'} · {item.licence_type.replaceAll('_',' ')}</p><span>{new Date(item.created_at).toLocaleString()} · Pending/admin decision is recorded securely.</span></article>):<p style={{color:'#786970'}}>No submissions yet.</p>}</section>
  </main>;
 }
 
