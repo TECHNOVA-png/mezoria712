@@ -65,7 +65,7 @@ export function SellerBusinessManager(){
    const {data:m,error:me}=await client.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('user_id',u.user.id).eq('is_active',true).maybeSingle();if(me)throw me;
    if(!m||!['owner','manager','analyst'].includes(m.role))throw new Error('Business manager access is limited to store owners, managers and analysts.');setRole(m.role);
    const {data:s,error:se}=await client.from('seller_stores').select('name').eq('id',storeId).maybeSingle();if(se)throw se;if(!s)throw new Error('Store not found.');setStoreName(s.name);
-   const from=new Date();from.setDate(from.getDate()-Number(range));from.setHours(0,0,0,0);const to=new Date();to.setDate(to.getDate()+1);to.setHours(0,0,0,0);
+   const from=new Date();from.setDate(from.getDate()-(Number(range)-1));from.setHours(0,0,0,0);const to=new Date();to.setDate(to.getDate()+1);to.setHours(0,0,0,0);
    const [p,i,e,o,ps,c,mv,ev,report]=await Promise.all([
     client.from('seller_store_products').select('id,published_data').eq('store_id',storeId).eq('status','published').order('created_at',{ascending:false}).limit(200),
     client.from('seller_store_inventory').select('id,product_id,sku,barcode,quantity_on_hand,unit_cost,low_stock_threshold').eq('store_id',storeId).order('updated_at',{ascending:false}),
