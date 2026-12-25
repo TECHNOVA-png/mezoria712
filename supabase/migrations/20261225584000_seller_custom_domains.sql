@@ -98,7 +98,7 @@ $$;
 
 create or replace function public.get_seller_store_domain_challenge(p_domain_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_actor uuid:=auth.uid();
   v_domain text;
@@ -123,7 +123,7 @@ begin
     'record_value','mezoria-verification='||v_token
   );
 end;
-$;
+$$;
 
 create or replace function public.remove_seller_store_domain(p_domain_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -150,7 +150,7 @@ $$;
 
 create or replace function public.mark_seller_store_domain_verified(p_domain_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_store uuid; v_domain text;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'Service role required' using errcode='42501'; end if;
@@ -163,7 +163,7 @@ begin
     values(v_store,'custom_domain_verified',pg_catalog.jsonb_build_object('domain',v_domain));
   return pg_catalog.jsonb_build_object('success',true,'domain',v_domain,'status','verified');
 end;
-$;
+$$;
 
 create or replace function public.activate_seller_store_domain(p_domain_id uuid,p_make_primary boolean default false)
 returns jsonb language plpgsql security definer set search_path = ''
