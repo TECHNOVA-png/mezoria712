@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 const root=new URL('../../',import.meta.url);
 const sql=readFileSync(new URL('supabase/migrations/20261225480000_seller_return_disputes_reconciliation.sql',root),'utf8');
 const prior=readFileSync(new URL('supabase/migrations/20261225460000_seller_return_requests.sql',root),'utf8');
-const buyer=readFileSync(new URL('src/pages/Studio/BuyerSellerOrders.tsx',new URL('../../mezoria_project/',import.meta.url)),'utf8');
+const buyer=readFileSync(new URL('../src/pages/Studio/BuyerSellerOrders.tsx',import.meta.url),'utf8');
+const seller=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager.tsx',import.meta.url),'utf8');
 const checks=[
  ['Return event timeline is private and buyer/store scoped',/enable row level security/.test(sql)&&/Buyer and active store members read return activity/.test(sql)],
  ['Return submission and review automatically create immutable timeline entries',/capture_seller_return_event/.test(sql)&&/after insert or update of status/.test(sql)&&/seller_store_return_events/.test(sql)],
@@ -15,7 +16,10 @@ const checks=[
  ['Dispute activity is separately recorded and readable by permitted parties',/seller_store_return_dispute_events/.test(sql)&&/Buyer and active store members read dispute activity/.test(sql)],
  ['Disputes notify store owners/managers and buyer on status updates',/dispute_opened/.test(sql)&&/dispute_updated/.test(sql)&&/enqueue_seller_return_dispute_notifications/.test(sql)],
  ['Return requests retain the original 30-day verified-completion guard',/v_order\.payment_status<>'verified' or v_order\.status<>'completed'/.test(prior)&&/interval '30 days'/.test(prior)],
- ['Dispute workflow does not auto-issue or transfer refunds',/do not authorize or transfer refunds/i.test(sql)&&!/record_seller_store_order_refund/.test(sql)]
+ ['Dispute workflow does not auto-issue or transfer refunds',/do not authorize or transfer refunds/i.test(sql)&&!/record_seller_store_order_refund/.test(sql)],
+ ['Buyer UI displays return activity and can open or close disputes',/Return activity/.test(buyer)&&/open_seller_store_return_dispute/.test(buyer)&&/close_seller_store_return_dispute/.test(buyer)],
+ ['Seller UI displays return history and can respond to disputes',/returnActivity/.test(seller)&&/respond_seller_store_return_dispute/.test(seller)&&/Send dispute response/.test(seller)],
+ ['Admin can read disputes and dispute event timelines',/Buyer store members and admins read return disputes/.test(sql)&&/Buyer store members and admins read dispute activity/.test(sql)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller return dispute audit failed: '+name);
 console.log('Seller return dispute audit passed ('+checks.length+' assertions).');
