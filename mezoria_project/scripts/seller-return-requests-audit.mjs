@@ -17,7 +17,10 @@ const checks=[
  ['Buyer order page shows SKU snapshots and return request status',/variant_snapshot/.test(buyer)&&/Return request/.test(buyer)&&/seller_store_return_requests/.test(buyer)],
  ['Buyer can submit a return request through the secure RPC',/submit_seller_store_return_request/.test(buyer)&&/Submit return request/.test(buyer)],
  ['Seller orders page lists and reviews buyer return requests',/seller_store_return_requests/.test(seller)&&/review_seller_store_return_request/.test(seller)&&/Approve return/.test(seller)&&/Reject return/.test(seller)],
- ['Seller refund remains a separate actual-refund ledger record',/record_seller_store_order_refund/.test(ledger)&&/it never transfers money/i.test(ledger)]
+ ['Seller refund remains a separate actual-refund ledger record',/record_seller_store_order_refund/.test(ledger)&&/it never transfers money/i.test(ledger)],
+ ['Buyer cancellation is limited to unpaid awaiting-payment orders',/status<>'awaiting_payment' or v_order\.payment_status not in\('unpaid','rejected'\)/.test(sql)&&/cancel_unpaid_seller_store_order/.test(sql)],
+ ['Cancellation releases only active reservations and leaves committed stock untouched',/status='released',resolved_at=pg_catalog\.now\(\)/.test(sql)&&/status='reserved'/.test(sql)],
+ ['Buyer orders UI offers cancellation only for unpaid or rejected payment states',/cancel_unpaid_seller_store_order/.test(buyer)&&/o\.status==='awaiting_payment'/.test(buyer)&&/\['unpaid','rejected'\]\.includes\(o\.payment_status\)/.test(buyer)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller return request audit failed: '+name);
 console.log('Seller return request audit passed ('+checks.length+' assertions).');
