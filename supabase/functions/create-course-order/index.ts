@@ -91,6 +91,13 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Course price is not configured." }, 409);
     }
 
+    const instructionsFor = (paymentMethod: string) => paymentMethod === "jazzcash"
+      ? `JazzCash: Send payment to ${String(pay.jazzcash).trim()}. Use order ID as payment reference.`
+      : paymentMethod === "bank_transfer"
+        ? String(pay.bank_instructions).trim()
+        : `Easypaisa: Send payment to ${String(pay.easypaisa).trim()}. Use order ID as payment reference.`;
+    const requestedInstructions = instructionsFor(method);
+
     const { data: checkout, error: checkoutError } = await admin.rpc("create_course_order_atomic", {
       p_checkout_request_id: crypto.randomUUID(),
       p_user_id: user.id,
@@ -100,11 +107,14 @@ Deno.serve(withCors(async (req: Request) => {
       p_total: total,
       p_exchange_rate: rate,
       p_payment_provider: method,
-      p_metadata: affiliate ? {
-        affiliate_id: affiliate.id,
-        affiliate_referral_code: affiliate.referral_code,
-        affiliate_commission_rate: Number(affiliate.commission_rate ?? 10),
-      } : {},
+      p_metadata: {
+        ...(affiliate ? {
+          affiliate_id: affiliate.id,
+          affiliate_referral_code: affiliate.referral_code,
+          affiliate_commission_rate: Number(affiliate.commission_rate ?? 10),
+        } : {}),
+        payment_instructions: requestedInstructions,
+      },
       p_payment_event_type: "manual_course_payment",
     });
 
@@ -123,17 +133,11 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Course checkout could not be completed. Please retry." }, 500);
     }
 
-    // An existing pending order may be reused; show its original configured method.
     const actualMethod = String(checkout.payment_method || method);
     if (!allowed.includes(actualMethod)) {
       return json({ error: "Your earlier pending order uses a payment method that is no longer configured. Contact MÉZORIA support before creating another payment." }, 409);
     }
-    const instructions = actualMethod === "jazzcash"
-      ? `JazzCash: Send payment to ${String(pay.jazzcash).trim()}. Use order ID as payment reference.`
-      : actualMethod === "bank_transfer"
-        ? String(pay.bank_instructions).trim()
-        : `Easypaisa: Send payment to ${String(pay.easypaisa).trim()}. Use order ID as payment reference.`;
-
+    const instructions = String(checkout.payment_instructions || instructionsFor(actualMethod));
     return json({
       order_id: checkout.order_id,
       total: Number(checkout.total),
