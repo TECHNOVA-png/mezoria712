@@ -41,7 +41,6 @@ begin
  if char_length(coalesce(p_reason,''))>1000 then raise exception 'Archive reason is too long' using errcode='22023'; end if;
  update public.marketplace_themes set status='archived',updated_at=now() where id=p_theme_id and status in('draft','published');
  if not found then raise exception 'Theme is already archived or unavailable' using errcode='P0002'; end if;
- update public.seller_store_theme_installs set theme_id=theme_id where theme_id=p_theme_id;
  return jsonb_build_object('success',true,'status','archived','theme_id',p_theme_id);
 end; $$;
 
