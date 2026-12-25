@@ -6,7 +6,7 @@ type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; layout?: 'standard'|'about'|'faq'|'contact'; title: string; body: string; imageUrl?: string };
 type StoreNavItem = { id: string; label: string; target: string };
 type StoreSeo = { title: string; description: string };
-type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo };
+type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo; brand?: { logoUrl?: string; tagline?: string } };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
@@ -101,7 +101,7 @@ export function SellerStorefrontEditor() {
       if(configData?.draft_config){
         const saved=configData.draft_config as StorefrontConfig;
         if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string' && (section.imageUrl===undefined || (typeof section.imageUrl==='string' && section.imageUrl.length<=2048 && /^https:\/\//i.test(section.imageUrl))))){
-          setConfig({...saved,navigation:Array.isArray(saved.navigation)?saved.navigation:[],seo:saved.seo&&typeof saved.seo==='object'?{title:String(saved.seo.title||''),description:String(saved.seo.description||'')}:{title:'',description:''}});setSelected(saved.sections[0]?.id||'');
+          setConfig({...saved,brand:saved.brand&&typeof saved.brand==='object'?{logoUrl:String(saved.brand.logoUrl||''),tagline:String(saved.brand.tagline||'')}:{logoUrl:'',tagline:''},navigation:Array.isArray(saved.navigation)?saved.navigation:[],seo:saved.seo&&typeof saved.seo==='object'?{title:String(saved.seo.title||''),description:String(saved.seo.description||'')}:{title:'',description:''}});setSelected(saved.sections[0]?.id||'');
         }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
       }
     }catch(cause){setError(cause instanceof Error?cause.message:'Storefront editor could not load.');}
@@ -229,6 +229,8 @@ export function SellerStorefrontEditor() {
     const nav=config.navigation||[];
     if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
     if((config.seo?.title||'').length>60||(config.seo?.description||'').length>160){setError('SEO title is limited to 60 characters and description to 160 characters.');return;}
+    if((config.brand?.tagline||'').length>120){setError('Brand tagline is limited to 120 characters.');return;}
+    const logoUrl=(config.brand?.logoUrl||'').trim();if(logoUrl){try{const parsed=new URL(logoUrl);if(parsed.protocol!=='https:'||parsed.username||parsed.password){setError('Brand logo must use a valid HTTPS URL without embedded credentials.');return;}}catch{setError('Enter a valid HTTPS logo URL or leave it blank.');return;}}
     for(const section of config.sections){
       const image=section.imageUrl?.trim();
       if(image){
@@ -399,6 +401,10 @@ export function SellerStorefrontEditor() {
             <span>{preset.name}</span>
           </button>)}
         </div>
+        <strong>Store identity</strong>
+        <label style={{display:'grid',gap:5,fontSize:13}}>Logo image URL (HTTPS)<input type="url" inputMode="url" maxLength={2048} placeholder="https://yourbrand.com/logo.png" value={config.brand?.logoUrl||''} onChange={event=>setConfig(current=>({...current,brand:{...current.brand,logoUrl:event.target.value.trim()}}))}/></label>
+        <label style={{display:'grid',gap:5,fontSize:13}}>Brand tagline (optional)<input type="text" maxLength={120} placeholder="A short line about your brand" value={config.brand?.tagline||''} onChange={event=>setConfig(current=>({...current,brand:{...current.brand,tagline:event.target.value}}))}/></label>
+        <small>Your logo and tagline appear on your public store and checkout. Use an image URL you own or are licensed to use.</small>
         <strong>Brand colours</strong>
         {(['accent','background','text'] as const).map(key=><label key={key} style={{display:'grid',gap:5,fontSize:13,textTransform:'capitalize'}}>{key}<input type="text" value={config.theme[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" onChange={event=>setConfig(current=>({...current,theme:{...current.theme,[key]:event.target.value}}))}/></label>)}
         <small>Enter six-digit HEX values, e.g. #4B1024.</small>
