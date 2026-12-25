@@ -47,6 +47,10 @@ const checks = [
   ['customer cancellation RPC is unavailable to anonymous users', cancellation.includes('revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon') && cancellation.includes('grant execute on function public.cancel_unpaid_customer_order(uuid, text) to authenticated')],
   ['customer order screen calls the guarded cancellation RPC', customerOrders.includes('rpc(\'cancel_unpaid_customer_order\'')],
   ['customer order screen only offers cancellation while payment is pending and fulfilment is unfulfilled', customerOrders.includes("active.fulfilment_status==='unfulfilled'&&active.payments?.[0]?.status==='pending'")],
+  ['customer order query loads persistent refund request status and review details', customerOrders.includes('refund_requests(id,status,reason,admin_note,refund_reference,processed_at,created_at)')],
+  ['customer can see refund status, admin note and processed reference', customerOrders.includes('r.status.replaceAll') && customerOrders.includes('Admin update:') && customerOrders.includes('Refund reference:')],
+  ['customer refund request refreshes order data after successful submission', customerOrders.includes("await load();setError('Refund request submitted. Its review status is now shown in this order.')")],
+  ['customer cannot submit duplicate refund requests while one is active or processed', customerOrders.includes("!active.refund_requests?.some(r=>['requested','under_review','approved','processed'].includes(r.status))")],
  ];
 
 for (const [label, ok] of checks) {
