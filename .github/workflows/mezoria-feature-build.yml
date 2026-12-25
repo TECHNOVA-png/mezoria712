@@ -135,6 +135,15 @@ jobs:
       - name: Public seller storefront rendering audit
         working-directory: mezoria_project
         run: npm run audit:seller-public-storefront
+      - name: Seller customer CRM and private profiles audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-customer-crm
+      - name: Seller coupon engine and verified analytics audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-coupons
+      - name: Seller SKU variant checkout and stock reservation audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-variant-checkout
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
