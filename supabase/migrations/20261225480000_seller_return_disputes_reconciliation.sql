@@ -195,3 +195,14 @@ create trigger seller_store_return_dispute_notification
  after insert or update of status on public.seller_store_return_disputes
  for each row execute function private.enqueue_seller_return_dispute_notifications();
 revoke all on function private.enqueue_seller_return_dispute_notifications() from public,anon,authenticated;
+
+-- Admins can inspect the dispute queue and its timeline for moderation.
+drop policy if exists "Buyer and active store members read return disputes" on public.seller_store_return_disputes;
+create policy "Buyer store members and admins read return disputes"
+ on public.seller_store_return_disputes for select to authenticated
+ using(buyer_user_id=auth.uid() or private.is_active_seller_store_member(store_id) or coalesce((select private.is_admin()),false));
+drop policy if exists "Buyer and active store members read dispute activity" on public.seller_store_return_dispute_events;
+create policy "Buyer store members and admins read dispute activity"
+ on public.seller_store_return_dispute_events for select to authenticated
+ using(exists(select 1 from public.seller_store_return_disputes d where d.id=dispute_id and
+  (d.buyer_user_id=auth.uid() or private.is_active_seller_store_member(d.store_id) or coalesce((select private.is_admin()),false))));
