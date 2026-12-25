@@ -14,7 +14,7 @@ assert.ok(checkoutMigration.includes('shipping_total,shipping_fee,total'));
 assert.ok(migration.includes('free_shipping_threshold'));
 assert.ok(migration.includes('allowed_countries'));
 assert.ok(migration.includes('fee_currency text'));
-assert.ok(migration.includes('Seller does not ship to this country'));
+assert.ok(checkoutMigration.includes('Seller does not ship to this country'));
 assert.ok(migration.includes('grant execute on function public.save_seller_store_shipping_settings(uuid,boolean,text,numeric,numeric,text[])'));
 assert.ok(settings.includes('save_seller_store_shipping_settings')&&settings.includes('p_fee_currency'));
 assert.ok(buyer.includes('shipping_fee')&&buyer.includes('shippingCurrencyMatches')&&buyer.includes('country_code'));
