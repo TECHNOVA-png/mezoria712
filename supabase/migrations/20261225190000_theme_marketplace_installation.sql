@@ -72,11 +72,11 @@ begin
    or pg_catalog.jsonb_array_length(v_manifest->'sections')>40 then
    raise exception 'Theme manifest is invalid' using errcode='22023';
  end if;
- if exists(select 1 from pg_catalog.jsonb_array_elements(v_manifest->'sections') x
-   where coalesce(x->>'kind','') not in('hero','text','products','banner')
-   or coalesce(x->>'title','')='' or pg_catalog.char_length(x->>'title')>100
-   or pg_catalog.char_length(coalesce(x->>'body',''))>500
-   or x ? 'script' or x ? 'html' or x ? 'sql') then
+ if exists(select 1 from pg_catalog.jsonb_array_elements(v_manifest->'sections') as section(value)
+   where coalesce(value->>'kind','') not in('hero','text','products','banner')
+   or coalesce(value->>'title','')='' or pg_catalog.char_length(value->>'title')>100
+   or pg_catalog.char_length(coalesce(value->>'body',''))>500
+   or value ? 'script' or value ? 'html' or value ? 'sql') then
    raise exception 'Theme contains unsupported or executable content' using errcode='22023';
  end if;
  insert into public.seller_store_theme_installs(store_id,theme_id,theme_version_id,installed_by)
