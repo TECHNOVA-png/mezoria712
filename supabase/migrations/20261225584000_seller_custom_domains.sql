@@ -49,6 +49,7 @@ alter table public.seller_store_events
     'store_created','store_status_changed','member_invited','invitation_accepted',
     'invitation_revoked','member_revoked','member_role_changed','ownership_transferred',
     'slug_changed','storefront_draft_saved','storefront_published','storefront_version_restored',
+    'product_draft_saved','product_published',
     'custom_domain_requested','custom_domain_verified','custom_domain_activated','custom_domain_removed'
   ));
 
