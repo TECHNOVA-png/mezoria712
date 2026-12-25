@@ -24,7 +24,7 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "audit:privacy": "node scripts/privacy-regression-audit.mjs",
     "audit:payments": "node scripts/payments-access-regression-audit.mjs",
-    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run audit:seller-store && npm run audit:seller-tenancy-migration && npm run audit:seller-store-rpc && npm run audit:seller-invitations && npm run audit:seller-team-admin && npm run audit:seller-store-profile && npm run audit:seller-store-review && npm run audit:seller-dashboard && npm run test:preview",
+    "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run audit:seo && npm run audit:powered-by && npm run audit:seller-access && npm run audit:seller-store && npm run audit:seller-tenancy-migration && npm run audit:seller-store-rpc && npm run audit:seller-invitations && npm run audit:seller-team-admin && npm run audit:seller-store-profile && npm run audit:seller-store-review && npm run audit:seller-dashboard && npm run audit:admin-sellers && npm run test:preview",
     "audit:seller-onboarding": "node scripts/seller-onboarding-regression-audit.mjs",
     "audit:seo": "node scripts/seo-metadata-regression-audit.mjs",
     "audit:powered-by": "node scripts/powered-by-attribution-audit.mjs",
@@ -36,7 +36,8 @@
     "audit:seller-team-admin": "node scripts/seller-team-admin-audit.mjs",
     "audit:seller-store-profile": "node scripts/seller-store-profile-audit.mjs",
     "audit:seller-store-review": "node scripts/seller-store-review-audit.mjs",
-    "audit:seller-dashboard": "node scripts/seller-dashboard-audit.mjs"
+    "audit:seller-dashboard": "node scripts/seller-dashboard-audit.mjs",
+    "audit:admin-sellers": "node scripts/admin-seller-management-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
