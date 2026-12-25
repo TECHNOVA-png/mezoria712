@@ -71,20 +71,375 @@ begin
      or pg_catalog.jsonb_array_length(v_sections) > 40 then
     raise exception 'Add between 1 and 40 storefront sections' using errcode = '22023';
   end if;
-  if pg_catalog.jsonb_typeof(p_config -> 'theme') <> 'object'
-     or coalesce(p_config #>> '{theme,accent}','') !~ '^#[0-9A-Fa-f]{6}$'
-     or coalesce(p_config #>> '{theme,background}','') !~ '^#[0-9A-Fa-f]{6}$'
-     or coalesce(p_config #>> '{theme,text}','') !~ '^#[0-9A-Fa-f]{6}$' then
-    raise exception 'Theme colours must be valid six-digit hex values' using errcode = '22023';
+  if coalesce(p_config ->> 'version','') <> '1'
+     or pg_catalog.jsonb_typeof(p_config -> 'theme') <> 'object'
+     or coalesce(p_config #>> '{theme,accent}','') !~ '^#[0-9A-Fa-f]{6}
+
+  select s.owner_user_id, s.status into v_owner, v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status in ('suspended','archived') then
+    raise exception 'Store not found or unavailable' using errcode = 'P0002';
+  end if;
+  if not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
+      and m.role in ('owner','manager','designer')
+  ) then
+    raise exception 'Active owner, manager or designer access is required' using errcode = '42501';
+  end if;
+
+  insert into public.seller_storefront_configs(store_id,draft_config,updated_at)
+  values(p_store_id,p_config,pg_catalog.now())
+  on conflict (store_id) do update
+    set draft_config = excluded.draft_config, updated_at = excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_draft_saved',
+    pg_catalog.jsonb_build_object('section_count',pg_catalog.jsonb_array_length(v_sections)));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'saved_at',pg_catalog.now());
+end;
+$$;
+
+create or replace function public.publish_seller_storefront(p_store_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if p_store_id is null then raise exception 'Store ID is required' using errcode = '22023'; end if;
+
+  select s.owner_user_id,s.status into v_owner,v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status <> 'published' then
+    raise exception 'Store must be approved and published before its storefront can go live' using errcode = '55000';
+  end if;
+  if v_owner <> v_actor or not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor
+      and m.role = 'owner' and m.is_active = true
+  ) then
+    raise exception 'Only the active canonical store owner can publish' using errcode = '42501';
+  end if;
+  update public.seller_storefront_configs
+  set published_config = draft_config,published_at = pg_catalog.now(),updated_at = pg_catalog.now()
+  where store_id = p_store_id;
+  if not found then raise exception 'Save a storefront draft before publishing' using errcode = '55000'; end if;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_published',
+    pg_catalog.jsonb_build_object('published_at',pg_catalog.now()));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'published_at',pg_catalog.now());
+end;
+$$;
+
+revoke all on function public.save_seller_storefront_draft(uuid,jsonb) from public,anon;
+revoke all on function public.publish_seller_storefront(uuid) from public,anon;
+grant execute on function public.save_seller_storefront_draft(uuid,jsonb) to authenticated;
+grant execute on function public.publish_seller_storefront(uuid) to authenticated;
+
+comment on table public.seller_storefront_configs is 'Versioned seller storefront draft and last published JSON snapshot; public reads expose published snapshots only.';
+
+     or coalesce(p_config #>> '{theme,background}','') !~ '^#[0-9A-Fa-f]{6}
+
+  select s.owner_user_id, s.status into v_owner, v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status in ('suspended','archived') then
+    raise exception 'Store not found or unavailable' using errcode = 'P0002';
+  end if;
+  if not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
+      and m.role in ('owner','manager','designer')
+  ) then
+    raise exception 'Active owner, manager or designer access is required' using errcode = '42501';
+  end if;
+
+  insert into public.seller_storefront_configs(store_id,draft_config,updated_at)
+  values(p_store_id,p_config,pg_catalog.now())
+  on conflict (store_id) do update
+    set draft_config = excluded.draft_config, updated_at = excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_draft_saved',
+    pg_catalog.jsonb_build_object('section_count',pg_catalog.jsonb_array_length(v_sections)));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'saved_at',pg_catalog.now());
+end;
+$$;
+
+create or replace function public.publish_seller_storefront(p_store_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if p_store_id is null then raise exception 'Store ID is required' using errcode = '22023'; end if;
+
+  select s.owner_user_id,s.status into v_owner,v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status <> 'published' then
+    raise exception 'Store must be approved and published before its storefront can go live' using errcode = '55000';
+  end if;
+  if v_owner <> v_actor or not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor
+      and m.role = 'owner' and m.is_active = true
+  ) then
+    raise exception 'Only the active canonical store owner can publish' using errcode = '42501';
+  end if;
+  update public.seller_storefront_configs
+  set published_config = draft_config,published_at = pg_catalog.now(),updated_at = pg_catalog.now()
+  where store_id = p_store_id;
+  if not found then raise exception 'Save a storefront draft before publishing' using errcode = '55000'; end if;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_published',
+    pg_catalog.jsonb_build_object('published_at',pg_catalog.now()));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'published_at',pg_catalog.now());
+end;
+$$;
+
+revoke all on function public.save_seller_storefront_draft(uuid,jsonb) from public,anon;
+revoke all on function public.publish_seller_storefront(uuid) from public,anon;
+grant execute on function public.save_seller_storefront_draft(uuid,jsonb) to authenticated;
+grant execute on function public.publish_seller_storefront(uuid) to authenticated;
+
+comment on table public.seller_storefront_configs is 'Versioned seller storefront draft and last published JSON snapshot; public reads expose published snapshots only.';
+
+     or coalesce(p_config #>> '{theme,text}','') !~ '^#[0-9A-Fa-f]{6}
+
+  select s.owner_user_id, s.status into v_owner, v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status in ('suspended','archived') then
+    raise exception 'Store not found or unavailable' using errcode = 'P0002';
+  end if;
+  if not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
+      and m.role in ('owner','manager','designer')
+  ) then
+    raise exception 'Active owner, manager or designer access is required' using errcode = '42501';
+  end if;
+
+  insert into public.seller_storefront_configs(store_id,draft_config,updated_at)
+  values(p_store_id,p_config,pg_catalog.now())
+  on conflict (store_id) do update
+    set draft_config = excluded.draft_config, updated_at = excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_draft_saved',
+    pg_catalog.jsonb_build_object('section_count',pg_catalog.jsonb_array_length(v_sections)));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'saved_at',pg_catalog.now());
+end;
+$$;
+
+create or replace function public.publish_seller_storefront(p_store_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if p_store_id is null then raise exception 'Store ID is required' using errcode = '22023'; end if;
+
+  select s.owner_user_id,s.status into v_owner,v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status <> 'published' then
+    raise exception 'Store must be approved and published before its storefront can go live' using errcode = '55000';
+  end if;
+  if v_owner <> v_actor or not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor
+      and m.role = 'owner' and m.is_active = true
+  ) then
+    raise exception 'Only the active canonical store owner can publish' using errcode = '42501';
+  end if;
+  update public.seller_storefront_configs
+  set published_config = draft_config,published_at = pg_catalog.now(),updated_at = pg_catalog.now()
+  where store_id = p_store_id;
+  if not found then raise exception 'Save a storefront draft before publishing' using errcode = '55000'; end if;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_published',
+    pg_catalog.jsonb_build_object('published_at',pg_catalog.now()));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'published_at',pg_catalog.now());
+end;
+$$;
+
+revoke all on function public.save_seller_storefront_draft(uuid,jsonb) from public,anon;
+revoke all on function public.publish_seller_storefront(uuid) from public,anon;
+grant execute on function public.save_seller_storefront_draft(uuid,jsonb) to authenticated;
+grant execute on function public.publish_seller_storefront(uuid) to authenticated;
+
+comment on table public.seller_storefront_configs is 'Versioned seller storefront draft and last published JSON snapshot; public reads expose published snapshots only.';
+ then
+    raise exception 'Storefront version and theme colours are invalid' using errcode = '22023';
+  end if;
+  if (select pg_catalog.count(distinct section ->> 'id') from pg_catalog.jsonb_array_elements(v_sections) section)
+       <> pg_catalog.jsonb_array_length(v_sections) then
+    raise exception 'Every storefront section must have a unique ID' using errcode = '22023';
   end if;
   for v_section in select value from pg_catalog.jsonb_array_elements(v_sections)
   loop
     if pg_catalog.jsonb_typeof(v_section) <> 'object'
        or coalesce(v_section ->> 'kind','') not in ('hero','text','products','banner')
-       or coalesce(v_section ->> 'id','') !~ '^[a-zA-Z0-9_-]{1,80}$'
+       or coalesce(v_section ->> 'id','') !~ '^[a-zA-Z0-9_-]{1,80}
+
+  select s.owner_user_id, s.status into v_owner, v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status in ('suspended','archived') then
+    raise exception 'Store not found or unavailable' using errcode = 'P0002';
+  end if;
+  if not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
+      and m.role in ('owner','manager','designer')
+  ) then
+    raise exception 'Active owner, manager or designer access is required' using errcode = '42501';
+  end if;
+
+  insert into public.seller_storefront_configs(store_id,draft_config,updated_at)
+  values(p_store_id,p_config,pg_catalog.now())
+  on conflict (store_id) do update
+    set draft_config = excluded.draft_config, updated_at = excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_draft_saved',
+    pg_catalog.jsonb_build_object('section_count',pg_catalog.jsonb_array_length(v_sections)));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'saved_at',pg_catalog.now());
+end;
+$$;
+
+create or replace function public.publish_seller_storefront(p_store_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if p_store_id is null then raise exception 'Store ID is required' using errcode = '22023'; end if;
+
+  select s.owner_user_id,s.status into v_owner,v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status <> 'published' then
+    raise exception 'Store must be approved and published before its storefront can go live' using errcode = '55000';
+  end if;
+  if v_owner <> v_actor or not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor
+      and m.role = 'owner' and m.is_active = true
+  ) then
+    raise exception 'Only the active canonical store owner can publish' using errcode = '42501';
+  end if;
+  update public.seller_storefront_configs
+  set published_config = draft_config,published_at = pg_catalog.now(),updated_at = pg_catalog.now()
+  where store_id = p_store_id;
+  if not found then raise exception 'Save a storefront draft before publishing' using errcode = '55000'; end if;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_published',
+    pg_catalog.jsonb_build_object('published_at',pg_catalog.now()));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'published_at',pg_catalog.now());
+end;
+$$;
+
+revoke all on function public.save_seller_storefront_draft(uuid,jsonb) from public,anon;
+revoke all on function public.publish_seller_storefront(uuid) from public,anon;
+grant execute on function public.save_seller_storefront_draft(uuid,jsonb) to authenticated;
+grant execute on function public.publish_seller_storefront(uuid) to authenticated;
+
+comment on table public.seller_storefront_configs is 'Versioned seller storefront draft and last published JSON snapshot; public reads expose published snapshots only.';
+
+       or pg_catalog.char_length(pg_catalog.btrim(coalesce(v_section ->> 'title',''))) < 1
        or pg_catalog.char_length(coalesce(v_section ->> 'title','')) > 100
-       or pg_catalog.char_length(coalesce(v_section ->> 'body','')) > 500 then
-      raise exception 'A storefront section has invalid fields or exceeds its text limits' using errcode = '22023';
+       or pg_catalog.char_length(coalesce(v_section ->> 'body','')) > 500
+       or (v_section ? 'imageUrl' and pg_catalog.jsonb_typeof(v_section -> 'imageUrl') <> 'string')
+       or (coalesce(v_section ->> 'imageUrl','') <> '' and
+           (coalesce(v_section ->> 'imageUrl','') !~ '^https://[^/[:space:]]+([/?#][^[:space:]]*)?
+
+  select s.owner_user_id, s.status into v_owner, v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status in ('suspended','archived') then
+    raise exception 'Store not found or unavailable' using errcode = 'P0002';
+  end if;
+  if not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
+      and m.role in ('owner','manager','designer')
+  ) then
+    raise exception 'Active owner, manager or designer access is required' using errcode = '42501';
+  end if;
+
+  insert into public.seller_storefront_configs(store_id,draft_config,updated_at)
+  values(p_store_id,p_config,pg_catalog.now())
+  on conflict (store_id) do update
+    set draft_config = excluded.draft_config, updated_at = excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_draft_saved',
+    pg_catalog.jsonb_build_object('section_count',pg_catalog.jsonb_array_length(v_sections)));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'saved_at',pg_catalog.now());
+end;
+$$;
+
+create or replace function public.publish_seller_storefront(p_store_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if p_store_id is null then raise exception 'Store ID is required' using errcode = '22023'; end if;
+
+  select s.owner_user_id,s.status into v_owner,v_status
+  from public.seller_stores s where s.id = p_store_id for update;
+  if not found or v_status <> 'published' then
+    raise exception 'Store must be approved and published before its storefront can go live' using errcode = '55000';
+  end if;
+  if v_owner <> v_actor or not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor
+      and m.role = 'owner' and m.is_active = true
+  ) then
+    raise exception 'Only the active canonical store owner can publish' using errcode = '42501';
+  end if;
+  update public.seller_storefront_configs
+  set published_config = draft_config,published_at = pg_catalog.now(),updated_at = pg_catalog.now()
+  where store_id = p_store_id;
+  if not found then raise exception 'Save a storefront draft before publishing' using errcode = '55000'; end if;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'storefront_published',
+    pg_catalog.jsonb_build_object('published_at',pg_catalog.now()));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'published_at',pg_catalog.now());
+end;
+$$;
+
+revoke all on function public.save_seller_storefront_draft(uuid,jsonb) from public,anon;
+revoke all on function public.publish_seller_storefront(uuid) from public,anon;
+grant execute on function public.save_seller_storefront_draft(uuid,jsonb) to authenticated;
+grant execute on function public.publish_seller_storefront(uuid) to authenticated;
+
+comment on table public.seller_storefront_configs is 'Versioned seller storefront draft and last published JSON snapshot; public reads expose published snapshots only.';
+
+            or pg_catalog.substring(v_section ->> 'imageUrl' from '^https://[^/]*@') is not null)) then
+      raise exception 'A storefront section has invalid fields, image URL or text limits' using errcode = '22023';
     end if;
   end loop;
 
