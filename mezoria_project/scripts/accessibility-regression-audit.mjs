@@ -32,6 +32,15 @@ const checks = [
   ['Customer notification updates cannot mark another user\'s record read', /\.eq\('id', id\)\s*\.eq\('user_id', user\.id\)/.test(customerNotifications)],
   ['Customer notifications provide live updates and manual refresh fallback', /postgres_changes/.test(customerNotifications) && /onClick=\{\(\) => void load\(\)\}/.test(customerNotifications)],
   ['Customer notification loading and errors are announced accessibly', /aria-live="polite"/.test(customerNotifications) && /role="alert"/.test(customerNotifications)]
+  ,
+  ['Customer order selection exposes its selected state to assistive technology', /aria-pressed=\{selected===o\.id\}/.test(customerOrders)],
+  ['Selected order status changes are announced politely', /<p role="status" aria-live="polite">\{active\.status/.test(customerOrders)],
+  ['Customer order history remains newest-first', /\.order\('created_at',\{ascending:false\}\)/.test(customerOrders)],
+  ['Customer proof retries use a fresh private object path and never overwrite', /crypto\.randomUUID\(\).*?\.upload\(path,proofFile,\{upsert:false/.test(customerOrders)],
+  ['Uncertain proof submission retains its private upload for reconciliation', /uploadedPath&&submissionRequestStarted/.test(customerOrders) && /keeping the private file for safe admin reconciliation/.test(customerOrders)],
+  ['Unsubmitted proof uploads are cleaned up after pre-request failure', /uploadedPath&&!submissionRequestStarted/.test(customerOrders) && /\.remove\(\[uploadedPath\]\)/.test(customerOrders)],
+  ['Order refresh ignores stale responses after unmount', /return\(\)=>\{loadSequence\.current\+=1;\}/.test(customerOrders)],
+  ['Live order channel is removed when the order page unmounts', /removeChannel\(channel\)/.test(customerOrders)]
 ];
 
 let failed = 0;
