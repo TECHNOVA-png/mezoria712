@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const migration=readFileSync(new URL('../../supabase/migrations/20261225584000_seller_custom_domains.sql',import.meta.url),'utf8');
 const edge=readFileSync(new URL('../../supabase/functions/verify-seller-store-domain/index.ts',import.meta.url),'utf8');
+const resolver=readFileSync(new URL('../../supabase/functions/resolve-seller-store-domain/index.ts',import.meta.url),'utf8');
+const host=readFileSync(new URL('../src/pages/Studio/CustomDomainHost.tsx',import.meta.url),'utf8');
 const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
@@ -24,6 +26,12 @@ const checks=[
  ['verification checks DNS TXT using an external resolver',/cloudflare-dns\.com/.test(edge)&&/type:"TXT"/.test(edge)],
  ['verification only promotes pending claims through an atomic service RPC',edge.includes('domain.status!=="pending_verification"')&&edge.includes('mark_seller_store_domain_verified')&&migration.includes('grant execute on function public.mark_seller_store_domain_verified(uuid) to service_role')],
  ['verification never marks a domain live automatically',/host routing and SSL/.test(edge)&&!/status:"active"/.test(edge)],
+ ['public host resolver maps active domains only',resolver.includes('.eq("status","active")')&&resolver.includes(".eq(\"status\",\"published\")")],
+ ['public host resolver returns only a store slug',resolver.includes('matched:true,slug:store.slug')&&!resolver.includes('verification_token')],
+ ['custom host wrapper resolves domain on page load',host.includes("resolve-seller-store-domain")&&host.includes("window.location.hostname")],
+ ['platform deployment hosts keep the main MÉZORIA app',host.includes(".vercel.app")&&host.includes(".netlify.app")&&host.includes("mezoria.com")],
+ ['custom host wrapper maps root, collection and page routes',host.includes("domainPage={page}")&&host.includes("domainCollectionSlug={collection}")],
+ ['custom storefront navigation stays on the seller domain',page.includes("const storeBasePath=domainSlug?'':'/s/'+store.slug")&&page.includes("storeBasePath+'/collections/'")],
  ['seller domain page exposes DNS challenge details',/record_name/.test(page)&&/record_value/.test(page)],
  ['seller domain page can recheck and remove claims',/verify-seller-store-domain/.test(page)&&/remove_seller_store_domain/.test(page)],
  ['seller domain route is registered',/seller-dashboard\/:storeId\/domains/.test(app)],
