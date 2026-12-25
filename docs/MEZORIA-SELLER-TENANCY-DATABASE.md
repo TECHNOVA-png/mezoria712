@@ -33,3 +33,18 @@ Status: staged migration only. This migration has NOT been applied to the produc
 7. Obtain explicit approval before applying to production.
 
 This seller domain is separate from first-party MÉZORIA customer orders/payments, customer memberships and affiliate payouts.
+
+## Atomic store creation workflow (staged)
+
+Migration `20261225070000_create_seller_store_rpc.sql` adds
+`public.create_seller_store(p_name, p_slug)`.
+
+- The function accepts only a name and slug. It never accepts an owner/user ID.
+- Caller identity is read from `auth.uid()`; anonymous calls are rejected.
+- Name and slug are trimmed and validated server-side. Slugs are lowercased.
+- One database function call creates the draft store, active owner membership and `store_created` event in the same transaction. Any failure rolls back all three writes.
+- A slug collision is returned as a controlled unique-violation error.
+- The function is SECURITY DEFINER with an empty search_path. Execute is revoked from PUBLIC/anon and granted only to authenticated.
+- The browser still has no direct table write grants. Call through the authenticated Supabase client RPC; never use a service-role key in the browser.
+
+The companion `npm run audit:seller-store-rpc` checks 16 static SQL contracts. These checks are not a substitute for PostgreSQL execution tests. Before production application, still verify function owner, schema/table privileges, RLS behavior, slug race behavior, and transaction rollback on a disposable database. No production migration or function deployment has been performed.
