@@ -29,23 +29,24 @@ export function SellerDashboard() {
   const [notice,setNotice] = useState('');
 
   const refresh = useCallback(async () => {
-    if (!supabase) { setNotice('Seller workspace is unavailable because Supabase is not configured.'); setLoading(false); return; }
+    const client = supabase;
+    if (!client) { setNotice('Seller workspace is unavailable because Supabase is not configured.'); setLoading(false); return; }
     setLoading(true);
     try {
-      const { data: membershipRows, error: membershipError } = await supabase
+      const { data: membershipRows, error: membershipError } = await client
         .from('seller_store_memberships').select('store_id,role,is_active').eq('is_active',true);
       if (membershipError) throw membershipError;
       const memberships = (membershipRows || []) as MembershipRow[];
       const ids = memberships.map(row => row.store_id);
       setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
       const financeRows = await Promise.all(memberships.filter(row => ['owner','manager','analyst'].includes(row.role)).map(async row => {
-        const { data, error } = await supabase.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});
+        const { data, error } = await client.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});
         if (error) return [row.store_id, []] as const;
         return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;
       }));
       setBalances(Object.fromEntries(financeRows));
       if (!ids.length) { setStores([]); return; }
-      const { data, error } = await supabase.from('seller_stores')
+      const { data, error } = await client.from('seller_stores')
         .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
       if (error) throw error;
       setStores((data || []) as StoreRow[]);
