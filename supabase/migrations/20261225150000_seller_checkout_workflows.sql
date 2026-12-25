@@ -85,7 +85,7 @@ declare
   v_count integer := 0;
 begin
   if v_actor is null then raise exception 'Sign in is required to place a seller-store order' using errcode = '28000'; end if;
-  if p_store_id is null or pg_catalog.jsonb_typeof(p_items) <> 'array'
+  if p_store_id is null or p_items is null or pg_catalog.jsonb_typeof(p_items) <> 'array'
      or pg_catalog.jsonb_array_length(p_items) not between 1 and 30 then
     raise exception 'Choose between 1 and 30 products from one store' using errcode = '22023';
   end if;
@@ -292,3 +292,4 @@ comment on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text)
 comment on function public.submit_seller_store_payment_proof(uuid,text,text,numeric,text,text) is
   'Buyer submits a private storage object path and transaction reference; never marks payment as verified.';
 comment on function public.review_seller_store_payment_proof(uuid,text,text) is
+  'Admin-only manual payment review; verification commits reserved inventory.';
