@@ -1,0 +1,18 @@
+import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const migration=read('../../supabase/migrations/20261225210000_seller_custom_work_orders.sql');
+const ui=read('../src/pages/Studio/SellerWorkOrdersManager.tsx');
+const app=read('../src/App.tsx');const business=read('../src/pages/Studio/SellerBusinessManager.tsx');
+assert.ok(migration.includes('seller_store_work_orders'));
+assert.ok(migration.includes('seller_store_work_order_payments'));
+assert.ok(migration.includes('measurements jsonb'));
+assert.ok(migration.includes('balance_due numeric(12,2) generated always'));
+assert.ok(migration.includes('create_seller_store_work_order'));
+assert.ok(migration.includes('update_seller_store_work_order'));
+assert.ok(migration.includes('Collect the full balance before completing'));
+assert.ok(ui.includes('Custom orders & measurements'));
+assert.ok(ui.includes('Measurements & garment details'));
+assert.ok(ui.includes('Collect & complete'));
+assert.ok(app.includes('SellerWorkOrdersManager'));
+assert.ok(business.includes('/work-orders'));
+console.log('Seller custom work-order audit passed.');
