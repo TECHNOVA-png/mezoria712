@@ -97,6 +97,43 @@ Do not create real orders, issue refunds, delete accounts or alter live inventor
 - Frontend rollback does not reverse database migrations. Use a reviewed forward-fix or documented database restore plan.
 - Launch only after CI is green for the exact production commit, database tests pass in a disposable project, secrets and Auth URLs are verified, domain TLS is active, and the owner explicitly approves release.
 
+## Verified production snapshot — 25 December 2026
+
+Read-only inspection of Supabase project `fwnhmhxwraxaitsiehtf` found the following. This is a point-in-time snapshot; re-check immediately before release.
+
+### Migration history
+
+The latest migration recorded in production is `20261223190003_atomic_payment_proof_submission`. The branch migrations dated 24–25 December are not recorded as applied, including:
+
+- `20261224220000_atomic_checkout_inventory_reservation.sql`
+- `20261224270000_lock_down_payment_proof_submission.sql`
+- `20261225050000_atomic_course_checkout.sql`
+- Seller tenancy, store checkout, payout, storefront, custom-domain and asset-storage migrations dated 25 December.
+
+### Critical RPC mismatch
+
+A read-only `pg_proc` inspection found:
+
+- `submit_payment_proof_atomic(uuid, text, text)` exists in production.
+- The branch Edge Function calls the hardened four-argument signature, adding the authenticated user ID.
+- `create_order_atomic`, `expire_checkout_inventory_reservations`, and `create_course_order_atomic` were not found in the inspected production function list.
+- `next_mezoria_affiliate_id()` exists in production.
+
+The Supabase security advisor also reports that authenticated users can execute the old three-argument `submit_payment_proof_atomic` SECURITY DEFINER function. The branch lockdown migration revokes the old signature and replaces it with a service-role-only four-argument function. Treat this as a release-blocking security issue until the migration is tested and applied through an approved release.
+
+### Production Edge Function inventory
+
+The production project currently lists active `create-order`, `create-course-order`, `submit-payment-proof`, `admin-review-order`, and `get-my-downloads` functions, among others. An active Edge Function does not prove that its required database RPC exists or that its deployed source matches the branch. Verify each deployed source/version and its database dependencies before launch.
+
+### Security advisor findings
+
+The production security advisor reports:
+
+- Leaked-password protection is disabled.
+- Four SECURITY DEFINER functions are executable by authenticated users: `admin_adjust_product_stock`, `cancel_unpaid_customer_order`, `request_order_refund`, and the legacy three-argument `submit_payment_proof_atomic`.
+
+Review each function's intended access model. Do not blanket-revoke or change these functions without tracing the current UI and workflow dependencies. The payment-proof RPC mismatch is specifically a launch blocker; the remaining findings require documented review and remediation or an explicit risk decision.
+
 ## Current status
 
 - GitHub PR #2 remains draft, open and unmerged.
