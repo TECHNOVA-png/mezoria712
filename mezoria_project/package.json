@@ -89,7 +89,8 @@
     "audit:theme-install-history": "node scripts/theme-install-history-creator-analytics-audit.mjs",
     "audit:theme-reviews": "node scripts/theme-reviews-moderation-audit.mjs",
     "audit:seller-custom-pages": "node scripts/seller-custom-pages-audit.mjs",
-    "audit:theme-creator-responses": "node scripts/theme-creator-review-responses-audit.mjs"
+    "audit:theme-creator-responses": "node scripts/theme-creator-review-responses-audit.mjs",
+    "audit:seller-page-archive": "node scripts/seller-custom-pages-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
