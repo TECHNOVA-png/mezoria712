@@ -204,3 +204,26 @@ comment on function public.create_seller_store_payout_request(uuid,numeric,text,
   'Creates a manual seller payout request and reserves available funds; does not transfer money.';
 comment on function public.admin_mark_seller_store_payout_paid(uuid,text,text) is
   'Admin records a manually completed payout with a transfer reference; no payment provider is called.';
+
+create or replace function public.admin_list_seller_store_payout_requests()
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare v_rows jsonb;
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='28000'; end if;
+  if not coalesce((select private.is_admin()),false) then raise exception 'Administrator access required' using errcode='42501'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',p.id,'store_id',p.store_id,'store_name',s.name,'requested_by',p.requested_by,
+    'amount',p.amount,'currency',p.currency,'destination',p.destination_snapshot,
+    'status',p.status,'review_note',p.review_note,'created_at',p.created_at,
+    'reviewed_at',p.reviewed_at
+  ) order by p.created_at asc),'[]'::jsonb)
+  into v_rows
+  from public.seller_store_payout_requests p
+  join public.seller_stores s on s.id=p.store_id
+  where p.status in ('requested','under_review','approved');
+  return v_rows;
+end;
+$$;
+revoke all on function public.admin_list_seller_store_payout_requests() from public,anon;
+grant execute on function public.admin_list_seller_store_payout_requests() to authenticated;
