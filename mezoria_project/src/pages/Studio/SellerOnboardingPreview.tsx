@@ -128,7 +128,7 @@ export function SellerOnboardingPreview() {
         {notice && <p role="alert" style={{ color: '#9b2c37', fontSize: 13 }}>{notice}</p>}
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 26, flexWrap: 'wrap' }}>
           <button type="button" onClick={() => { setStep(current => Math.max(0, current - 1)); setNotice(''); }} disabled={step === 0} style={{ ...buttonStyle, background: '#eee5e2', color: '#4B1024', opacity: step === 0 ? .45 : 1 }}>Back</button>
-          {step < 3 ? <button type="button" onClick={next} style={buttonStyle}>Continue</button> : <button type="button" onClick={() => { setNotice('Preview complete. No application was submitted and no data was saved.'); setStep(0); setReviewed(false); }} style={buttonStyle}>Finish preview</button>}
+          {step < 3 ? <button type="button" onClick={next} style={buttonStyle}>Continue</button> : <button type="button" disabled={!canContinue} onClick={() => { setNotice('Preview complete. No application was submitted and no data was saved.'); setStep(0); setReviewed(false); }} style={{ ...buttonStyle, opacity: canContinue ? 1 : .5, cursor: canContinue ? 'pointer' : 'not-allowed' }}>Finish preview</button>}
         </div>
       </div>
       <aside style={{ background: '#210910', color: '#F5EBDD', borderRadius: 20, padding: 22 }}>
