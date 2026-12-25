@@ -80,3 +80,32 @@ Before enabling any paid AWS service, check the selected Amplify plan and its al
 - Checkout RPC calculates the shipping fee on the server and snapshots it as `seller_store_orders.shipping_fee`; the buyer UI displays the estimate and then the authoritative order subtotal, shipping fee and total returned by the RPC.
 - Shipping fee currency must match the product currency in that order. One store has one configured shipping-fee currency at a time; stores selling both PKR and USD items must choose one currency for shipping or maintain separate storefronts until multi-currency shipping profiles are implemented.
 - No carrier label, courier rate lookup, delivery ETA, tax calculation or automated shipping booking is included.
+
+
+## Seller Business Manager (staged)
+Migration `20261225200000_seller_business_manager.sql` adds the first seller operations suite, separate from first-party MÉZORIA commerce:
+- Private per-store inventory records with quantity on hand, unit purchase cost, SKU, barcode and low-stock threshold.
+- Append-only stock movement history for opening stock, stock-in, stock-out/adjustments, POS sales and committed online orders.
+- Customer book created/updated from POS customer details.
+- Operating expense records by category and currency.
+- Separate offline POS sales and line items with payment method, discount, tax field and immutable per-item cost snapshots.
+- Automatic order/payment status timeline for online seller orders.
+- A reporting RPC for revenue, cost of goods, gross profit, expenses, platform fees and net profit by currency.
+- Seller route `/seller-dashboard/:storeId/business` with Overview, POS sale, Inventory, Expenses, Customers, Orders & tracking, and Profit reports sections. Owner/manager roles can write operational records; analyst is read-only.
+- Online checkout now consults the new business inventory when a stock record exists. It reserves quantities and commits/decrements stock only after payment verification. POS decrements the same stock table. Stock adjustment cannot reduce quantity below active online reservations.
+- Online order items snapshot unit cost when the order is created if the seller has configured an inventory cost. Historical or uncosted online sales are explicitly flagged; the dashboard does not present an inaccurate net-profit figure when cost data is missing.
+
+### Business calculation definitions
+- Revenue: verified online order product subtotal less discounts, plus paid POS subtotal less discounts. Shipping and tax are not counted as sales revenue.
+- Cost of goods sold (COGS): recorded per-unit purchase cost multiplied by sold quantity.
+- Gross profit: revenue minus COGS.
+- Net operating profit: gross profit minus recorded expenses and MÉZORIA platform fees.
+- Taxes are not included in the net-profit formula; tax reporting and jurisdiction-specific tax calculations are not implemented.
+- PKR and USD are reported separately and are never added together.
+- A report is marked incomplete when online product costs were not recorded at order time. Add unit costs before new sales; past missing costs cannot be reconstructed automatically.
+
+### Current scope limits
+- POS currently records one distinct product per sale form; database RPC accepts up to 50 distinct products and rejects duplicate product rows. A multi-line visual cart, barcode camera scanning, Bluetooth receipt printing, invoice PDF, returns/refunds, supplier purchase orders, multi-location stock, automatic accounting/tax filing and offline sync remain future work.
+- Barcode/SKU values can be recorded; the current quick lookup supports keyboard-wedge barcode scanners that type into the field. It does not yet request camera permission or scan using the camera.
+- Inventory is initially populated by seller stock adjustments. Existing published catalogue inventory values are not automatically imported into the new inventory table.
+- These migrations and screens remain branch-only. No production database migration, live checkout activation, deployment or money movement is performed here.
