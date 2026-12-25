@@ -52,7 +52,7 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return json({ error: "Sign in to access this lesson." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
