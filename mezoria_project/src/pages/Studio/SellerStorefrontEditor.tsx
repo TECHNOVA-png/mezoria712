@@ -154,7 +154,7 @@ export function SellerStorefrontEditor() {
           <button type="button" className="small-button" onClick={()=>void publish()} disabled={busy||!canPublish}>Publish saved draft</button>
           {!canPublish&&<small>Publishing unlocks after store approval; only the owner can publish.</small>}
         </div>
-        <small>{publishedAt?'Last published: '+new Date(publishedAt).toLocaleString():'This store has no published storefront snapshot yet.'} · Changes are drafts until the owner publishes.</small>
+        <small>{publishedAt?<>Last published: {new Date(publishedAt).toLocaleString()} · <Link to={'/store/'+store.slug}>View public storefront ↗</Link></>:'This store has no published storefront snapshot yet.'} · Changes are drafts until the owner publishes.</small>
       </div>
     </div>
   </main>;
