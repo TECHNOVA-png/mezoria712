@@ -37,17 +37,23 @@ Verify CORS preflight and authenticated requests from the deployed origin after 
 
 ## 4. Database release gate — DO NOT SKIP
 
-The current production database was inspected separately. The following branch migrations are not confirmed as applied to production and must not be applied blindly:
+The current production database was inspected separately. The following branch migrations are not confirmed as applied to production and must not be applied blindly. The checkout/payment critical path includes at minimum:
 
-- `20261224270000_lock_down_payment_proof_submission.sql`
-- `20261224280000_customer_order_cancellation_stock_release.sql`
-- `20261224320000_payments_authenticated_column_least_privilege.sql`
+1. `20261224220000_atomic_checkout_inventory_reservation.sql` — adds checkout idempotency and reservation fields; creates service-role-only store checkout, expiry, and rejection RPCs.
+2. `20261224270000_lock_down_payment_proof_submission.sql` — replaces the legacy three-argument payment-proof RPC with the four-argument service-role-only contract used by the branch Edge Function.
+3. `20261224280000_customer_order_cancellation_stock_release.sql` — customer cancellation and reserved-stock release hardening.
+4. `20261224320000_payments_authenticated_column_least_privilege.sql` — payment-column privilege tightening; validate frontend and Edge Function access before rollout.
+5. `20261225050000_atomic_course_checkout.sql` — creates the service-role-only course checkout RPC and relies on the shared `orders.checkout_request_id` column/index introduced by the store checkout migration.
+
+Apply and test in timestamp order, not by selecting only the migration that fixes the first visible error. Before applying any later migration, inspect its complete SQL and dependency objects against the disposable project's actual schema. Also inventory the remaining 24–25 December migrations for seller tenancy, storefronts, affiliate payouts, custom domains and asset storage; those are separate feature gates and are not automatically required to open the core MÉZORIA shop.
 
 Before any production migration:
 1. Create or select a disposable Supabase test project with matching extensions/schema and no production customer data.
 2. Restore a sanitized schema/fixture set; never copy customer payment proofs or secrets.
 3. Apply migrations in timestamp order using the Supabase CLI and inspect the SQL diff.
-4. Run payment proof validation, atomic checkout, duplicate cancellation, inventory restoration, and payment-column privilege tests.
+4. Run payment proof validation, atomic checkout, duplicate cancellation, inventory restoration, course checkout idempotency, active-enrollment rejection, and payment-column privilege tests.
+5. Verify the exact RPC signatures and grants with catalog queries: `create_order_atomic`, `expire_checkout_inventory_reservations`, `create_course_order_atomic`, and `submit_payment_proof_atomic(uuid,text,text,uuid)`. Confirm the legacy three-argument proof RPC no longer exists and browser roles cannot execute the new RPC.
+6. Deploy the matching Edge Functions only after the database contract is present: `create-order`, `create-course-order`, and `submit-payment-proof`. Then test with staging accounts and private test files; do not test against real customers or production stock.
 5. Confirm rollback/forward-repair procedures and take a verified production backup.
 6. Obtain explicit release approval before applying to production.
 
