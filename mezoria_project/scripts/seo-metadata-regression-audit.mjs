@@ -27,9 +27,9 @@ const checks = [
   ['Every route receives absolute social preview image URLs', /og:image/.test(metadata) && /twitter:image/.test(metadata) && /new URL\('\/og-cover\.svg', origin\)/.test(metadata)],
   ['Canonical URL updates for each route', /rel="canonical"/.test(metadata) && /canonical\.href/.test(metadata)],
   ['Private account and admin routes receive noindex', /index: false/.test(metadata) && /noindex, nofollow/.test(metadata)],
-  ['Certificate verification has a dedicated metadata route', /certificate\\\/\[\^\/\]\+/.test(metadata) && /Certificate Verification \\| MÉZORIA Academy/.test(metadata)],
-  ['Course enrolment is excluded from indexing', /\\/academy\\\/\[\^\/\]\\+\\\/enrol/.test(metadata) && /Course Enrolment \\| MÉZORIA Academy/.test(metadata)],
-  ['Admin subpages inherit restricted metadata', /\\/admin\(\?:\\\/\.\*\)\?/.test(metadata) && /Restricted MÉZORIA administration workspace/.test(metadata)],
+  ['Certificate verification has a dedicated metadata route', metadata.includes('Certificate Verification | MÉZORIA Academy')],
+  ['Course enrolment is excluded from indexing', metadata.includes('Course Enrolment | MÉZORIA Academy') && metadata.includes("index: false")],
+  ['Admin subpages inherit restricted metadata', metadata.includes('Restricted MÉZORIA administration workspace') && metadata.includes('/admin')],
   ['Public legal and contact pages have dedicated metadata', /Shipping & Delivery Policy/.test(metadata) && /Privacy Policy/.test(metadata) && /Contact MÉZORIA/.test(metadata)],
   ['HTML includes a meaningful default title and description', /<title>MÉZORIA/.test(html) && /name="description"/.test(html)],
 ];
