@@ -61,7 +61,7 @@ export function SellerStorefrontEditor() {
   const [reviewBody,setReviewBody]=useState('');
   const [reviewNotice,setReviewNotice]=useState('');
   const [reviewBusy,setReviewBusy]=useState(false);
-  const [customPages,setCustomPages]=useState<StoreCustomPage[]>([]);const [newPageTitle,setNewPageTitle]=useState('');const [newPageSlug,setNewPageSlug]=useState('');const [newPageDescription,setNewPageDescription]=useState('');const [newPageBody,setNewPageBody]=useState('');const [editingPageId,setEditingPageId]=useState<string|null>(null);const [pageBusy,setPageBusy]=useState(false);
+  const [customPages,setCustomPages]=useState<StoreCustomPage[]>([]);const [newPageTitle,setNewPageTitle]=useState('');const [newPageSlug,setNewPageSlug]=useState('');const [newPageDescription,setNewPageDescription]=useState('');const [newPageBody,setNewPageBody]=useState('');const [editingPageId,setEditingPageId]=useState<string|null>(null);const [pageBusy,setPageBusy]=useState(false);const [logoUploadBusy,setLogoUploadBusy]=useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -115,6 +115,24 @@ export function SellerStorefrontEditor() {
   function editCustomPage(page:StoreCustomPage){setEditingPageId(page.id);setNewPageTitle(page.title);setNewPageSlug(page.slug);setNewPageDescription(page.meta_description||'');setNewPageBody(page.content?.sections?.[0]?.body||'');setError('');setNotice('Editing '+page.title+'. Saving keeps the page in draft until you publish it again.');window.scrollTo({top:0,behavior:'smooth'});}
   async function publishCustomPage(page:StoreCustomPage,publish:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('publish_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_publish:publish});if(error)throw error;setNotice(publish?'Custom page published.':'Custom page returned to draft.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'Page publication could not be updated.');}finally{setPageBusy(false);}}
   async function archiveCustomPage(page:StoreCustomPage,archive:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('archive_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_archive:archive});if(error)throw error;setNotice(archive?'Page archived and removed from public navigation.':'Page restored as a draft. Review and publish it when ready.');if(editingPageId===page.id){setEditingPageId(null);setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');}await load();}catch(cause){setError(cause instanceof Error?cause.message:'Page archive status could not be updated.');}finally{setPageBusy(false);}}
+  async function uploadBrandLogo(file:File){
+    if(!supabase||!store||logoUploadBusy)return;
+    const allowed=new Set(['image/png','image/jpeg','image/webp']);
+    if(!allowed.has(file.type)){setError('Upload a PNG, JPG or WebP logo.');return;}
+    if(file.size>2*1024*1024){setError('Logo file must be 2 MB or smaller.');return;}
+    setLogoUploadBusy(true);setError('');setNotice('');
+    try{
+      const extension=file.type==='image/png'?'png':file.type==='image/jpeg'?'jpg':'webp';
+      const path=store.id+'/'+crypto.randomUUID()+'.'+extension;
+      const {error:uploadError}=await supabase.storage.from('seller-store-assets').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+      if(uploadError)throw uploadError;
+      const {data}=supabase.storage.from('seller-store-assets').getPublicUrl(path);
+      if(!data?.publicUrl||!data.publicUrl.startsWith('https://'))throw new Error('Uploaded logo URL could not be generated.');
+      setConfig(current=>({...current,brand:{...current.brand,logoUrl:data.publicUrl}}));
+      setNotice('Logo uploaded. Save your storefront draft to publish the change.');
+    }catch(cause){setError(cause instanceof Error?cause.message:'Logo upload failed.');}
+    finally{setLogoUploadBusy(false);}
+  }
   const canPublish=role==='owner' && store?.status==='published';
 
   function updateSection(patch:Partial<StoreSection>){
@@ -403,9 +421,12 @@ export function SellerStorefrontEditor() {
           </button>)}
         </div>
         <strong>Store identity</strong>
-        <label style={{display:'grid',gap:5,fontSize:13}}>Logo image URL (HTTPS)<input type="url" inputMode="url" maxLength={2048} placeholder="https://yourbrand.com/logo.png" value={config.brand?.logoUrl||''} onChange={event=>setConfig(current=>({...current,brand:{...current.brand,logoUrl:event.target.value.trim()}}))}/></label>
+        <label style={{display:'grid',gap:5,fontSize:13}}>Upload logo (PNG, JPG or WebP · max 2 MB)<input type="file" accept="image/png,image/jpeg,image/webp" disabled={logoUploadBusy} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadBrandLogo(file);event.currentTarget.value='';}}/></label>
+        {logoUploadBusy&&<small>Uploading logo…</small>}
+        {config.brand?.logoUrl&&<div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><img src={config.brand.logoUrl} alt="Store logo preview" style={{width:64,height:64,objectFit:'contain',borderRadius:10,border:'1px solid rgba(75,16,36,.16)',background:'#fff',padding:5}}/><button type="button" className="small-button" onClick={()=>setConfig(current=>({...current,brand:{...current.brand,logoUrl:''}}))}>Remove logo from draft</button></div>}
+        <label style={{display:'grid',gap:5,fontSize:13}}>Or logo image URL (HTTPS)<input type="url" inputMode="url" maxLength={2048} placeholder="https://yourbrand.com/logo.png" value={config.brand?.logoUrl||''} onChange={event=>setConfig(current=>({...current,brand:{...current.brand,logoUrl:event.target.value.trim()}}))}/></label>
         <label style={{display:'grid',gap:5,fontSize:13}}>Brand tagline (optional)<input type="text" maxLength={120} placeholder="A short line about your brand" value={config.brand?.tagline||''} onChange={event=>setConfig(current=>({...current,brand:{...current.brand,tagline:event.target.value}}))}/></label>
-        <small>Your logo and tagline appear on your public store and checkout. Use an image URL you own or are licensed to use.</small>
+        <small>Uploaded logos are stored in the seller asset bucket. Save your storefront draft after uploading. Only store owners, managers and designers with access can upload assets.</small>
         <strong>Brand colours</strong>
         {(['accent','background','text'] as const).map(key=><label key={key} style={{display:'grid',gap:5,fontSize:13,textTransform:'capitalize'}}>{key}<input type="text" value={config.theme[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" onChange={event=>setConfig(current=>({...current,theme:{...current.theme,[key]:event.target.value}}))}/></label>)}
         <small>Enter six-digit HEX values, e.g. #4B1024.</small>
