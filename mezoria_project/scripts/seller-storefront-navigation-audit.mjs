@@ -49,3 +49,13 @@ const seoChecks=[
 ];
 for(const [name,ok] of seoChecks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront SEO audit: '+seoChecks.length+' checks passed.');
+
+const layoutMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225170000_seller_storefront_section_layouts.sql',import.meta.url),'utf8');
+const layoutChecks=[
+ ['database allowlists standard, About, FAQ and Contact layouts',layoutMigration.includes("('standard','about','faq','contact')")],
+ ['database rejects unsupported section layouts',layoutMigration.includes('Unsupported storefront section layout')],
+ ['database validates section layout on draft writes',layoutMigration.includes('before insert or update of draft_config')]
+];
+for(const [name,ok] of layoutChecks){assert.ok(ok,name);console.log('PASS',name);}
+console.log('Seller storefront layout audit: '+layoutChecks.length+' checks passed.');
+
