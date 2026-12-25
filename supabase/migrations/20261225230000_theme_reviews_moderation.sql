@@ -40,7 +40,7 @@ create or replace function public.submit_marketplace_theme_review(
 declare v_actor uuid:=auth.uid(); v_version uuid; v_review uuid;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
- if p_theme_id is null or p_store_id is null or p_rating not between 1 and 5
+ if p_theme_id is null or p_store_id is null or p_rating is null or p_rating not between 1 and 5
   or char_length(btrim(coalesce(p_title,''))) not between 3 and 100
   or char_length(btrim(coalesce(p_body,''))) not between 20 and 2000 then
   raise exception 'Review details are invalid' using errcode='22023';
