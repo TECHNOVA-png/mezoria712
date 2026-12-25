@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived';
 type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string };
-type MembershipRow = { store_id: string; role: string; is_active: boolean };
+type MembershipRow = { store_id: string; role: string; is_active: boolean };\ntype SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
 
 const statusLabel: Record<StoreStatus,string> = {
   draft: 'Draft', in_review: 'In review', published: 'Published',
@@ -15,7 +15,7 @@ const slugify = (value: string) => value.toLowerCase().normalize('NFKD')
 
 export function SellerDashboard() {
   const [stores,setStores] = useState<StoreRow[]>([]);
-  const [roles,setRoles] = useState<Record<string,string>>({});
+  const [roles,setRoles] = useState<Record<string,string>>({});\n  const [balances,setBalances] = useState<Record<string,SellerBalance[]>>({});
   const [name,setName] = useState('');
   const [slug,setSlug] = useState('');
   const [editing,setEditing] = useState<string|null>(null);
@@ -34,7 +34,7 @@ export function SellerDashboard() {
       if (membershipError) throw membershipError;
       const memberships = (membershipRows || []) as MembershipRow[];
       const ids = memberships.map(row => row.store_id);
-      setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
+      setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));\n      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager','analyst'].includes(row.role)).map(async row => {\n        const { data, error } = await supabase.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});\n        if (error) return [row.store_id, []] as const;\n        return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;\n      }));\n      setBalances(Object.fromEntries(financeRows));
       if (!ids.length) { setStores([]); return; }
       const { data, error } = await supabase.from('seller_stores')
         .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
@@ -112,7 +112,7 @@ export function SellerDashboard() {
     {loading?<p>Loading your stores…</p>:stores.length===0?<div className="glass-panel info-panel"><p>You do not have a seller store yet. Create your first draft above to get started.</p></div>:<div style={{display:'grid',gap:16}}>
       {stores.map(store=><article className="glass-panel info-panel" key={store.id}>
         <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
-          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small></div>
+          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>{(balances[store.id] || []).length>0&&<div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>}</div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             {store.status==='draft'&&roles[store.id]==='owner'&&<button className="pill-button" disabled={busy} onClick={()=>void submitForReview(store.id)}>Submit for review</button>}
             {roles[store.id]==='owner'&&store.status!=='suspended'&&store.status!=='archived'&&<button className="small-button" disabled={busy} onClick={()=>{setEditing(editing===store.id?null:store.id);setEditName(store.name);setEditSlug(store.slug);}}>Edit profile</button>}
