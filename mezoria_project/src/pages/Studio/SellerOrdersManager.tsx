@@ -2,7 +2,7 @@ import { useCallback,useEffect,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null};
+type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;shipping_fee:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null};
 type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};quantity:number;unit_price:number;line_total:number};
 type ProofRow={id:string;order_id:string;transaction_reference:string;amount:number;currency:string;status:string;created_at:string;review_note:string|null};
 type StoreRow={id:string;name:string;status:string};
@@ -28,7 +28,7 @@ export function SellerOrdersManager(){
    if(!membership||!['owner','manager','support_readonly','analyst'].includes(membership.role))throw new Error('You do not have permission to view this store’s orders.');
    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
    if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
-   const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,total,status,payment_status,payment_method,created_at,reservation_expires_at,tracking_reference,tracking_url,fulfillment_note').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
+   const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,shipping_fee,total,status,payment_status,payment_method,created_at,reservation_expires_at,tracking_reference,tracking_url,fulfillment_note').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
    if(ordersError)throw ordersError;
    const orderIds=(orderRows||[]).map(row=>row.id);
    let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];
