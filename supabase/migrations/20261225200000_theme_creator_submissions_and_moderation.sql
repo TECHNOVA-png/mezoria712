@@ -64,6 +64,10 @@ create policy "Admins read all marketplace themes" on public.marketplace_themes
  for select to authenticated using((select private.is_admin()));
 create policy "Admins read all marketplace theme versions" on public.marketplace_theme_versions
  for select to authenticated using((select private.is_admin()));
+create policy "Creators read their own draft themes" on public.marketplace_themes
+ for select to authenticated using(publisher_user_id=auth.uid());
+create policy "Creators read their own theme versions" on public.marketplace_theme_versions
+ for select to authenticated using(exists(select 1 from public.marketplace_themes t where t.id=theme_id and t.publisher_user_id=auth.uid()));
 
 create or replace function public.create_marketplace_theme_draft(
  p_slug text,p_title text,p_description text,p_category text,p_version text,p_manifest jsonb,p_changelog text default ''
