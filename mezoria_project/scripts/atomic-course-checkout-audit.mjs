@@ -12,7 +12,7 @@ const checks=[
  ['active and completed enrolments cannot be purchased again',sql.includes("e.status = 'active'")],
  ['existing pending course orders are reused',sql.includes("'reused_pending', true")],
  ['order, course line item and pending payment are created atomically',sql.includes('insert into public.orders')&&sql.includes('insert into public.order_items')&&sql.includes('insert into public.payments')],
- ['payment remains pending until admin verification',/values\\s*\\([\\s\\S]*?'pending',\\s*v_expected_total,\\s*'PKR'/i.test(sql)&&sql.includes("'pending', v_expected_total")],
+ ['payment remains pending until admin verification',/values\s*\([\s\S]*?'pending',\s*v_expected_total,\s*'PKR'/i.test(sql)&&sql.includes("'pending', v_expected_total")],
  ['RPC is executable only by service role',sql.includes('to service_role')&&sql.includes('from public, anon, authenticated')],
  ['Edge Function invokes the atomic course-order RPC',edge.includes('rpc("create_course_order_atomic"')]
 ];
