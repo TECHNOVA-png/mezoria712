@@ -10,7 +10,7 @@ for(const [name,ok] of [
  ['store role authorization',/m\.role in\('owner','manager','designer'\)/.test(migration)],
  ['compatibility range enforcement',/v_min>1 or v_max<1/.test(migration)],
  ['declarative safe section allowlist',/not in\('hero','text','products','banner'\)/.test(migration)],
- ['reject executable theme payloads',/x \? 'script' or x \? 'html' or x \? 'sql'/.test(migration)],
+ ['reject executable theme payloads',/value \\? 'script' or value \\? 'html' or value \\? 'sql'/.test(migration)],
  ['install/remove RPC grants',/grant execute on function public\.install_seller_store_theme/.test(migration)&&/grant execute on function public\.remove_seller_store_theme/.test(migration)],
  ['seller editor loads published theme catalogue',/from\('marketplace_themes'\)/.test(editor)&&/from\('marketplace_theme_versions'\)/.test(editor)],
  ['seller editor reads store installation',/from\('seller_store_theme_installs'\)/.test(editor)],
