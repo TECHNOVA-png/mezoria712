@@ -29,6 +29,7 @@ const checks=[
 ['collection slugs are unique within a store',collectionSql.includes('seller_store_collections_slug_uidx')&&collectionSql.includes('store_id,lower(slug)')],
 ['collection writes use an authenticated role-checked RPC',collectionSql.includes('save_seller_store_collection')&&collectionSql.includes('catalog_editor')],
 ['collection publication is restricted to owner and manager',collectionSql.includes("m.role in('owner','manager')")],
+['collection activity events are included in the database allowlist',collectionSql.includes('collection_draft_saved')&&collectionSql.includes('collection_published')&&collectionSql.includes('seller_store_events_event_type_check')],
 ['public collection snapshot only includes already published store products',collectionSql.includes("p.status='published'")&&collectionSql.includes('published_product_ids=')],
 ['collection manager supports product assignment',ui.includes('collectionProductIds')&&ui.includes('save_seller_store_collection')],
 ['collection manager has separate publish action',ui.includes('publish_seller_store_collection')],
