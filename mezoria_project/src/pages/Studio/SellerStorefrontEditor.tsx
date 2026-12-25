@@ -15,6 +15,14 @@ const initialConfig: StorefrontConfig = {
   ],
 };
 const kinds: SectionKind[] = ['hero','text','products','banner'];
+const themePresets = [
+  {id:'mezoria-burgundy',name:'MÉZORIA Burgundy',accent:'#4B1024',background:'#F5EBDD',text:'#10090D'},
+  {id:'soft-neutral',name:'Soft Neutral',accent:'#76675C',background:'#F7F3EE',text:'#28231F'},
+  {id:'forest-editorial',name:'Forest Editorial',accent:'#34483E',background:'#F1F0E8',text:'#17251E'},
+  {id:'midnight',name:'Midnight',accent:'#C5A477',background:'#151216',text:'#F5EBDD'},
+  {id:'clean-monochrome',name:'Clean Monochrome',accent:'#252525',background:'#FFFFFF',text:'#171717'},
+];
+
 const colour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 
 export function SellerStorefrontEditor() {
@@ -129,6 +137,14 @@ export function SellerStorefrontEditor() {
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
         <button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button>
         <hr/>
+        <strong>Store theme presets</strong>
+        <p style={{margin:0,fontSize:12,color:'#786970'}}>Choose a starting palette. You can customise every colour below.</p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:8}}>
+          {themePresets.map(preset=><button key={preset.id} type="button" className="small-button" aria-pressed={config.theme.accent===preset.accent&&config.theme.background===preset.background&&config.theme.text===preset.text} onClick={()=>{setConfig(current=>({...current,theme:{accent:preset.accent,background:preset.background,text:preset.text}}));setNotice(preset.name+' palette applied. Save your draft to keep it.');}} style={{display:'grid',gap:7,textAlign:'left',padding:10}}>
+            <span style={{display:'flex',height:24,borderRadius:6,overflow:'hidden',border:'1px solid rgba(0,0,0,.12)'}}><span style={{background:preset.accent,flex:1}}/><span style={{background:preset.background,flex:1}}/><span style={{background:preset.text,flex:1}}/></span>
+            <span>{preset.name}</span>
+          </button>)}
+        </div>
         <strong>Brand colours</strong>
         {(['accent','background','text'] as const).map(key=><label key={key} style={{display:'grid',gap:5,fontSize:13,textTransform:'capitalize'}}>{key}<input type="text" value={config.theme[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" onChange={event=>setConfig(current=>({...current,theme:{...current.theme,[key]:event.target.value}}))}/></label>)}
         <small>Enter six-digit HEX values, e.g. #4B1024.</small>
