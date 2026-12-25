@@ -14,6 +14,7 @@ const links = [
   { label: 'Services', to: '/services' },
   { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
+  { label: 'Website Studio', to: '/website-builder' },
 ];
 
 export default function SiteShell({ children, user }: Props) {
@@ -109,7 +110,7 @@ export default function SiteShell({ children, user }: Props) {
             <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
             <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
-          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/website-builder">Website Studio</Link></div>
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
           <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link><Link to="/privacy-request">Privacy requests</Link></div>
         </div>
