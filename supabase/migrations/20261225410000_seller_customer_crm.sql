@@ -29,11 +29,11 @@ begin
    count(*)::bigint as order_count,count(*) filter(where payment_status='verified')::bigint as paid_orders,
    coalesce(sum(total) filter(where payment_status='verified'),0)::numeric as verified_spend,
    coalesce(sum(refunded),0)::numeric as refunded_total,max(created_at) as last_order_at,
-   count(*) filter(where status not in('delivered','cancelled','refunded'))::bigint as open_orders
+   count(*) filter(where status not in('completed','cancelled','refunded'))::bigint as open_orders
   from order_rows group by email_key,currency
  ), segmented as(
-  select *,case when order_count>=5 or verified_spend>=100000 then 'vip'
-   when order_count>=2 then 'repeat' else 'new' end as customer_segment from customer_rollup
+  select *,case when paid_orders>=5 or verified_spend>=100000 then 'vip'
+   when paid_orders>=2 then 'repeat' else 'new' end as customer_segment from customer_rollup
  )
  select s.customer_email,s.customer_name,s.phone,s.city,s.region,s.country,s.currency,
   s.order_count,s.paid_orders,s.verified_spend,s.refunded_total,s.last_order_at,s.open_orders,s.customer_segment
