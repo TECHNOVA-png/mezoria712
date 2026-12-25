@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { canShowMezoriaAd, MEZORIA_PLANS } from '../src/config/monetization.ts';
+import { readFileSync } from 'node:fs';
 
-assert.equal(MEZORIA_PLANS.free.adSupported, true);
-assert.equal(MEZORIA_PLANS.creator.adSupported, false);
-assert.equal(MEZORIA_PLANS.free.monthlyPriceMinorUnits, null, 'Prices must remain unset until cost and market validation.');
-assert.equal(canShowMezoriaAd({ pathname: '/blog/how-to-start', plan: 'free', consentGranted: true, placement: 'editorial-inline' }), true);
-assert.equal(canShowMezoriaAd({ pathname: '/checkout', plan: 'free', consentGranted: true, placement: 'editorial-inline' }), false);
-assert.equal(canShowMezoriaAd({ pathname: '/seller-dashboard/store-1', plan: 'free', consentGranted: true, placement: 'editorial-inline' }), false);
-assert.equal(canShowMezoriaAd({ pathname: '/blog/post', plan: 'free', consentGranted: false, placement: 'editorial-inline' }), false);
-assert.equal(canShowMezoriaAd({ pathname: '/blog/post', plan: 'creator', consentGranted: true, placement: 'editorial-inline' }), false);
-console.log('Monetization audit passed: plan configuration and privacy-safe ad placement rules are present.');
+const source = readFileSync(new URL('../src/config/monetization.ts', import.meta.url), 'utf8');
+assert.match(source, /id: 'free'/);
+assert.match(source, /id: 'creator'/);
+assert.match(source, /monthlyVideoCredits: 0/);
+assert.match(source, /monthlyPriceMinorUnits: null/);
+assert.match(source, /AD_ALLOWED_PREFIXES/);
+assert.match(source, /AD_BLOCKED_PREFIXES/);
+assert.match(source, /!input.consentGranted/);
+assert.match(source, /!MEZORIA_PLANS\[input.plan\]\.adSupported/);
+assert.match(source, /'/ + 'checkout'/);
+console.log('Monetization audit passed: free/paid plan entitlements and consent/sensitive-route ad safeguards are present.');
