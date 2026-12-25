@@ -150,7 +150,7 @@ begin
   select coalesce(p.flat_fee,0),p.free_shipping_threshold
     into v_shipping_fee,v_free_shipping_threshold
     from public.seller_store_shipping_settings p where p.store_id=p_store_id and p.enabled=true;
-  v_shipping_country := upper(btrim(p_shipping_snapshot->>'country'));
+  v_shipping_country := upper(btrim(coalesce(p_shipping_snapshot->>'country_code',p_shipping_snapshot->>'country')));
   if not found then v_shipping_fee:=0; v_free_shipping_threshold:=null; end if;
   if v_free_shipping_threshold is not null and v_subtotal >= v_free_shipping_threshold then v_shipping_fee:=0; end if;
   if v_shipping_fee > 0 and not exists (
