@@ -7,16 +7,16 @@ const edge=read('../supabase/functions/admin-activate-seller-store-domain/index.
 const ui=read('src/pages/Admin/AdminSellerDomainReview.tsx');
 const app=read('src/App.tsx');
 const checks=[
- ['Domain activation RPC is service-role-only',/activate_seller_store_domain[\\s\\S]*?coalesce\\(auth\\.role\\(\\),'?'service_role'?'?\\)/i.test(migration)],
- ['Activation only accepts DNS-verified domains',/where id=p_domain_id and status='verified' for update/i.test(migration)],
- ['Edge endpoint authenticates the caller',/auth\\.getUser\\(token\\)/.test(edge)],
- ['Edge endpoint checks admin role',/role\\?\\.role!=="admin"/.test(edge)],
- ['Edge endpoint validates UUID domain ID',/domain_id[\\s\\S]*?\[0-9a-f\]\{8\}/i.test(edge)],
- ['Edge endpoint invokes activation RPC',/rpc\\("activate_seller_store_domain"/.test(edge)],
- ['UI lists only non-removed domains',/neq\\('status','removed'\\)/.test(ui)],
- ['UI offers verified-domain activation',/row\\.status==='verified'/.test(ui)&&/admin-activate-seller-store-domain/.test(ui)],
- ['UI warns routing and SSL must be provisioned',/routing and SSL/.test(ui)],
- ['Admin page mounts domain review workspace',/AdminSellerDomainReview/.test(app)&&/AdminSellerDomainReview\\/>/.test(app)],
+ ['Activation RPC checks service_role',migration.includes("coalesce(auth.role(),'')<>'service_role'")],
+ ['Activation RPC only selects verified domains',migration.includes("where id=p_domain_id and status='verified' for update")],
+ ['Edge endpoint authenticates the caller',edge.includes('auth.getUser(token)')],
+ ['Edge endpoint checks admin role',edge.includes('role?.role!=="admin"')],
+ ['Edge endpoint validates domain UUID',edge.includes('domain_id')&&edge.includes('[0-9a-f]{8}')],
+ ['Edge endpoint invokes activation RPC',edge.includes('rpc("activate_seller_store_domain"')],
+ ['UI excludes removed domains',ui.includes("neq('status','removed')")],
+ ['UI offers verified-domain activation',ui.includes("row.status==='verified'")&&ui.includes('admin-activate-seller-store-domain')],
+ ['UI warns routing and SSL must be provisioned',ui.includes('routing and SSL')],
+ ['Admin page mounts domain review workspace',app.includes('AdminSellerDomainReview')&&app.includes('<AdminSellerDomainReview/>')],
 ];
 let failed=0;for(const [name,ok] of checks){console.log((ok?'PASS':'FAIL')+' '+name);if(!ok)failed++;}
 if(failed)process.exitCode=1;else console.log('Admin seller domain review audit passed ('+checks.length+' checks).');
