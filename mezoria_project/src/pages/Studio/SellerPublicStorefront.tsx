@@ -6,13 +6,16 @@ type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
 type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard'|'about'|'faq'|'contact';title:string;body:string;imageUrl?:string};
 type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
+type PublicCollection={id:string;published_title:string;published_slug:string;published_description:string;published_product_ids:string[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
 export function SellerPublicStorefront(){
- const {slug='',page=''}=useParams();
+ const {slug='',page='',collectionSlug=''}=useParams();
  const [store,setStore]=useState<Store|null>(null);
  const [config,setConfig]=useState<Config|null>(null);
  const [products,setProducts]=useState<Product[]>([]);
+ const [collections,setCollections]=useState<PublicCollection[]>([]);
+ const [activeCollection,setActiveCollection]=useState<PublicCollection|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  useEffect(()=>{
@@ -25,14 +28,21 @@ export function SellerPublicStorefront(){
     if(storeError)throw storeError;if(!storeData)throw new Error('This storefront is not available.');
     const {data:configData,error:configError}=await supabase.from('seller_storefront_configs').select('published_config').eq('store_id',storeData.id).maybeSingle();
     if(configError)throw configError;if(!configData?.published_config)throw new Error('This storefront has not been published yet.');
-    const {data:productData,error:productError}=await supabase.from('seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,published_title,published_slug,published_description,published_product_ids').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    if(collectionError)throw collectionError;
+    const collectionList=(collectionData||[]) as PublicCollection[];
+    const chosenCollection=collectionSlug?collectionList.find(item=>item.published_slug===collectionSlug):null;
+    if(collectionSlug&&!chosenCollection)throw new Error('This collection is not available.');
+    let productQuery=supabase.from('seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    if(chosenCollection)productQuery=productQuery.in('id',chosenCollection.published_product_ids.length?chosenCollection.published_product_ids:['00000000-0000-0000-0000-000000000000']);
+    const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
-    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);}
+    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);}
    }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Storefront could not be loaded.');}
    finally{if(active)setLoading(false);}
   }
   void load();return()=>{active=false};
- },[slug]);
+ },[slug,collectionSlug]);
  useEffect(()=>{
   if(!store||!config)return;
   const script=document.createElement('script');
@@ -89,7 +99,7 @@ export function SellerPublicStorefront(){
  const requestedLayout=pageLayouts[page.toLowerCase()];
  const pageSections=requestedLayout?config.sections.filter(section=>section.layout===requestedLayout):config.sections;
  const isPageRoute=Boolean(page);
- const pageMissing=isPageRoute&&(!requestedLayout||pageSections.length===0);
+ const pageMissing=(isPageRoute&&(!requestedLayout||pageSections.length===0))||(Boolean(collectionSlug)&&!activeCollection);
  const pageSlug=(section:Section)=>section.layout&&['about','faq','contact'].includes(section.layout)?section.layout:'';
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={'/s/'+store.slug}>Return to storefront</Link></div></main>;
@@ -103,6 +113,8 @@ export function SellerPublicStorefront(){
   </header>
   <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
    {isPageRoute&&<p style={{paddingTop:18}}><Link to={'/s/'+store.slug} style={{color:theme.accent}}>← Back to {store.name}</Link></p>}
+   {!isPageRoute&&collections.length>0&&<nav aria-label="Product collections" style={{display:'flex',gap:10,flexWrap:'wrap',padding:'18px 0'}}>{collections.map(item=><Link key={item.id} to={'/s/'+store.slug+'/collections/'+encodeURIComponent(item.published_slug)} style={{color:theme.accent,border:'1px solid currentColor',borderRadius:999,padding:'8px 13px',textDecoration:'none'}}>{item.published_title}</Link>)}</nav>}
+   {activeCollection&&<header style={{padding:'28px 0',borderBottom:'1px solid currentColor'}}><small style={{letterSpacing:2}}>COLLECTION</small><h1 style={{fontFamily:'Georgia,serif',fontSize:'clamp(30px,5vw,48px)'}}>{activeCollection.published_title}</h1><p>{activeCollection.published_description}</p></header>}
    {pageSections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
     <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.layout||section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
