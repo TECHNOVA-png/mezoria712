@@ -35,7 +35,6 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role access required' using errcode = '42501';
   end if;
-
   if p_checkout_request_id is null or p_user_id is null or p_course_id is null then
     raise exception 'Checkout request, customer, and course are required' using errcode = '22023';
   end if;
@@ -46,15 +45,11 @@ begin
     raise exception 'Invalid course total or exchange rate' using errcode = '22023';
   end if;
 
-  -- Serialize retries and concurrent orders for this customer/course pair.
   perform pg_advisory_xact_lock(hashtextextended(p_checkout_request_id::text, 0));
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_course_id::text, 0));
 
-  select * into v_existing
-    from public.orders
-   where checkout_request_id = p_checkout_request_id
-   for update;
-
+  select * into v_existing from public.orders
+   where checkout_request_id = p_checkout_request_id for update;
   if found then
     if v_existing.user_id is distinct from p_user_id then
       raise exception 'Checkout request key belongs to another customer' using errcode = '42501';
@@ -62,29 +57,23 @@ begin
     return jsonb_build_object(
       'success', true, 'replayed', true, 'order_id', v_existing.id,
       'total', v_existing.total, 'currency', v_existing.currency,
-      'payment_method', v_existing.payment_provider
+      'payment_method', v_existing.payment_provider,
+      'payment_instructions', v_existing.metadata->>'payment_instructions'
     );
   end if;
 
-  select * into v_course
-    from public.courses
-   where id = p_course_id
-   for update;
-
+  select * into v_course from public.courses where id = p_course_id for update;
   if not found or v_course.status <> 'published' then
     raise exception 'This course is no longer available for enrolment' using errcode = 'P0002';
   end if;
 
   if exists (
     select 1 from public.enrollments e
-     where e.user_id = p_user_id
-       and e.course_id = p_course_id
-       and e.status = 'active'
+     where e.user_id = p_user_id and e.course_id = p_course_id and e.status = 'active'
   ) then
     raise exception 'You are already enrolled in this course' using errcode = '23505';
   end if;
 
-  -- Reuse an existing pending checkout rather than creating duplicate payment requests.
   select o.* into v_existing
     from public.orders o
     join public.payments p on p.order_id = o.id
@@ -101,7 +90,8 @@ begin
     return jsonb_build_object(
       'success', true, 'reused_pending', true, 'order_id', v_existing.id,
       'total', v_existing.total, 'currency', v_existing.currency,
-      'payment_method', v_existing.payment_provider
+      'payment_method', v_existing.payment_provider,
+      'payment_instructions', v_existing.metadata->>'payment_instructions'
     );
   end if;
 
@@ -112,7 +102,6 @@ begin
   else
     raise exception 'Unsupported course currency' using errcode = '22023';
   end if;
-
   if v_expected_total is null or v_expected_total <= 0
      or round(p_total, 2) <> v_expected_total then
     raise exception 'Course price changed during checkout. Refresh and try again' using errcode = '22023';
@@ -149,7 +138,8 @@ begin
   return jsonb_build_object(
     'success', true, 'replayed', false, 'reused_pending', false,
     'order_id', v_order.id, 'total', v_order.total,
-    'currency', v_order.currency, 'payment_method', v_order.payment_provider
+    'currency', v_order.currency, 'payment_method', v_order.payment_provider,
+    'payment_instructions', v_order.metadata->>'payment_instructions'
   );
 end;
 $$;
