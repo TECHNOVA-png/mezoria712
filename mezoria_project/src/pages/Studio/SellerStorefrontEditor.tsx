@@ -93,7 +93,7 @@ export function SellerStorefrontEditor() {
     const id=kind+'-'+crypto.randomUUID().slice(0,8);
     const defaults:Record<SectionKind,[string,string]>={hero:['Your brand headline','A short introduction to your store.'],text:['Tell your story','Share more about your brand.'],products:['Featured collection','Your selected products will appear here.'],banner:['A note for your visitors','Add an announcement or offer.']};
     const [defaultTitle,defaultBody]=defaults[kind];
-    const templates={about:['About the brand','Share your story, values and what makes your products different.'],faq:['Frequently asked questions','What is your delivery time? | Add your answer here.\nHow can I contact you? | Add your answer here.'],contact:['Get in touch','Add your business email, support hours and preferred contact method.']};
+    const templates:Record<'about'|'faq'|'contact',[string,string]>={about:['About the brand','Share your story, values and what makes your products different.'],faq:['Frequently asked questions','What is your delivery time? | Add your answer here.\nHow can I contact you? | Add your answer here.'],contact:['Get in touch','Add your business email, support hours and preferred contact method.']};
     const [title,body]=layout!=='standard'&&layout in templates?templates[layout as keyof typeof templates]:[defaultTitle,defaultBody];
     setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body,imageUrl:'',layout}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
   }
