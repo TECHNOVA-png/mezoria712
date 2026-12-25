@@ -13,6 +13,7 @@ for(const [name,ok] of [
  ['creator portal exposes approved release history',/marketplace_theme_versions/.test(portal)&&/status','published'/.test(portal)],
  ['creator portal creates rollback as new submission',/rpc\('create_marketplace_theme_rollback_draft'/.test(portal)&&/Restore a previous release/.test(portal)],
  ['creator portal can withdraw pending submission',/rpc\('withdraw_marketplace_theme_submission'/.test(portal)&&/Withdraw pending submission/.test(portal)],
+ ['admin moderation timeline shows recent archive and review actions',/marketplace_theme_review_events/.test(portal)&&/Moderation activity/.test(portal)],
  ['admin portal exposes delisting and licence register',/rpc\('archive_marketplace_theme'/.test(portal)&&/Creator licence register/.test(portal)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme release lifecycle audit passed.');
