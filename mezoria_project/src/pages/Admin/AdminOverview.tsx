@@ -4,6 +4,7 @@ import { supabase } from '../../config/supabase';
 type OrderRow = { created_at: string; total: number | string | null; currency: string | null; status: string };
 type ActivityRow = { created_at: string; status?: string };
 type RegistrationRow = { created_at: string };
+type FinanceRiskRow = { reconciliation_status: string; amount?: number; gross_refund?: number; currency: string };
 type Stats = {
   products: number; courses: number; orders: number; pendingOrders: number; paidOrders: number;
   registrations: number; newMessages: number; affiliates: number; clicks30d: number; conversions30d: number;
@@ -26,6 +27,7 @@ export function AdminOverview() {
   const [registrationRows, setRegistrationRows] = useState<RegistrationRow[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const [financeRisk, setFinanceRisk] = useState<{ payouts: FinanceRiskRow[]; refunds: FinanceRiskRow[] } | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) { setBusy(false); setError('Supabase is not configured.'); return; }
@@ -66,6 +68,14 @@ export function AdminOverview() {
         conversions30d: recentConversions.filter(x => !x.status || ['paid', 'approved', 'completed'].includes(x.status)).length,
         revenueByCurrency,
       });
+      // Finance risk panels are best-effort: staged finance migrations must not blank the core overview.
+      const [payoutRisk, refundRisk] = await Promise.allSettled([
+        supabase.rpc('admin_list_seller_payout_reconciliation'),
+        supabase.rpc('admin_list_seller_refund_reconciliation'),
+      ]);
+      const payouts = payoutRisk.status === 'fulfilled' && !payoutRisk.value.error && Array.isArray(payoutRisk.value.data) ? payoutRisk.value.data as FinanceRiskRow[] : [];
+      const refunds = refundRisk.status === 'fulfilled' && !refundRisk.value.error && Array.isArray(refundRisk.value.data) ? refundRisk.value.data as FinanceRiskRow[] : [];
+      setFinanceRisk(payoutRisk.status === 'fulfilled' && !payoutRisk.value.error && refundRisk.status === 'fulfilled' && !refundRisk.value.error ? { payouts, refunds } : null);
     } catch (cause) {
       setError(cause instanceof Error ? 'Business overview could not be refreshed: ' + cause.message : 'Business overview could not be refreshed. Please retry.');
     } finally {
@@ -126,6 +136,17 @@ export function AdminOverview() {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, marginTop: 12 }}>
         <span>■ Orders</span><span>■ Registrations</span><span style={{ color: '#C5A477' }}>■ Affiliate clicks</span><span style={{ color: '#887A8A' }}>■ Conversions</span>
       </div>
+    </article>
+    <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
+      <h3>Seller finance risk · reconciliation</h3>
+      {financeRisk ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12 }}>
+        <div><small>Payout ledger exceptions</small><strong style={{ display: 'block', fontSize: 25 }}>{financeRisk.payouts.filter(row => row.reconciliation_status !== 'matched').length}</strong></div>
+        <div><small>Refund ledger exceptions</small><strong style={{ display: 'block', fontSize: 25 }}>{financeRisk.refunds.filter(row => row.reconciliation_status !== 'matched').length}</strong></div>
+        {(['PKR', 'USD'] as const).map(currency => <div key={currency}><small>{currency} exception exposure</small><strong style={{ display: 'block', fontSize: 19 }}>{money(
+          financeRisk.payouts.filter(row => row.currency === currency && row.reconciliation_status !== 'matched').reduce((sum, row) => sum + Number(row.amount || 0), 0) +
+          financeRisk.refunds.filter(row => row.currency === currency && row.reconciliation_status !== 'matched').reduce((sum, row) => sum + Number(row.gross_refund || 0), 0), currency)}</strong></div>)}
+      </div> : <p>Finance reconciliation summary is unavailable. Open the payout/refund review queues to inspect their status.</p>}
+      <small style={{ opacity: .7 }}>Exception exposure combines recorded payout and refund amounts; currencies stay separate. This is an audit indicator, not a cash balance or transfer instruction.</small>
     </article>
     <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
       <h3>Recorded paid revenue · last 30 days</h3>
