@@ -7,6 +7,7 @@ const host=readFileSync(new URL('../src/pages/Studio/CustomDomainHost.tsx',impor
 const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
+const workflow=readFileSync(new URL('../../.github/workflows/mezoria-feature-build.yml',import.meta.url),'utf8');
 const checks=[
  ['active domain claims are globally unique while removed claims can be reclaimed',migration.includes('create unique index if not exists seller_store_domains_domain_reserved_uidx')&&migration.includes("where status <> 'removed'")],
  ['domain claims are tenant scoped',/store_id uuid not null references public\.seller_stores/.test(migration)],
@@ -35,6 +36,7 @@ const checks=[
  ['seller domain page exposes DNS challenge details',/record_name/.test(page)&&/record_value/.test(page)],
  ['seller domain page can recheck and remove claims',/verify-seller-store-domain/.test(page)&&/remove_seller_store_domain/.test(page)],
  ['seller domain route is registered',/seller-dashboard\/:storeId\/domains/.test(app)],
+ ['both custom-domain Edge Functions are type-checked in CI',workflow.includes('deno check supabase/functions/verify-seller-store-domain/index.ts')&&workflow.includes('deno check supabase/functions/resolve-seller-store-domain/index.ts')],
  ['seller dashboard links to domain settings',/Custom domain & DNS/.test(dashboard)],
 ];
 for(const [name,passed] of checks)assert.equal(passed,true,'Seller custom-domain audit failed: '+name);
