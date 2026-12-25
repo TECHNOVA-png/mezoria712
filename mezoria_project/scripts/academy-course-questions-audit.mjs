@@ -13,6 +13,8 @@ for(const [name,condition] of [
  ['title and body validation',/question_title text not null[\s\S]*question_body text not null/.test(migration)],
  ['bounded learner inputs',/maxLength=\{4000\}/.test(component)],
  ['realtime refresh',/postgres_changes/.test(component)],
- ['learner Q&A integration',/<CourseQuestions courseId=\{course\.id\} userId=\{userId\}\/>/.test(learner)]
+ ['learner Q&A integration',/<CourseQuestions courseId=\{course\.id\} userId=\{userId\}\/>/.test(learner)],
+ ['admin answer manager',/Publish answer/.test(manager)],
+ ['admin panel integration',/<CourseQuestionsManager\/>/.test(app)]
 ]){assert.ok(condition,name+' missing');}
 console.log('Academy course Q&A audit passed: 11 assertions');
