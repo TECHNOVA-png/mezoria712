@@ -11,6 +11,7 @@ const checks=[
  ['only owner or manager can mark orders ordered or cancelled',/role in\('owner','manager'\)/.test(sql)&&/Only ordered or cancelled transitions/.test(sql)],
  ['receiving is restricted to open orders and outstanding quantities',/status not in\('ordered','partially_received'\)/.test(sql)&&/p_quantity>v_item.quantity_ordered-v_item.quantity_received/.test(sql)],
  ['receiving atomically updates SKU or base stock and writes journal',/update public.seller_store_product_variants set inventory=v_next/.test(sql)&&/seller_store_variant_inventory_movements/.test(sql)&&/seller_store_inventory_movements/.test(sql)],
+ ['receiving refuses archived product and variant records',/product_id=v_item.product_id and status<>'archived' for update/.test(sql)&&/where id=v_item.product_id and store_id=p_store_id and status<>'archived' for update/.test(sql)],
  ['order status is derived from outstanding quantities',/partially_received/.test(sql)&&/then 'received'/.test(sql)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Supplier purchase order audit failed: '+name);
