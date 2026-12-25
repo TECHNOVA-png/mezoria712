@@ -245,3 +245,24 @@ begin
 end;
 $$;
 
+
+-- Public storefront stock summary exposes availability only, never reservation or order data.
+create or replace function public.get_seller_store_variant_stock(
+ p_store_id uuid,p_product_ids uuid[]
+) returns table(variant_id uuid,available_stock integer)
+language sql stable security definer set search_path='' as $$
+ select v.id,greatest(0,v.inventory-coalesce((
+  select sum(r.quantity)::integer from public.seller_store_inventory_reservations r
+  where r.variant_id=v.id and
+   (r.status='committed' or (r.status='reserved' and r.expires_at>pg_catalog.now()))
+ ),0))::integer
+ from public.seller_store_product_variants v
+ join public.seller_store_products p on p.id=v.product_id and p.store_id=v.store_id
+ join public.seller_stores s on s.id=v.store_id
+ where v.store_id=p_store_id and v.product_id=any(p_product_ids)
+  and v.status='published' and p.status='published' and s.status='published'
+  and p_store_id is not null and p_product_ids is not null
+  and pg_catalog.cardinality(p_product_ids) between 1 and 100;
+$$;
+revoke all on function public.get_seller_store_variant_stock(uuid,uuid[]) from public;
+grant execute on function public.get_seller_store_variant_stock(uuid,uuid[]) to anon,authenticated;
