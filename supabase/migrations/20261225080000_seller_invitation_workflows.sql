@@ -51,19 +51,28 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_user_id uuid := auth.uid();
   v_user_email text;
+  v_email_confirmed_at timestamptz;
+  v_store_status text;
   v_invitation public.seller_store_invitations%rowtype;
 begin
   if v_user_id is null then raise exception 'Authentication required' using errcode = '28000'; end if;
   if p_invitation_id is null or p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'Invalid invitation details' using errcode = '22023';
   end if;
-  select lower(u.email) into v_user_email from auth.users u where u.id=v_user_id;
-  if v_user_email is null then raise exception 'Account email is required' using errcode = '28000'; end if;
+  select lower(u.email), u.email_confirmed_at into v_user_email, v_email_confirmed_at
+  from auth.users u where u.id=v_user_id;
+  if v_user_email is null or v_email_confirmed_at is null then
+    raise exception 'A verified account email is required' using errcode = '28000';
+  end if;
   select * into v_invitation from public.seller_store_invitations i where i.id=p_invitation_id for update;
   if not found or v_invitation.token_hash<>p_token_hash then raise exception 'Invitation is invalid' using errcode = '22023'; end if;
   if v_invitation.status<>'pending' then raise exception 'Invitation is no longer pending' using errcode = '55000'; end if;
   if v_invitation.expires_at<=pg_catalog.now() then raise exception 'Invitation has expired' using errcode = '55000'; end if;
   if v_invitation.email<>v_user_email then raise exception 'Sign in with the invited email address' using errcode = '42501'; end if;
+  select s.status into v_store_status from public.seller_stores s where s.id=v_invitation.store_id for update;
+  if v_store_status is null or v_store_status in ('suspended','archived') then
+    raise exception 'This store is not accepting invitations' using errcode = '55000';
+  end if;
   if exists(select 1 from public.seller_store_memberships m where m.store_id=v_invitation.store_id and m.user_id=v_user_id) then
     raise exception 'You already have a membership record for this store' using errcode = '23505';
   end if;
