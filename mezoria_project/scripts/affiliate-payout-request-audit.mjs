@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const migration=fs.readFileSync(new URL('../../../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql',import.meta.url),'utf8');
-const endpoint=fs.readFileSync(new URL('../../../supabase/functions/affiliate-request-payout/index.ts',import.meta.url),'utf8');
+const migration=fs.readFileSync(new URL('../../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql',import.meta.url),'utf8');
+const endpoint=fs.readFileSync(new URL('../../supabase/functions/affiliate-request-payout/index.ts',import.meta.url),'utf8');
 const checks=[
  ['payout RPC requires an authenticated user',migration.includes('auth.uid() is null')],
  ['payout RPC locks the affiliate row',migration.includes('for update')],
