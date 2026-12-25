@@ -9,7 +9,7 @@ const plans = [
 ];
 
 const cardStyle: CSSProperties = { background: '#fffaf4', border: '1px solid rgba(75,16,36,.12)', borderRadius: 18, padding: 20 };
-const muted: React.CSSProperties = { color: '#786970', lineHeight: 1.65 };
+const muted: CSSProperties = { color: '#786970', lineHeight: 1.65 };
 
 export function WebsiteBuilderLanding() {
   return <main style={{ color: '#24151b' }}>
