@@ -1,0 +1,109 @@
+# MÉZORIA Seller Portal — 45-Step Implementation Track
+
+Status: discovery and implementation sequencing. This document is not a claim that seller stores, seller billing, a ledger, or payouts are implemented.
+
+Branch: `feature/mezoria-chatbot-panels-20261221`
+PR: #2 (draft/open; merge and deployment are separate approval gates).
+
+## Verified repository facts
+
+- The application is React + TypeScript + Vite with Supabase.
+- The main route table is in `mezoria_project/src/App.tsx`.
+- Existing routes include customer dashboard, orders, membership, affiliate and a single administrator area. No seller portal, store switcher, website editor, theme market or tenant storefront route is currently registered in the inspected route table.
+- The `/admin` page checks the signed-in user's `user_roles.role === 'admin'` before rendering administrator functions.
+- Existing `MembershipCentre` and `MembershipManager` use `membership_plans` and `memberships`. These are existing customer membership records and must not be silently repurposed as seller subscriptions.
+- Existing order/payment flow is designed around MÉZORIA's own products and manual payment review. It is not yet a verified multi-merchant marketplace settlement system.
+- Existing migrations include atomic customer shop checkout, payment-proof hardening, privacy request controls, least-privilege payment reads and atomic Academy checkout. The branch contains migrations that have not been approved/applied to production.
+- Existing app auth is Supabase Auth. Seller and store access must be checked server-side and through RLS; hiding a route in React is not authorization.
+- Current proposed plan names Explorer, Starter, Growth, Pro and Partner/Creator are product concepts only. No seller price, commission or withdrawal charge is approved or active.
+
+## Architecture boundaries
+
+1. Keep the first-party MÉZORIA shop and its customer order/payment flow intact.
+2. Keep customer memberships separate from seller subscriptions.
+3. Keep seller sale proceeds, theme creator proceeds and MÉZORIA first-party revenue as separate accounting domains.
+4. Never treat a browser-supplied balance, fee, order total, seller ID, store ID or payout status as authoritative.
+5. Use integer minor units and an immutable, idempotent ledger.
+6. Start with a no-money demo/simulation. Do not collect a subscription, deduct a commission or initiate a payout until provider, legal, tax and test-environment gates are cleared.
+7. The seller dashboard must be useful without pretending that payout rails or marketplace settlement are available in every country.
+8. Do not create or charge a paid Supabase test branch until the owner explicitly approves the previously disclosed $0.01344/hour cost.
+
+## The 45-step track
+
+### A. Repository and access foundation
+
+1. Reconfirm PR head SHA and branch before every write.
+2. Check latest push and pull-request workflow runs; record pending/failure/success accurately.
+3. Inventory the current route table and identify route ownership.
+4. Confirm the existing admin role gate and preserve it.
+5. Define seller eligibility separately from administrator and customer roles.
+6. Define store owner, store member and platform administrator permissions.
+7. Add server-side authorization contracts for every seller mutation.
+8. Define tenant isolation test cases before creating tenant tables.
+
+### B. Store and seller foundation
+
+9. Design the `stores` record with owner, slug, status, locale and timestamps.
+10. Design `store_members` with explicit roles and invitation lifecycle.
+11. Design store slug reservation and collision handling.
+12. Design store status transitions: draft, review, published, suspended and archived.
+13. Define a store switcher data contract that returns only stores the current user may access.
+14. Define store settings and public storefront metadata.
+15. Define tenant-scoped activity events and audit retention.
+16. Define a safe public storefront resolver that never accepts arbitrary table names or tenant ownership from the browser.
+
+### C. Theme and page foundation
+
+17. Define a versioned, allowlisted JSON component schema for themes and pages.
+18. Define theme metadata, preview assets, compatibility version and licence terms.
+19. Define theme submission and administrator review states.
+20. Define theme purchase/licence records separately from merchant sales.
+21. Define immutable published page snapshots and rollback metadata.
+22. Define editor autosave/version conflict behaviour.
+23. Define a mobile-first preview contract.
+24. Prohibit arbitrary uploaded JavaScript, executable HTML and unreviewed server code in themes.
+
+### D. Seller plans and transparent monetization
+
+25. Create a seller-specific plan catalogue; do not reuse `membership_plans`.
+26. Define seller subscription lifecycle and cancellation/renewal terms.
+27. Define versioned platform fee schedules with effective dates and approval metadata.
+28. Define fee disclosure acceptance before seller activation and before fee changes take effect.
+29. Define commission basis for captured/verified eligible sales, discounts, refunds and partial refunds.
+30. Define separate theme creator revenue-share accounting.
+31. Define country/currency eligibility only after provider and legal review.
+32. Keep all proposed rates and plan prices inactive until explicit owner approval.
+
+### E. Ledger and withdrawal controls
+
+33. Design immutable double-entry or balanced debit/credit ledger records in integer minor units.
+34. Add idempotency keys and unique source references to prevent duplicate credits/debits.
+35. Define pending, reserved, available and paid-out balance calculations from ledger entries.
+36. Define payout destination verification, masking and change cooldown.
+37. Define withdrawal request preview with gross amount, every fee, net amount and destination.
+38. Define manual review states, two-person approval thresholds and reconciliation evidence.
+39. Define payout failure/reversal handling with compensating ledger entries; never edit historical entries.
+40. Define seller CSV exports that omit secrets and other tenants' data.
+
+### F. Quality, launch and operations
+
+41. Add RLS tests proving Seller A cannot read or mutate Seller B's stores, pages, orders, ledger or payout data.
+42. Add server/RPC tests proving clients cannot set fees, balances, payment verification or payout status.
+43. Add concurrency, idempotency, refund, rounding and failed-payout regression tests.
+44. Run the release audit, build, route audit, browser smoke tests and manual-payment regression tests in a disposable environment.
+45. Launch only a no-money preview first; require explicit approval for any production migration, billing activation, provider connection, payout or deployment.
+
+## Immediate next engineering actions
+
+- Inspect the base schema and all relevant RLS policies for profiles, user_roles, orders, order_items, payments, memberships and audit_logs.
+- Decide whether existing first-party products/orders can be safely generalized or whether tenant commerce needs separate tables. Do not duplicate or repurpose existing records by assumption.
+- Build the seller portal shell and store switcher only after the access contract and data model are reviewed.
+- Build demo ledger fixtures with a visible DEMO label before any real money integration.
+- Keep the existing first-party shop, Academy checkout and manual payment verification regression suite green.
+
+## Approval gates
+
+- No merge or deployment without explicit approval.
+- No production migration or Edge Function deployment without explicit approval.
+- No live seller charges, commissions, subscriptions or payouts without explicit approval and provider/legal review.
+- No paid test branch creation without explicit approval of its hourly cost.
