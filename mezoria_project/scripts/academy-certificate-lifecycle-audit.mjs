@@ -22,6 +22,16 @@ const checks=[
  ['admin centre reads certificate event history',/from\('course_certificate_events'\)/.test(admin)],
  ['admin centre uses guarded issue and revoke RPCs',/rpc\('admin_review_course_certificate'/i.test(admin)&&/rpc\('admin_revoke_course_certificate'/i.test(admin)],
  ['public verification validates the certificate code format',/\^MZ-CERT-\[A-F0-9\]\{12\}\$/.test(verify)]
+ ['certificate reapplication rejects malformed UTF-8',reapply.includes('new TextDecoder("utf-8", { fatal: true })')],
+ ['certificate reapplication trims bearer tokens',reapply.includes('?.[1]?.trim()')],
+ ['certificate reapplication accepts only enrollment_id',reapply.includes('key !== "enrollment_id"')],
+ ['certificate reapplication requires active user-owned enrollment',reapply.includes('.eq("id", enrollmentId).eq("user_id", user.id).eq("status", "active")')],
+ ['certificate reapplication checks every lesson',reapply.includes('Complete every lesson before reapplying')],
+ ['certificate reapplication checks every required quiz',reapply.includes('Pass every required quiz before reapplying')],
+ ['quiz submission trims bearer tokens',quiz.includes('?.[1]?.trim()')],
+ ['quiz submission rejects unsupported top-level fields',quiz.includes('key !== "quiz_id" && key !== "answers"')],
+ ['quiz submission rejects unsupported answer fields',quiz.includes('key !== "question_id" && key !== "selected_option"')],
+ ['quiz submission validates malformed UTF-8 strictly',quiz.includes('new TextDecoder("utf-8", { fatal: true })')]
 ];
 let failed=0;
 for(const [label,ok] of checks){console.log((ok?'PASS':'FAIL')+' '+label);if(!ok)failed++;}
