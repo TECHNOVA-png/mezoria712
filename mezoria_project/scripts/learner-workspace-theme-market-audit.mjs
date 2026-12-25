@@ -18,4 +18,10 @@ assert.match(learning, /slice\(0,3000\)/, 'Stored notes must be bounded when loa
 assert.match(learning, /loadedNotesUserId!==userId/, 'Notes must not be written until the matching learner data is loaded.');
 assert.match(learning, /addEventListener\('storage'/, 'Study notes must sync between tabs for the same browser profile.');
 assert.match(learning, /bookmarks · .*notes/, 'The learner dashboard must summarise saved study items.');
-console.log('Learner workspace and theme marketplace audit passed (14 assertions).');
+assert.match(learning, /function parseLessonTools/, 'Stored study notes must be parsed defensively.');
+assert.match(learning, /slice\(0,3000\)/, 'Stored notes must be bounded when loaded from browser storage.');
+assert.match(learning, /loadedNotesUserId!==userId/, 'Notes must not be written before the matching learner data loads.');
+assert.match(learning, /addEventListener\('storage'/, 'Study notes must sync across tabs in the same browser profile.');
+assert.match(themes, /const active = visible\.find\(theme => theme\.id === selected\) \|\| visible\[0\] \|\| null/, 'Empty search results must not display an unrelated theme.');
+assert.match(themes, /Clear filters/, 'Theme filters must have a one-click reset.');
+console.log('Learner workspace and theme marketplace audit passed (20 assertions).');
