@@ -1,6 +1,8 @@
 -- Buyer-initiated seller-store returns. Approval is not a money transfer;
 -- actual refunds continue through the existing seller refund ledger RPC.
-alter table public.seller_store_orders add column if not exists completed_at timestamptz;
+alter table public.seller_store_orders
+ add column if not exists completed_at timestamptz,
+ add column if not exists cancellation_reason text check(cancellation_reason is null or char_length(cancellation_reason)<=500);
 update public.seller_store_orders set completed_at=updated_at
  where status='completed' and completed_at is null;
 create or replace function private.set_seller_store_order_completed_at()
@@ -93,3 +95,31 @@ revoke all on function public.submit_seller_store_return_request(uuid,text,text)
 grant execute on function public.submit_seller_store_return_request(uuid,text,text) to authenticated;
 revoke all on function public.review_seller_store_return_request(uuid,text,text) from public,anon;
 grant execute on function public.review_seller_store_return_request(uuid,text,text) to authenticated;
+
+-- Buyers may cancel only unpaid awaiting-payment orders. A submitted proof or
+-- verified payment requires support; committed inventory is never released here.
+create or replace function public.cancel_unpaid_seller_store_order(
+ p_order_id uuid,p_reason text default 'Buyer requested cancellation'
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_actor uuid:=auth.uid();v_order public.seller_store_orders%rowtype;v_released integer:=0;v_reason text;
+begin
+ if v_actor is null then raise exception 'Sign in is required' using errcode='28000';end if;
+ v_reason:=left(btrim(coalesce(p_reason,'Buyer requested cancellation')),500);
+ select * into v_order from public.seller_store_orders o
+  where o.id=p_order_id and o.buyer_user_id=v_actor for update;
+ if not found then raise exception 'Order not found' using errcode='P0002';end if;
+ if v_order.status='cancelled' then
+  return pg_catalog.jsonb_build_object('success',true,'order_id',v_order.id,'status','cancelled','already_cancelled',true);
+ end if;
+ if v_order.status<>'awaiting_payment' or v_order.payment_status not in('unpaid','rejected') then
+  raise exception 'Only unpaid orders awaiting payment can be cancelled. Contact the seller for help with submitted or verified payments' using errcode='55000';
+ end if;
+ update public.seller_store_inventory_reservations set status='released',resolved_at=pg_catalog.now()
+  where order_id=v_order.id and status='reserved';
+ get diagnostics v_released=row_count;
+ update public.seller_store_orders set status='cancelled',cancellation_reason=v_reason,updated_at=pg_catalog.now()
+  where id=v_order.id;
+ return pg_catalog.jsonb_build_object('success',true,'order_id',v_order.id,'status','cancelled','released_reservations',v_released);
+end;$$;
+revoke all on function public.cancel_unpaid_seller_store_order(uuid,text) from public,anon;
+grant execute on function public.cancel_unpaid_seller_store_order(uuid,text) to authenticated;
