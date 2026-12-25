@@ -59,7 +59,7 @@ begin
  if char_length(btrim(coalesce(p_supplier_name,''))) not between 2 and 160 then raise exception 'Enter a valid supplier name';end if;
  if p_currency not in ('PKR','USD') or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items) not between 1 and 100 then raise exception 'Invalid purchase details';end if;
  select m.role into v_role from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_user and m.is_active for update;
- if v_role not in ('owner','manager') then raise exception 'Only store owners and managers can receive purchases';end if;
+ if coalesce(v_role,'') not in ('owner','manager') then raise exception 'Only store owners and managers can receive purchases';end if;
  select s.id into v_supplier from public.seller_store_suppliers s where s.store_id=p_store_id and lower(s.name)=lower(btrim(p_supplier_name)) and coalesce(s.phone,'')=coalesce(nullif(btrim(p_supplier_phone),''),'') limit 1;
  if v_supplier is null then
   insert into public.seller_store_suppliers(store_id,name,phone,email) values(p_store_id,btrim(p_supplier_name),nullif(btrim(p_supplier_phone),''),nullif(lower(btrim(p_supplier_email)),'')) returning id into v_supplier;
