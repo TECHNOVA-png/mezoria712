@@ -27,7 +27,7 @@ checks.push(
  ['structured data is serialized safely as JSON',storefront.includes('script.textContent=JSON.stringify(')],
  ['structured data is removed on storefront cleanup',storefront.includes('return ()=>script.remove()')]
 );
-for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
+checks.push(\n ['editor offers About, FAQ and Contact templates',editor.includes("(['about','faq','contact'] as const)")],\n ['FAQ editor explains question and answer format',editor.includes('Questions and answers (one per line, separate each with |)')],\n ['public storefront renders FAQ items accessibly',storefront.includes('<details key={index}')&&storefront.includes('<summary style={{cursor:\'pointer\'' )],\n ['public storefront labels reusable page layouts',storefront.includes('section.layout||section.kind')]\n);\nfor(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront navigation audit: '+checks.length+' checks passed.');
 
 const seoMigration=fs.readFileSync(new URL('../../supabase/migrations/20261225160000_seller_storefront_seo_validation.sql',import.meta.url),'utf8');
