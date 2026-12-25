@@ -79,7 +79,7 @@ export function SellerCatalogueManager(){
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Storefront editor</Link></div>
   </div>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
-  <div style={{display:'grid',gridTemplateColumns:'minmax(250px,.85fr) minmax(0,1.15fr)',gap:18,alignItems:'start',marginTop:20}}>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start',marginTop:20}}>
    <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><h2 style={{fontSize:22}}>Products ({products.length})</h2><button className="small-button" type="button" onClick={newProduct} disabled={!canEdit}>+ New</button></div>
     {products.length?products.map(product=><button key={product.id} type="button" onClick={()=>choose(product)} aria-pressed={selected===product.id} style={{display:'block',width:'100%',textAlign:'left',padding:12,marginTop:8,borderRadius:12,border:selected===product.id?'2px solid #4B1024':'1px solid rgba(75,16,36,.12)',background:selected===product.id?'#f5ebdd':'#fff',color:'#24151b'}}>
