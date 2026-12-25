@@ -1,0 +1,68 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+import { useAuth } from '../../hooks/useAuth';
+
+type Submission = {
+ id:string; theme_id:string; version_id:string; creator_user_id:string; submission_type:string;
+ licence_type:string; licence_terms_version:string; creator_notes:string; created_at:string;
+ theme?:{title?:string;slug?:string}|null; version?:{version?:string}|null;
+};
+
+const panel:React.CSSProperties={background:'#fffaf4',border:'1px solid rgba(75,16,36,.14)',borderRadius:18,padding:20};
+const field:React.CSSProperties={display:'grid',gap:6,marginBottom:14};
+const input:React.CSSProperties={width:'100%',padding:'11px 12px',border:'1px solid #d8c9c5',borderRadius:10,background:'#fff',color:'#24151b'};
+const button:React.CSSProperties={border:0,borderRadius:999,padding:'11px 18px',background:'#4B1024',color:'#F5EBDD',fontWeight:700,cursor:'pointer'};
+
+export function ThemeCreatorPortal(){
+ const {user}=useAuth();
+ const [title,setTitle]=useState('');const [slug,setSlug]=useState('');const [description,setDescription]=useState('');
+ const [category,setCategory]=useState('Storefront');const [version,setVersion]=useState('1.0.0');
+ const [licence,setLicence]=useState('commercial');const [rights,setRights]=useState(false);const [notes,setNotes]=useState('');
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [items,setItems]=useState<Submission[]>([]);
+ async function load(){if(!supabase||!user)return;const {data,error}=await supabase.from('marketplace_theme_submissions').select('id,theme_id,version_id,submission_type,licence_type,licence_terms_version,creator_notes,created_at,theme:marketplace_themes(title,slug),version:marketplace_theme_versions(version)').order('created_at',{ascending:false}).limit(30);if(error){setMessage(error.message);return;}setItems((data||[]) as unknown as Submission[]);}
+ useEffect(()=>{void load();},[user]);
+ async function submit(e:FormEvent){e.preventDefault();if(!supabase||!user)return;setBusy(true);setMessage('');try{
+  const safeSlug=slug.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const manifest={schema_version:'1',sections:[{id:'hero',kind:'hero',title:title.trim(),body:description.trim().slice(0,500)}]};
+  const created=await supabase.rpc('create_marketplace_theme_draft',{p_slug:safeSlug,p_title:title.trim(),p_description:description.trim(),p_category:category.trim(),p_version:version.trim(),p_manifest:manifest,p_changelog:'Initial creator submission'});
+  if(created.error)throw created.error;
+  const ids=created.data as {theme_id:string;version_id:string};
+  const sent=await supabase.rpc('submit_marketplace_theme',{p_theme_id:ids.theme_id,p_version_id:ids.version_id,p_rights_confirmed:rights,p_licence_type:licence,p_terms_version:'2026-12-v1',p_creator_notes:notes.trim()});
+  if(sent.error)throw sent.error;
+  setMessage('Submitted successfully. Your theme is now in the admin review queue; it will not appear publicly until approved.');
+  setTitle('');setSlug('');setDescription('');setNotes('');setRights(false);await load();
+ }catch(error){setMessage(error instanceof Error?error.message:'Could not submit this theme.');}finally{setBusy(false);}}
+ if(!user)return <main className="content-section"><p>Sign in to submit a theme.</p><Link to="/login">Sign in</Link></main>;
+ return <main style={{maxWidth:1040,margin:'0 auto',padding:'32px 18px',color:'#24151b'}}>
+  <p className="eyebrow">MÉZORIA THEME MARKETPLACE</p><h1>Creator submission portal</h1><p style={{color:'#786970',lineHeight:1.7}}>Submit a theme for review. Only approved themes become public or installable. Do not upload assets you do not own or have permission to license.</p>
+  <section style={panel}><h2>Submit a new theme</h2><form onSubmit={submit}>
+   <label style={field}>Theme name<input style={input} required minLength={2} maxLength={100} value={title} onChange={e=>{setTitle(e.target.value);if(!slug)setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));}}/></label>
+   <label style={field}>Unique URL slug<input style={input} required minLength={3} maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={e=>setSlug(e.target.value)}/></label>
+   <label style={field}>Description<textarea style={input} required maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12}}>
+    <label style={field}>Category<input style={input} required maxLength={60} value={category} onChange={e=>setCategory(e.target.value)}/></label>
+    <label style={field}>Version<input style={input} required pattern="\\d+\\.\\d+\\.\\d+" value={version} onChange={e=>setVersion(e.target.value)}/></label>
+    <label style={field}>Creator licence<select style={input} value={licence} onChange={e=>setLicence(e.target.value)}><option value="personal">Personal</option><option value="commercial">Commercial</option><option value="extended_commercial">Extended commercial</option></select></label>
+   </div>
+   <label style={field}>Notes for reviewer<textarea style={input} rows={2} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Explain included sections, intended use and any dependencies."/></label>
+   <label style={{display:'flex',gap:10,alignItems:'flex-start',margin:'16px 0'}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>I confirm I own or have permission to license every submitted design, image, font and other asset, and that this submission does not contain malicious or executable code.</span></label>
+   <button style={button} disabled={busy||!rights}>{busy?'Submitting…':'Submit for admin review'}</button>
+  </form>{message&&<p role="status" aria-live="polite" style={{marginTop:14}}>{message}</p>}</section>
+  <section style={{...panel,marginTop:18}}><h2>Your submissions</h2>{items.length?items.map(item=><article key={item.id} style={{padding:'14px 0',borderBottom:'1px solid #eadfda'}}><strong>{item.theme?.title||'Theme submission'}</strong><p style={{margin:'5px 0',color:'#786970'}}>v{item.version?.version||'—'} · {item.submission_type} · {item.licence_type.replaceAll('_',' ')}</p><span>{new Date(item.created_at).toLocaleString()} · Pending/admin decision is recorded securely.</span></article>):<p style={{color:'#786970'}}>No submissions yet.</p>}</section>
+ </main>;
+}
+
+export function AdminThemeReview(){
+ const {user,loading}=useAuth();const [allowed,setAllowed]=useState(false);const [ready,setReady]=useState(false);
+ const [items,setItems]=useState<Submission[]>([]);const [busy,setBusy]=useState('');const [note,setNote]=useState<Record<string,string>>({});const [message,setMessage]=useState('');
+ async function load(){if(!supabase)return;const {data,error}=await supabase.from('marketplace_theme_submissions').select('id,theme_id,version_id,creator_user_id,submission_type,licence_type,licence_terms_version,creator_notes,created_at,theme:marketplace_themes(title,slug),version:marketplace_theme_versions(version)').eq('status','pending').order('created_at',{ascending:true}).limit(100);if(error){setMessage(error.message);return;}setItems((data||[]) as unknown as Submission[]);}
+ useEffect(()=>{if(loading)return;if(!supabase||!user){setReady(true);return;}let active=true;void supabase.from('user_roles').select('role').eq('user_id',user.id).maybeSingle().then(({data,error})=>{if(!active)return;if(error)setMessage(error.message);const isAdmin=data?.role==='admin';setAllowed(isAdmin);setReady(true);if(isAdmin)void load();});return()=>{active=false;};},[user,loading]);
+ async function review(item:Submission,decision:'approve'|'reject'){if(!supabase||busy)return;setBusy(item.id);setMessage('');try{const {error}=await supabase.rpc('review_marketplace_theme_submission',{p_submission_id:item.id,p_decision:decision,p_review_note:(note[item.id]||'').trim()});if(error)throw error;setMessage(decision==='approve'?'Theme approved and published.':'Submission rejected and version marked rejected.');await load();}catch(error){setMessage(error instanceof Error?error.message:'Review action failed.');}finally{setBusy('');}}
+ if(!ready)return <main className="content-section">Checking administrator access…</main>;
+ if(!allowed)return <main className="content-section"><p>Administrator access required.</p><Link to="/admin">Return to admin</Link></main>;
+ return <main style={{maxWidth:1100,margin:'0 auto',padding:'32px 18px',color:'#24151b'}}><p className="eyebrow">ADMIN OPERATIONS</p><h1>Theme review queue</h1><p style={{color:'#786970'}}>Review creator rights declarations, licence selection and theme details before public listing.</p>
+ {message&&<p role="status" aria-live="polite">{message}</p>}
+ {items.length?items.map(item=><article key={item.id} style={{...panel,marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div><h2>{item.theme?.title||'Untitled theme'}</h2><p>{item.theme?.slug} · v{item.version?.version} · {item.submission_type}</p></div><strong>{item.licence_type.replaceAll('_',' ')}</strong></div><p>{item.creator_notes||'No creator notes supplied.'}</p><small>Creator: {item.creator_user_id} · {new Date(item.created_at).toLocaleString()} · Terms {item.licence_terms_version}</small><label style={{...field,marginTop:12}}>Reviewer note<textarea style={input} rows={2} maxLength={2000} value={note[item.id]||''} onChange={e=>setNote(old=>({...old,[item.id]:e.target.value}))}/></label><div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button style={button} disabled={!!busy} onClick={()=>void review(item,'approve')}>{busy===item.id?'Saving…':'Approve & publish'}</button><button style={{...button,background:'#6f2437'}} disabled={!!busy} onClick={()=>void review(item,'reject')}>Reject submission</button></div></article>):<section style={panel}>No pending theme submissions.</section>}
+ </main>;
+}
