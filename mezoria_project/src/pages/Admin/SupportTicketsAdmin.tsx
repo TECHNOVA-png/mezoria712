@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {supabase} from '../../config/supabase';
 
-type Ticket={id:string;user_id:string;subject:string;category:string;status:string;priority:string;order_id:string|null;created_at:string;updated_at:string;last_message_at:string};
+type Ticket={id:string;user_id:string;subject:string;category:string;status:string;priority:string;order_id:string|null;created_at:string;updated_at:string;last_message_at:string;sla_due_at:string|null;first_admin_response_at:string|null;resolved_at:string|null};
 type Message={id:string;ticket_id:string;sender_id:string;sender_role:string;message:string;created_at:string};
 const STATUSES=['open','in_progress','waiting_customer','resolved','closed'];
 const PRIORITIES=['low','normal','high'];
@@ -30,7 +30,7 @@ export function SupportTicketsAdmin(){
   if(!supabase){setError('Support service is not configured.');setLoadingTickets(false);return;}
   setLoadingTickets(true);
   try{
-   const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at').order('last_message_at',{ascending:false});
+   const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at,sla_due_at,first_admin_response_at,resolved_at').order('last_message_at',{ascending:false});
    if(error)throw error;
    setTickets((data||[]) as Ticket[]);
   }catch(e){setError(e instanceof Error?e.message:'Could not load support tickets.');}
@@ -100,8 +100,9 @@ export function SupportTicketsAdmin(){
   return tickets.filter(ticket=>(statusFilter==='all'||ticket.status===statusFilter)&&(priorityFilter==='all'||ticket.priority===priorityFilter)&&(categoryFilter==='all'||ticket.category===categoryFilter)&&(!term||[ticket.subject,ticket.id,ticket.user_id,ticket.order_id||''].some(v=>v.toLowerCase().includes(term))));
  },[tickets,statusFilter,priorityFilter,categoryFilter,search]);
  const ticketAgeHours=(t:Ticket)=>Math.max(0,(Date.now()-new Date(t.created_at).getTime())/3600000);
- const overdue=(t:Ticket)=>!['resolved','closed'].includes(t.status)&&ticketAgeHours(t)>48;
- const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length,overdue:tickets.filter(overdue).length};
+ const overdue=(t:Ticket)=>!['resolved','closed'].includes(t.status)&&!!t.sla_due_at&&new Date(t.sla_due_at).getTime()<Date.now();
+ const responseOverdue=(t:Ticket)=>!t.first_admin_response_at&&overdue(t);
+ const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length,overdue:tickets.filter(overdue).length,responseOverdue:tickets.filter(responseOverdue).length};
  const selectedTicket=tickets.find(t=>t.id===selected);
 
  return <section className="admin-module" id="support-tickets-admin">
@@ -112,7 +113,8 @@ export function SupportTicketsAdmin(){
    <article className="admin-stat-card"><span>Active queue</span><strong>{counts.active}</strong></article>
    <article className="admin-stat-card"><span>High priority</span><strong>{counts.high}</strong></article>
    <article className="admin-stat-card"><span>Resolved / closed</span><strong>{counts.resolved}</strong></article>
-   <article className="admin-stat-card"><span>Overdue · 48h+</span><strong>{counts.overdue}</strong></article>
+   <article className="admin-stat-card"><span>SLA breached</span><strong>{counts.overdue}</strong></article>
+   <article className="admin-stat-card"><span>Awaiting first reply overdue</span><strong>{counts.responseOverdue}</strong></article>
   </div>
   <div className="form-grid">
    <label>Search subject, ticket, customer or order<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search support tickets…"/></label>
@@ -127,7 +129,7 @@ export function SupportTicketsAdmin(){
      <strong>{ticket.subject}</strong>
      <p>{ticket.category} · {ticket.priority} priority</p>
      <small>{ticket.status.replaceAll('_',' ')} · {ticket.user_id.slice(0,8)} · {dateLabel(ticket.last_message_at)}</small>
-     <p><small>{Math.floor(ticketAgeHours(ticket))}h since ticket opened · {overdue(ticket)?'OVERDUE · 48h SLA':'Within 48h SLA'}</small></p>
+     <p><small>{Math.floor(ticketAgeHours(ticket))}h since opened · Due {ticket.sla_due_at?dateLabel(ticket.sla_due_at):'not set'} · {overdue(ticket)?'SLA BREACHED':ticket.first_admin_response_at?'First reply sent':'Awaiting first reply'}</small></p>
     </button>)}
     {!loadingTickets&&!filtered.length&&<p>No tickets match the selected filters.</p>}
    </div>
