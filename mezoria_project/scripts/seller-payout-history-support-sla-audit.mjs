@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url);
-const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225500000_seller_payout_history_support_sla.sql',root),'utf8');
+const sql=fs.readFileSync(new URL('../supabase/migrations/20261225500000_seller_payout_history_support_sla.sql',root),'utf8');
 const payout=fs.readFileSync(new URL('src/pages/Admin/AdminSellerPayoutReview.tsx',root),'utf8');
 const sla=fs.readFileSync(new URL('src/pages/Admin/AdminSupportSlaReport.tsx',root),'utf8');
 const app=fs.readFileSync(new URL('src/App.tsx',root),'utf8');
