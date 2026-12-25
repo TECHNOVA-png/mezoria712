@@ -53,6 +53,7 @@ import { CustomerOrders } from './pages/Dashboard/CustomerOrders';
 import { MembershipCentre } from './pages/Dashboard/MembershipCentre';
 import { CustomerNotifications } from './pages/Dashboard/CustomerNotifications';
 import { SupportTicketsAdmin } from './pages/Admin/SupportTicketsAdmin';
+import { AdminSupportSlaReport } from './pages/Admin/AdminSupportSlaReport';
 import { RefundRequestsAdmin } from './pages/Admin/RefundRequestsAdmin';
 import { AdminSellerRefundReconciliation } from './pages/Admin/AdminSellerRefundReconciliation';
 import { AdminSellerDisputeCases } from './pages/Admin/AdminSellerDisputeCases';
@@ -232,7 +233,7 @@ function Admin(){
    <section id="admin-affiliates" style={{scrollMarginTop:20,marginTop:24}}><AffiliateAdmin/></section>
    <section id="admin-content" style={{scrollMarginTop:20,marginTop:24}}><BlogManager/><AdminContentSettings/></section>
    <section id="admin-inbox" style={{scrollMarginTop:20,marginTop:24}}><ContactInbox/></section>
-   <section id="admin-support" style={{scrollMarginTop:20,marginTop:24}}><SupportTicketsAdmin/></section>
+   <section id="admin-support" style={{scrollMarginTop:20,marginTop:24}}><SupportTicketsAdmin/><AdminSupportSlaReport/></section>
    <section id="admin-refunds" style={{scrollMarginTop:20,marginTop:24}}><RefundRequestsAdmin/></section>
    <section id="admin-refund-reconciliation" style={{scrollMarginTop:20,marginTop:24}}><AdminSellerRefundReconciliation/></section>
    <section id="admin-dispute-cases" style={{scrollMarginTop:20,marginTop:24}}><AdminSellerDisputeCases/></section>
