@@ -14,6 +14,9 @@ const checks=[
 ['public products are restricted to published snapshots',/eq\('status','published'\)/.test(ui)&&/published_data/.test(ui)],
 ['empty and unavailable states are rendered',/Store unavailable/.test(ui)&&/Products will be added/.test(ui)],
 ['MÉZORIA attribution is present',/Powered by MÉZORIA/.test(ui)],
+['store-specific page title is applied',/document\.title=title/.test(ui)&&/store\.name\+' \| MÉZORIA'/.test(ui)],
+['store-specific description and social metadata are applied',/meta\[name="description"\]/.test(ui)&&/og:description/.test(ui)],
+['canonical URL is set for each public store',/link\[rel="canonical"\]/.test(ui)&&/window\.location\.pathname/.test(ui)],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Public storefront audit failed: '+name);
 console.log('Public seller storefront audit passed ('+checks.length+' assertions).');
