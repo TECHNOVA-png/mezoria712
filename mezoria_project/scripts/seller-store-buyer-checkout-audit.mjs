@@ -17,7 +17,8 @@ assert.ok(page.includes('10*1024*1024') && page.includes('image/webp') && page.i
 assert.ok(page.includes('user.email_confirmed_at'));
 assert.ok(page.includes("d.product_type!=='physical'") && page.includes('Digital delivery coming soon'));
 assert.ok(page.includes('mixed') && page.includes('20 minutes'));
-assert.ok(migration.includes("p_payment_method not in ('manual_bank','manual_wallet','cash_on_delivery','other_manual')"));
+assert.ok(!page.includes('cash_on_delivery') && !page.includes('Cash on delivery'));
+assert.ok(migration.includes("p_payment_method not in ('manual_bank','manual_wallet')"));
 assert.ok(migration.includes('v_order.buyer_user_id=v_actor'));
 assert.ok(migration.includes('Complete valid delivery details are required'));
 assert.ok(migration.includes('Digital product checkout is not enabled yet'));
