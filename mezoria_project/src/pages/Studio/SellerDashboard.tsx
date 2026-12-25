@@ -141,7 +141,6 @@ export function SellerDashboard() {
         <label style={{display:'grid',gap:5}}>Status<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All statuses</option>{Object.entries(statusLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label style={{display:'grid',gap:5}}>Sort stores<select value={storeSort} onChange={event=>setStoreSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></label>
       </div>
-    </div>
     <div style={{display:'grid',gap:16}}>
       {visibleStores.map(store=><article className="glass-panel info-panel" key={store.id}>
         <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
@@ -167,7 +166,7 @@ export function SellerDashboard() {
         </form>}
       </article>)}
       {visibleStores.length===0&&<div className="glass-panel info-panel"><p>No stores match these filters. Try another search or status.</p><button type="button" className="small-button" onClick={()=>{setStoreSearch('');setStatusFilter('all');}}>Clear filters</button></div>}
-    </div>}
+    </div></div>}
     <p style={{marginTop:24}}><Link to="/website-builder">Explore the MÉZORIA website builder ↗</Link></p>
   </main>;
 }
