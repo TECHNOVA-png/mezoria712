@@ -124,7 +124,8 @@
     "audit:seller-custom-domains": "node scripts/seller-custom-domain-audit.mjs",
     "audit:seller-brand-identity": "node scripts/seller-brand-identity-audit.mjs",
     "audit:admin-seller-domains": "node scripts/admin-seller-domain-review-audit.mjs",
-    "audit:payment-to-access": "node scripts/payment-to-access-contract-audit.mjs"
+    "audit:payment-to-access": "node scripts/payment-to-access-contract-audit.mjs",
+    "audit:seller-dispute-support": "node scripts/seller-dispute-support-case-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
