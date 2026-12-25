@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
-type StoreSection = { id: string; kind: SectionKind; title: string; body: string };
+type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
 type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[] };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 const initialConfig: StorefrontConfig = {
@@ -51,7 +51,7 @@ export function SellerStorefrontEditor() {
       setPublishedAt(configData?.published_at||null);
       if(configData?.draft_config){
         const saved=configData.draft_config as StorefrontConfig;
-        if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string')){
+        if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string' && (section.imageUrl===undefined || (typeof section.imageUrl==='string' && section.imageUrl.length<=2048 && /^https:\/\//i.test(section.imageUrl))))){
           setConfig(saved);setSelected(saved.sections[0]?.id||'');
         }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
       }
@@ -73,7 +73,7 @@ export function SellerStorefrontEditor() {
     const id=kind+'-'+crypto.randomUUID().slice(0,8);
     const defaults:Record<SectionKind,[string,string]>={hero:['Your brand headline','A short introduction to your store.'],text:['Tell your story','Share more about your brand.'],products:['Featured collection','Your selected products will appear here.'],banner:['A note for your visitors','Add an announcement or offer.']};
     const [title,body]=defaults[kind];
-    setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
+    setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body,imageUrl:''}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
   }
   function moveSection(index:number,direction:-1|1){
     setConfig(current=>{const next=[...current.sections];const target=index+direction;if(target<0||target>=next.length)return current;[next[index],next[target]]=[next[target],next[index]];return {...current,sections:next};});
@@ -138,6 +138,8 @@ export function SellerStorefrontEditor() {
           <span className="eyebrow">SECTION SETTINGS</span><h2>Edit section</h2>
           <label style={{display:'grid',gap:6,marginTop:12}}>Heading<input value={active.title} maxLength={100} onChange={event=>updateSection({title:event.target.value})}/></label>
           <label style={{display:'grid',gap:6,marginTop:12}}>Description<textarea rows={3} value={active.body} maxLength={500} onChange={event=>updateSection({body:event.target.value})}/></label>
+          <label style={{display:'grid',gap:6,marginTop:12}}>Image URL (optional, HTTPS only)<input type="url" inputMode="url" placeholder="https://…" value={active.imageUrl||''} maxLength={2048} onChange={event=>updateSection({imageUrl:event.target.value.trim()})}/></label>
+          <small>Use an image URL you own or are licensed to use. Leave blank for a text-only section.</small>
         </article>}
         <article style={{background:config.theme.background,color:config.theme.text,borderRadius:18,padding:'clamp(20px,4vw,44px)',border:'1px solid rgba(0,0,0,.08)'}}>
           <small style={{letterSpacing:2}}>STOREFRONT PREVIEW · {store.name.toUpperCase()}</small>
@@ -145,6 +147,7 @@ export function SellerStorefrontEditor() {
             <small style={{color:config.theme.accent,textTransform:'uppercase',letterSpacing:2}}>{section.kind}</small>
             <h2 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?36:26,margin:'10px 0'}}>{section.title}</h2>
             <p style={{lineHeight:1.7,maxWidth:620}}>{section.body}</p>
+            {section.imageUrl&&/^https:\/\//i.test(section.imageUrl)&&<img src={section.imageUrl} alt={section.title||'Storefront section'} loading="lazy" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:760,maxHeight:420,objectFit:'cover',borderRadius:14,marginTop:16}}/>}
             {section.kind==='products'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><span style={{border:'1px solid currentColor',padding:'9px 12px'}}>Product collection preview</span><span style={{border:'1px solid currentColor',padding:'9px 12px'}}>Product collection preview</span></div>}
           </section>)}
           <strong style={{display:'block',marginTop:18,color:config.theme.accent}}>Powered by MÉZORIA</strong>
