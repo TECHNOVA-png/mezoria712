@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const root=new URL('../../',import.meta.url);
-const sql=readFileSync(new URL('../supabase/migrations/20261225410000_seller_customer_crm.sql',root),'utf8');
-const page=readFileSync(new URL('../src/pages/Studio/SellerCustomerCRM.tsx',root),'utf8');
-const app=readFileSync(new URL('../src/App.tsx',root),'utf8');
+const sql=readFileSync(new URL('supabase/migrations/20261225410000_seller_customer_crm.sql',root),'utf8');
+const page=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerCustomerCRM.tsx',root),'utf8');
+const app=readFileSync(new URL('mezoria_project/src/App.tsx',root),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',root),'utf8');
 const checks=[
  ['CRM RPC requires authenticated store membership',/auth\.uid\(\) is null/.test(sql)&&/m\.store_id=p_store_id/.test(sql)&&/m\.is_active=true/.test(sql)],
