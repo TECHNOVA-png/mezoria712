@@ -1,4 +1,5 @@
 -- Supplier payment settlement ledger. Recording a payment is a bookkeeping action only; it never transfers funds.
+alter table public.seller_store_purchases add constraint seller_store_purchases_id_store_unique unique(id,store_id);
 create table if not exists public.seller_store_supplier_payments (
  id uuid primary key default gen_random_uuid(),
  store_id uuid not null references public.seller_stores(id) on delete restrict,
@@ -15,6 +16,20 @@ create table if not exists public.seller_store_supplier_payments (
 );
 create index if not exists seller_supplier_payments_purchase_date_idx on public.seller_store_supplier_payments(purchase_id,created_at desc);
 create index if not exists seller_supplier_payments_store_date_idx on public.seller_store_supplier_payments(store_id,created_at desc);
+
+-- Preserve amounts entered as paid on the original purchase form in the same payment history.
+create or replace function public.capture_initial_supplier_purchase_payment() returns trigger
+language plpgsql security definer set search_path='' as $
+begin
+ if new.paid_amount>0 then
+  insert into public.seller_store_supplier_payments(store_id,purchase_id,supplier_id,amount,currency,payment_method,notes,created_by)
+  values(new.store_id,new.id,new.supplier_id,new.paid_amount,new.currency,'other','Initial payment entered when purchase was received; original method was not captured.',new.created_by);
+ end if;
+ return new;
+end; $;
+create trigger seller_store_purchase_initial_payment
+ after insert on public.seller_store_purchases
+ for each row execute function public.capture_initial_supplier_purchase_payment();
 alter table public.seller_store_supplier_payments enable row level security;
 revoke all on public.seller_store_supplier_payments from public,anon,authenticated;
 grant select on public.seller_store_supplier_payments to authenticated;
