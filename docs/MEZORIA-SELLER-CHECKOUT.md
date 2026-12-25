@@ -62,3 +62,12 @@ Before enabling any paid AWS service, check the selected Amplify plan and its al
 - Migration `20261225170000_seller_order_fulfillment_tracking.sql` adds owner/manager-only fulfilment updates. The server enforces verified payment and the sequence paid → processing → shipped → completed. Sellers may add a courier reference, HTTPS tracking URL and buyer note.
 - Courier integrations are not automatic. The seller enters a courier link; the buyer can open it from order history.
 - COD is a manual seller fulfilment workflow; it is not an online payment capture.
+
+
+## Seller payment instructions
+- Migration `20261225180000_seller_store_payment_settings.sql` creates a separate seller payment-instructions table; it does not reuse MÉZORIA first-party payment contacts.
+- The active store owner can configure JazzCash, Easypaisa, another mobile wallet, and/or bank-transfer instructions from `/seller-dashboard/:storeId/payments`.
+- The published storefront exposes only the configured transfer details to visitors. Draft/unpublished stores' instructions are not publicly readable.
+- A database trigger rejects seller orders if the selected payment method has not been configured/enabled for that store. The UI also hides disabled methods.
+- These are public payment destinations, not private credentials. Never store PINs, OTPs, passwords, card security codes or online banking login details.
+- Seller remains responsible for reconciling incoming transfers. MÉZORIA admin still verifies submitted payment proof before earnings/fulfilment workflows proceed.
