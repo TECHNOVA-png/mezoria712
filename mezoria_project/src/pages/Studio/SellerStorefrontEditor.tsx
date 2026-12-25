@@ -12,6 +12,7 @@ type StorefrontVersion = { id: string; version_number: number; created_at: strin
 type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
 type ThemeInstallHistory = {id:string;theme_id:string|null;theme_version_id:string|null;theme_title:string;version_label:string;action:'installed'|'updated'|'removed';created_at:string};
 type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string; created_at?: string; manifest: Record<string, unknown> };
+type StoreCustomPage={id:string;slug:string;title:string;status:string;sort_order:number};
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
   seo: { title: '', description: '' },
@@ -59,6 +60,7 @@ export function SellerStorefrontEditor() {
   const [reviewBody,setReviewBody]=useState('');
   const [reviewNotice,setReviewNotice]=useState('');
   const [reviewBusy,setReviewBusy]=useState(false);
+  const [customPages,setCustomPages]=useState<StoreCustomPage[]>([]);const [newPageTitle,setNewPageTitle]=useState('');const [newPageSlug,setNewPageSlug]=useState('');const [newPageDescription,setNewPageDescription]=useState('');const [newPageBody,setNewPageBody]=useState('');const [pageBusy,setPageBusy]=useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -90,6 +92,7 @@ export function SellerStorefrontEditor() {
       if(themeHistoryLoadError){setThemeHistory([]);setThemeHistoryError('Theme backup history becomes available after the theme history migration is applied.');}
       else{setThemeHistory((themeHistoryRows||[]) as ThemeInstallHistory[]);setThemeHistoryError('');}
       setStore(storeData as StoreRecord);setRole(membership.role);
+      const {data:pageRows,error:pageRowsError}=await supabase.from('seller_storefront_pages').select('id,slug,title,status,sort_order').eq('store_id',storeId).order('sort_order',{ascending:true}).limit(30);if(pageRowsError){setCustomPages([]);}else setCustomPages((pageRows||[]) as StoreCustomPage[]);
       setPublishedAt(configData?.published_at||null);
       const {data:versionRows,error:versionError}=await supabase.from('seller_storefront_versions')
         .select('id,version_number,created_at').eq('store_id',storeId).order('version_number',{ascending:false}).limit(20);
@@ -107,6 +110,8 @@ export function SellerStorefrontEditor() {
 
   useEffect(()=>{void load();},[load]);
   const active=useMemo(()=>config.sections.find(section=>section.id===selected)||config.sections[0],[config.sections,selected]);
+  async function createCustomPage(){if(!supabase||!store||pageBusy)return;const title=newPageTitle.trim(),slug=newPageSlug.trim().toLowerCase(),body=newPageBody.trim();if(title.length<2||title.length>100||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||body.length<1||body.length>3000){setError('Enter a valid page title, URL slug and page content.');return;}setPageBusy(true);setError('');setNotice('');try{const {data,error}=await supabase.rpc('save_seller_storefront_page',{p_store_id:store.id,p_page_id:null,p_slug:slug,p_title:title,p_description:newPageDescription.trim(),p_content:{sections:[{id:'page-content',kind:'text',title,body}]},p_sort_order:customPages.length});if(error)throw error;setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');setNotice('Page saved as draft. Publish it when it is ready.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'Custom page could not be saved.');}finally{setPageBusy(false);}}
+  async function publishCustomPage(page:StoreCustomPage,publish:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('publish_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_publish:publish});if(error)throw error;setNotice(publish?'Custom page published.':'Custom page returned to draft.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'Page publication could not be updated.');}finally{setPageBusy(false);}}
   const canPublish=role==='owner' && store?.status==='published';
 
   function updateSection(patch:Partial<StoreSection>){
@@ -272,6 +277,17 @@ export function SellerStorefrontEditor() {
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
+    <section style={{marginTop:22,padding:20,border:'1px solid #eadfda',borderRadius:16,background:'#fffaf4'}}>
+      <h2 style={{marginTop:0}}>Custom storefront pages</h2><p style={{color:'#786970'}}>Create independent pages such as FAQ, size guide, policies or brand story. Each page has its own public URL and publication status.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
+       <label style={{display:'grid',gap:5}}>Page title<input value={newPageTitle} maxLength={100} onChange={e=>setNewPageTitle(e.target.value)} placeholder="Size guide"/></label>
+       <label style={{display:'grid',gap:5}}>URL slug<input value={newPageSlug} maxLength={64} onChange={e=>setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,'-'))} placeholder="size-guide"/></label>
+       <label style={{display:'grid',gap:5}}>Meta description<input value={newPageDescription} maxLength={160} onChange={e=>setNewPageDescription(e.target.value)} placeholder="Find your perfect fit."/></label>
+      </div>
+      <label style={{display:'grid',gap:5,marginTop:12}}>Page content<textarea rows={4} maxLength={3000} value={newPageBody} onChange={e=>setNewPageBody(e.target.value)} placeholder="Write useful page information…"/></label>
+      <button type="button" className="pill-button" disabled={pageBusy||!['owner','manager','designer'].includes(role)} onClick={()=>void createCustomPage()}>{pageBusy?'Saving…':'Save page draft'}</button>
+      <div style={{display:'grid',gap:8,marginTop:18}}>{customPages.map(page=><div key={page.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',padding:'10px 0',borderTop:'1px solid #eadfda'}}><div><strong>{page.title}</strong><p style={{margin:'3px 0',color:'#786970',fontSize:13}}>/s/{store.slug}/{page.slug} · {page.status}</p></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{page.status==='published'?<><Link className="small-button" to={'/s/'+store.slug+'/'+page.slug} target="_blank">View page</Link>{['owner','manager'].includes(role)&&<button type="button" className="small-button" disabled={pageBusy} onClick={()=>void publishCustomPage(page,false)}>Unpublish</button>}</>:<button type="button" className="small-button" disabled={pageBusy||!['owner','manager'].includes(role)} onClick={()=>void publishCustomPage(page,true)}>Publish page</button>}</div></div>)}</div>
+    </section>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start',marginTop:20}}>
       <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18,display:'grid',gap:12}}>
         <strong>Page sections · {config.sections.length}/40</strong>
