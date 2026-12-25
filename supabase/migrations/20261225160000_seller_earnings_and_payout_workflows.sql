@@ -55,7 +55,7 @@ language sql stable security definer set search_path = ''
 as $$
   select e.currency,
     coalesce(sum(e.amount) filter(where e.entry_type='seller_net'),0)::numeric(12,2),
-    coalesce(-sum(e.amount) filter(where e.entry_type='payout_reserve'),0)::numeric(12,2),
+    coalesce(-sum(e.amount) filter(where e.entry_type in ('payout_reserve','payout_release')),0)::numeric(12,2),
     coalesce(-sum(e.amount) filter(where e.entry_type='payout_paid'),0)::numeric(12,2),
     coalesce(sum(e.amount) filter(where e.entry_type in ('seller_net','payout_release','adjustment_credit','payout_reserve','payout_paid','adjustment_debit')),0)::numeric(12,2)
   from public.seller_store_ledger_entries e
