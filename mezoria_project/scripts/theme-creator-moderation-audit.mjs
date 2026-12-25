@@ -17,6 +17,7 @@ for(const [name,ok] of [
  ['rejection prevents version installation',/status='rejected' where id=v_submission\.version_id/.test(migration)],
  ['creator portal creates and submits through RPC',/rpc\('create_marketplace_theme_draft'/.test(portal)&&/rpc\('submit_marketplace_theme'/.test(portal)],
  ['creator version updates require theme ownership and draft manifest',/create or replace function public\.create_marketplace_theme_version_draft/.test(migration)&&/publisher_user_id=v_actor/.test(migration)],
+ ['creator can resubmit rejected or withdrawn drafts',/status==='rejected'\|\|item\.status==='withdrawn'/.test(portal)&&/Your existing theme/.test(portal)],
  ['creator portal exposes version updates',/rpc\('create_marketplace_theme_version_draft'/.test(portal)&&/Submit a version update/.test(portal)],
  ['creator theme sections support safe multi-section layout editing',/draftSections\.map/.test(portal)&&/Add section/.test(portal)&&/Remove/.test(portal)],
  ['creator theme preview is draft-only and text-rendered',/LIVE PREVIEW · DRAFT ONLY/.test(portal)&&/section\.title/.test(portal)&&/section\.body/.test(portal)],
