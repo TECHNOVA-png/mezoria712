@@ -119,7 +119,8 @@ export function SellerDashboard() {
           </div>
         </div>
         {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
-        {store.status==='published'&&<p>Your store has been approved. Storefront page builder and product publishing are the next setup steps.</p>}
+        {store.status==='published'&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
+        {roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
         {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
           <label>Store name<input required minLength={2} maxLength={80} value={editName} onChange={event=>setEditName(event.target.value)}/></label>
