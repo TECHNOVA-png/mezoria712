@@ -67,6 +67,9 @@ const checks = [
 
 ];
 
+
+checks.push(['Customer dashboard notification shortcut is a real accessible link', /<Link to="\/notifications" aria-label="Notifications"/.test(app)]);
+
 let failed = 0;
 for (const [name, passed] of checks) {
   if (passed) console.log('PASS ' + name);
