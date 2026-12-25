@@ -29,11 +29,11 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid();v_id uuid;v_section jsonb;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
- if p_store_id is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or char_length(p_slug) not between 2 and 64
+ if p_store_id is null or p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or char_length(p_slug) not between 2 and 64
  or char_length(btrim(coalesce(p_title,''))) not between 2 and 100 or char_length(coalesce(p_description,''))>160
- or p_sort_order not between 0 and 10000 or pg_catalog.jsonb_typeof(p_content)<>'object'
- or pg_catalog.jsonb_typeof(p_content->'sections')<>'array'
- or pg_catalog.jsonb_array_length(p_content->'sections') not between 1 and 20
+ or p_sort_order is null or p_sort_order not between 0 and 10000 or coalesce(pg_catalog.jsonb_typeof(p_content),'')<>'object'
+ or coalesce(pg_catalog.jsonb_typeof(p_content->'sections'),'')<>'array'
+ or coalesce(pg_catalog.jsonb_array_length(p_content->'sections'),0) not between 1 and 20
  or octet_length(p_content::text)>32768 then raise exception 'Page fields or content are invalid' using errcode='22023';end if;
  for v_section in select value from pg_catalog.jsonb_array_elements(p_content->'sections') as x(value) loop
   if pg_catalog.jsonb_typeof(v_section)<>'object' or coalesce(v_section->>'kind','') not in('text','hero','faq','banner')
