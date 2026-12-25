@@ -95,7 +95,7 @@ export function canShowMezoriaAd(input: {
   placement: AdPlacement;
 }): boolean {
   if (!input.consentGranted || !MEZORIA_PLANS[input.plan].adSupported) return false;
-  const path = input.pathname.split('?')[0].replace(/\\/+$/, '') || '/';
+  const path = new URL(input.pathname, 'https://mezoria.invalid').pathname;
   if (AD_BLOCKED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/'))) return false;
   if (!AD_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/'))) return false;
   return input.placement === 'editorial-inline' || input.placement === 'public-marketplace-sponsored';
