@@ -79,7 +79,7 @@ begin
   or char_length(coalesce(p_title,'')) not between 2 and 100
   or char_length(coalesce(p_description,''))>2000
   or char_length(coalesce(p_category,'')) not between 2 and 60
-  or p_version !~ '^[0-9]+\.[0-9]+\.[0-9]+$'
+  or p_version !~ '^[0-9]+[.][0-9]+[.][0-9]+$'
   or pg_catalog.jsonb_typeof(p_manifest)<>'object'
   or coalesce(p_manifest->>'schema_version','')<>'1'
   or pg_catalog.jsonb_typeof(p_manifest->'sections')<>'array'
@@ -108,7 +108,7 @@ create or replace function public.create_marketplace_theme_version_draft(
 declare v_actor uuid:=auth.uid(); v_version_id uuid;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
- if p_version is null or p_version !~ '^[0-9]+\\.[0-9]+\\.[0-9]+
+ if p_version is null or p_version !~ '^[0-9]+[.][0-9]+[.][0-9]+
  p_theme_id uuid,p_version_id uuid,p_rights_confirmed boolean,p_licence_type text,
  p_terms_version text,p_creator_notes text default ''
 ) returns jsonb language plpgsql security definer set search_path='' as $$
