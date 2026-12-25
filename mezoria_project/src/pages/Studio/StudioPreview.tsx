@@ -125,6 +125,7 @@ export function ThemeMarketPreview() {
       <article style={{...cardStyle,marginBottom:20}}>
         <span className="eyebrow">APPROVED THEME CATALOGUE</span>
         <h2 style={{fontSize:28}}>Ready-to-install themes</h2>
+        <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="small-button" to="/theme-creator">Submit your theme</Link><Link className="small-button" to="/seller-dashboard">Open seller workspace</Link></p>
         <p style={muted}>Only reviewed, published theme versions appear here. Installations are managed from each seller storefront editor.</p>
         {liveLoading?<p role="status" style={muted}>Loading approved themes…</p>:liveError?<p role="status" style={muted}>{liveError}</p>:liveThemes.length===0?<p role="status" style={muted}>No approved themes are listed yet. Creator submissions and editorial approval will populate this catalogue.</p>:
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
