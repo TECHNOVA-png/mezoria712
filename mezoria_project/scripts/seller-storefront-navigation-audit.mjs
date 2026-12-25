@@ -21,6 +21,12 @@ const checks=[
 ['database validates section targets',migration.includes('section_rows.value ->> \'id\' = v_item ->> \'target\'')],
 ['database trigger validates saved drafts',migration.includes('before insert or update of draft_config')]
 ];
+checks.push(
+ ['public storefront emits Product structured data',storefront.includes("'@type':'Product'")],
+ ['structured data includes product price and currency',storefront.includes('price:product.published_data.price')&&storefront.includes('priceCurrency:product.published_data.currency')],
+ ['structured data is serialized safely as JSON',storefront.includes('script.textContent=JSON.stringify(')],
+ ['structured data is removed on storefront cleanup',storefront.includes('return ()=>script.remove()')]
+);
 for(const [name,ok] of checks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront navigation audit: '+checks.length+' checks passed.');
 
