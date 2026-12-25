@@ -18,6 +18,9 @@ create index if not exists seller_store_products_store_status_idx
 create unique index if not exists seller_store_products_draft_slug_uidx
   on public.seller_store_products(store_id,lower(draft_data ->> 'slug'))
   where status <> 'archived';
+create unique index if not exists seller_store_products_published_slug_uidx
+  on public.seller_store_products(store_id,lower(published_data ->> 'slug'))
+  where status = 'published' and published_data is not null;
 
 alter table public.seller_store_products enable row level security;
 revoke all on public.seller_store_products from public,anon,authenticated;
