@@ -50,7 +50,7 @@ create or replace function public.submit_seller_store_return_request(
 declare v_actor uuid:=auth.uid();v_order public.seller_store_orders%rowtype;v_id uuid;
 begin
  if v_actor is null then raise exception 'Sign in is required' using errcode='28000';end if;
- if p_reason not in('damaged','wrong_item','missing_item','not_as_described','other')
+ if coalesce(p_reason,'') not in('damaged','wrong_item','missing_item','not_as_described','other')
   or char_length(btrim(coalesce(p_details,''))) not between 10 and 2000 then
   raise exception 'Choose a return reason and provide 10–2000 characters of detail' using errcode='22023';end if;
  select * into v_order from public.seller_store_orders o
@@ -73,7 +73,7 @@ create or replace function public.review_seller_store_return_request(
 declare v_actor uuid:=auth.uid();v_request public.seller_store_return_requests%rowtype;v_role text;
 begin
  if v_actor is null then raise exception 'Sign in is required' using errcode='28000';end if;
- if p_decision not in('approved','rejected','closed') or char_length(coalesce(p_response,''))>1000 then
+ if coalesce(p_decision,'') not in('approved','rejected','closed') or char_length(coalesce(p_response,''))>1000 then
   raise exception 'Invalid return decision or response' using errcode='22023';end if;
  select * into v_request from public.seller_store_return_requests r where r.id=p_request_id for update;
  if not found then raise exception 'Return request not found' using errcode='P0002';end if;
