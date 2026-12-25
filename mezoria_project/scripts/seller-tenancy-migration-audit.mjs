@@ -10,6 +10,7 @@ const checks = [
   ['owner membership cannot be deactivated', /check \(role <> 'owner' or is_active = true\)/.test(sql)],
   ['invitation roles exclude owner', /role in \('manager','catalog_editor','designer','analyst','support_readonly'\)/.test(sql)],
   ['invitation stores token hash only', /token_hash text not null unique/.test(sql) && !/raw_token/.test(sql)],
+  ['invitation token hash is not selectable by browser roles', /grant select \\(id, store_id, email, role, status, expires_at, created_by, accepted_by, accepted_at, created_at\\)[\\s\\S]*on public\\.seller_store_invitations to authenticated/.test(sql)],
   ['pending invitation email is unique per store', /seller_store_one_pending_invite_email_uidx/.test(sql)],
   ['all four tables enable RLS', (sql.match(/enable row level security/g) || []).length === 4],
   ['browser roles receive no table mutations', /revoke all on public\.seller_stores[\s\S]*from public, anon, authenticated/.test(sql)],
