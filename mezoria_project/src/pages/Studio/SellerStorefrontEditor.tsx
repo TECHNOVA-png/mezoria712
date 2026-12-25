@@ -117,7 +117,7 @@ export function SellerStorefrontEditor() {
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
-    <div style={{display:'grid',gridTemplateColumns:'minmax(260px,340px) minmax(0,1fr)',gap:18,alignItems:'start',marginTop:20}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start',marginTop:20}}>
       <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18,display:'grid',gap:12}}>
         <strong>Page sections · {config.sections.length}/40</strong>
         {config.sections.map((section,index)=><div key={section.id} style={{display:'flex',gap:6,alignItems:'center'}}>
