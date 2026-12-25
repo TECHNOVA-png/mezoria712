@@ -10,7 +10,7 @@ const history=read('../src/pages/Studio/BuyerSellerOrders.tsx');
 const sellerOrders=read('../src/pages/Studio/SellerOrdersManager.tsx');
 const app=read('../src/App.tsx');
 assert.ok(migration.includes('shipping_fee numeric(12,2)'));
-assert.ok(migration.includes('shipping_total,shipping_fee,total'));
+assert.ok(checkoutMigration.includes('shipping_total,shipping_fee,total'));
 assert.ok(migration.includes('free_shipping_threshold'));
 assert.ok(migration.includes('allowed_countries'));
 assert.ok(migration.includes('fee_currency text'));
