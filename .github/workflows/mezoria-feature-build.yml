@@ -66,6 +66,12 @@ jobs:
       - name: Seller onboarding regression audit
         working-directory: mezoria_project
         run: npm run audit:seller-onboarding
+      - name: Seller shipping and checkout regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-shipping-settings
+      - name: Seller business manager regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-business-manager
       - name: Route-specific SEO metadata regression audit
         working-directory: mezoria_project
         run: npm run audit:seo
