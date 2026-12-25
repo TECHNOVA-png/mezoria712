@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const page=readFileSync(new URL('../src/pages/Studio/SellerStoreBuyerCheckout.tsx',import.meta.url),'utf8');
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../../../supabase/migrations/20261225150000_seller_checkout_workflows.sql',import.meta.url),'utf8');
+assert.ok(app.includes('SellerStoreBuyerCheckout') && app.includes('<Route path="/store/:slug"'));
+assert.ok(page.includes("rpc('create_seller_store_order'"));
+assert.ok(page.includes("rpc('submit_seller_store_payment_proof'"));
+assert.ok(page.includes("storage.from('seller-payment-proofs').upload"));
+assert.ok(page.includes("storage.from('seller-payment-proofs').remove"));
+assert.ok(page.includes('10*1024*1024') && page.includes('image/webp') && page.includes('application/pdf'));
+assert.ok(page.includes('user.email_confirmed_at'));
+assert.ok(page.includes("d.product_type!=='physical'") && page.includes('Digital delivery coming soon'));
+assert.ok(page.includes('mixed') && page.includes('20 minutes'));
+assert.ok(migration.includes("p_payment_method not in ('manual_bank','manual_wallet','cash_on_delivery','other_manual')"));
+assert.ok(migration.includes('v_order.buyer_user_id=v_actor'));
+assert.ok(migration.includes("v_order.payment_method = 'cash_on_delivery'"));
+console.log('Seller storefront buyer checkout audit passed.');
