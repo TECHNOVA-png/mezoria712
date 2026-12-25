@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 import { SellerPayoutRequest } from './SellerPayoutRequest';
@@ -27,6 +27,15 @@ export function SellerDashboard() {
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
   const [notice,setNotice] = useState('');
+  const [storeSearch,setStoreSearch] = useState('');
+  const [statusFilter,setStatusFilter] = useState('all');
+  const [storeSort,setStoreSort] = useState('newest');
+  const visibleStores = useMemo(() => {
+    const term = storeSearch.trim().toLowerCase();
+    return [...stores].filter(store => (statusFilter==='all'||store.status===statusFilter) && (!term||store.name.toLowerCase().includes(term)||store.slug.toLowerCase().includes(term)))
+      .sort((a,b)=>storeSort==='name'?a.name.localeCompare(b.name):storeSort==='oldest'?new Date(a.created_at).getTime()-new Date(b.created_at).getTime():new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+  },[stores,storeSearch,statusFilter,storeSort]);
+
 
   const refresh = useCallback(async () => {
     const client = supabase;
@@ -116,11 +125,18 @@ export function SellerDashboard() {
       </form>
     </section>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <h2>Your stores</h2><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||busy}>Refresh</button>
+      <div><h2>Your stores</h2><small>{visibleStores.length} of {stores.length} stores shown</small></div><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||busy}>Refresh</button>
     </div>
     {notice&&<div className="notice" role="status" aria-live="polite">{notice}</div>}
-    {loading?<p>Loading your stores…</p>:stores.length===0?<div className="glass-panel info-panel"><p>You do not have a seller store yet. Create your first draft above to get started.</p></div>:<div style={{display:'grid',gap:16}}>
-      {stores.map(store=><article className="glass-panel info-panel" key={store.id}>
+    {loading?<p>Loading your stores…</p>:stores.length===0?<div className="glass-panel info-panel"><p>You do not have a seller store yet. Create your first draft above to get started.</p></div>:<div style={{display:'grid',gap:12,marginBottom:16}}>
+      <label style={{display:'grid',gap:5}}>Search stores<input type="search" value={storeSearch} onChange={event=>setStoreSearch(event.target.value)} placeholder="Search store name or URL slug"/></label>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>
+        <label style={{display:'grid',gap:5}}>Status<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All statuses</option>{Object.entries(statusLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label style={{display:'grid',gap:5}}>Sort stores<select value={storeSort} onChange={event=>setStoreSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></label>
+      </div>
+    </div>
+    <div style={{display:'grid',gap:16}}>
+      {visibleStores.map(store=><article className="glass-panel info-panel" key={store.id}>
         <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
           <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -143,6 +159,7 @@ export function SellerDashboard() {
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="pill-button" disabled={busy}>Save changes</button><button type="button" className="small-button" onClick={()=>setEditing(null)}>Cancel</button></div>
         </form>}
       </article>)}
+      {visibleStores.length===0&&<div className="glass-panel info-panel"><p>No stores match these filters. Try another search or status.</p><button type="button" className="small-button" onClick={()=>{setStoreSearch('');setStatusFilter('all');}}>Clear filters</button></div>}
     </div>}
     <p style={{marginTop:24}}><Link to="/website-builder">Explore the MÉZORIA website builder ↗</Link></p>
   </main>;
