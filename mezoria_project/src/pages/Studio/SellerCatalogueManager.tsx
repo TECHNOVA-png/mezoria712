@@ -6,6 +6,7 @@ type ProductData={title:string;slug:string;description:string;price:number|strin
 type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
 type Store={id:string;name:string;status:string};
 type Collection={id:string;title:string;slug:string;description:string;product_ids:string[];status:'draft'|'published'|'archived'};
+type InventoryMovement={id:string;quantity_change:number;previous_quantity:number;new_quantity:number;reason:string;note:string|null;created_at:string};
 const empty:ProductData={title:'',slug:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
 
@@ -26,6 +27,10 @@ export function SellerCatalogueManager(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
+ const [stockDelta,setStockDelta]=useState('');
+ const [stockReason,setStockReason]=useState('restock');
+ const [stockNote,setStockNote]=useState('');
+ const [stockHistory,setStockHistory]=useState<InventoryMovement[]>([]);
  const [productSearch,setProductSearch]=useState('');
  const [productStatus,setProductStatus]=useState('all');
  const [productSort,setProductSort]=useState('updated');
@@ -58,6 +63,7 @@ export function SellerCatalogueManager(){
   finally{setLoading(false);}
  },[storeId]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{let active=true;async function readHistory(){if(!supabase||!selected){setStockHistory([]);return;}const {data,error}=await supabase.from('seller_store_inventory_movements').select('id,quantity_change,previous_quantity,new_quantity,reason,note,created_at').eq('store_id',storeId).eq('product_id',selected).order('created_at',{ascending:false}).limit(12);if(active)setStockHistory(error?[]:(data||[]) as InventoryMovement[]);}void readHistory();return()=>{active=false;};},[storeId,selected,products]);
 
 
  function chooseCollection(collection:Collection){setCollectionId(collection.id);setCollectionTitle(collection.title);setCollectionSlug(collection.slug);setCollectionDescription(collection.description||'');setCollectionProductIds(collection.product_ids||[]);setError('');setNotice('');}
@@ -109,6 +115,7 @@ export function SellerCatalogueManager(){
   }catch(cause){setError(cause instanceof Error?cause.message:'Product could not be published.');}
   finally{setBusy(false);}
  }
+ async function adjustStock(event:FormEvent){event.preventDefault();if(!supabase||!store||!selectedProduct||busy||!canEdit)return;const delta=Number(stockDelta);if(!Number.isInteger(delta)||delta===0||Math.abs(delta)>100000){setError('Enter a non-zero whole-number adjustment up to 100,000 units.');return;}setBusy(true);setError('');setNotice('');try{const {data,error:rpcError}=await supabase.rpc('adjust_seller_store_product_inventory',{p_store_id:store.id,p_product_id:selectedProduct.id,p_delta:delta,p_reason:stockReason,p_note:stockNote.trim()||null});if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Stock adjustment failed.');setStockDelta('');setStockNote('');setNotice('Stock updated. Previous: '+data.previous_quantity+' · Current: '+data.new_quantity+'.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'Stock adjustment failed.');}finally{setBusy(false);}}
  if(loading)return <main className="content-section"><p>Loading seller catalogue…</p></main>;
  if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
  return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
