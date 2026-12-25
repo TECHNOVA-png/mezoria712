@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { supabase } from '../../config/supabase';
 
 const plans = [
   { name: 'Explorer', detail: 'Start with one store and essential storefront tools.', price: 'Free preview' },
@@ -85,7 +86,29 @@ const themeConcepts = [
   { id: 'mono', name: 'Mono Portfolio', category: 'Portfolio', description: 'A clean portfolio concept for makers, studios and service-led businesses.', tags: ['Projects', 'Services', 'Enquiry'], accent: '#272727' },
 ];
 
+type LiveThemeListing = {id:string;slug:string;title:string;description:string;category:string;current_version_id:string|null};
+type LiveThemeVersion = {id:string;theme_id:string;version:string;changelog:string;compatibility_min:number;compatibility_max:number};
 export function ThemeMarketPreview() {
+  const [liveThemes,setLiveThemes] = useState<LiveThemeListing[]>([]);
+  const [liveVersions,setLiveVersions] = useState<LiveThemeVersion[]>([]);
+  const [liveLoading,setLiveLoading] = useState(true);
+  const [liveError,setLiveError] = useState('');
+  useEffect(()=>{
+    let active=true;
+    async function loadLiveThemes(){
+      if(!supabase){if(active){setLiveError('Theme listings will appear when the marketplace database is connected.');setLiveLoading(false);}return;}
+      const [{data:themes,error:themesError},{data:versions,error:versionsError}]=await Promise.all([
+        supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
+        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max').eq('status','published').order('created_at',{ascending:false}).limit(250),
+      ]);
+      if(!active)return;
+      if(themesError||versionsError){setLiveError('Live theme catalogue is not available yet. The theme installation migration must be reviewed and applied first.');}
+      else{setLiveThemes((themes||[]) as LiveThemeListing[]);setLiveVersions((versions||[]) as LiveThemeVersion[]);}
+      setLiveLoading(false);
+    }
+    void loadLiveThemes();
+    return ()=>{active=false;};
+  },[]);
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState('atelier');
   const [search, setSearch] = useState('');
@@ -99,6 +122,22 @@ export function ThemeMarketPreview() {
       <p>Explore early layout directions for the future theme marketplace. These are concept previews, not live downloadable or purchasable themes.</p>
     </section>
     <section className="content-section">
+      <article style={{...cardStyle,marginBottom:20}}>
+        <span className="eyebrow">APPROVED THEME CATALOGUE</span>
+        <h2 style={{fontSize:28}}>Ready-to-install themes</h2>
+        <p style={muted}>Only reviewed, published theme versions appear here. Installations are managed from each seller storefront editor.</p>
+        {liveLoading?<p role="status" style={muted}>Loading approved themes…</p>:liveError?<p role="status" style={muted}>{liveError}</p>:liveThemes.length===0?<p role="status" style={muted}>No approved themes are listed yet. Creator submissions and editorial approval will populate this catalogue.</p>:
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
+            {liveThemes.map(theme=><article key={theme.id} style={{border:'1px solid rgba(75,16,36,.14)',borderRadius:14,padding:14,background:'#fff'}}>
+              <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>
+              <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>
+              <p style={{fontSize:12,color:'#786970'}}>Install from your approved seller store editor.</p>
+              <Link className="small-button" to="/seller-dashboard">Open seller dashboard</Link>
+            </article>)}
+          </div>}
+      </article>
+      <h2>Explore design concepts</h2>
+      <p style={muted}>Concepts below are visual inspiration only, not live marketplace products.</p>
       <label style={{display:'grid',gap:6,maxWidth:520,marginBottom:16}}>Search theme concepts<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search by name, style or feature" aria-label="Search theme concepts"/></label>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}><p style={{...muted,margin:0}}>{visible.length} {visible.length===1?'concept':'concepts'} shown · preview only</p>{(search||category!=='All')&&<button type="button" className="small-button" onClick={()=>{setSearch('');setCategory('All');setSelected('atelier');}}>Clear filters</button>}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }} aria-label="Filter theme concepts">
