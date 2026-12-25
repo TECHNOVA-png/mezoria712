@@ -60,6 +60,12 @@ jobs:
         run: deno check supabase/functions/reapply-course-certificate/index.ts
       - name: Type-check private lesson resource Edge Function
         run: deno check supabase/functions/lesson-resource-url/index.ts
+      - name: PWA installability and offline shell audit
+        working-directory: mezoria_project
+        run: npm run audit:pwa
+      - name: Free tier and ad placement policy audit
+        working-directory: mezoria_project
+        run: npm run audit:monetization
       - name: Route and import integrity audit
         working-directory: mezoria_project
         run: npm run audit:routes
