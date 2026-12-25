@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const page=readFileSync(new URL('../src/pages/Studio/SellerStoreBuyerCheckout.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
-const migration=readFileSync(new URL('../../../supabase/migrations/20261225150000_seller_checkout_workflows.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../../supabase/migrations/20261225150000_seller_checkout_workflows.sql',import.meta.url),'utf8');
 assert.ok(app.includes('SellerStoreBuyerCheckout') && app.includes('<Route path="/store/:slug"'));
 assert.ok(page.includes("rpc('create_seller_store_order'"));
 assert.ok(page.includes("rpc('submit_seller_store_payment_proof'"));
