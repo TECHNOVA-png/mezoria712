@@ -64,7 +64,7 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Transaction reference must be plain text." }, 400);
     }
     const transactionReference = rawTransactionReference.trim();
-    if (transactionReference.length > 120 || /[\\u0000-\\u001f\\u007f]/.test(transactionReference)) {
+    if (transactionReference.length > 120 || /[\u0000-\u001f\u007f]/.test(transactionReference)) {
       return json({ error: "Transaction reference must be 120 characters or fewer and contain no control characters." }, 400);
     }
     if (typeof orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId) || typeof decision !== "string" || !["approve", "reject"].includes(decision)) {
