@@ -13,7 +13,8 @@ const checks=[
  ['authenticated role can call the narrow analytics RPC',/grant execute on function public\.get_instructor_quiz_analytics\(\) to authenticated/i.test(sql)],
  ['instructor performance loads both course and per-quiz analytics',/rpc\('get_instructor_course_analytics'\)[\s\S]*rpc\('get_instructor_quiz_analytics'\)/.test(page)],
  ['quiz rows respect selected assigned course filter',/quizRows\.filter\(row=>courseId==='all'\|\|row\.course_id===courseId\)/.test(page)],
- ['dashboard explains learner identities and answer keys are hidden',/Learner identities and answer keys are never included/.test(page)]
+ ['dashboard explains learner identities and answer keys are hidden',/Learner identities and answer keys are never included/.test(page)],
+ ['quiz outcomes can be exported separately without learner identities',/function exportQuizCsv/.test(page)&&/mezoria-instructor-quiz-analytics\.csv/.test(page)]
 ];
 let failed=0;
 for(const [label,ok] of checks){console.log((ok?'PASS':'FAIL')+' '+label);if(!ok)failed++;}
