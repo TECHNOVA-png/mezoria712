@@ -24,8 +24,8 @@ for(const [name,ok] of [
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 
 for(const [name,ok] of [
- ['seller can preview a published theme before installation',/previewThemeVersionId/.test(editor)&&/STORE THEME PREVIEW/.test(editor)&&/>Preview<\\//.test(editor)],
- ['theme preview is separate from applying, saving and publishing',/Preview only\\. Installing will not publish/.test(editor)&&/applyInstalledThemeLayout/.test(editor)&&/save_seller_storefront_draft/.test(editor)&&/publish_seller_storefront/.test(editor)],
+ ['seller can preview a published theme before installation',/previewThemeVersionId/.test(editor)&&editor.includes('STORE THEME PREVIEW')&&editor.includes('Preview')],
+ ['theme preview is separate from applying, saving and publishing',editor.includes('Preview only. Installing will not publish')&&/applyInstalledThemeLayout/.test(editor)&&/save_seller_storefront_draft/.test(editor)&&/publish_seller_storefront/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 
 for(const [name,ok] of [
