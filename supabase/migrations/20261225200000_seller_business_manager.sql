@@ -327,7 +327,7 @@ begin
     ) values (
       v_order_id,p_store_id,v_product.id,v_product.published_data,v_qty,v_price,v_price*v_qty
     );
-    if v_has_business_inventory or (v_product.published_data ? 'inventory' and v_product.published_data->'inventory' <> 'null'::jsonb) then
+    if exists(select 1 from public.seller_store_inventory i where i.store_id=p_store_id and i.product_id=v_product.id) or (v_product.published_data ? 'inventory' and v_product.published_data->'inventory' <> 'null'::jsonb) then
       insert into public.seller_store_inventory_reservations(
         store_id,product_id,order_id,quantity,expires_at
       ) values(p_store_id,v_product.id,v_order_id,v_qty,v_expires);
