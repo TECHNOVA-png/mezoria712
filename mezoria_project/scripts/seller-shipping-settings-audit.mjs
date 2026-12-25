@@ -4,6 +4,7 @@ const settings=readFileSync(new URL('../src/pages/Studio/SellerShippingSettings.
 const buyer=readFileSync(new URL('../src/pages/Studio/SellerStoreBuyerCheckout.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
 const history=readFileSync(new URL('../src/pages/Studio/BuyerSellerOrders.tsx',import.meta.url),'utf8');
+const sellerOrders=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 assert.ok(migration.includes('shipping_fee numeric(12,2)'));
 assert.ok(migration.includes('free_shipping_threshold'));
@@ -16,4 +17,10 @@ assert.ok(settings.includes('save_seller_store_shipping_settings')&&settings.inc
 assert.ok(buyer.includes('shipping_fee')&&buyer.includes('shippingCurrencyMatches')&&buyer.includes('country_code'));
 assert.ok(dashboard.includes('/shipping')&&app.includes('SellerShippingSettings'));
 assert.ok(history.includes('shipping_fee')&&history.includes('money(o.shipping_fee||0,o.currency)'));
+assert.ok(sellerOrders.includes('shipping_fee')&&sellerOrders.includes('money(order.shipping_fee||0,order.currency)'));
+assert.ok(migration.includes('revoke all on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) from public,anon'));
+assert.ok(migration.includes('grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated'));
+assert.ok(migration.includes("code !~ '^[A-Z]{2}
+console.log('Seller shipping settings and checkout audit passed.');
+"));
 console.log('Seller shipping settings and checkout audit passed.');
