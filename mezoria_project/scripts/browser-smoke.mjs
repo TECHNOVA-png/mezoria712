@@ -47,6 +47,9 @@ try {
     await page.locator('#main-content').waitFor({ state: 'visible', timeout: 10000 });
     assert.equal(await page.locator('.site-header').count(), 1, `${route} is missing the site header`);
     assert.equal(await page.locator('.site-footer').count(), 1, `${route} is missing the site footer`);
+    if (route === '/__browser_404_probe__') {
+      assert.match(await page.locator('#main-content').innerText(), /page not found/i, 'Unknown routes must render the not-found experience instead of a blank page');
+    }
     await page.close();
   }
 
