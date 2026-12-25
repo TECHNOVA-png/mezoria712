@@ -33,8 +33,6 @@ export function SellerPublicStorefront(){
   }
   void load();return()=>{active=false};
  },[slug]);
- if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
- if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  useEffect(()=>{
   if(!store||!config)return;
   const title=store.name+' | MÉZORIA';
@@ -53,6 +51,8 @@ export function SellerPublicStorefront(){
   if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}
   canonical.href=window.location.origin+window.location.pathname;
  },[store,config]);
+ if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
+ if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
