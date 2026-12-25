@@ -8,7 +8,7 @@ create table if not exists public.course_assignments (
   due_at timestamptz,
   max_points integer not null default 100 check (max_points between 1 and 1000),
   status text not null default 'draft' check (status in ('draft','published','closed')),
-  created_by uuid not null references auth.users(id) on delete restrict,
+  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   published_at timestamptz
@@ -42,7 +42,7 @@ alter table public.course_assignments enable row level security;
 alter table public.course_assignment_submissions enable row level security;
 revoke all on public.course_assignments,public.course_assignment_submissions from anon,authenticated;
 grant select,insert,update,delete on public.course_assignments to authenticated;
-grant select on public.course_assignment_submissions to authenticated;
+grant select,update on public.course_assignment_submissions to authenticated;
 
 drop policy if exists "Admins manage course assignments" on public.course_assignments;
 create policy "Admins manage course assignments" on public.course_assignments
