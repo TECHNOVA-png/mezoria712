@@ -36,6 +36,12 @@ begin
      or nullif(btrim(coalesce(v_affiliate.payout_details,'')),'') is null then
     raise exception 'Add payout method and payout details to your partner profile first';
   end if;
+  if exists (
+    select 1 from public.affiliate_payouts
+    where affiliate_id=v_affiliate.id and status in ('requested','approved')
+  ) then
+    raise exception 'You already have a payout request awaiting review';
+  end if;
 
   -- A request is created for one currency at a time. Prefer PKR when
   -- available; otherwise use the first currency with a positive payable balance.
