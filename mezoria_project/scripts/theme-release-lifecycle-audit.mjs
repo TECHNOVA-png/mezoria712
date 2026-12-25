@@ -9,6 +9,7 @@ for(const [name,ok] of [
  ['admin-only theme archive RPC',/not \(select private\.is_admin\(\)\)/.test(migration)&&/status='archived'/.test(migration)],
  ['admin archive writes a moderation event',/values\\(null,p_theme_id,v_actor,'archived'/.test(migration)],
  ['approved licence records reject update and delete',/before update or delete on public\.marketplace_theme_licence_records/.test(migration)&&/immutable audit evidence/.test(migration)],
+ ['creator portal supports multiple safe section types and limits',/Theme layout sections/.test(portal)&&/draftSections.length>=40/.test(portal)&&/value=\"products\"/.test(portal)],
  ['creator portal exposes approved release history',/marketplace_theme_versions/.test(portal)&&/status','published'/.test(portal)],
  ['creator portal creates rollback as new submission',/rpc\('create_marketplace_theme_rollback_draft'/.test(portal)&&/Restore a previous release/.test(portal)],
  ['creator portal can withdraw pending submission',/rpc\('withdraw_marketplace_theme_submission'/.test(portal)&&/Withdraw pending submission/.test(portal)],
