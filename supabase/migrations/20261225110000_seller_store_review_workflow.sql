@@ -79,7 +79,7 @@ begin
   if not coalesce((select private.is_admin()),false) then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
-  if p_store_id is null or p_decision not in ('approve','reject','suspend') then
+  if p_store_id is null or p_decision is null or p_decision not in ('approve','reject','suspend') then
     raise exception 'Valid store and review decision are required' using errcode = '22023';
   end if;
   if v_note is not null and char_length(v_note) > 500 then
