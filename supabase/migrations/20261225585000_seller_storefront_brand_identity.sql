@@ -3,10 +3,11 @@
 create or replace function private.validate_seller_storefront_brand_identity()
 returns trigger language plpgsql set search_path = ''
 as $$
-declare v_config jsonb;
-declare v_brand jsonb;
-declare v_logo text;
-declare v_tagline text;
+declare
+  v_config jsonb;
+  v_brand jsonb;
+  v_logo text;
+  v_tagline text;
 begin
   v_config:=case when tg_op='INSERT' then new.draft_config else new.draft_config end;
   v_brand:=v_config->'brand';
