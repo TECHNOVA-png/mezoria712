@@ -12,7 +12,8 @@ create table if not exists public.seller_storefront_configs (
 
 alter table public.seller_storefront_configs enable row level security;
 revoke all on public.seller_storefront_configs from public, anon, authenticated;
-grant select on public.seller_storefront_configs to anon, authenticated;
+grant select on public.seller_storefront_configs to authenticated;
+grant select (store_id,published_config,published_at) on public.seller_storefront_configs to anon;
 grant all on public.seller_storefront_configs to service_role;
 
 drop policy if exists "Store members read their storefront drafts" on public.seller_storefront_configs;
