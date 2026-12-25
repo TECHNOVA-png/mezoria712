@@ -241,15 +241,7 @@ begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if p_from is null or p_to is null or p_from>=p_to or p_to-p_from>interval '366 days' then raise exception 'Choose a valid reporting period up to 366 days' using errcode='22023';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager','analyst')) then raise exception 'Business reports access required' using errcode='42501';end if;
- with online as (
-  select o.currency,sum(o.subtotal-o.discount_total) revenue,
-   sum(case when i.cost_snapshot_recorded then i.unit_cost_snapshot*i.quantity else 0 end) cogs,
-   sum(case when not i.cost_snapshot_recorded then i.line_total else 0 end) unknown_cost_revenue,
-   sum(coalesce(o.platform_fee_amount,0)) platform_fees
-  from public.seller_store_orders o join public.seller_store_order_items i on i.order_id=o.id
-  where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
-  group by o.currency
- ), online_sales as (
+ with online_sales as (
   select o.id,o.currency,o.subtotal-o.discount_total revenue,coalesce(o.platform_fee_amount,0) platform_fees
   from public.seller_store_orders o where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
  ), online as (
