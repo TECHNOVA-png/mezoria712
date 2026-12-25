@@ -122,6 +122,7 @@ export function SellerDashboard() {
         {store.status==='published'&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
         {roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
         {roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/products`}>Manage products ↗</Link></p>}
+        {roles[store.id] && ['owner','manager','support_readonly','analyst'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/orders`}>View seller orders ↗</Link></p>}
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
         {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
           <label>Store name<input required minLength={2} maxLength={80} value={editName} onChange={event=>setEditName(event.target.value)}/></label>
