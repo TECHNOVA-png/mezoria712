@@ -43,7 +43,7 @@ const checks = [
   ['customer cancellation marks reservation released in the same database transaction', cancellation.includes('inventory_reservation_released_at = v_now') && cancellation.includes('set status = \'cancelled\'')],
   ['customer cancellation updates payment only while still pending', cancellation.includes("where id = v_payment.id and status = 'pending'") && cancellation.includes('Payment state changed; cancellation was not completed')],
   ['customer cancellation records order and payment audit events', cancellation.includes("'customer_order_cancelled'") && cancellation.includes("'customer_payment_cancelled'")],
-  ['customer cancellation RPC is unavailable to anonymous users', /revoke all on function public\\.cancel_unpaid_customer_order\\(uuid, text\\) from public, anon/i.test(cancellation) && /grant execute on function public\\.cancel_unpaid_customer_order\\(uuid, text\\) to authenticated/i.test(cancellation)],
+  ['customer cancellation RPC is unavailable to anonymous users', cancellation.includes('revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon') && cancellation.includes('grant execute on function public.cancel_unpaid_customer_order(uuid, text) to authenticated')],
  ];
 
 for (const [label, ok] of checks) {
