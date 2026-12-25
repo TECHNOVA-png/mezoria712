@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const root = new URL('../', import.meta.url);
 const refund = readFileSync(new URL('../supabase/migrations/20261225250000_seller_order_refund_ledger.sql', import.meta.url), 'utf8');
 const finance = readFileSync(new URL('../supabase/migrations/20261225160000_seller_earnings_and_payout_workflows.sql', import.meta.url), 'utf8');
 const fix = readFileSync(new URL('../supabase/migrations/20261225260000_seller_refund_ledger_balance_fix.sql', import.meta.url), 'utf8');
