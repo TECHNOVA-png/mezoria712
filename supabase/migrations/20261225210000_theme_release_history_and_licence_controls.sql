@@ -45,7 +45,7 @@ begin
  insert into public.marketplace_theme_review_events(submission_id,theme_id,actor_user_id,action,note)
  values(null,p_theme_id,v_actor,'archived',coalesce(p_reason,'Admin delisted theme.'));
  return jsonb_build_object('success',true,'theme_id',p_theme_id,'title',v_title);
-end; $;
+end; $$;
 
 create or replace function public.prevent_marketplace_licence_record_mutation()
  returns trigger language plpgsql set search_path='' as $$
