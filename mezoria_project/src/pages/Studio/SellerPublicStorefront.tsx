@@ -53,7 +53,7 @@ export function SellerPublicStorefront(){
      </article>):<p>Products will be added to this collection soon.</p>}
     </div>}
    </section>)}
-   <footer style={{padding:'24px 0',display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',fontSize:12}}><span>Independent storefront</span><a href="https://mezoria.com" style={{color:theme.accent,textDecoration:'none'}}>Powered by MÉZORIA ↗</a></footer>
+   <footer style={{padding:'24px 0',display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',fontSize:12}}><span>Independent storefront</span><a to="/website-builder" style={{color:theme.accent,textDecoration:'none'}}>Powered by MÉZORIA</Link></footer>
   </div>
  </main>;
 }
