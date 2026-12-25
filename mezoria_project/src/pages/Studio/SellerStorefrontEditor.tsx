@@ -6,6 +6,7 @@ type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
 type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[] };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
+type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
   sections: [
@@ -37,6 +38,8 @@ export function SellerStorefrontEditor() {
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [previewMode,setPreviewMode] = useState<'desktop'|'tablet'|'mobile'>('desktop');
+  const [versions,setVersions] = useState<StorefrontVersion[]>([]);
+  const [historyError,setHistoryError] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -58,6 +61,10 @@ export function SellerStorefrontEditor() {
       if(configError) throw configError;
       setStore(storeData as StoreRecord);setRole(membership.role);
       setPublishedAt(configData?.published_at||null);
+      const {data:versionRows,error:versionError}=await supabase.from('seller_storefront_versions')
+        .select('id,version_number,created_at').eq('store_id',storeId).order('version_number',{ascending:false}).limit(20);
+      if(versionError){setVersions([]);setHistoryError('Version history becomes available after the storefront history migration is applied.');}
+      else{setVersions((versionRows||[]) as StorefrontVersion[]);setHistoryError('');}
       if(configData?.draft_config){
         const saved=configData.draft_config as StorefrontConfig;
         if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string' && (section.imageUrl===undefined || (typeof section.imageUrl==='string' && section.imageUrl.length<=2048 && /^https:\/\//i.test(section.imageUrl))))){
@@ -131,6 +138,20 @@ export function SellerStorefrontEditor() {
     finally{setBusy(false);}
   }
 
+  async function restoreVersion(version:StorefrontVersion){
+    if(!supabase||!store||busy)return;
+    if(!window.confirm('Restore version '+version.version_number+' as your current draft? Your published storefront will not change until you publish again.'))return;
+    setBusy(true);setError('');setNotice('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('restore_seller_storefront_version',{p_store_id:store.id,p_version_id:version.id});
+      if(rpcError)throw rpcError;
+      if(data?.success===false)throw new Error(data.error||'Version could not be restored.');
+      setNotice('Version '+version.version_number+' restored as a draft. Review it, then publish when ready.');
+      await load();
+    }catch(cause){setError(cause instanceof Error?cause.message:'Version could not be restored.');}
+    finally{setBusy(false);}
+  }
+
   if(loading)return <main className="content-section"><p>Loading your storefront editor…</p></main>;
   if(!store)return <main className="content-section"><div className="notice" role="alert">{error||'Store not available.'}</div><Link to="/seller-dashboard">Back to seller dashboard</Link></main>;
   return <main className="content-section" style={{maxWidth:1240,margin:'0 auto',color:'#24151b'}}>
@@ -148,6 +169,15 @@ export function SellerStorefrontEditor() {
           <button type="button" className="small-button" disabled={index===0} aria-label={'Move section '+(index+1)+' up'} onClick={()=>moveSection(index,-1)}>↑</button>
           <button type="button" className="small-button" disabled={index===config.sections.length-1} aria-label={'Move section '+(index+1)+' down'} onClick={()=>moveSection(index,1)}>↓</button>
         </div>)}
+        <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
+          <div><strong>Version history</strong><p style={{fontSize:12,margin:'4px 0',opacity:.75}}>Latest 20 saved draft snapshots. Restoring never changes the live storefront.</p></div>
+          {historyError&&<small role="status">{historyError}</small>}
+          {!historyError&&versions.length===0&&<small>No saved versions yet. Save a draft to create the first snapshot.</small>}
+          {versions.map(version=><div key={version.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:9}}>
+            <span><strong>Version {version.version_number}</strong><small style={{display:'block'}}>{new Date(version.created_at).toLocaleString()}</small></span>
+            <button type="button" className="small-button" disabled={busy||!!historyError} onClick={()=>void restoreVersion(version)}>Restore draft</button>
+          </div>)}
+        </section>
         <strong>Add section</strong>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
         <div style={{display:'flex',gap:7,flexWrap:'wrap'}}><button type="button" className="small-button" onClick={duplicateSection} disabled={!active||config.sections.length>=40}>Duplicate selected</button><button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button></div>
