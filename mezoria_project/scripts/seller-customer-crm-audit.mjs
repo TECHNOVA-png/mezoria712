@@ -11,6 +11,8 @@ const checks=[
  ['CRM scopes all customer records to the requested store',/o\.store_id=p_store_id/.test(sql)],
  ['CRM groups customer orders by email and currency',/group by email_key,currency/.test(sql)],
  ['CRM separates verified spend from refunds',/payment_status='verified'/.test(sql)&&/refunded_total/.test(sql)],
+ ['CRM repeat and VIP segments use verified purchases',/paid_orders>=5/.test(sql)&&/paid_orders>=2/.test(sql)],
+ ['Completed and cancelled orders are not counted as open',/status not in\('completed','cancelled','refunded'\)/.test(sql)],
  ['CRM does not return full street addresses',/shipping_snapshot->>'city'/.test(sql)&&!/shipping_snapshot->>'address' as/.test(sql)],
  ['CRM supports bounded search and customer segments',/p_segment not in\('all','new','repeat','vip'\)/.test(sql)&&/p_limit not between 1 and 250/.test(sql)],
  ['CRM UI includes search, segments and CSV export',/Search customers/.test(page)&&/Customer segment/.test(page)&&/Export CSV/.test(page)],
