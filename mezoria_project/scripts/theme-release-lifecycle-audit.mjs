@@ -15,9 +15,9 @@ for(const [name,ok] of [
  ['creator portal creates rollback as new submission',/rpc\('create_marketplace_theme_rollback_draft'/.test(portal)&&/Restore a previous release/.test(portal)],
  ['creator portal can withdraw pending submission',/rpc\('withdraw_marketplace_theme_submission'/.test(portal)&&/Withdraw pending submission/.test(portal)],
  ['admin moderation timeline shows recent archive and review actions',/marketplace_theme_review_events/.test(portal)&&/Moderation activity/.test(portal)],
- ['public marketplace previews only approved manifest versions',/eq\\('status','published'\\)/.test(market)&&/CURRENT RELEASE PREVIEW/.test(market)&&/compatibility_min<=1/.test(market)],
- ['admin review renders safe manifest preview',/Safe theme preview/.test(portal)&&/item\\.version\\?\\.manifest\\?\\.sections/.test(portal)],
- ['creator portal shows published release history',/Published release history/.test(portal)&&/release\\.changelog/.test(portal)],
+ ['public marketplace previews only approved manifest versions',/eq\('status','published'\)/.test(market)&&/CURRENT RELEASE PREVIEW/.test(market)&&/compatibility_min<=1/.test(market)],
+ ['admin review renders safe manifest preview',/Safe theme preview/.test(portal)&&/item\.version\?\.manifest\?\.sections/.test(portal)],
+ ['creator portal shows published release history',/Published release history/.test(portal)&&/release\.changelog/.test(portal)],
  ['admin portal exposes delisting and licence register',/rpc\('archive_marketplace_theme'/.test(portal)&&/Creator licence register/.test(portal)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme release lifecycle audit passed.');
