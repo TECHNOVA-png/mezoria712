@@ -16,6 +16,7 @@ const links = [
   { label: 'Affiliate', to: '/affiliate' },
   { label: 'Website Studio', to: '/website-builder' },
   { label: 'Theme Market', to: '/themes' },
+  { label: 'Editor Demo', to: '/studio-editor' },
 ];
 
 export default function SiteShell({ children, user }: Props) {
