@@ -10,7 +10,20 @@ type Cert={id:string;course_id:string;certificate_code:string;issued_at:string;s
 type CertRequest={course_id:string;status:string;admin_note?:string|null;requested_at?:string;reviewed_at?:string|null;courses?:{title:string}[]|null};
 type Enrollment={id:string;status:string;enrolled_at:string;courses:{id:string;title:string;slug:string;image_url:string|null;lessons:Lesson[];course_modules:Module[]}|null};
 
-function parseLessonTools(raw:string|null):Record<string,{bookmarked:boolean;note:string}>{try{const parsed=JSON.parse(raw||'{}');if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {};return Object.fromEntries(Object.entries(parsed).filter(([id,value])=>typeof id==='string'&&value&&typeof value==='object').map(([id,value])=>[id,{bookmarked:(value as any).bookmarked===true,note:typeof (value as any).note==='string'?(value as any).note.slice(0,3000):''}]).filter(([,value])=>value.bookmarked||value.note));}catch{return {};}}
+function parseLessonTools(raw:string|null):Record<string,{bookmarked:boolean;note:string}>{
+ try{
+  const parsed:unknown=JSON.parse(raw||'{}');
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {};
+  const result:Record<string,{bookmarked:boolean;note:string}>={};
+  for(const [id,value] of Object.entries(parsed as Record<string,unknown>)){
+   if(!value||typeof value!=='object'||Array.isArray(value))continue;
+   const item=value as {bookmarked?:unknown;note?:unknown};
+   const entry={bookmarked:item.bookmarked===true,note:typeof item.note==='string'?item.note.slice(0,3000):''};
+   if(entry.bookmarked||entry.note)result[id]=entry;
+  }
+  return result;
+ }catch{return {};}
+}
 function timeLabel(seconds:number){const s=Math.max(0,Math.floor(seconds||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function videoKind(url:string){try{const u=new URL(url);const host=u.hostname.replace(/^www\./,'');if(host==='youtu.be'||host.endsWith('youtube.com')){const id=host==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();return id?{kind:'youtube',src:'https://www.youtube-nocookie.com/embed/'+id}:null;}if(host.endsWith('vimeo.com')){const id=u.pathname.split('/').filter(Boolean).pop();return id?{kind:'vimeo',src:'https://player.vimeo.com/video/'+id}:null;}if(/\.(mp4|webm|ogg)(\?|$)/i.test(url))return {kind:'file',src:url};return null;}catch{return null;}}
 
