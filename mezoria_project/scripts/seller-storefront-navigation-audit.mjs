@@ -59,3 +59,12 @@ const layoutChecks=[
 for(const [name,ok] of layoutChecks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront layout audit: '+layoutChecks.length+' checks passed.');
 
+
+checks.push(
+ ['public storefront is registered on a dedicated /s/:slug route',fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8').includes('<Route path="/s/:slug" element={<SellerPublicStorefront/>}/>')],
+ ['public storefront has dedicated nested page route',fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8').includes('<Route path="/s/:slug/:page" element={<SellerPublicStorefront/>}/>')],
+ ['seller editor links to the public storefront route',editor.includes("to={'/s/'+store.slug}>View public storefront")],
+ ['public storefront resolves About, FAQ and Contact page layouts',storefront.includes("about:'about',faq:'faq',contact:'contact'")],
+ ['public storefront filters content for selected page route',storefront.includes('pageSections.map(section=>')],
+ ['public storefront navigation opens dedicated page routes',storefront.includes("'/s/'+store.slug+'/'+route")]
+);
