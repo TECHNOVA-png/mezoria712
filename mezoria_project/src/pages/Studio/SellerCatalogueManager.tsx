@@ -5,6 +5,7 @@ import { supabase } from '../../config/supabase';
 type ProductData={title:string;slug:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null};
 type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
 type Store={id:string;name:string;status:string};
+type Collection={id:string;title:string;slug:string;description:string;product_ids:string[];status:'draft'|'published'|'archived'};
 const empty:ProductData={title:'',slug:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
 
@@ -13,6 +14,12 @@ export function SellerCatalogueManager(){
  const [store,setStore]=useState<Store|null>(null);
  const [role,setRole]=useState('');
  const [products,setProducts]=useState<ProductRow[]>([]);
+ const [collections,setCollections]=useState<Collection[]>([]);
+ const [collectionId,setCollectionId]=useState<string|null>(null);
+ const [collectionTitle,setCollectionTitle]=useState('');
+ const [collectionSlug,setCollectionSlug]=useState('');
+ const [collectionDescription,setCollectionDescription]=useState('');
+ const [collectionProductIds,setCollectionProductIds]=useState<string[]>([]);
  const [selected,setSelected]=useState<string|null>(null);
  const [form,setForm]=useState<ProductData>(empty);
  const [loading,setLoading]=useState(true);
@@ -44,12 +51,31 @@ export function SellerCatalogueManager(){
    if(['suspended','archived'].includes(storeData.status))throw new Error('This store is not available.');
    const {data,error:productsError}=await supabase.from('seller_store_products').select('id,status,draft_data,published_data,published_at,updated_at').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(250);
    if(productsError)throw productsError;
-   setStore(storeData as Store);setRole(membership.role);setProducts((data||[]) as ProductRow[]);
+   const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,title,slug,description,product_ids,status').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(100);
+   if(collectionError)throw collectionError;
+   setStore(storeData as Store);setRole(membership.role);setProducts((data||[]) as ProductRow[]);setCollections((collectionData||[]) as Collection[]);
   }catch(cause){setError(cause instanceof Error?cause.message:'Catalogue could not be loaded.');}
   finally{setLoading(false);}
  },[storeId]);
  useEffect(()=>{void load();},[load]);
 
+
+ function chooseCollection(collection:Collection){setCollectionId(collection.id);setCollectionTitle(collection.title);setCollectionSlug(collection.slug);setCollectionDescription(collection.description||'');setCollectionProductIds(collection.product_ids||[]);setError('');setNotice('');}
+ function newCollection(){setCollectionId(null);setCollectionTitle('');setCollectionSlug('');setCollectionDescription('');setCollectionProductIds([]);setError('');setNotice('Create a collection and choose products from this store.');}
+ async function saveCollection(event:FormEvent){
+  event.preventDefault();if(!supabase||!store||busy||!canEdit)return;
+  const title=collectionTitle.trim(),slug=slugify(collectionSlug||collectionTitle);
+  if(title.length<2||title.length>80||slug.length<3||collectionDescription.length>1000||collectionProductIds.length>250){setError('Collection details or product selection are outside the allowed limits.');return;}
+  setBusy(true);setError('');setNotice('');
+  try{const {data,error:rpcError}=await supabase.rpc('save_seller_store_collection',{p_store_id:store.id,p_collection_id:collectionId,p_title:title,p_slug:slug,p_description:collectionDescription,p_product_ids:collectionProductIds});if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Collection could not be saved.');setCollectionId(data.collection_id);setNotice('Collection draft saved. Public visitors only see the published snapshot.');await load();}
+  catch(cause){setError(cause instanceof Error?cause.message:'Collection could not be saved.');}finally{setBusy(false);}
+ }
+ async function publishCollection(collection:Collection){
+  if(!supabase||!store||busy||!canPublish)return;if(!window.confirm('Publish this collection and its currently published products?'))return;
+  setBusy(true);setError('');setNotice('');
+  try{const {data,error:rpcError}=await supabase.rpc('publish_seller_store_collection',{p_store_id:store.id,p_collection_id:collection.id});if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Collection could not be published.');setNotice('Collection published.');await load();}
+  catch(cause){setError(cause instanceof Error?cause.message:'Collection could not be published.');}finally{setBusy(false);}
+ }
  function choose(product:ProductRow){
   setSelected(product.id);setForm({...product.draft_data,price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
  }
@@ -91,6 +117,26 @@ export function SellerCatalogueManager(){
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Storefront editor</Link></div>
   </div>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
+
+  <section style={{marginTop:22,background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18}}>
+   <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}}><div><span className="eyebrow">COLLECTIONS</span><h2 style={{margin:'6px 0'}}>Organise your products</h2><small>{collections.length} collections · assign products and publish separately</small></div><button type="button" className="small-button" onClick={newCollection} disabled={!canEdit}>+ New collection</button></div>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:14,marginTop:14}}>
+    <div style={{display:'grid',gap:8,alignContent:'start'}}>{collections.length?collections.map(item=><button type="button" key={item.id} onClick={()=>chooseCollection(item)} aria-pressed={collectionId===item.id} style={{textAlign:'left',padding:12,borderRadius:12,border:collectionId===item.id?'2px solid #4B1024':'1px solid rgba(75,16,36,.15)',background:'#fff',color:'#24151b'}}><strong>{item.title}</strong><small style={{display:'block'}}>{item.status} · {item.product_ids.length} selected products</small></button>):<p>No collections yet. Create one to group products.</p>}</div>
+    <form onSubmit={saveCollection} style={{display:'grid',gap:9}}>
+     <strong>{collectionId?'Edit collection':'New collection'}</strong>
+     <label>Collection name<input required minLength={2} maxLength={80} value={collectionTitle} onChange={e=>{setCollectionTitle(e.target.value);if(!collectionSlug)setCollectionSlug(slugify(e.target.value));}}/></label>
+     <label>Collection URL<input required minLength={3} maxLength={80} value={collectionSlug} onChange={e=>setCollectionSlug(slugify(e.target.value))}/></label>
+     <label>Description<textarea rows={2} maxLength={1000} value={collectionDescription} onChange={e=>setCollectionDescription(e.target.value)}/></label>
+     <fieldset style={{border:'1px solid rgba(75,16,36,.15)',borderRadius:12,padding:10}}><legend>Products in this collection</legend>
+      {products.filter(p=>p.status!=='archived').map(product=><label key={product.id} style={{display:'flex',gap:8,alignItems:'center',padding:'4px 0'}}><input type="checkbox" checked={collectionProductIds.includes(product.id)} onChange={e=>setCollectionProductIds(ids=>e.target.checked?[...ids,product.id]:ids.filter(id=>id!==product.id))}/><span>{product.draft_data.title} <small>({product.status})</small></span></label>)}
+      {!products.some(p=>p.status!=='archived')&&<small>Create a product draft first.</small>}
+     </fieldset>
+     <button className="pill-button" type="submit" disabled={busy||!canEdit}>{busy?'Saving…':'Save collection draft'}</button>
+     {collectionId&&collections.find(item=>item.id===collectionId)?.status!=='archived'&&<button className="small-button" type="button" disabled={busy||!canPublish||store.status!=='published'} onClick={()=>{const item=collections.find(row=>row.id===collectionId);if(item)void publishCollection(item);}}>Publish collection</button>}
+     {collectionId&&<small>Public snapshot includes only products that are already published.</small>}
+    </form>
+   </div>
+  </section>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start',marginTop:20}}>
    <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><div><h2 style={{fontSize:22}}>Products ({visibleProducts.length}/{products.length})</h2><small>Search and filter your catalogue</small></div><button className="small-button" type="button" onClick={newProduct} disabled={!canEdit}>+ New</button></div>
