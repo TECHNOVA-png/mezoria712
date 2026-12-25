@@ -16,6 +16,7 @@ const checks=[
  ['verification token is not selectable by browser roles',/grant select \(id,store_id,domain,status,is_primary,created_by,verified_at,activated_at,created_at,updated_at\)/.test(migration)&&!/grant select on public\.seller_store_domains to authenticated/.test(migration)],
  ['custom domain rows are protected by RLS',/enable row level security/.test(migration)&&/private\.is_active_seller_store_member\(store_id\)/.test(migration)],
  ['domain request RPC requires authentication',/request_seller_store_domain[\s\S]*?auth\.uid\(\)/.test(migration)],
+ ['domain challenge recovery is authenticated and membership-scoped',migration.includes('get_seller_store_domain_challenge')&&migration.includes("m.role in ('owner','manager')")&&migration.includes('grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated')],
  ['domain removal is owner-only',/remove_seller_store_domain[\s\S]*?m\.role='owner'/.test(migration)],
  ['only service role can activate verified domains',migration.includes("if coalesce(auth.role(),'')<>'service_role'")&&migration.includes('grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role')],
  ['verification endpoint authenticates the caller',/auth\.getUser\(token\)/.test(edge)],
