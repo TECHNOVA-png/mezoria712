@@ -1109,7 +1109,7 @@ $;
 
 create or replace function public.adjust_seller_store_stock(p_store_id uuid,p_product_id uuid,p_quantity_delta integer,p_unit_cost numeric,p_low_stock_threshold integer default 5,p_reason text default null,p_sku text default null,p_barcode text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_actor uuid:=auth.uid();v_product public.seller_store_products%rowtype;v_stock public.seller_store_inventory%rowtype;v_new integer;v_type text;
+declare v_actor uuid:=auth.uid();v_product public.seller_store_products%rowtype;v_stock public.seller_store_inventory%rowtype;v_new integer;v_type text;v_average_cost numeric(12,2);v_movement_cost numeric(12,2);
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if p_quantity_delta is null or p_quantity_delta=0 or p_quantity_delta not between -1000000000 and 1000000000 or p_unit_cost is null or p_unit_cost<0 or p_unit_cost>999999999 or p_low_stock_threshold is null or p_low_stock_threshold<0 or (p_reason is not null and char_length(p_reason)>300) then raise exception 'Stock adjustment details are invalid' using errcode='22023';end if;
@@ -1120,12 +1120,15 @@ begin
  if found then v_new:=v_stock.quantity_on_hand+p_quantity_delta;else v_new:=p_quantity_delta;end if;
  if v_new<0 then raise exception 'Insufficient stock for this adjustment' using errcode='22023';end if;
  if v_new < coalesce((select sum(r.quantity) from public.seller_store_inventory_reservations r where r.store_id=p_store_id and r.product_id=p_product_id and r.status='reserved' and r.expires_at>now()),0) then raise exception 'Stock cannot be reduced below quantities reserved for online orders' using errcode='22023';end if;
+ if v_stock.id is null then v_average_cost:=p_unit_cost;v_movement_cost:=p_unit_cost;
+ elsif p_quantity_delta>0 and v_new>0 then v_average_cost:=round(((v_stock.quantity_on_hand*v_stock.unit_cost)+(p_quantity_delta*p_unit_cost))/v_new,2);v_movement_cost:=p_unit_cost;
+ else v_average_cost:=v_stock.unit_cost;v_movement_cost:=v_stock.unit_cost;end if;
  insert into public.seller_store_inventory(store_id,product_id,sku,barcode,quantity_on_hand,unit_cost,low_stock_threshold,updated_at)
- values(p_store_id,p_product_id,nullif(btrim(p_sku),''),nullif(btrim(p_barcode),''),v_new,p_unit_cost,p_low_stock_threshold,now())
+ values(p_store_id,p_product_id,nullif(btrim(p_sku),''),nullif(btrim(p_barcode),''),v_new,v_average_cost,p_low_stock_threshold,now())
  on conflict(store_id,product_id) do update set sku=excluded.sku,barcode=excluded.barcode,quantity_on_hand=excluded.quantity_on_hand,unit_cost=excluded.unit_cost,low_stock_threshold=excluded.low_stock_threshold,updated_at=now();
- v_type:=case when v_stock.id is null then 'opening_stock' when p_quantity_delta>0 then 'stock_in' else 'adjustment' end;
+ v_type:=case when v_stock.id is null then 'opening_stock' when p_quantity_delta>0 then 'stock_in' else 'stock_out' end;
  insert into public.seller_store_stock_movements(store_id,product_id,movement_type,quantity_delta,unit_cost,reason,created_by)
- values(p_store_id,p_product_id,v_type,p_quantity_delta,p_unit_cost,nullif(btrim(p_reason),''),v_actor);
+ values(p_store_id,p_product_id,v_type,p_quantity_delta,v_movement_cost,nullif(btrim(p_reason),''),v_actor);
  return jsonb_build_object('success',true,'quantity_on_hand',v_new);
 end; $$;
 
