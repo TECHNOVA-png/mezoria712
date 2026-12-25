@@ -6,6 +6,7 @@ const providerPath = resolve(root, 'src/lib/payments/paymentProvider.ts');
 const docsPath = resolve(root, '../../PAYMENT_CHECKOUT_ARCHITECTURE.md');
 const source = readFileSync(providerPath, 'utf8');
 const docs = readFileSync(docsPath, 'utf8');
+const ownershipDocs = readFileSync(resolve(root, '../../PAYMENT_ACCOUNT_OWNERSHIP_AND_ONBOARDING.md'), 'utf8');
 
 const checks = [
   ['provider-neutral contracts exist', source.includes('export interface PaymentProviderAdapter')],
@@ -18,7 +19,11 @@ const checks = [
   ['card data is not stored by the app', docs.includes('MÉZORIA never stores PAN, CVV or OTP.')],
   ['provider secrets remain server-side', docs.includes('API secrets only in Supabase Edge Function secrets or a server-side secret manager.')],
   ['seller funds are distinguished from platform revenue', docs.includes('Seller\'s remaining balance')],
-  ['live integration is not falsely claimed', docs.includes('No real merchant credentials, API calls, webhook handlers or live charges have been added.')]
+  ['live integration is not falsely claimed', docs.includes('No real merchant credentials, API calls, webhook handlers or live charges have been added.')],
+  ['interim parent or guardian account ownership is represented honestly', ownershipDocs.includes('Never label a parent/guardian\'s account as the founder\'s own account.')],
+  ['provider age and guardian terms must be checked', ownershipDocs.includes('confirm its current written terms for account holder age, parent/guardian involvement')],
+  ['migration reconciles old transactions before cutover', ownershipDocs.includes('Reconcile all old orders, pending proofs, refunds, disputes, fees and settlements')],
+  ['payment credentials stay out of source code', ownershipDocs.includes('Never commit secrets to Git or expose them to browser code.')]
 ];
 let failed = false;
 for (const [name, ok] of checks) {
