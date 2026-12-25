@@ -21,7 +21,15 @@ const extraChecks=[
 ['seller catalogue can filter by draft published and archived status',ui.includes('productStatus')&&ui.includes('<option value="archived">Archived</option>')],
 ['seller catalogue can sort by title and price',ui.includes('productSort')&&ui.includes('price-low')&&ui.includes('price-high')],
 ['seller catalogue displays filtered result count',ui.includes('visibleProducts.length}/{products.length}')],
-['seller catalogue has a clear-filter empty state',ui.includes('No products match these filters')&&ui.includes("setProductStatus('all')")]
+['seller catalogue has a clear-filter empty state',ui.includes('No products match these filters')&&ui.includes("setProductStatus('all')")],
+['seller product prices must be finite and positive',ui.includes('Number.isFinite(price)')&&ui.includes('price<=0')],
+['seller inventory must be a non-negative integer',ui.includes('Number.isInteger(form.inventory)')&&ui.includes('form.inventory<0')],
+['seller product type and currency are allowlisted',ui.includes("['PKR','USD'].includes(form.currency)")&&ui.includes("['digital','physical'].includes(form.product_type)")],
+['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*
+];
+for(const [name,ok] of extraChecks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
+console.log('Seller catalogue UI audit passed ('+(checks.length+extraChecks.length)+' assertions).');
+)]
 ];
 for(const [name,ok] of extraChecks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
 console.log('Seller catalogue UI audit passed ('+(checks.length+extraChecks.length)+' assertions).');
