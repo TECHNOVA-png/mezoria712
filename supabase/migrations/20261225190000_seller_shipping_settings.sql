@@ -57,6 +57,7 @@ declare
   v_shipping_fee numeric(12,2) := 0;
   v_free_shipping_threshold numeric(12,2);
   v_shipping_country text;
+  v_allowed_countries text[] := '{}';
   v_fee numeric(12,2);
   v_item jsonb;
   v_product public.seller_store_products%rowtype;
@@ -147,17 +148,13 @@ begin
     v_count := v_count+1;
   end loop;
   if v_count <> pg_catalog.jsonb_array_length(p_items) then raise exception 'Order items are invalid' using errcode = '22023'; end if;
-  select coalesce(p.flat_fee,0),p.free_shipping_threshold
-    into v_shipping_fee,v_free_shipping_threshold
+  select coalesce(p.flat_fee,0),p.free_shipping_threshold,p.allowed_countries
+    into v_shipping_fee,v_free_shipping_threshold,v_allowed_countries
     from public.seller_store_shipping_settings p where p.store_id=p_store_id and p.enabled=true;
   v_shipping_country := upper(btrim(coalesce(p_shipping_snapshot->>'country_code',p_shipping_snapshot->>'country')));
-  if not found then v_shipping_fee:=0; v_free_shipping_threshold:=null; end if;
+  if not found then v_shipping_fee:=0; v_free_shipping_threshold:=null; v_allowed_countries:='{}'; end if;
+  if cardinality(v_allowed_countries)>0 and not (v_shipping_country=any(v_allowed_countries)) then raise exception 'Seller does not ship to this country' using errcode='22023'; end if;
   if v_free_shipping_threshold is not null and v_subtotal >= v_free_shipping_threshold then v_shipping_fee:=0; end if;
-  if v_shipping_fee > 0 and not exists (
-    select 1 from public.seller_store_shipping_settings p
-    where p.store_id=p_store_id and p.enabled=true
-      and (cardinality(p.allowed_countries)=0 or v_shipping_country=any(p.allowed_countries))
-  ) then raise exception 'Seller does not ship to this country' using errcode='22023'; end if;
   v_total := v_subtotal + v_shipping_fee;
   v_fee := round(v_subtotal*v_fee_bps/10000.0,2);
   v_order_number := 'MZ-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
