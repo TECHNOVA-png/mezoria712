@@ -20,7 +20,11 @@ create index if not exists course_reviews_user_date_idx
  on public.course_reviews(user_id,created_at desc);
 alter table public.course_reviews enable row level security;
 revoke all on public.course_reviews from public,anon,authenticated;
-grant select,insert,update on public.course_reviews to authenticated;
+grant select on public.course_reviews to anon,authenticated;
+grant insert,update on public.course_reviews to authenticated;
+drop policy if exists "Public read published course reviews" on public.course_reviews;
+create policy "Public read published course reviews" on public.course_reviews
+ for select to anon,authenticated using(status='published');
 drop policy if exists "Learners read own course reviews" on public.course_reviews;
 create policy "Learners read own course reviews" on public.course_reviews
  for select to authenticated using(user_id=(select auth.uid()));
