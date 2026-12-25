@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const root=new URL('../',import.meta.url);
+const migration=fs.readFileSync(new URL('../../supabase/migrations/20261225190000_theme_marketplace_installation.sql',import.meta.url),'utf8');
+const editor=fs.readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx',import.meta.url),'utf8');
+for(const [name,ok] of [
+ ['theme catalogue and version records',/create table if not exists public\.marketplace_themes/.test(migration)&&/create table if not exists public\.marketplace_theme_versions/.test(migration)],
+ ['tenant-specific active installation',/create table if not exists public\.seller_store_theme_installs/.test(migration)&&/store_id uuid primary key/.test(migration)],
+ ['published theme/version gate',/v_theme_status<>'published' or v_version_status<>'published'/.test(migration)],
+ ['store role authorization',/m\.role in\('owner','manager','designer'\)/.test(migration)],
+ ['compatibility range enforcement',/v_min>1 or v_max<1/.test(migration)],
+ ['declarative safe section allowlist',/not in\('hero','text','products','banner'\)/.test(migration)],
+ ['reject executable theme payloads',/x \? 'script' or x \? 'html' or x \? 'sql'/.test(migration)],
+ ['install/remove RPC grants',/grant execute on function public\.install_seller_store_theme/.test(migration)&&/grant execute on function public\.remove_seller_store_theme/.test(migration)],
+ ['storefront remains an independent saved draft editor',/save_seller_storefront_draft/.test(editor)],
+]) {assert.ok(ok,name);console.log('PASS',name);}
+console.log('Theme marketplace installation audit passed.');
