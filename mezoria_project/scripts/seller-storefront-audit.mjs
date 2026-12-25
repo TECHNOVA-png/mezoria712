@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+const editor = readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx', import.meta.url), 'utf8');
 const sql = readFileSync(new URL('../../supabase/migrations/20261225120000_seller_storefront_builder.sql', import.meta.url), 'utf8');
 const checks = [
   ['storefront config is tenant-keyed', /store_id uuid primary key references public\.seller_stores/.test(sql)],
@@ -15,4 +16,12 @@ const checks = [
   ['RPCs are not executable by anon', /revoke all on function public\.save_seller_storefront_draft[\s\S]*revoke all on function public\.publish_seller_storefront/.test(sql)],
 ];
 for (const [name, ok] of checks) assert.equal(ok, true, 'Seller storefront audit failed: ' + name);
-console.log('Seller storefront database audit passed (' + checks.length + ' assertions).');
+const editorChecks = [
+  ['theme palette presets are available',editor.includes('Store theme presets') && editor.includes('MÉZORIA Burgundy')],
+  ['desktop tablet and mobile preview modes are available',editor.includes('previewMode') && editor.includes("'mobile'?'min(100%,390px)'")],
+  ['sections can be duplicated',editor.includes('function duplicateSection') && editor.includes('Duplicate selected')],
+  ['section images can be removed',editor.includes('Remove section image')],
+  ['section images are validated as HTTPS before saving',editor.includes("parsed.protocol!=='https:'") && editor.includes('embedded credentials')]
+];
+for (const [name,ok] of editorChecks) assert.equal(ok,true,'Seller storefront editor audit failed: '+name);
+console.log('Seller storefront database and editor audit passed ('+(checks.length+editorChecks.length)+' assertions).');
