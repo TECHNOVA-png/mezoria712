@@ -15,6 +15,7 @@
     "audit:notifications": "node scripts/notification-audit.mjs",
     "audit:dashboard": "node scripts/dashboard-regression-audit.mjs",
     "audit:auth": "node scripts/auth-regression-audit.mjs",
+    "audit:auth-identity": "node scripts/auth-identity-contract-audit.mjs",
     "audit:launch": "node scripts/launch-readiness-audit.mjs",
     "audit:links": "node scripts/external-link-audit.mjs",
     "audit:a11y": "node scripts/accessibility-regression-audit.mjs",
