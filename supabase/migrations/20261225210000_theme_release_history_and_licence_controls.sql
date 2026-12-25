@@ -34,7 +34,7 @@ begin
 end; $$;
 
 create or replace function public.archive_marketplace_theme(p_theme_id uuid,p_reason text default '')
- returns jsonb language plpgsql security definer set search_path='' as $
+ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid(); v_title text;
 begin
  if v_actor is null or not (select private.is_admin()) then raise exception 'Administrator access required' using errcode='42501'; end if;
