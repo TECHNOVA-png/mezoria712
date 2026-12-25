@@ -10,7 +10,7 @@ type StorefrontConfig = { version: 1; theme: { accent: string; background: strin
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
-type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string };
+type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string; manifest: Record<string, unknown> };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
   seo: { title: '', description: '' },
@@ -71,7 +71,7 @@ export function SellerStorefrontEditor() {
       if(configError) throw configError;
       const [{data:themeRows,error:themeRowsError},{data:versionRowsForThemes,error:themeVersionsError},{data:installedTheme,error:installedThemeError}] = await Promise.all([
         supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
-        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,status').eq('status','published').order('created_at',{ascending:false}).limit(250),
+        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,status,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
         supabase.from('seller_store_theme_installs').select('theme_id,theme_version_id,installed_at').eq('store_id',storeId).maybeSingle(),
       ]);
       if(themeRowsError||themeVersionsError||installedThemeError) setThemeError('Theme marketplace is not available yet. Apply the staged theme marketplace migration after review.');
@@ -139,6 +139,31 @@ export function SellerStorefrontEditor() {
     }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be installed.');}
     finally{setBusy(false);}
   }
+  function applyInstalledThemeLayout(){
+    if(!activeTheme){setThemeError('Install a theme before applying its layout.');return;}
+    const version=marketplaceVersions.find(item=>item.id===activeTheme.theme_version_id);
+    const manifest=version?.manifest;
+    const rawSections=manifest?.sections;
+    if(!manifest||manifest.schema_version!=='1'||!Array.isArray(rawSections)||rawSections.length<1||rawSections.length>40){
+      setThemeError('This theme version has an invalid or unsupported layout manifest.');return;
+    }
+    const nextSections:StoreSection[]=[];
+    for(const [index,item] of rawSections.entries()){
+      if(!item||typeof item!=='object'){setThemeError('Theme section data is invalid.');return;}
+      const row=item as Record<string,unknown>;
+      if(!['hero','text','products','banner'].includes(String(row.kind))||typeof row.title!=='string'||!row.title.trim()||row.title.length>100||typeof row.body!=='string'||row.body.length>500){
+        setThemeError('Theme section contains unsupported content.');return;
+      }
+      const imageUrl=typeof row.imageUrl==='string'?row.imageUrl:'';
+      if(imageUrl){try{const url=new URL(imageUrl);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{setThemeError('Theme includes an invalid image URL.');return;}}
+      nextSections.push({id:String(row.id||'theme-'+index+'-'+crypto.randomUUID().slice(0,6)),kind:row.kind as SectionKind,title:row.title,body:row.body,imageUrl});
+    }
+    const rawTheme=manifest.theme&&typeof manifest.theme==='object'?manifest.theme as Record<string,unknown>:{};
+    const nextTheme={accent:typeof rawTheme.accent==='string'&&colour(rawTheme.accent)?rawTheme.accent:config.theme.accent,background:typeof rawTheme.background==='string'&&colour(rawTheme.background)?rawTheme.background:config.theme.background,text:typeof rawTheme.text==='string'&&colour(rawTheme.text)?rawTheme.text:config.theme.text};
+    setConfig(current=>({...current,theme:nextTheme,sections:nextSections,navigation:(current.navigation||[]).filter(item=>nextSections.some(section=>section.id===item.target))}));
+    setSelected(nextSections[0]?.id||'');setThemeError('');setNotice('Theme layout applied to your editor draft only. Save draft to keep it; publish when ready.');
+  }
+
   async function removeTheme(){
     if(!supabase||!store||busy||!activeTheme)return;
     if(!window.confirm('Remove the active marketplace theme? Your existing storefront draft will remain unchanged.'))return;
@@ -223,7 +248,7 @@ export function SellerStorefrontEditor() {
           {themeError&&<small role="alert">{themeError}</small>}
           {activeTheme?<div style={{border:'1px solid rgba(75,16,36,.18)',borderRadius:10,padding:10}}>
             <strong>Active theme</strong><small style={{display:'block'}}> {marketplaceThemes.find(theme=>theme.id===activeTheme.theme_id)?.title||'Installed theme'} · {marketplaceVersions.find(version=>version.id===activeTheme.theme_version_id)?.version||'version'}</small>
-            <button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button>
+            <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}><button type="button" className="small-button" disabled={busy} onClick={applyInstalledThemeLayout}>Apply theme layout to draft</button><button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button></div>
           </div>:<small>No marketplace theme installed. Your current custom storefront design remains active.</small>}
           {marketplaceThemes.length===0&&!themeError&&<small>No approved theme listings yet. The marketplace will show themes after editorial review.</small>}
           {marketplaceThemes.map(theme=>{
