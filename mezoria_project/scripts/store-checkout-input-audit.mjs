@@ -40,7 +40,7 @@ const checks=[
  ['cart quantity controls cap each line at 20 items',/length>=20\?old:\[\.\.\.old,p\]/.test(checkoutUi)&&/disabled=\{qty>=20\}/.test(checkoutUi)],
  ['cart displays grouped quantities and supports removing one item',/const qty=items\.filter\(x=>cartLineKey\(x\)===key\)\.length/.test(checkoutUi)&&/Remove one \$\{p\.title\}/.test(checkoutUi)],
  ['cart total includes each selected unit price and quantity',/items\.reduce\(\(s,p\)=>s\+Number\(p\.selected_variant_price\?\?p\.sale_price\?\?p\.price\?\?0\),0\)/.test(checkoutUi)],
- ['empty cart does not expose a checkout action',/Your cart is empty\. Explore the store to add products\./.test(checkoutUi)&&/items\.length>0&&<Link className="pill-button" to="\/checkout"/.test(checkoutUi)]
+ ['empty cart does not expose a checkout action',/Your cart is empty\. Explore the store to add products\./.test(checkoutUi)&&/items\.length>0&&<Link className="pill-button" to="\/checkout"/.test(checkoutUi)],
  ['checkout route requires an authenticated customer before rendering payment fields',/if\(!user\)return <section className="content-section"><Notice>Sign in to place your order\./.test(checkoutUi)],
  ['order creation independently rejects missing authenticated user',/if\(!user\)return setMsg\('Please sign in before checkout\.'\)/.test(checkoutUi)],
  ['physical checkout validates Pakistan and required delivery fields before request',/physical&&\(country!=='PK'\|\|details\.full_name\.trim\(\)\.length<2\|\|details\.phone\.trim\(\)\.length<7\|\|details\.address\.trim\(\)\.length<5\|\|details\.city\.trim\(\)\.length<2\)/.test(checkoutUi)],
