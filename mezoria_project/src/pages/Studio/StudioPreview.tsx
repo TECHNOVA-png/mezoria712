@@ -115,3 +115,84 @@ export function ThemeMarketPreview() {
     </section>
   </main>;
 }
+
+
+type EditorBlock = { id: string; kind: 'hero' | 'text' | 'products' | 'banner'; title: string; body: string };
+const starterBlocks: EditorBlock[] = [
+  { id: 'hero-1', kind: 'hero', title: 'A store with your point of view.', body: 'Introduce your brand and the products you care about.' },
+  { id: 'text-1', kind: 'text', title: 'Designed with intention', body: 'Tell visitors what makes your collection different.' },
+  { id: 'products-1', kind: 'products', title: 'Featured collection', body: 'Your selected products will appear in this section.' },
+];
+
+export function StudioEditorDemo() {
+  const [storeName, setStoreName] = useState('Your Store');
+  const [blocks, setBlocks] = useState<EditorBlock[]>(starterBlocks);
+  const [selected, setSelected] = useState('hero-1');
+  const [notice, setNotice] = useState('Demo editor: changes stay in this browser session and are not published or saved to an account.');
+  const active = blocks.find(block => block.id === selected) || blocks[0];
+  function patch(patchValues: Partial<EditorBlock>) {
+    setBlocks(current => current.map(block => block.id === selected ? { ...block, ...patchValues } : block));
+    setNotice('Preview updated locally. Nothing has been published.');
+  }
+  function add(kind: EditorBlock['kind']) {
+    const id = kind + '-' + (blocks.length + 1) + '-' + Date.now().toString(36);
+    const defaults: Record<EditorBlock['kind'], [string,string]> = {
+      hero: ['Your brand headline', 'A short introduction to your store.'],
+      text: ['Tell your story', 'Share a little more about your brand.'],
+      products: ['New collection', 'Selected products will appear here.'],
+      banner: ['A note for your visitors', 'Add a short announcement or offer.'],
+    };
+    const [title, body] = defaults[kind];
+    setBlocks(current => [...current, { id, kind, title, body }]);
+    setSelected(id);
+    setNotice('Section added to this local preview.');
+  }
+  function move(index: number, direction: -1 | 1) {
+    setBlocks(current => {
+      const next = [...current];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return current;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+  return <main style={{ color: '#24151b' }}>
+    <section className="page-intro">
+      <span className="eyebrow">MÉZORIA / STUDIO EDITOR DEMO</span>
+      <h1>Shape your storefront.</h1>
+      <p>A local interactive prototype of the section editor. It does not connect to a store, database, billing or publishing service.</p>
+    </section>
+    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'minmax(230px,.8fr) minmax(0,1.5fr)', gap: 16, alignItems: 'start' }}>
+      <aside style={{ ...cardStyle, display: 'grid', gap: 12 }}>
+        <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Store display name<input value={storeName} maxLength={60} onChange={e => setStoreName(e.target.value)} /></label>
+        <strong>Page sections ({blocks.length})</strong>
+        {blocks.map((block, index) => <div key={block.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button type="button" className="small-button" aria-pressed={selected === block.id} onClick={() => setSelected(block.id)} style={{ flex: 1, textAlign: 'left', background: selected === block.id ? '#4B1024' : '#fff', color: selected === block.id ? '#fff' : '#4B1024' }}>{index + 1}. {block.kind} · {block.title}</button>
+          <button type="button" className="small-button" aria-label={'Move section '+(index+1)+' up'} disabled={index===0} onClick={() => move(index,-1)}>↑</button>
+          <button type="button" className="small-button" aria-label={'Move section '+(index+1)+' down'} disabled={index===blocks.length-1} onClick={() => move(index,1)}>↓</button>
+        </div>)}
+        <strong>Add a section</strong>
+        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+          {(['hero','text','products','banner'] as const).map(kind => <button type="button" className="small-button" key={kind} onClick={() => add(kind)}>+ {kind}</button>)}
+        </div>
+        <button type="button" className="small-button" disabled={!active} onClick={() => { setBlocks(current => current.filter(block => block.id !== selected)); const remaining=blocks.filter(block=>block.id!==selected); setSelected(remaining[0]?.id||''); setNotice('Section removed from the local preview.'); }}>Remove selected section</button>
+      </aside>
+      <div style={{ display: 'grid', gap: 14 }}>
+        {active && <article style={cardStyle}>
+          <span className="eyebrow">SECTION SETTINGS</span><h2 style={{ fontSize: 26 }}>Edit selected section</h2>
+          <label style={{ display: 'grid', gap: 6, marginTop: 12, fontSize: 13 }}>Heading<input value={active.title} maxLength={100} onChange={e => patch({ title: e.target.value })}/></label>
+          <label style={{ display: 'grid', gap: 6, marginTop: 12, fontSize: 13 }}>Description<textarea rows={3} maxLength={500} value={active.body} onChange={e => patch({ body: e.target.value })}/></label>
+        </article>}
+        <article style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
+          <div style={{ background: '#210910', color: '#F5EBDD', padding: '13px 18px', display: 'flex', justifyContent: 'space-between', gap: 10 }}><strong>{storeName || 'Your Store'}</strong><span style={{ fontSize: 12 }}>STOREFRONT PREVIEW · DEMO</span></div>
+          {blocks.map(block => <section key={block.id} onClick={() => setSelected(block.id)} style={{ padding: 'clamp(22px,5vw,48px)', border: selected===block.id?'2px solid #C5A477':'2px solid transparent', background: block.kind==='hero'?'#F5EBDD':block.kind==='banner'?'#eadccf':'#fffaf4', cursor:'pointer' }}>
+            <small className="eyebrow">{block.kind.toUpperCase()} SECTION</small><h2 style={{ fontSize: 'clamp(24px,4vw,38px)', margin:'10px 0' }}>{block.title}</h2><p style={{ ...muted, maxWidth: 560 }}>{block.body}</p>
+            {block.kind==='products'&&<div style={{ display:'flex',gap:8,flexWrap:'wrap',marginTop:14 }}>{['Product preview 01','Product preview 02','Product preview 03'].map(item=><span key={item} style={{ background:'#f0e7df',padding:'12px 14px',borderRadius:10,fontSize:12 }}>{item}</span>)}</div>}
+          </section>)}
+          {!blocks.length&&<p style={{ padding:30 }}>Your page is empty. Add a section to begin.</p>}
+        </article>
+        <div style={{ ...cardStyle, display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap' }}><span style={{ ...muted,fontSize:12 }}>{notice}</span><strong style={{ color:'#4B1024' }}>PREVIEW ONLY · NOT PUBLISHED</strong></div>
+      </div>
+    </section>
+  </main>;
+}
