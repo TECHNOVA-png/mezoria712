@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 const ui=readFileSync(new URL('../src/pages/Studio/SellerCatalogueManager.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../../supabase/migrations/20261225130000_seller_store_catalogue.sql',import.meta.url),'utf8');
+const collectionSql=readFileSync(new URL('../../supabase/migrations/20261225180000_seller_store_collections.sql',import.meta.url),'utf8');
+const publicStore=readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
 const checks=[
 ['seller catalogue route exists',/path="\/seller-dashboard\/:storeId\/products"/.test(app)],
 ['catalogue data is loaded from seller-specific table',/from\('seller_store_products'\)/.test(ui)],
@@ -23,6 +25,16 @@ const checks=[
 ['seller inventory must be a non-negative integer',ui.includes('Number.isInteger(form.inventory)')&&ui.includes('form.inventory<0')],
 ['seller product type and currency are allowlisted',ui.includes("['PKR','USD'].includes(form.currency)")&&ui.includes("['digital','physical'].includes(form.product_type)")],
 ['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*')],
+['seller collection table is tenant-scoped and snapshot-based',collectionSql.includes('store_id uuid not null')&&collectionSql.includes('published_product_ids uuid[]')],
+['collection slugs are unique within a store',collectionSql.includes('seller_store_collections_slug_uidx')&&collectionSql.includes('store_id,lower(slug)')],
+['collection writes use an authenticated role-checked RPC',collectionSql.includes('save_seller_store_collection')&&collectionSql.includes('catalog_editor')],
+['collection publication is restricted to owner and manager',collectionSql.includes("m.role in('owner','manager')")],
+['public collection snapshot only includes already published store products',collectionSql.includes("p.status='published'")&&collectionSql.includes('published_product_ids=')],
+['collection manager supports product assignment',ui.includes('collectionProductIds')&&ui.includes('save_seller_store_collection')],
+['collection manager has separate publish action',ui.includes('publish_seller_store_collection')],
+['public seller collection route is registered before generic page route',app.indexOf('/s/:slug/collections/:collectionSlug')>=0&&app.indexOf('/s/:slug/collections/:collectionSlug')<app.indexOf('/s/:slug/:page')],
+['public storefront displays published collection navigation',publicStore.includes('Product collections')&&publicStore.includes('published_title')],
+['public collection pages filter to their published product snapshot',publicStore.includes('published_product_ids')&&publicStore.includes('productQuery.in(')],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
 console.log('Seller catalogue UI audit passed ('+checks.length+' assertions).');
