@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const root=new URL('../',import.meta.url);
+const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225500000_seller_payout_history_support_sla.sql',root),'utf8');
+const payout=fs.readFileSync(new URL('src/pages/Admin/AdminSellerPayoutReview.tsx',root),'utf8');
+const sla=fs.readFileSync(new URL('src/pages/Admin/AdminSupportSlaReport.tsx',root),'utf8');
+const app=fs.readFileSync(new URL('src/App.tsx',root),'utf8');
+for(const token of ['seller_store_payout_request_events','support_tickets_sla_due_idx','first_admin_response_at','admin_list_seller_payout_history','admin_get_support_sla_report','private.is_admin()','support_first_admin_response_capture'])assert.ok(sql.includes(token),`Missing SQL contract: ${token}`);
+assert.match(sql,/seller_payout_request_event_capture[\s\S]*?after insert or update of status/i);
+assert.match(sql,/unique|generated always as identity/i);
+assert.match(sql,/high' then interval '4 hours'[\s\S]*?normal' then interval '24 hours'[\s\S]*?else interval '48 hours'/i);
+assert.match(sql,/revoke all on function public\.admin_get_support_sla_report\(\) from public,anon/i);
+assert.match(payout,/admin_list_seller_payout_history/);
+assert.match(payout,/View payout history/);
+assert.match(sla,/admin_get_support_sla_report/);
+assert.match(sla,/SLA breached/);
+assert.match(app,/AdminSupportSlaReport/);
+console.log('Seller payout history and support SLA audit passed.');
