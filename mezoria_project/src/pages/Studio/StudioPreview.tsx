@@ -87,7 +87,7 @@ const themeConcepts = [
 ];
 
 type LiveThemeListing = {id:string;slug:string;title:string;description:string;category:string;current_version_id:string|null};
-type LiveThemeVersion = {id:string;theme_id:string;version:string;changelog:string;compatibility_min:number;compatibility_max:number};
+type LiveThemeVersion = {id:string;theme_id:string;version:string;changelog:string;compatibility_min:number;compatibility_max:number;manifest?:{sections?:Array<{id?:string;kind?:string;title?:string;body?:string}>}};
 export function ThemeMarketPreview() {
   const [liveThemes,setLiveThemes] = useState<LiveThemeListing[]>([]);
   const [liveVersions,setLiveVersions] = useState<LiveThemeVersion[]>([]);
@@ -99,7 +99,7 @@ export function ThemeMarketPreview() {
       if(!supabase){if(active){setLiveError('Theme listings will appear when the marketplace database is connected.');setLiveLoading(false);}return;}
       const [{data:themes,error:themesError},{data:versions,error:versionsError}]=await Promise.all([
         supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
-        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max').eq('status','published').order('created_at',{ascending:false}).limit(250),
+        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
       ]);
       if(!active)return;
       if(themesError||versionsError){setLiveError('Live theme catalogue is not available yet. The theme installation migration must be reviewed and applied first.');}
@@ -131,7 +131,7 @@ export function ThemeMarketPreview() {
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
             {liveThemes.map(theme=><article key={theme.id} style={{border:'1px solid rgba(75,16,36,.14)',borderRadius:14,padding:14,background:'#fff'}}>
               <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>
-              <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>
+              <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>{(()=>{const release=liveVersions.find(version=>version.id===theme.current_version_id)||liveVersions.find(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);return release?.manifest?.sections?.length?<div style={{marginTop:12,padding:12,borderRadius:12,background:'#f5ebdd',border:'1px solid rgba(75,16,36,.12)'}}><small className="eyebrow">CURRENT RELEASE PREVIEW</small>{release.manifest.sections.map((section,index)=><div key={section.id||index} style={{padding:'9px 0',borderBottom:'1px solid rgba(75,16,36,.1)'}}><small>{section.kind||'section'}</small><strong style={{display:'block',margin:'3px 0'}}>{section.title||'Untitled section'}</strong><p style={{...muted,margin:0,fontSize:13}}>{section.body||''}</p></div>)}</div>:null;})()}
               <p style={{fontSize:12,color:'#786970'}}>Install from your approved seller store editor.</p>
               <Link className="small-button" to="/seller-dashboard">Open seller dashboard</Link>
             </article>)}
