@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
+const app=read('../src/App.tsx');
+const review=read('../../supabase/functions/admin-review-order/index.ts');
+const checks=[
+ ['admin order review is invoked through the dedicated server function',app.includes("functions.invoke('admin-review-order'")],
+ ['approval requires a human-entered transaction reference',/window\.prompt\('Enter the transaction reference you personally verified/.test(app)],
+ ['approval requires explicit human confirmation of received funds',/window\.confirm\('Confirm the payment has actually arrived/.test(app)],
+ ['review request distinguishes approve and reject decisions',/decision:'approve'\|'reject'/.test(app)&&/payment_confirmed:decision==='approve'/.test(app)],
+ ['server validates the caller session before reviewing orders',/auth\.getUser\(token\)/.test(review)],
+ ['server enforces admin role before using service privileges',/role\?\.role !== "admin"/.test(review)&&review.indexOf('role?.role !== "admin"')<review.indexOf('createClient(url, service)')],
+ ['server validates order UUID and decision allowlist',/!\["approve", "reject"\]\.includes\(decision\)/.test(review)&&/orderId\)/.test(review)],
+ ['server requires a verified payment confirmation for approval',/payment_confirmed/.test(review)&&/decision === "approve"/.test(review)],
+ ['server rejects finalized orders from being reviewed again',/\["paid", "fulfilled", "cancelled", "refunded"\]\.includes\(order\.status\)/.test(review)],
+ ['customer order status is updated only from the server response',/setOrders\(old=>old\.map\(o=>o\.id===id\?\{\.\.\.o,status:data\.status\}:o\)\)/.test(app)]
+];
+for(const [name,ok] of checks)assert.equal(ok,true,'Admin order review audit failed: '+name);
+console.log('Admin order review and manual-payment authorization audit passed ('+checks.length+' assertions).');
