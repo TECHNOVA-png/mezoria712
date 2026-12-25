@@ -13,7 +13,7 @@ begin
   if p_store_id is null or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' or char_length(v_email) > 254 then
     raise exception 'Valid store and email are required' using errcode = '22023';
   end if;
-  if p_role not in ('manager','catalog_editor','designer','analyst','support_readonly') then
+  if p_role is null or p_role not in ('manager','catalog_editor','designer','analyst','support_readonly') then
     raise exception 'Invitation role is not allowed' using errcode = '22023';
   end if;
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
@@ -33,6 +33,8 @@ begin
   if v_actor_role='manager' and p_role='manager' then
     raise exception 'Only the store owner can invite managers' using errcode = '42501';
   end if;
+  update public.seller_store_invitations set status='expired'
+  where store_id=p_store_id and lower(email)=v_email and status='pending' and expires_at<=pg_catalog.now();
   if exists (select 1 from auth.users u join public.seller_store_memberships m on m.user_id=u.id
     where m.store_id=p_store_id and m.is_active=true and lower(u.email)=v_email) then
     raise exception 'This user is already an active store member' using errcode = '23505';
@@ -67,7 +69,10 @@ begin
   select * into v_invitation from public.seller_store_invitations i where i.id=p_invitation_id for update;
   if not found or v_invitation.token_hash<>p_token_hash then raise exception 'Invitation is invalid' using errcode = '22023'; end if;
   if v_invitation.status<>'pending' then raise exception 'Invitation is no longer pending' using errcode = '55000'; end if;
-  if v_invitation.expires_at<=pg_catalog.now() then raise exception 'Invitation has expired' using errcode = '55000'; end if;
+  if v_invitation.expires_at<=pg_catalog.now() then
+    update public.seller_store_invitations set status='expired' where id=p_invitation_id;
+    return pg_catalog.jsonb_build_object('success',false,'error','invitation_expired');
+  end if;
   if v_invitation.email<>v_user_email then raise exception 'Sign in with the invited email address' using errcode = '42501'; end if;
   select s.status into v_store_status from public.seller_stores s where s.id=v_invitation.store_id for update;
   if v_store_status is null or v_store_status in ('suspended','archived') then
