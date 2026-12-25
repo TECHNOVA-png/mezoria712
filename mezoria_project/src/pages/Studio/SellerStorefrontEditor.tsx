@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
@@ -19,7 +19,6 @@ const colour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 
 export function SellerStorefrontEditor() {
   const { storeId = '' } = useParams();
-  const navigate = useNavigate();
   const [store,setStore] = useState<StoreRecord|null>(null);
   const [config,setConfig] = useState<StorefrontConfig>(initialConfig);
   const [selected,setSelected] = useState('hero-1');
