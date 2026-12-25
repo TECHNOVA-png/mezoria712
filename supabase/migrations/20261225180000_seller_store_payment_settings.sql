@@ -96,3 +96,28 @@ revoke all on function public.save_seller_store_payment_settings(uuid,boolean,te
 grant execute on function public.save_seller_store_payment_settings(uuid,boolean,text,text,text,boolean,text,text,text,text) to authenticated;
 
 comment on table public.seller_store_payment_settings is 'Seller-provided public transfer instructions only; never store PINs, OTPs, passwords or private banking credentials.';
+
+create or replace function private.enforce_seller_order_payment_settings()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare v_settings public.seller_store_payment_settings%rowtype;
+begin
+ select * into v_settings from public.seller_store_payment_settings s
+ where s.store_id=new.store_id;
+ if not found then raise exception 'Seller has not configured payment instructions yet' using errcode='55000'; end if;
+ if new.payment_method='manual_wallet' and not v_settings.wallet_enabled then
+  raise exception 'This seller has not enabled wallet payments' using errcode='55000';
+ elsif new.payment_method='manual_bank' and not v_settings.bank_enabled then
+  raise exception 'This seller has not enabled bank transfers' using errcode='55000';
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.enforce_seller_order_payment_settings() from public,anon,authenticated;
+drop trigger if exists enforce_seller_order_payment_settings on public.seller_store_orders;
+create trigger enforce_seller_order_payment_settings
+before insert on public.seller_store_orders
+for each row execute function private.enforce_seller_order_payment_settings();
