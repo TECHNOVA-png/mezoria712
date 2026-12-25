@@ -14,7 +14,12 @@ const checks=[
  ['order, course line item and pending payment are created atomically',sql.includes('insert into public.orders')&&sql.includes('insert into public.order_items')&&sql.includes('insert into public.payments')],
  ['payment remains pending until admin verification',/values\s*\([\s\S]*?'pending',\s*v_expected_total,\s*'PKR'/i.test(sql)&&sql.includes("'pending', v_expected_total")],
  ['RPC is executable only by service role',sql.includes('to service_role')&&sql.includes('from public, anon, authenticated')],
- ['Edge Function invokes the atomic course-order RPC',edge.includes('rpc("create_course_order_atomic"')]
+ ['Edge Function invokes the atomic course-order RPC',edge.includes('rpc("create_course_order_atomic"')],
+ ['course checkout requires JSON content type',edge.includes('application\\/json') && edge.includes('UnsupportedMediaType')],
+ ['course checkout request body is byte-bounded',edge.includes('MAX_BODY_BYTES = 8 * 1024') && edge.includes('total > MAX_BODY_BYTES')],
+ ['course checkout rejects oversized and unsupported-media requests',edge.includes('PayloadTooLarge') && edge.includes('}, 413)') && edge.includes('}, 415)')],
+ ['course checkout validates object shape and UUID course ID',edge.includes('Array.isArray(parsed)') && edge.includes('test(courseId)')],
+ ['course checkout validates referral code without truncating it',edge.includes('referralCode.trim()') && edge.includes('test(referralCode)') && !edge.includes('.slice(0, 64)')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Atomic course checkout audit passed: ${checks.length} checks.`);
