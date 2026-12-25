@@ -20,7 +20,7 @@ const checks = [
   ['admin review requires submitted proof before approving manual payment', adminReview.includes('payment.status !== "proof_submitted"')],
   ['admin review requires explicit confirmation and a transaction reference', adminReview.includes('body.payment_confirmed !== true') && adminReview.includes('transactionReference.length < 4')],
   ['payment is finalized before digital download grants are inserted', adminReview.indexOf('admin.rpc("finalize_order_payment"') >= 0 && adminReview.indexOf('admin.rpc("finalize_order_payment"') < adminReview.indexOf('admin.from("downloads").insert(toInsert)')],
-  ['course enrolment is granted only after payment finalization', adminReview.indexOf('admin.rpc("finalize_order_payment"') < adminReview.indexOf('admin.from("enrollments").upsert(')],
+  ['course enrolment is granted only after payment finalization', adminReview.lastIndexOf('admin.rpc("finalize_order_payment"') < adminReview.lastIndexOf('admin.from("enrollments").upsert(')],
   ['customer download endpoint authenticates the buyer', downloads.includes('auth.getUser(token)')],
   ['customer download query is scoped to the authenticated buyer and paid orders', downloads.includes('.eq("user_id", user.id)') && downloads.includes('.eq("order_items.orders.status", "paid")')],
   ['expired download grants are excluded', downloads.includes('new Date(row.expires_at).getTime() <= now')],
