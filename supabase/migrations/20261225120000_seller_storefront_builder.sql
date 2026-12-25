@@ -285,7 +285,7 @@ comment on table public.seller_storefront_configs is 'Versioned seller storefron
  then
     raise exception 'Storefront version and theme colours are invalid' using errcode = '22023';
   end if;
-  if (select pg_catalog.count(distinct section ->> 'id') from pg_catalog.jsonb_array_elements(v_sections) section)
+  if (select pg_catalog.count(distinct value ->> 'id') from pg_catalog.jsonb_array_elements(v_sections) as section_rows(value))
        <> pg_catalog.jsonb_array_length(v_sections) then
     raise exception 'Every storefront section must have a unique ID' using errcode = '22023';
   end if;
