@@ -35,7 +35,7 @@ create unique index if not exists seller_store_payment_proofs_one_active_idx
 
 alter table public.seller_store_payment_proofs enable row level security;
 revoke all on public.seller_store_payment_proofs from public,anon,authenticated;
-grant select on public.seller_store_payment_proofs to authenticated;
+grant select (id,store_id,order_id,submitted_by,transaction_reference,sender_name,amount,currency,status,review_note,reviewed_by,reviewed_at,created_at) on public.seller_store_payment_proofs to authenticated;
 grant all on public.seller_store_payment_proofs to service_role;
 drop policy if exists "Buyers and seller managers read payment proofs" on public.seller_store_payment_proofs;
 create policy "Buyers and seller managers read payment proofs"
