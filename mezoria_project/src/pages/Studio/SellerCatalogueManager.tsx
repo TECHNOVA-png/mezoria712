@@ -1,0 +1,115 @@
+import { useCallback,useEffect,useMemo,useState,type FormEvent } from 'react';
+import { Link,useParams } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type ProductData={title:string;slug:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null};
+type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
+type Store={id:string;name:string;status:string};
+const empty:ProductData={title:'',slug:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
+const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+
+export function SellerCatalogueManager(){
+ const {storeId=''}=useParams();
+ const [store,setStore]=useState<Store|null>(null);
+ const [role,setRole]=useState('');
+ const [products,setProducts]=useState<ProductRow[]>([]);
+ const [selected,setSelected]=useState<string|null>(null);
+ const [form,setForm]=useState<ProductData>(empty);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const canEdit=['owner','manager','catalog_editor'].includes(role);
+ const canPublish=['owner','manager'].includes(role);
+ const selectedProduct=useMemo(()=>products.find(item=>item.id===selected)||null,[products,selected]);
+
+ const load=useCallback(async()=>{
+  if(!supabase){setError('Supabase is not configured.');setLoading(false);return;}
+  setLoading(true);setError('');
+  try{
+   const {data:membership,error:membershipError}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();
+   if(membershipError)throw membershipError;if(!membership)throw new Error('Active store membership is required.');
+   if(!['owner','manager','catalog_editor'].includes(membership.role))throw new Error('Your role cannot manage the seller catalogue.');
+   const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
+   if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
+   if(['suspended','archived'].includes(storeData.status))throw new Error('This store is not available.');
+   const {data,error:productsError}=await supabase.from('seller_store_products').select('id,status,draft_data,published_data,published_at,updated_at').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(250);
+   if(productsError)throw productsError;
+   setStore(storeData as Store);setRole(membership.role);setProducts((data||[]) as ProductRow[]);
+  }catch(cause){setError(cause instanceof Error?cause.message:'Catalogue could not be loaded.');}
+  finally{setLoading(false);}
+ },[storeId]);
+ useEffect(()=>{void load();},[load]);
+
+ function choose(product:ProductRow){
+  setSelected(product.id);setForm({...product.draft_data,price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
+ }
+ function newProduct(){setSelected(null);setForm(empty);setError('');setNotice('Create a new product draft.');}
+ async function save(event:FormEvent){
+  event.preventDefault();if(!supabase||!store||busy||!canEdit)return;
+  const title=form.title.trim(),slug=slugify(form.slug||form.title);
+  if(title.length<2||!slug||String(form.price).trim()===''||Number(form.price)<=0){setError('Add a valid title, URL and positive price.');return;}
+  if(form.description.length>5000){setError('Description is limited to 5,000 characters.');return;}
+  setBusy(true);setError('');setNotice('');
+  try{
+   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory)}});
+   if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Product draft was not saved.');
+   setNotice('Product draft saved. The live product stays unchanged until a manager or owner publishes it.');
+   const savedId=data?.product_id;if(savedId)setSelected(savedId);
+   await load();
+  }catch(cause){setError(cause instanceof Error?cause.message:'Product draft could not be saved.');}
+  finally{setBusy(false);}
+ }
+ async function publish(product:ProductRow){
+  if(!supabase||!store||busy||!canPublish)return;
+  if(!window.confirm('Publish this saved product version to your public storefront?'))return;
+  setBusy(true);setError('');setNotice('');
+  try{
+   const {data,error:rpcError}=await supabase.rpc('publish_seller_store_product',{p_store_id:store.id,p_product_id:product.id});
+   if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Product could not be published.');
+   setNotice('Product published. Future edits remain drafts until published again.');await load();
+  }catch(cause){setError(cause instanceof Error?cause.message:'Product could not be published.');}
+  finally{setBusy(false);}
+ }
+ if(loading)return <main className="content-section"><p>Loading seller catalogue…</p></main>;
+ if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
+ return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
+  <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
+   <div><span className="eyebrow">MÉZORIA / SELLER CATALOGUE</span><h1 style={{margin:'8px 0'}}>{store.name} products</h1><p style={{margin:0}}>Drafts and public products for this store only.</p></div>
+   <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Storefront editor</Link></div>
+  </div>
+  {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
+  <div style={{display:'grid',gridTemplateColumns:'minmax(250px,.85fr) minmax(0,1.15fr)',gap:18,alignItems:'start',marginTop:20}}>
+   <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><h2 style={{fontSize:22}}>Products ({products.length})</h2><button className="small-button" type="button" onClick={newProduct} disabled={!canEdit}>+ New</button></div>
+    {products.length?products.map(product=><button key={product.id} type="button" onClick={()=>choose(product)} aria-pressed={selected===product.id} style={{display:'block',width:'100%',textAlign:'left',padding:12,marginTop:8,borderRadius:12,border:selected===product.id?'2px solid #4B1024':'1px solid rgba(75,16,36,.12)',background:selected===product.id?'#f5ebdd':'#fff',color:'#24151b'}}>
+     <strong>{product.draft_data.title}</strong><br/><small>{product.status} · {product.draft_data.currency} {product.draft_data.price}</small>
+     {product.published_data&&<small style={{display:'block',color:'#47704b'}}>Public version available</small>}
+    </button>):<p>No products yet. Create your first product draft.</p>}
+    <small style={{display:'block',marginTop:14}}>Maximum 250 products loaded in this view.</small>
+   </aside>
+   <section style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:20}}>
+    <span className="eyebrow">{selectedProduct?'EDIT PRODUCT DRAFT':'NEW PRODUCT'}</span><h2>{selectedProduct?.draft_data.title||'Product details'}</h2>
+    <form onSubmit={save} style={{display:'grid',gap:12}}>
+     <label>Product title<input required minLength={2} maxLength={120} value={form.title} onChange={e=>setForm(current=>({...current,title:e.target.value,slug:selected?current.slug:slugify(e.target.value)}))}/></label>
+     <label>Product URL<input required minLength={3} maxLength={80} value={form.slug} onChange={e=>setForm(current=>({...current,slug:slugify(e.target.value)}))}/></label>
+     <label>Description<textarea rows={5} maxLength={5000} value={form.description} onChange={e=>setForm(current=>({...current,description:e.target.value}))}/></label>
+     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
+      <label>Price<input required type="number" min="0.01" max="999999999.99" step="0.01" value={form.price} onChange={e=>setForm(current=>({...current,price:e.target.value}))}/></label>
+      <label>Currency<select value={form.currency} onChange={e=>setForm(current=>({...current,currency:e.target.value as 'PKR'|'USD'}))}><option value="PKR">PKR</option><option value="USD">USD</option></select></label>
+      <label>Type<select value={form.product_type} onChange={e=>setForm(current=>({...current,product_type:e.target.value as 'digital'|'physical'}))}><option value="digital">Digital</option><option value="physical">Physical</option></select></label>
+     </div>
+     <label>Inventory quantity (leave blank if not tracked)<input type="number" min="0" max="999999999" step="1" value={form.inventory??''} onChange={e=>setForm(current=>({...current,inventory:e.target.value===''?null:Number(e.target.value)}))}/></label>
+     <button type="submit" className="pill-button" disabled={busy||!canEdit}>{busy?'Saving…':'Save product draft'}</button>
+    </form>
+    {selectedProduct&&<div style={{borderTop:'1px solid rgba(75,16,36,.15)',marginTop:18,paddingTop:16}}>
+     <p><strong>Status:</strong> {selectedProduct.status} · <strong>Last updated:</strong> {new Date(selectedProduct.updated_at).toLocaleString()}</p>
+     {selectedProduct.published_data&&<p><strong>Published title:</strong> {selectedProduct.published_data.title} · {selectedProduct.published_data.currency} {selectedProduct.published_data.price}</p>}
+     {selectedProduct.status!=='archived'&&<button type="button" className="small-button" disabled={busy||!canPublish||store.status!=='published'} onClick={()=>void publish(selectedProduct)}>Publish saved version</button>}
+     {(!canPublish||store.status!=='published')&&<small style={{display:'block',marginTop:8}}>Publishing requires an approved store and owner/manager access.</small>}
+    </div>}
+   </section>
+  </div>
+  <p style={{marginTop:18}}><small>Seller products are stored separately from MÉZORIA's first-party shop. This initial catalogue does not yet process checkout, digital delivery, shipping, taxes, refunds or seller payouts.</small></p>
+ </main>;
+}
