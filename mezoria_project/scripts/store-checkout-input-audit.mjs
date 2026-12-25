@@ -41,6 +41,17 @@ const checks=[
  ['cart displays grouped quantities and supports removing one item',/const qty=items\.filter\(x=>cartLineKey\(x\)===key\)\.length/.test(checkoutUi)&&/Remove one \$\{p\.title\}/.test(checkoutUi)],
  ['cart total includes each selected unit price and quantity',/items\.reduce\(\(s,p\)=>s\+Number\(p\.selected_variant_price\?\?p\.sale_price\?\?p\.price\?\?0\),0\)/.test(checkoutUi)],
  ['empty cart does not expose a checkout action',/Your cart is empty\. Explore the store to add products\./.test(checkoutUi)&&/items\.length>0&&<Link className="pill-button" to="\/checkout"/.test(checkoutUi)]
+ ['checkout route requires an authenticated customer before rendering payment fields',/if\(!user\)return <section className="content-section"><Notice>Sign in to place your order\./.test(checkoutUi)],
+ ['order creation independently rejects missing authenticated user',/if\(!user\)return setMsg\('Please sign in before checkout\.'\)/.test(checkoutUi)],
+ ['physical checkout validates Pakistan and required delivery fields before request',/physical&&\(country!=='PK'\|\|details\.full_name\.trim\(\)\.length<2\|\|details\.phone\.trim\(\)\.length<7\|\|details\.address\.trim\(\)\.length<5\|\|details\.city\.trim\(\)\.length<2\)/.test(checkoutUi)],
+ ['order confirmation is set only after successful create-order response',/if\(!res\.ok\)throw new Error\(json\.error\|\|'Could not create order\.'\);setOrder\(json\.order_id\)/.test(checkoutUi)],
+ ['failed order creation does not clear cart or set order confirmation',/catch\(e:any\)\{setMsg\(e\.message\|\|'Could not create order\.'\)\}/.test(checkoutUi)&&!/catch\(e:any\)\{[^}]*clear\(\)/.test(checkoutUi.slice(checkoutUi.indexOf('async function createOrder()'),checkoutUi.indexOf('async function submitProof()')))],
+ ['payment proof controls appear only after an order exists',/\{!order\?<[\s\S]*?Create order[\s\S]*?:<>[\s\S]*?Submit payment proof/.test(checkoutUi)],
+ ['payment proof upload path is scoped to the signed-in user and order',/const path=\x60\$\{user\.id\}\/\$\{order\}\/\$\{crypto\.randomUUID\(\)\}/.test(checkoutUi)],
+ ['payment proof submission requires an authenticated user and created order',/if\(!order\|\|!file\|\|!supabase\|\|!user\)return setMsg/.test(checkoutUi)],
+ ['payment proof request sends the exact uploaded path and trimmed reference',/body:JSON\.stringify\(\{order_id:order,proof_path:path,reference:reference\.trim\(\)\}\)/.test(checkoutUi)],
+ ['cart is cleared only after successful COD confirmation or proof submission',/if\(\(json\.payment_method\|\|method\)==='cod'\)[\s\S]*?clear\(\)/.test(checkoutUi)&&/Payment proof submitted\. Your order will unlock only after admin verifies the payment\.[\s\S]*?clear\(\)/.test(checkoutUi)],
+ ['manual-payment order confirmation keeps cart until proof submission succeeds',/Order created\. Total:[\s\S]*?Upload your payment proof after payment\./.test(checkoutUi)&&/setMsg\('Payment proof submitted[\s\S]*?clear\(\)/.test(checkoutUi)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Store checkout release audit failed: '+name);
 console.log('Store checkout input, regional rules and manual-payment release audit passed ('+checks.length+' assertions).');
