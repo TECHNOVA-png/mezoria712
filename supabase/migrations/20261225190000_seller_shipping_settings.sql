@@ -162,11 +162,11 @@ begin
   v_fee := round(v_subtotal*v_fee_bps/10000.0,2);
   v_order_number := 'MZ-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
   insert into public.seller_store_orders(
-    store_id,order_number,buyer_user_id,buyer_email,currency,subtotal,shipping_fee,total,
+    store_id,order_number,buyer_user_id,buyer_email,currency,subtotal,shipping_total,shipping_fee,total,
     status,payment_status,payment_method,shipping_snapshot,buyer_note,
     platform_fee_bps_snapshot,platform_fee_amount,reservation_expires_at
   ) values (
-    p_store_id,v_order_number,v_actor,v_email,v_currency,v_subtotal,v_shipping_fee,v_total,
+    p_store_id,v_order_number,v_actor,v_email,v_currency,v_subtotal,v_shipping_fee,v_shipping_fee,v_total,
     'awaiting_payment','unpaid',p_payment_method,coalesce(p_shipping_snapshot,'{}'::jsonb),p_buyer_note,
     v_fee_bps,v_fee,v_expires
   ) returning id into v_order_id;
