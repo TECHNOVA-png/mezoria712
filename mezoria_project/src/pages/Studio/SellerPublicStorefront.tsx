@@ -5,7 +5,7 @@ import { supabase } from '../../config/supabase';
 type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
 type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string;imageUrl?:string};
-type Config={version:number;theme:Theme;sections:Section[]};
+type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
 export function SellerPublicStorefront(){
@@ -57,10 +57,14 @@ export function SellerPublicStorefront(){
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
   <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
-   <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong><span style={{fontSize:11,letterSpacing:2}}>INDEPENDENT STORE</span>
+   <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>
+   <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
+    {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=><a key={item.id} href={'#'+encodeURIComponent(item.target)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</a>)}
+    <span style={{fontSize:10,letterSpacing:2}}>INDEPENDENT STORE</span>
+   </nav>
   </header>
   <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
-   {config.sections.map(section=><section key={section.id} style={{padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
+   {config.sections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
     <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
     <p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>
