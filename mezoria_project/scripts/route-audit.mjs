@@ -36,7 +36,7 @@ const routePaths = [...app.matchAll(/<Route\s+path="([^"]+)"/g)].map((match) => 
 const requiredRoutes = [
   "/", "/shop", "/product/:slug", "/certificate/:code",
   "/academy", "/academy/:slug/enrol", "/academy/:slug",
-  "/services", "/blog", "/blog/:slug", "/community", "/affiliate",
+  "/services", "/blog", "/blog/:slug", "/community", "/affiliate", "/seller-onboarding-preview",
   "/projects", "/work-with-us", "/contact",
   "/login", "/register", "/forgot-password", "/cart", "/checkout",
   "/dashboard", "/downloads", "/orders", "/membership", "/notifications",
