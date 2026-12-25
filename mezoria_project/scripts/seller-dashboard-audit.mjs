@@ -19,4 +19,12 @@ const checks=[
 ['seller dashboard page imported',/import \{ SellerDashboard \}/.test(app)]
 ];
 for(const [name,ok] of checks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
-console.log('Seller dashboard audit passed ('+checks.length+' assertions).');
+const extraChecks = [
+['store search is available',page.includes('storeSearch') && page.includes('Search stores')],
+['status filtering is available',page.includes('statusFilter') && page.includes('All statuses')],
+['store sorting is available',page.includes('storeSort') && page.includes('Name A–Z')],
+['filtered store count is shown',page.includes('visibleStores.length} of {stores.length}')],
+['no-match state can clear filters',page.includes('No stores match these filters') && page.includes("setStatusFilter('all')")]
+];
+for (const [name,ok] of extraChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
+console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length)+' assertions).');
