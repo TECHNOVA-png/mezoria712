@@ -8,7 +8,7 @@ type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard
 type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
 type PublicCollection={id:string;published_title:string;published_slug:string;published_description:string;published_product_ids:string[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
-type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string}[]};status:string};
+type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string;imageUrl?:string;layout?:'standard'|'about'|'faq'|'contact'}[]};status:string};
 
 export function SellerPublicStorefront(){
  const {slug='',page='',collectionSlug=''}=useParams();
