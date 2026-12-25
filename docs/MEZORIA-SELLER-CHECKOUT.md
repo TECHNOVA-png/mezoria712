@@ -36,3 +36,6 @@ Migration `20261225160000_seller_earnings_and_payout_workflows.sql` adds:
 - Payout requests and ledger rows remain separate from MÉZORIA affiliate commissions and first-party payments.
 
 No money is transferred by this workflow. The platform operator must complete the transfer outside the application and record its reference. Destination details are sensitive and must not be logged or exposed publicly. The new migration is staged only; no production migration or payout is executed. Run the new `audit:seller-earnings-payouts` check and disposable-database concurrency/RLS tests before release.
+
+## Seller withdrawal screens
+The seller workspace now shows the financial summary and, for published-store owners, a withdrawal request form. The admin seller section includes a payout queue with approve/reject and a separate manual paid confirmation requiring a transfer reference. The admin queue exposes destination snapshots only through an admin-only RPC. Rejected requests release the reserved amount; a paid confirmation records the manual transfer and clears the reserve. The application does not initiate transfers.
