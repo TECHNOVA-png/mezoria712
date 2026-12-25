@@ -33,9 +33,9 @@ export function ThemeCreatorPortal(){
   setMessage('Submitted successfully. Your theme is now in the admin review queue; it will not appear publicly until approved.');
   setTitle('');setSlug('');setDescription('');setNotes('');setRights(false);await load();
  }catch(error){setMessage(error instanceof Error?error.message:'Could not submit this theme.');}finally{setBusy(false);}}
- const approvedThemes=Array.from(new Map(items.filter(item=>item.status==='approved').map(item=>[item.theme_id,item])).values());
+ const eligibleThemes=Array.from(new Map(items.filter(item=>item.status==='approved'||item.status==='rejected').map(item=>[item.theme_id,item])).values());
  async function submitUpdate(e:FormEvent){e.preventDefault();if(!supabase||!user||!updateThemeId||!rights)return;setBusy(true);setMessage('');try{
-  const selected=approvedThemes.find(item=>item.theme_id===updateThemeId);
+  const selected=eligibleThemes.find(item=>item.theme_id===updateThemeId);
   const manifest={schema_version:'1',sections:[{id:'hero',kind:'hero',title:selected?.theme?.title||'Storefront',body:notes.trim().slice(0,500)}]};
   const created=await supabase.rpc('create_marketplace_theme_version_draft',{p_theme_id:updateThemeId,p_version:updateVersion.trim(),p_manifest:manifest,p_changelog:notes.trim()||'Creator update'});
   if(created.error)throw created.error;
@@ -61,8 +61,8 @@ export function ThemeCreatorPortal(){
    <label style={{display:'flex',gap:10,alignItems:'flex-start',margin:'16px 0'}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>I confirm I own or have permission to license every submitted design, image, font and other asset, and that this submission does not contain malicious or executable code.</span></label>
    <button style={button} disabled={busy||!rights}>{busy?'Submitting…':'Submit for admin review'}</button>
   </form>{message&&<p role="status" aria-live="polite" style={{marginTop:14}}>{message}</p>}</section>
-  {approvedThemes.length>0&&<section style={{...panel,marginTop:18}}><h2>Submit a version update</h2><p style={{color:'#786970'}}>An approved version stays live while the new version is reviewed.</p><form onSubmit={submitUpdate}>
-   <label style={field}>Your approved theme<select style={input} required value={updateThemeId} onChange={e=>setUpdateThemeId(e.target.value)}><option value="">Choose a theme</option>{approvedThemes.map(item=><option key={item.theme_id} value={item.theme_id}>{item.theme?.title||item.theme_id}</option>)}</select></label>
+  {eligibleThemes.length>0&&<section style={{...panel,marginTop:18}}><h2>Submit a version update or resubmission</h2><p style={{color:'#786970'}}>Approved versions stay live during review. Rejected drafts can be resubmitted as a new version after changes.</p><form onSubmit={submitUpdate}>
+   <label style={field}>Your approved theme<select style={input} required value={updateThemeId} onChange={e=>setUpdateThemeId(e.target.value)}><option value="">Choose a theme</option>{eligibleThemes.map(item=><option key={item.theme_id} value={item.theme_id}>{item.theme?.title||item.theme_id}</option>)}</select></label>
    <label style={field}>New semantic version<input style={input} required pattern="[0-9]+[.][0-9]+[.][0-9]+" value={updateVersion} onChange={e=>setUpdateVersion(e.target.value)}/></label>
    <label style={field}>Update notes<textarea style={input} rows={2} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Describe the changes in this release."/></label>
    <label style={field}>Licence for this release<select style={input} value={licence} onChange={e=>setLicence(e.target.value)}><option value="personal">Personal</option><option value="commercial">Commercial</option><option value="extended_commercial">Extended commercial</option></select></label>
