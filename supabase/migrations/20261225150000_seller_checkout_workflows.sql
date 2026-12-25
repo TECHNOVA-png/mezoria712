@@ -156,7 +156,7 @@ begin
      or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'postal_code',''))) > 30 then
     raise exception 'Complete valid delivery details are required' using errcode = '22023';
   end if;
-  if p_payment_method is null or p_payment_method not in ('manual_bank','manual_wallet','cash_on_delivery','other_manual') then
+  if p_payment_method is null or p_payment_method not in ('manual_bank','manual_wallet') then
     raise exception 'Unsupported payment method' using errcode = '22023';
   end if;
   if p_buyer_note is not null and pg_catalog.char_length(p_buyer_note) > 1000 then
