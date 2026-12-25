@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 const plans = [
   { name: 'Explorer', detail: 'Start with one store and essential storefront tools.', price: 'Free preview' },
@@ -128,7 +128,29 @@ export function StudioEditorDemo() {
   const [storeName, setStoreName] = useState('Your Store');
   const [blocks, setBlocks] = useState<EditorBlock[]>(starterBlocks);
   const [selected, setSelected] = useState('hero-1');
-  const [notice, setNotice] = useState('Demo editor: changes stay in this browser session and are not published or saved to an account.');
+  const [notice, setNotice] = useState('Demo editor: drafts are saved only in this browser, not to a MÉZORIA account.');
+  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('mezoria-studio-editor-demo-v1');
+      if (raw) {
+        const saved = JSON.parse(raw) as { storeName?: unknown; blocks?: unknown };
+        if (typeof saved.storeName === 'string' && Array.isArray(saved.blocks) && saved.blocks.length <= 40 && saved.blocks.every((item: any) => item && typeof item.id === 'string' && ['hero','text','products','banner'].includes(item.kind) && typeof item.title === 'string' && typeof item.body === 'string')) {
+          setStoreName(saved.storeName.slice(0, 60));
+          setBlocks(saved.blocks as EditorBlock[]);
+          setSelected((saved.blocks as EditorBlock[])[0]?.id || '');
+          setNotice('Recovered this browser\'s local demo draft. It is not linked to an account.');
+        }
+      }
+    } catch { setNotice('Local draft could not be read. You can continue with a fresh preview.'); }
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    try { window.localStorage.setItem('mezoria-studio-editor-demo-v1', JSON.stringify({ version: 1, storeName, blocks })); }
+    catch { setNotice('Browser storage is unavailable; changes remain temporary until you leave this page.'); }
+  }, [hydrated, storeName, blocks]);
   const active = blocks.find(block => block.id === selected) || blocks[0];
   function patch(patchValues: Partial<EditorBlock>) {
     setBlocks(current => current.map(block => block.id === selected ? { ...block, ...patchValues } : block));
@@ -177,13 +199,14 @@ export function StudioEditorDemo() {
         </div>
         <button type="button" className="small-button" disabled={!active} onClick={() => { setBlocks(current => current.filter(block => block.id !== selected)); const remaining=blocks.filter(block=>block.id!==selected); setSelected(remaining[0]?.id||''); setNotice('Section removed from the local preview.'); }}>Remove selected section</button>
       </aside>
-      <div style={{ display: 'grid', gap: 14 }}>
+      <div style={{ display: 'grid', gap: 14, minWidth: 0 }}>
         {active && <article style={cardStyle}>
           <span className="eyebrow">SECTION SETTINGS</span><h2 style={{ fontSize: 26 }}>Edit selected section</h2>
           <label style={{ display: 'grid', gap: 6, marginTop: 12, fontSize: 13 }}>Heading<input value={active.title} maxLength={100} onChange={e => patch({ title: e.target.value })}/></label>
           <label style={{ display: 'grid', gap: 6, marginTop: 12, fontSize: 13 }}>Description<textarea rows={3} maxLength={500} value={active.body} onChange={e => patch({ body: e.target.value })}/></label>
         </article>}
-        <article style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
+        <div style={{ ...cardStyle, display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, flexWrap:'wrap' }}><strong>Preview size</strong><div style={{ display:'flex', gap:6 }}>{(['desktop','tablet','mobile'] as const).map(size=><button type="button" key={size} className="small-button" aria-pressed={viewport===size} onClick={()=>setViewport(size)} style={{ background:viewport===size?'#4B1024':'#fff',color:viewport===size?'#fff':'#4B1024' }}>{size}</button>)}</div></div>
+        <article style={{ ...cardStyle, padding: 0, overflow: 'hidden', width: viewport==='mobile'? 'min(100%, 390px)':viewport==='tablet'?'min(100%, 768px)':'100%', marginInline:'auto', transition:'width .2s ease' }}>
           <div style={{ background: '#210910', color: '#F5EBDD', padding: '13px 18px', display: 'flex', justifyContent: 'space-between', gap: 10 }}><strong>{storeName || 'Your Store'}</strong><span style={{ fontSize: 12 }}>STOREFRONT PREVIEW · DEMO</span></div>
           {blocks.map(block => <section key={block.id} onClick={() => setSelected(block.id)} style={{ padding: 'clamp(22px,5vw,48px)', border: selected===block.id?'2px solid #C5A477':'2px solid transparent', background: block.kind==='hero'?'#F5EBDD':block.kind==='banner'?'#eadccf':'#fffaf4', cursor:'pointer' }}>
             <small className="eyebrow">{block.kind.toUpperCase()} SECTION</small><h2 style={{ fontSize: 'clamp(24px,4vw,38px)', margin:'10px 0' }}>{block.title}</h2><p style={{ ...muted, maxWidth: 560 }}>{block.body}</p>
@@ -191,7 +214,7 @@ export function StudioEditorDemo() {
           </section>)}
           {!blocks.length&&<p style={{ padding:30 }}>Your page is empty. Add a section to begin.</p>}
         </article>
-        <div style={{ ...cardStyle, display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap' }}><span style={{ ...muted,fontSize:12 }}>{notice}</span><strong style={{ color:'#4B1024' }}>PREVIEW ONLY · NOT PUBLISHED</strong></div>
+        <div style={{ ...cardStyle, display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap' }}><span style={{ ...muted,fontSize:12 }}>{notice}</span><strong style={{ color:'#4B1024' }}>LOCAL DRAFT · NOT PUBLISHED</strong></div>
       </div>
     </section>
   </main>;
