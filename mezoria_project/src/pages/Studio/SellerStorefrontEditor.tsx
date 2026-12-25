@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
-type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
+type StoreSection = { id: string; kind: SectionKind; layout?: 'standard'|'about'|'faq'|'contact'; title: string; body: string; imageUrl?: string };
 type StoreNavItem = { id: string; label: string; target: string };
 type StoreSeo = { title: string; description: string };
 type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo };
@@ -88,12 +88,14 @@ export function SellerStorefrontEditor() {
     setConfig(current=>({...current,sections:current.sections.map(section=>section.id===active.id?{...section,...patch}:section)}));
     setNotice('Unsaved changes. Save your draft before leaving.');
   }
-  function addSection(kind:SectionKind){
+  function addSection(kind:SectionKind,layout:StoreSection['layout']='standard'){
     if(config.sections.length>=40){setError('A storefront can contain up to 40 sections.');return;}
     const id=kind+'-'+crypto.randomUUID().slice(0,8);
     const defaults:Record<SectionKind,[string,string]>={hero:['Your brand headline','A short introduction to your store.'],text:['Tell your story','Share more about your brand.'],products:['Featured collection','Your selected products will appear here.'],banner:['A note for your visitors','Add an announcement or offer.']};
-    const [title,body]=defaults[kind];
-    setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body,imageUrl:''}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
+    const [defaultTitle,defaultBody]=defaults[kind];
+    const templates={about:['About the brand','Share your story, values and what makes your products different.'],faq:['Frequently asked questions','What is your delivery time? | Add your answer here.\nHow can I contact you? | Add your answer here.'],contact:['Get in touch','Add your business email, support hours and preferred contact method.']};
+    const [title,body]=layout!=='standard'&&layout in templates?templates[layout as keyof typeof templates]:[defaultTitle,defaultBody];
+    setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body,imageUrl:'',layout}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
   }
   function moveSection(index:number,direction:-1|1){
     setConfig(current=>{const next=[...current.sections];const target=index+direction;if(target<0||target>=next.length)return current;[next[index],next[target]]=[next[target],next[index]];return {...current,sections:next};});
@@ -210,6 +212,9 @@ export function SellerStorefrontEditor() {
         </section>
         <strong>Add section</strong>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
+        <strong>Quick page templates</strong>
+        <p style={{margin:0,fontSize:12,color:'#786970'}}>Add ready-to-edit About, FAQ or Contact sections to your storefront.</p>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{(['about','faq','contact'] as const).map(layout=><button type="button" key={layout} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection('text',layout)}>+ {layout==='faq'?'FAQ':layout[0].toUpperCase()+layout.slice(1)} template</button>)}</div>
         <div style={{display:'flex',gap:7,flexWrap:'wrap'}}><button type="button" className="small-button" onClick={duplicateSection} disabled={!active||config.sections.length>=40}>Duplicate selected</button><button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button></div>
         <hr/>
         <strong>Store theme presets</strong>
@@ -228,7 +233,7 @@ export function SellerStorefrontEditor() {
         {active&&<article style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:20}}>
           <span className="eyebrow">SECTION SETTINGS</span><h2>Edit section</h2>
           <label style={{display:'grid',gap:6,marginTop:12}}>Heading<input value={active.title} maxLength={100} onChange={event=>updateSection({title:event.target.value})}/></label>
-          <label style={{display:'grid',gap:6,marginTop:12}}>Description<textarea rows={3} value={active.body} maxLength={500} onChange={event=>updateSection({body:event.target.value})}/></label>
+          <label style={{display:'grid',gap:6,marginTop:12}}>{active.layout==='faq'?'Questions and answers (one per line, separate each with |)':'Description'}<textarea rows={active.layout==='faq'?7:3} value={active.body} maxLength={500} placeholder={active.layout==='faq'?'Question? | Answer\nAnother question? | Answer':undefined} onChange={event=>updateSection({body:event.target.value})}/></label>
           <label style={{display:'grid',gap:6,marginTop:12}}>Image URL (optional, HTTPS only)<input type="url" inputMode="url" placeholder="https://…" value={active.imageUrl||''} maxLength={2048} onChange={event=>updateSection({imageUrl:event.target.value.trim()})}/></label>
           <small>Use an image URL you own or are licensed to use. Leave blank for a text-only section.</small>{active.imageUrl&&<button type="button" className="small-button" onClick={()=>updateSection({imageUrl:''})}>Remove section image</button>}
         </article>}
@@ -239,7 +244,7 @@ export function SellerStorefrontEditor() {
         <article style={{background:config.theme.background,color:config.theme.text,borderRadius:18,padding:'clamp(20px,4vw,44px)',border:'1px solid rgba(0,0,0,.08)',width:previewMode==='mobile'?'min(100%,390px)':previewMode==='tablet'?'min(100%,760px)':'100%',margin:'0 auto',transition:'width .2s ease'}}>
           <small style={{letterSpacing:2}}>STOREFRONT PREVIEW · {store.name.toUpperCase()}</small>
           {config.sections.map(section=><section key={section.id} style={{padding:'28px 0',borderBottom:'1px solid currentColor',opacity:.94}}>
-            <small style={{color:config.theme.accent,textTransform:'uppercase',letterSpacing:2}}>{section.kind}</small>
+            <small style={{color:config.theme.accent,textTransform:'uppercase',letterSpacing:2}}>{section.layout||section.kind}</small>
             <h2 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?36:26,margin:'10px 0'}}>{section.title}</h2>
             <p style={{lineHeight:1.7,maxWidth:620}}>{section.body}</p>
             {section.imageUrl&&/^https:\/\//i.test(section.imageUrl)&&<img src={section.imageUrl} alt={section.title||'Storefront section'} loading="lazy" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:760,maxHeight:420,objectFit:'cover',borderRadius:14,marginTop:16}}/>}
