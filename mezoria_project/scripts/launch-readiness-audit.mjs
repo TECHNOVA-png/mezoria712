@@ -10,6 +10,7 @@ const favicon = read('public/favicon.svg');
 const socialCover = read('public/og-cover.svg');
 const vercel = JSON.parse(read('vercel.json'));
 const robots = read('public/robots.txt');
+const staticHeaders = read('public/_headers');
 const downloadsFunction = read('../supabase/functions/get-my-downloads/index.ts');
 const lessonResourceFunction = read('../supabase/functions/lesson-resource-url/index.ts');
 const certificateArchiveMigration = read('../supabase/migrations/20261223200000_private_certificate_pdf_archive.sql');
@@ -37,6 +38,7 @@ const checks = [
   ['Robots file keeps admin, dashboard and checkout out of search indexing', ['/admin', '/dashboard', '/checkout'].every((route) => robots.includes('Disallow: ' + route))],
   ['Robots file leaves public pages crawlable', /Allow: \/\n/.test(robots)],
   ['Vercel enforces HTTPS with host-scoped HSTS', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'Strict-Transport-Security' && header.value === 'max-age=63072000; includeSubDomains')) === true],
+  ['Static-host fallback headers include HTTPS HSTS and matching browser protections', staticHeaders.includes('Strict-Transport-Security: max-age=63072000; includeSubDomains') && staticHeaders.includes('Cross-Origin-Opener-Policy: same-origin') && staticHeaders.includes('Permissions-Policy: camera=(), microphone=(), geolocation=()')],
   ['Open Graph title is present', /property="og:title"/.test(html)],
   ['Open Graph description is present', /property="og:description"/.test(html)],
   ['Open Graph image is present', /property="og:image"/.test(html)],
