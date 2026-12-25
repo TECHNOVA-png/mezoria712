@@ -107,3 +107,22 @@ PR: #2 (draft/open; merge and deployment are separate approval gates).
 - No production migration or Edge Function deployment without explicit approval.
 - No live seller charges, commissions, subscriptions or payouts without explicit approval and provider/legal review.
 - No paid test branch creation without explicit approval of its hourly cost.
+
+
+## Read-only production schema discovery (checked 2026-12-25)
+
+The connected production database was inspected read-only. No SQL writes, migrations, function deployments, or data changes were made during this inspection.
+
+- `public.user_roles.role` currently permits only `admin`, `customer` and `affiliate`. There is no seller role in the current check constraint. Seller authorization therefore needs a deliberate, reviewed design; do not add a client-editable role or trust profile/user metadata.
+- `public.membership_plans` and `public.memberships` are the existing customer membership system. The plans contain Whop-related legacy columns and manual verification fields. Keep these separate from seller subscription plans.
+- `public.orders` and `public.order_items` represent the first-party MÉZORIA checkout and course/product line items. `orders.user_id` is the customer owner; no store/merchant ownership field exists in the inspected live schema.
+- `public.payments` is linked to first-party orders and contains provider/status/amount/currency plus raw event metadata. It is not a seller payout ledger.
+- Existing affiliate tables (`affiliates`, `affiliate_commissions`, `affiliate_payouts`, `affiliate_recovery_ledger`) have their own affiliate-specific ownership and policies. They must not be reused as seller accounts or merchant balances.
+- The inspected key tables have RLS enabled. Current policies show customer ownership for orders/order items/payments/memberships, admin-only writes for membership plans and core order/payment records, and affiliate-owned reads for affiliate records. These policies do not yet implement multi-store tenant access.
+- The production migration history currently ends at `20261223190003 atomic_payment_proof_submission` in the retrieved migration list. Branch-only migrations must not be assumed live.
+
+### Architecture decision from this discovery
+
+Create a distinct seller/store domain with explicit membership records and RLS, rather than converting customer `memberships`, first-party `orders`, or affiliate payout tables into marketplace records. The seller domain should initially be isolated from real payment settlement. Any eventual bridge to provider payments must be an explicit server-side integration with verified order ownership, provider settlement evidence, idempotent ledger posting and reconciliation.
+
+This discovery is a snapshot of the connected production schema at the time stated. Re-check before writing migrations; do not use it as a substitute for disposable-environment testing.
