@@ -6,6 +6,8 @@ const checkout=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerStor
 const manager=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerCouponsManager.tsx',root),'utf8');
 const app=readFileSync(new URL('mezoria_project/src/App.tsx',root),'utf8');
 const dashboard=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerDashboard.tsx',root),'utf8');
+const analyticsSql=readFileSync(new URL('supabase/migrations/20261225440000_seller_coupon_analytics.sql',root),'utf8');
+const analyticsPage=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerAnalytics.tsx',root),'utf8');
 const checks=[
  ['Coupon codes are unique per store and bounded',sql.includes('unique(store_id,code)')&&sql.includes("code ~ '^[A-Z0-9_-]{3,32},
  ['Coupon manager writes require owner or manager membership',/role in\\('owner','manager'\\)/.test(sql)&&/save_seller_store_coupon/.test(sql)],
@@ -16,7 +18,9 @@ const checks=[
  ['Order snapshots include coupon and discount totals',/coupon_code_snapshot/.test(sql)&&/discount_total/.test(sql)],
  ['Buyer checkout sends coupon code and displays server-confirmed discount',/p_coupon_code:couponCode/.test(checkout)&&/order.discount_total/.test(checkout)],
  ['Seller coupon UI validates values, edits coupons and tracks redemptions',/Create coupon/.test(manager)&&/Deactivate/.test(manager)&&/p_coupon_id:editingId/.test(manager)&&/seller_store_coupon_redemptions/.test(manager)&&/usageCounts\[c.id\]/.test(manager)],
- ['Coupon manager route and seller dashboard link are registered',app.includes('seller-dashboard/:storeId/coupons')&&dashboard.includes('Coupons & discounts')]
+ ['Coupon manager route and seller dashboard link are registered',app.includes('seller-dashboard/:storeId/coupons')&&dashboard.includes('Coupons & discounts')],
+ ['Coupon analytics count verified orders and discounts without buyer data',/payment_status='verified'/.test(analyticsSql)&&/coupon_code_snapshot/.test(analyticsSql)&&/discount_total/.test(analyticsSql)],
+ ['Seller analytics displays verified coupon performance',/Coupon performance/.test(analyticsPage)&&/data.promotions/.test(analyticsPage)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller coupon audit failed: '+name);
 console.log('Seller coupon engine audit passed ('+checks.length+' assertions).');
