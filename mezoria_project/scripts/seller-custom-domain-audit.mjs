@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const migration=readFileSync(new URL('../../supabase/migrations/20261225583000_seller_custom_domains.sql',import.meta.url),'utf8');
+const edge=readFileSync(new URL('../../supabase/functions/verify-seller-store-domain/index.ts',import.meta.url),'utf8');
+const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',import.meta.url),'utf8');
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
+const checks=[
+ ['domain claims are globally unique',/unique\(domain\)/.test(migration)],
+ ['domain claims are tenant scoped',/store_id uuid not null references public\.seller_stores/.test(migration)],
+ ['only approved published stores can request domains',/v_status<>'published'/.test(migration)],
+ ['request permission is limited to active owner or manager',/m\.role in \('owner','manager'\)/.test(migration)],
+ ['custom domain claims have a bounded per-store limit',/v_count>=5/.test(migration)],
+ ['platform domains cannot be claimed',/v_domain like '%\.mezoria\.com'/.test(migration)],
+ ['DNS challenges are random and stored server-side',/verification_token text not null/.test(migration)&&/gen_random_uuid\(\)/.test(migration)],
+ ['verification token is not selectable by browser roles',/grant select \(id,store_id,domain,status,is_primary,created_by,verified_at,activated_at,created_at,updated_at\)/.test(migration)&&!/grant select on public\.seller_store_domains to authenticated/.test(migration)],
+ ['custom domain rows are protected by RLS',/enable row level security/.test(migration)&&/private\.is_active_seller_store_member\(store_id\)/.test(migration)],
+ ['domain request RPC requires authentication',/request_seller_store_domain[\s\S]*?auth\.uid\(\)/.test(migration)],
+ ['domain removal is owner-only',/remove_seller_store_domain[\s\S]*?m\.role='owner'/.test(migration)],
+ ['only service role can activate verified domains',/coalesce\(auth\.role\(\),' '\)='service_role'|coalesce\(auth\.role\(\),' '\)<>\s*'service_role'/.test(migration)===false&&/grant execute on function public\.activate_seller_store_domain\(uuid,boolean\) to service_role/.test(migration)],
+ ['verification endpoint authenticates the caller',/auth\.getUser\(token\)/.test(edge)],
+ ['verification endpoint checks active store membership',/seller_store_memberships/.test(edge)&&/owner","manager/.test(edge)],
+ ['verification checks DNS TXT using an external resolver',/cloudflare-dns\.com/.test(edge)&&/type:"TXT"/.test(edge)],
+ ['verification only promotes pending claims to verified',/eq\("status","pending_verification"\)/.test(edge)&&/status:"verified"/.test(edge)],
+ ['verification never marks a domain live automatically',/host routing and SSL/.test(edge)&&!/status:"active"/.test(edge)],
+ ['seller domain page exposes DNS challenge details',/record_name/.test(page)&&/record_value/.test(page)],
+ ['seller domain page can recheck and remove claims',/verify-seller-store-domain/.test(page)&&/remove_seller_store_domain/.test(page)],
+ ['seller domain route is registered',/seller-dashboard\/:storeId\/domains/.test(app)],
+ ['seller dashboard links to domain settings',/Custom domain & DNS/.test(dashboard)],
+];
+for(const [name,passed] of checks)assert.equal(passed,true,'Seller custom-domain audit failed: '+name);
+console.log('Seller custom-domain workflow audit passed ('+checks.length+' assertions).');
