@@ -41,7 +41,7 @@ declare
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if p_store_id is null or p_product_id is null or p_delta is null or p_delta=0
-  or p_delta not between -100000 and 100000 or p_reason not in('restock','damage','stocktake','return','correction')
+  or p_delta not between -100000 and 100000 or p_reason is null or p_reason not in('restock','damage','stocktake','return','correction')
   or (p_note is not null and char_length(p_note)>300) then
   raise exception 'Enter a valid stock adjustment, reason and note' using errcode='22023';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id
