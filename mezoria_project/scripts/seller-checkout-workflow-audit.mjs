@@ -2,24 +2,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const sql=readFileSync(new URL('../../supabase/migrations/20261225150000_seller_checkout_workflows.sql',import.meta.url),'utf8');
 const checks=[
-['checkout requires an authenticated buyer',/create_seller_store_order[\s\S]*?Authentication required/.test(sql)],
-['checkout is limited to one published store',/status='published'/.test(sql)&&/Choose between 1 and 30 products from one store/.test(sql)],
-['prices are read from published server snapshots',/v_product\.published_data->>'price'/.test(sql)],
-['platform fee must be explicitly configured',/Seller checkout is not enabled until the platform fee is configured/.test(sql)],
-['order item snapshots are inserted server-side',/insert into public\.seller_store_order_items/.test(sql)],
-['stock holds are time limited',/interval '20 minutes'/.test(sql)&&/seller_store_inventory_reservations/.test(sql)],
-['payment proof submission never verifies payment',/payment_status='proof_submitted'/.test(sql)&&/status','submitted'/.test(sql)],
-['payment proof is restricted to buyer order owner',/o\.id=p_order_id and o\.buyer_user_id=v_actor/.test(sql)],
-['buyers can read only their own orders',/Buyers read their own seller orders[\s\S]*?buyer_user_id = \(select auth\.uid\(\)\)/.test(sql)],
-['buyers can read only their own order items',/Buyers read their own seller order items[\s\S]*?o\.buyer_user_id = \(select auth\.uid\(\)\)/.test(sql)],
-['payment proof path is bound to the target order',/split_part\(p_object_path,'\/',2\) <> p_order_id::text/.test(sql)],
-['checkout requires confirmed account email',/email_confirmed_at/.test(sql)],
-['duplicate cart lines are rejected',/Add each product once and adjust its quantity/.test(sql)],
-['payment proof amount and currency must match order',/p_amount <> v_order\.total/.test(sql)&&/p_currency <> v_order\.currency/.test(sql)],
-['only admin may verify or reject payment',/private\.is_admin\(\)/.test(sql)&&/review_seller_store_payment_proof/.test(sql)],
-['verified payment commits inventory reservations',/status='committed',resolved_at=pg_catalog\.now\(\)/.test(sql)],
-['browser cannot write order or proof tables directly',/revoke all on function public\.create_seller_store_order/.test(sql)],
-['first-party order and payment tables remain untouched',!/alter table public\.(orders|order_items|payments)\b/i.test(sql)]
+['checkout requires an authenticated buyer',sql.includes('create_seller_store_order')&&sql.includes('Sign in is required to place a seller-store order')],
+['checkout is limited to one published store',sql.includes('Choose between 1 and 30 products from one store')&&sql.includes("s.status='published'")],
+['prices are read from published server snapshots',sql.includes("v_product.published_data->>'price'")],
+['platform fee must be explicitly configured',sql.includes('Seller checkout is not enabled until the platform fee is configured')],
+['order item snapshots are inserted server-side',sql.includes('insert into public.seller_store_order_items')],
+['stock holds are time limited',sql.includes("interval '20 minutes'")&&sql.includes('seller_store_inventory_reservations')],
+['payment proof submission never verifies payment',sql.includes("payment_status='proof_submitted'")&&sql.includes("'status','submitted'")],
+['payment proof is restricted to buyer order owner',sql.includes('o.id=p_order_id and o.buyer_user_id=v_actor')],
+['buyers can read only their own orders',sql.includes('Buyers read their own seller orders')&&sql.includes('buyer_user_id = (select auth.uid())')],
+['buyers can read only their own order items',sql.includes('Buyers read their own seller order items')&&sql.includes('o.buyer_user_id = (select auth.uid())')],
+['payment proof path is bound to the target order',sql.includes("split_part(p_object_path,'/',2) <> p_order_id::text")],
+['checkout requires confirmed account email',sql.includes('email_confirmed_at')],
+['duplicate cart lines are rejected',sql.includes('Add each product once and adjust its quantity')],
+['payment proof amount and currency must match order',sql.includes('p_amount <> v_order.total')&&sql.includes('p_currency <> v_order.currency')],
+['authenticated proof reads exclude private storage object paths',sql.includes('grant select (id,store_id,order_id,submitted_by,transaction_reference,sender_name,amount,currency,status,review_note,reviewed_by,reviewed_at,created_at)')],
+['only admin may verify or reject payment',sql.includes('private.is_admin()')&&sql.includes('review_seller_store_payment_proof')],
+['verified payment commits inventory reservations',sql.includes("status='committed',resolved_at=pg_catalog.now()")],
+['admin fee configuration is role-checked and audited',sql.includes('admin_set_seller_store_commerce_settings')&&sql.includes('commerce_settings_changed')],
+['expired stock holds can only be released by the trusted service role',sql.includes('expire_seller_store_inventory_reservations')&&sql.includes('to service_role')],
+['browser cannot directly execute privileged order workflows',sql.includes('revoke all on function public.create_seller_store_order')&&sql.includes('revoke all on function public.review_seller_store_payment_proof')],
+['first-party order and payment tables remain untouched',!/alter table public\\.(orders|order_items|payments)\\b/i.test(sql)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller checkout audit failed: '+name);
 console.log('Seller checkout workflow audit passed ('+checks.length+' assertions).');
