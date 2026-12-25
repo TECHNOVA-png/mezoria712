@@ -4,6 +4,7 @@ const root=new URL('../../',import.meta.url);
 const migration=fs.readFileSync(new URL('supabase/migrations/20261225220000_theme_install_history_and_creator_analytics.sql',root),'utf8');
 const editor=fs.readFileSync(new URL('mezoria_project/src/pages/Studio/SellerStorefrontEditor.tsx',root),'utf8');
 const creator=fs.readFileSync(new URL('mezoria_project/src/pages/Studio/ThemeMarketplaceManagement.tsx',root),'utf8');
+const market=fs.readFileSync(new URL('mezoria_project/src/pages/Studio/StudioPreview.tsx',root),'utf8');
 for(const [name,ok] of [
  ['theme install history is store-scoped and indexed',/seller_store_theme_install_history/.test(migration)&&/store_id,created_at desc/.test(migration)],
  ['history table has member-only read access and no client writes',/enable row level security/.test(migration)&&/Store members read theme install history/.test(migration)&&/revoke all on public\.seller_store_theme_install_history from public,anon,authenticated/.test(migration)&&!/for insert to authenticated/.test(migration)],
@@ -17,5 +18,7 @@ for(const [name,ok] of [
  ['seller restore does not publish storefront changes',/does not replace your storefront draft or published page/.test(editor)],
  ['creator portal loads analytics from protected RPC',/rpc\('get_my_marketplace_theme_analytics'/.test(creator)&&/Creator performance/.test(creator)],
  ['creator portal reports aggregate install and review metrics',/active_installs/.test(creator)&&/submissions_pending/.test(creator)&&/install_events/.test(creator)],
+ ['approved marketplace supports live search and category filters',/liveThemeSearch/.test(market)&&/liveThemeCategory/.test(market)&&/visibleLiveThemes/.test(market)],
+ ['marketplace filters only approved live listings',/eq\('status','published'\)/.test(market)&&/No approved themes match those filters/.test(market)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme install history and creator analytics audit passed.');
