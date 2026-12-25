@@ -12,6 +12,10 @@ for(const [name,ok] of [
  ['declarative safe section allowlist',/not in\('hero','text','products','banner'\)/.test(migration)],
  ['reject executable theme payloads',/x \? 'script' or x \? 'html' or x \? 'sql'/.test(migration)],
  ['install/remove RPC grants',/grant execute on function public\.install_seller_store_theme/.test(migration)&&/grant execute on function public\.remove_seller_store_theme/.test(migration)],
+ ['seller editor loads published theme catalogue',/from\('marketplace_themes'\)/.test(editor)&&/from\('marketplace_theme_versions'\)/.test(editor)],
+ ['seller editor reads store installation',/from\('seller_store_theme_installs'\)/.test(editor)],
+ ['seller editor invokes install and remove RPCs',/rpc\('install_seller_store_theme'/.test(editor)&&/rpc\('remove_seller_store_theme'/.test(editor)],
+ ['seller editor protects existing content',/Your existing page content is not deleted/.test(editor)],
  ['storefront remains an independent saved draft editor',/save_seller_storefront_draft/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme marketplace installation audit passed.');
