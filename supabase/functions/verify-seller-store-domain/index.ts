@@ -6,7 +6,7 @@ Deno.serve(withCors(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
  try{
-  const token=(req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
   if(!token)return json({error:"Sign in before verifying a domain."},401);
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service)return json({error:"Domain verification is not configured."},503);
@@ -28,7 +28,7 @@ Deno.serve(withCors(async(req:Request)=>{
   if(!dns.ok)return json({error:"DNS lookup is temporarily unavailable. Try again shortly."},502);
   const answer=await dns.json() as {Answer?:{type?:number;data?:string}[]};
   const expected="mezoria-verification="+domain.verification_token;
-  const found=(answer.Answer||[]).some(item=>item.type===16&&(item.data||"").replace(/^"|"$/g,"").replace(/"\\s*"/g,"")===expected);
+  const found=(answer.Answer||[]).some(item=>item.type===16&&(item.data||"").replace(/^"|"$/g,"").replace(/"\s*"/g,"")===expected);
   if(!found)return json({success:false,verified:false,message:"DNS TXT record was not found yet. Check the record name and value, then try again."},200);
   const {data:verified,error:verifyError}=await admin.rpc("mark_seller_store_domain_verified",{p_domain_id:domain.id});
   if(verifyError||!verified?.success)return json({error:"Domain verification could not be saved. Refresh and try again."},409);
