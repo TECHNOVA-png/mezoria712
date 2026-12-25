@@ -90,7 +90,7 @@ export function ThemeMarketPreview() {
   const [selected, setSelected] = useState('atelier');
   const [search, setSearch] = useState('');
   const categories = ['All', ...Array.from(new Set(themeConcepts.map(theme => theme.category)))];
-  const visible = useMemo(() => themeConcepts.filter(theme => (category === 'All' || theme.category === category) && (!search.trim() || [theme.name,theme.description,theme.category,...theme.tags].some(value => value.toLowerCase().includes(search.trim().toLowerCase()))), [category,search]);
+  const visible = useMemo(() => themeConcepts.filter(theme => { const term=search.trim().toLowerCase(); return (category === 'All' || theme.category === category) && (!term || [theme.name,theme.description,theme.category,...theme.tags].some(value => value.toLowerCase().includes(term))); }), [category,search]);
   const active = visible.find(theme => theme.id === selected) || visible[0] || null;
   return <main style={{ color: '#24151b' }}>
     <section className="page-intro">
