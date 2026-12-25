@@ -15,7 +15,8 @@ const checks=[
  ['Recorded refunds notify the buyer without transferring money',/enqueue_seller_refund_notification/.test(sql)&&/after insert on public\.seller_store_order_refunds/.test(sql)],
  ['Inbox marks a recipient notification read through restricted update',/update\(\{read_at:new Date\(\)\.toISOString\(\)\}\)/.test(inbox)&&/seller_store_notifications/.test(inbox)],
  ['Buyer order page displays their cross-store notifications',/SellerStoreNotificationInbox/.test(buyer)],
- ['Seller order page displays store-scoped notifications',/SellerStoreNotificationInbox storeId=\{storeId\}/.test(seller)]
+ ['Seller order page displays store-scoped notifications',/SellerStoreNotificationInbox storeId=\{storeId\}/.test(seller)],
+ ['Seller order workspace shows status/payment activity timeline',/seller_store_order_status_events/.test(seller)&&/Order activity/.test(seller)&&/event\.new_payment_status/.test(seller)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller notification audit failed: '+name);
 console.log('Seller order notification audit passed ('+checks.length+' assertions).');
