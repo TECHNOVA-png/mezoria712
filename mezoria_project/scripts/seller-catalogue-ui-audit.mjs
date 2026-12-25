@@ -14,9 +14,6 @@ const checks=[
 ['product draft and published snapshots are separate',/draft_data jsonb not null[\s\S]*published_data jsonb/.test(sql)],
 ['public product data is gated by store publication',/published_data is not null[\s\S]*s\.status = 'published'/.test(sql)],
 ['catalogue remains separate from first-party product table',/seller_store_products/.test(sql)&&!/alter table public\.products/.test(sql)],
-];
-for(const [name,ok] of checks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
-const extraChecks=[
 ['seller catalogue search covers title URL and description',ui.includes('productSearch')&&ui.includes('draft_data.description')],
 ['seller catalogue can filter by draft published and archived status',ui.includes('productStatus')&&ui.includes('<option value="archived">Archived</option>')],
 ['seller catalogue can sort by title and price',ui.includes('productSort')&&ui.includes('price-low')&&ui.includes('price-high')],
@@ -25,11 +22,7 @@ const extraChecks=[
 ['seller product prices must be finite and positive',ui.includes('Number.isFinite(price)')&&ui.includes('price<=0')],
 ['seller inventory must be a non-negative integer',ui.includes('Number.isInteger(form.inventory)')&&ui.includes('form.inventory<0')],
 ['seller product type and currency are allowlisted',ui.includes("['PKR','USD'].includes(form.currency)")&&ui.includes("['digital','physical'].includes(form.product_type)")],
-['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*
+['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*')],
 ];
-for(const [name,ok] of extraChecks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
-console.log('Seller catalogue UI audit passed ('+(checks.length+extraChecks.length)+' assertions).');
-)]
-];
-for(const [name,ok] of extraChecks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
-console.log('Seller catalogue UI audit passed ('+(checks.length+extraChecks.length)+' assertions).');
+for(const [name,ok] of checks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
+console.log('Seller catalogue UI audit passed ('+checks.length+' assertions).');
