@@ -4,6 +4,8 @@ const page=readFileSync(new URL('../src/pages/Studio/SellerStoreBuyerCheckout.ts
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const buyerOrders=readFileSync(new URL('../src/pages/Studio/BuyerSellerOrders.tsx',import.meta.url),'utf8');
 const migration=readFileSync(new URL('../../supabase/migrations/20261225150000_seller_checkout_workflows.sql',import.meta.url),'utf8');
+const fulfillment=readFileSync(new URL('../../supabase/migrations/20261225170000_seller_order_fulfillment_tracking.sql',import.meta.url),'utf8');
+const sellerOrders=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager.tsx',import.meta.url),'utf8');
 assert.ok(app.includes('SellerStoreBuyerCheckout') && app.includes('<Route path="/store/:slug"'));
 assert.ok(app.includes('BuyerSellerOrders') && app.includes('/my-store-orders'));
 assert.ok(buyerOrders.includes("eq('buyer_user_id',user.id)") && buyerOrders.includes('payment_status') && buyerOrders.includes('shipping_snapshot'));
@@ -19,5 +21,9 @@ assert.ok(migration.includes("p_payment_method not in ('manual_bank','manual_wal
 assert.ok(migration.includes('v_order.buyer_user_id=v_actor'));
 assert.ok(migration.includes('Complete valid delivery details are required'));
 assert.ok(migration.includes('Digital product checkout is not enabled yet'));
+assert.ok(fulfillment.includes('seller_update_store_order_fulfillment') && fulfillment.includes('payment_status <> \'verified\''));
+assert.ok(fulfillment.includes('p_tracking_url !~ \'^https://\''));
+assert.ok(sellerOrders.includes('seller_update_store_order_fulfillment') && sellerOrders.includes('tracking_reference'));
+assert.ok(buyerOrders.includes('Track shipment') && buyerOrders.includes('tracking_url'));
 assert.ok(migration.includes("v_order.payment_method = 'cash_on_delivery'"));
 console.log('Seller storefront buyer checkout audit passed.');
