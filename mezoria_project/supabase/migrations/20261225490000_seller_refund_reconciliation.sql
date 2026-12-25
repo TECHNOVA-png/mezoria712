@@ -65,15 +65,15 @@ declare v_actor uuid:=auth.uid();v_status text;v_store uuid;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if not coalesce((select private.is_admin()),false) then raise exception 'Administrator access required' using errcode='42501';end if;
- if p_review_status not in('investigating','reconciled','exception') then
+ if coalesce(p_review_status,'') not in('investigating','reconciled','exception') then
   raise exception 'Choose investigating, reconciled or exception' using errcode='22023';end if;
  if char_length(btrim(coalesce(p_note,''))) not between 10 and 1000 then
   raise exception 'A review note of 10–1000 characters is required' using errcode='22023';end if;
  select r.store_id into v_store from public.seller_store_order_refunds r where r.id=p_refund_id;
  if not found then raise exception 'Refund record not found' using errcode='P0002';end if;
- select x->>'reconciliation_status' into v_status
- from jsonb_array_elements(public.admin_list_seller_refund_reconciliation()) x
- where x->>'refund_id'=p_refund_id::text;
+ select item->>'reconciliation_status' into v_status
+ from jsonb_array_elements(public.admin_list_seller_refund_reconciliation()) as entries(item)
+ where item->>'refund_id'=p_refund_id::text;
  if p_review_status='reconciled' and v_status is distinct from 'matched' then
   raise exception 'Only a matched refund ledger entry can be marked reconciled' using errcode='23514';
  end if;
