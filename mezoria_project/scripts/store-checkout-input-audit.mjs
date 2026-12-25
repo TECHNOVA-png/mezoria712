@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
-const source=read('../../supabase/functions/create-order/index.ts');\nconst checkoutUi=read('../src/App.tsx');
+const source=read('../../supabase/functions/create-order/index.ts');
+const checkoutUi=read('../src/App.tsx');
 const atomicCheckout=read('../../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
 const variantCheckout=read('../../supabase/migrations/20261224230000_hoodie_product_variants.sql');
 const courseCheckout=read('../../supabase/migrations/20261225050000_atomic_course_checkout.sql');
