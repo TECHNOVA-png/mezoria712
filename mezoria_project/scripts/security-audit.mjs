@@ -264,7 +264,7 @@ const checks = [
   ["Cross-origin opener isolation is enabled", globalHeaders.get("cross-origin-opener-policy") === "same-origin"],
   ["Legacy cross-domain policy files are disabled", globalHeaders.get("x-permitted-cross-domain-policies") === "none"],
   ["DNS prefetch is disabled", globalHeaders.get("x-dns-prefetch-control") === "off"],
-  ["Referrer and browser feature policies remain restrictive", globalHeaders.get("referrer-policy") === "strict-origin-when-cross-origin" && /camera=\(\), microphone=\(\), geolocation=\(\)/.test(globalHeaders.get("permissions-policy") || "")],
+  ["Referrer and browser feature policies remain restrictive", globalHeaders.get("referrer-policy") === "strict-origin-when-cross-origin" && /camera=\(self\), microphone=\(self\), geolocation=\(\)/.test(globalHeaders.get("permissions-policy") || "")],
   ["SPA rewrite remains configured after security header changes", vercelConfig.rewrites?.some(rule => rule.source === "/(.*)" && rule.destination === "/index.html")],
 ];
 
