@@ -19,7 +19,7 @@ const checks=[
  ['course checkout request body is byte-bounded',edge.includes('MAX_BODY_BYTES = 8 * 1024') && edge.includes('total > MAX_BODY_BYTES')],
  ['course checkout rejects oversized and unsupported-media requests',edge.includes('PayloadTooLarge') && edge.includes('}, 413)') && edge.includes('}, 415)')],
  ['course checkout validates object shape and UUID course ID',edge.includes('Array.isArray(parsed)') && edge.includes('test(courseId)')],
- ['course checkout validates referral code without truncating it',edge.includes('referralCode.trim()') && edge.includes('test(referralCode)') && !edge.includes('.slice(0, 64)')]
+ ['course checkout validates referral code without truncating it',edge.includes('typeof body.referral_code === "string" ? body.referral_code.trim() : ""') && edge.includes('/^[a-zA-Z0-9_-]{3,64}$/.test(referralCode)') && !edge.includes('referralCode.slice')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Atomic course checkout audit passed: ${checks.length} checks.`);
