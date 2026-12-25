@@ -5,7 +5,7 @@ const edge=fs.readFileSync(new URL('../../supabase/functions/create-course-order
 const checks=[
  ['course checkout adds a unique idempotency key',sql.includes('orders_checkout_request_id_uidx')],
  ['RPC requires server-side service-role invocation',sql.includes("coalesce(auth.role(), '') <> 'service_role'")],
- ['RPC locks the course row before pricing',sql.includes('where id = p_course_id\n  for update')],
+ ['RPC locks the course row before pricing',sql.includes('where id = p_course_id for update;')],
  ['only published courses can be ordered',sql.includes("v_course.status <> 'published'")],
  ['server-side course price is recalculated',sql.includes('v_expected_total := round(v_course.price')],
  ['submitted total must match current course price',sql.includes('round(p_total, 2) <> v_expected_total')],
