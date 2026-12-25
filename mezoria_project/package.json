@@ -53,7 +53,7 @@
     "audit:seller-business-manager": "node scripts/seller-business-manager-audit.mjs",
     "audit:seller-custom-work-orders": "node scripts/seller-custom-work-orders-audit.mjs",
     "audit:seller-business-type": "node scripts/seller-business-type-audit.mjs",
-    "audit:seller-purchasing": "node scripts/seller-purchasing-audit.mjs",
+    "audit:seller-purchasing": "node scripts/seller-purchasing-audit.mjs && node scripts/seller-purchasing-workspace-audit.mjs",
     "audit:pwa": "node scripts/pwa-readiness-audit.mjs",
     "audit:monetization": "node scripts/monetization-audit.mjs",
     "audit:payment-provider": "node scripts/payment-provider-architecture-audit.mjs",
