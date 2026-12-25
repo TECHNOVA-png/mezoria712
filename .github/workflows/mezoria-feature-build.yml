@@ -123,6 +123,15 @@ jobs:
       - name: External link safety audit
         working-directory: mezoria_project
         run: npm run audit:links
+      - name: Seller storefront security and editor audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-storefront
+      - name: Seller catalogue UI and database audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-catalogue
+      - name: Public seller storefront rendering audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-public-storefront
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
