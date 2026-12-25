@@ -48,7 +48,7 @@ function titleFromSlug(slug: string): string {
 }
 
 export function getPageMetadata(pathname: string): PageMetadata {
-  const path = pathname.replace(/\/+$/, '') || '/';
+  const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
   if (path.startsWith('/product/')) {
     const slug = path.split('/')[2] || '';
