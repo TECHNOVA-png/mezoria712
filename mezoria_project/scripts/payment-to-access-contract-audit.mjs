@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), 'utf8');
+const proofEdge = read('../../supabase/functions/submit-payment-proof/index.ts');
+const proofMigration = read('../../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql');
+const adminReview = read('../../supabase/functions/admin-review-order/index.ts');
+const downloads = read('../../supabase/functions/get-my-downloads/index.ts');
+
+const checks = [
+  ['payment proof endpoint authenticates the user before processing', proofEdge.includes('auth.getUser(token)')],
+  ['payment proof request body is byte-bounded', proofEdge.includes('MAX_BODY_BYTES = 8 * 1024') && proofEdge.includes('total > MAX_BODY_BYTES')],
+  ['payment proof is scoped to the authenticated user and order folder', proofEdge.includes('proofPath.startsWith(`${user.id}/${orderId}/`)')],
+  ['payment proof checks private object metadata and file signature', proofEdge.includes('.from("payment-proofs").list(folder') && proofEdge.includes('matchesProofSignature(proofBlob')],
+  ['payment proof calls the hardened four-argument atomic RPC', proofEdge.includes('rpc("submit_payment_proof_atomic"') && proofEdge.includes('p_user_id: user.id')],
+  ['payment proof RPC is service-role-only', proofMigration.includes("coalesce(auth.role(), '') <> 'service_role'") && /grant execute on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+to service_role/i.test(proofMigration)],
+  ['payment proof RPC revokes direct browser-role execution', /revoke all on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+from public, anon, authenticated/i.test(proofMigration)],
+  ['payment proof RPC locks the buyer-owned order row', proofMigration.includes('where id = p_order_id and user_id = p_user_id') && proofMigration.includes('for update;')],
+  ['admin payment review authenticates and authorizes an admin', adminReview.includes('auth.getUser(token)') && adminReview.includes('role?.role !== "admin"')],
+  ['admin review requires submitted proof before approving manual payment', adminReview.includes('payment.status !== "proof_submitted"')],
+  ['admin review requires explicit confirmation and a transaction reference', adminReview.includes('body.payment_confirmed !== true') && adminReview.includes('transactionReference.length < 4')],
+  ['payment is finalized before digital download grants are inserted', adminReview.indexOf('admin.rpc("finalize_order_payment"') >= 0 && adminReview.indexOf('admin.rpc("finalize_order_payment"') < adminReview.indexOf('admin.from("downloads").insert(toInsert)')],
+  ['course enrolment is granted only after payment finalization', adminReview.indexOf('admin.rpc("finalize_order_payment"') < adminReview.indexOf('admin.from("enrollments").upsert(')],
+  ['customer download endpoint authenticates the buyer', downloads.includes('auth.getUser(token)')],
+  ['customer download query is scoped to the authenticated buyer and paid orders', downloads.includes('.eq("user_id", user.id)') && downloads.includes('.eq("order_items.orders.status", "paid")')],
+  ['expired download grants are excluded', downloads.includes('new Date(row.expires_at).getTime() <= now')],
+  ['private downloads use short-lived signed URLs', downloads.includes('createSignedUrl(row.object_path, 300)')]
+];
+
+for (const [label, ok] of checks) {
+  assert.ok(ok, label);
+  console.log('PASS', label);
+}
+console.log(`Payment-to-access integration contract audit passed: ${checks.length} checks.`);
