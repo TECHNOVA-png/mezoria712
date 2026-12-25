@@ -103,6 +103,10 @@ export function SupportTicketsAdmin(){
  const overdue=(t:Ticket)=>!['resolved','closed'].includes(t.status)&&!!t.sla_due_at&&new Date(t.sla_due_at).getTime()<Date.now();
  const responseOverdue=(t:Ticket)=>!t.first_admin_response_at&&overdue(t);
  const counts={open:tickets.filter(t=>t.status==='open').length,active:tickets.filter(t=>['open','in_progress','waiting_customer'].includes(t.status)).length,high:tickets.filter(t=>t.priority==='high'&&!['resolved','closed'].includes(t.status)).length,resolved:tickets.filter(t=>['resolved','closed'].includes(t.status)).length,overdue:tickets.filter(overdue).length,responseOverdue:tickets.filter(responseOverdue).length};
+ const avgHours=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
+ const responseHours=tickets.filter(t=>t.first_admin_response_at).map(t=>(new Date(t.first_admin_response_at!).getTime()-new Date(t.created_at).getTime())/3600000).filter(n=>n>=0);
+ const resolutionHours=tickets.filter(t=>t.resolved_at).map(t=>(new Date(t.resolved_at!).getTime()-new Date(t.created_at).getTime())/3600000).filter(n=>n>=0);
+ const avgResponse=avgHours(responseHours),avgResolution=avgHours(resolutionHours);
  const selectedTicket=tickets.find(t=>t.id===selected);
 
  return <section className="admin-module" id="support-tickets-admin">
@@ -115,6 +119,8 @@ export function SupportTicketsAdmin(){
    <article className="admin-stat-card"><span>Resolved / closed</span><strong>{counts.resolved}</strong></article>
    <article className="admin-stat-card"><span>SLA breached</span><strong>{counts.overdue}</strong></article>
    <article className="admin-stat-card"><span>Awaiting first reply overdue</span><strong>{counts.responseOverdue}</strong></article>
+   <article className="admin-stat-card"><span>Avg. first response</span><strong>{responseHours.length?avgResponse.toFixed(1)+'h':'—'}</strong></article>
+   <article className="admin-stat-card"><span>Avg. resolution time</span><strong>{resolutionHours.length?avgResolution.toFixed(1)+'h':'—'}</strong></article>
   </div>
   <div className="form-grid">
    <label>Search subject, ticket, customer or order<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search support tickets…"/></label>
