@@ -71,3 +71,12 @@ Before enabling any paid AWS service, check the selected Amplify plan and its al
 - A database trigger rejects seller orders if the selected payment method has not been configured/enabled for that store. The UI also hides disabled methods.
 - These are public payment destinations, not private credentials. Never store PINs, OTPs, passwords, card security codes or online banking login details.
 - Seller remains responsible for reconciling incoming transfers. MÉZORIA admin still verifies submitted payment proof before earnings/fulfilment workflows proceed.
+
+
+## Seller shipping configuration
+- Migration `20261225190000_seller_shipping_settings.sql` adds seller-configured flat shipping fee, fee currency (PKR or USD), optional free-shipping threshold and optional ISO-3166 alpha-2 allowed-country list.
+- Active store owners configure these values at `/seller-dashboard/:storeId/shipping`.
+- Empty country list means worldwide delivery. A non-empty list restricts checkout even when the order qualifies for free shipping.
+- Checkout RPC calculates the shipping fee on the server and snapshots it as `seller_store_orders.shipping_fee`; the buyer UI displays the estimate and then the authoritative order subtotal, shipping fee and total returned by the RPC.
+- Shipping fee currency must match the product currency in that order. One store has one configured shipping-fee currency at a time; stores selling both PKR and USD items must choose one currency for shipping or maintain separate storefronts until multi-currency shipping profiles are implemented.
+- No carrier label, courier rate lookup, delivery ETA, tax calculation or automated shipping booking is included.
