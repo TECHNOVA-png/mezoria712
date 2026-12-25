@@ -24,7 +24,8 @@ const extraChecks = [
 ['status filtering is available',page.includes('statusFilter') && page.includes('All statuses')],
 ['store sorting is available',page.includes('storeSort') && page.includes('Name A–Z')],
 ['filtered store count is shown',page.includes('visibleStores.length} of {stores.length}')],
-['no-match state can clear filters',page.includes('No stores match these filters') && page.includes("setStatusFilter('all')")]
+['no-match state can clear filters',page.includes('No stores match these filters') && page.includes("setStatusFilter('all')")],
+['seller portfolio shows lifecycle totals',page.includes('storeCounts')&&page.includes('Total stores')&&page.includes('In review')&&page.includes('Published')]
 ];
 for (const [name,ok] of extraChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length)+' assertions).');
