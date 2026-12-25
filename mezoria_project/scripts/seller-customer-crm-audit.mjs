@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const root=new URL('../../',import.meta.url);
+const sql=readFileSync(new URL('../supabase/migrations/20261225410000_seller_customer_crm.sql',root),'utf8');
+const page=readFileSync(new URL('../src/pages/Studio/SellerCustomerCRM.tsx',root),'utf8');
+const app=readFileSync(new URL('../src/App.tsx',root),'utf8');
+const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',root),'utf8');
+const checks=[
+ ['CRM RPC requires authenticated store membership',/auth\.uid\(\) is null/.test(sql)&&/m\.store_id=p_store_id/.test(sql)&&/m\.is_active=true/.test(sql)],
+ ['CRM roles are limited to authorized store staff',/role in\('owner','manager','support_readonly','analyst'\)/.test(sql)],
+ ['CRM scopes all customer records to the requested store',/o\.store_id=p_store_id/.test(sql)],
+ ['CRM groups customer orders by email and currency',/group by email_key,currency/.test(sql)],
+ ['CRM separates verified spend from refunds',/payment_status='verified'/.test(sql)&&/refunded_total/.test(sql)],
+ ['CRM does not return full street addresses',/shipping_snapshot->>'city'/.test(sql)&&!/shipping_snapshot->>'address' as/.test(sql)],
+ ['CRM supports bounded search and customer segments',/p_segment not in\('all','new','repeat','vip'\)/.test(sql)&&/p_limit not between 1 and 250/.test(sql)],
+ ['CRM UI includes search, segments and CSV export',/Search customers/.test(page)&&/Customer segment/.test(page)&&/Export CSV/.test(page)],
+ ['CRM page is routed and linked from seller dashboard',/seller-dashboard\/:storeId\/customers/.test(app)&&/Customer CRM/.test(dashboard)]
+];
+for(const [name,ok] of checks)assert.equal(ok,true,'Seller customer CRM audit failed: '+name);
+console.log('Seller customer CRM audit passed ('+checks.length+' assertions).');
