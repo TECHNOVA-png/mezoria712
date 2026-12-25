@@ -83,7 +83,9 @@
     "audit:academy-certificates": "node scripts/academy-certificate-lifecycle-audit.mjs",
     "audit:seller-storefront-history": "node scripts/seller-storefront-version-history-audit.mjs",
     "audit:seller-storefront-navigation": "node scripts/seller-storefront-navigation-audit.mjs",
-    "audit:theme-marketplace-installation": "node scripts/theme-marketplace-installation-audit.mjs"
+    "audit:theme-marketplace-installation": "node scripts/theme-marketplace-installation-audit.mjs",
+    "audit:theme-release-lifecycle": "node scripts/theme-release-lifecycle-audit.mjs",
+    "audit:theme-creator-moderation": "node scripts/theme-creator-moderation-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
