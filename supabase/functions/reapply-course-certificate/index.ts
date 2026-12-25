@@ -40,7 +40,7 @@ async function readJsonObject(req: Request): Promise<Record<string, unknown>> {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new SyntaxError("A JSON object is required.");
   }
@@ -51,7 +51,7 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return json({ error: "Sign in to continue." }, 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
@@ -63,6 +63,9 @@ Deno.serve(withCors(async (req: Request) => {
     if (authError || !user) return json({ error: "Session expired. Sign in again." }, 401);
 
     const body = await readJsonObject(req);
+    if (Object.keys(body).some((key) => key !== "enrollment_id")) {
+      return json({ error: "Only the enrollment ID may be submitted." }, 400);
+    }
     const enrollmentId = String(body.enrollment_id ?? "");
     if (!uuid.test(enrollmentId)) return json({ error: "Invalid enrollment ID." }, 400);
     const admin = createClient(url, service);
