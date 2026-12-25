@@ -17,4 +17,18 @@ assert.ok(ui.includes('Receive supplier purchase'));
 assert.ok(ui.includes('receive_seller_store_purchase'));
 assert.ok(ui.includes('Supplier directory & purchase history'));
 assert.ok(packageJson.scripts['audit:seller-purchasing']);
-console.log('Seller supplier purchasing audit passed.');
+
+const settlement=read('../supabase/migrations/20261225240000_seller_supplier_payment_settlement.sql');
+assert.ok(settlement.includes('seller_store_supplier_payments'));
+assert.ok(settlement.includes('record_seller_supplier_payment'));
+assert.ok(settlement.includes('Only store owners and managers can record supplier payments'));
+assert.ok(settlement.includes('Payment exceeds the outstanding supplier balance'));
+assert.ok(settlement.includes('for update'));
+assert.ok(settlement.includes('enable row level security'));
+assert.ok(settlement.includes('capture_initial_supplier_purchase_payment'));
+assert.ok(ui.includes('record_seller_supplier_payment'));
+assert.ok(ui.includes('Record supplier payment'));
+assert.ok(ui.includes('Save payment record'));
+assert.ok(ui.includes('supplierPayments.filter'));
+
+console.log('Seller supplier purchasing and settlement audit passed.');
