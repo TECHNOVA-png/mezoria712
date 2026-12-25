@@ -47,7 +47,7 @@ using (
     select 1 from public.seller_store_memberships m
     where m.store_id = seller_store_payment_proofs.store_id
       and m.user_id = (select auth.uid()) and m.is_active = true
-      and m.role in ('owner','manager','support_readonly')
+      and m.role in ('owner','manager','support_readonly','analyst')
   )
 );
 
@@ -300,6 +300,63 @@ revoke all on function public.review_seller_store_payment_proof(uuid,text,text) 
 grant execute on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) to authenticated;
 grant execute on function public.submit_seller_store_payment_proof(uuid,text,text,numeric,text,text) to authenticated;
 grant execute on function public.review_seller_store_payment_proof(uuid,text,text) to authenticated;
+
+
+create or replace function public.admin_set_seller_store_commerce_settings(
+  p_store_id uuid,p_platform_fee_bps integer,p_payout_minimum numeric default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
+  if not coalesce((select private.is_admin()),false) then raise exception 'Administrator access required' using errcode = '42501'; end if;
+  if p_store_id is null or p_platform_fee_bps is null or p_platform_fee_bps not between 0 and 3000
+     or p_payout_minimum is null or p_payout_minimum < 0 then
+    raise exception 'A valid store, fee from 0 to 30 percent and non-negative payout minimum are required' using errcode = '22023';
+  end if;
+  perform 1 from public.seller_stores where id=p_store_id for update;
+  if not found then raise exception 'Store not found' using errcode = 'P0002'; end if;
+  insert into public.seller_store_commerce_settings(store_id,platform_fee_bps,payout_minimum,updated_by,updated_at)
+  values(p_store_id,p_platform_fee_bps,p_payout_minimum,v_actor,pg_catalog.now())
+  on conflict(store_id) do update set
+    platform_fee_bps=excluded.platform_fee_bps,
+    payout_minimum=excluded.payout_minimum,
+    updated_by=excluded.updated_by,
+    updated_at=excluded.updated_at;
+  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
+  values(p_store_id,v_actor,'store_status_changed',
+    pg_catalog.jsonb_build_object('action','commerce_settings_changed','platform_fee_bps',p_platform_fee_bps,'payout_minimum',p_payout_minimum));
+  return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'platform_fee_bps',p_platform_fee_bps);
+end;
+$;
+
+-- A trusted scheduler may call this function to release expired stock holds.
+create or replace function public.expire_seller_store_inventory_reservations()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_count integer;
+begin
+  update public.seller_store_inventory_reservations
+  set status='expired',resolved_at=pg_catalog.now()
+  where status='reserved' and expires_at<=pg_catalog.now();
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$;
+
+revoke all on function public.admin_set_seller_store_commerce_settings(uuid,integer,numeric) from public,anon;
+grant execute on function public.admin_set_seller_store_commerce_settings(uuid,integer,numeric) to authenticated;
+revoke all on function public.expire_seller_store_inventory_reservations() from public,anon,authenticated;
+grant execute on function public.expire_seller_store_inventory_reservations() to service_role;
 
 comment on function public.create_seller_store_order(uuid,jsonb,jsonb,text,text) is
   'Authenticated single-store seller checkout; server-priced items and time-limited stock holds. Shipping/tax are zero until separately configured.';
