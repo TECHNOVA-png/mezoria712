@@ -204,7 +204,7 @@ begin
   or char_length(btrim(coalesce(p_shipping_snapshot->>'postal_code','')))>30 then
   raise exception 'Complete valid delivery details are required' using errcode='22023';
  end if;
- if p_payment_method not in ('manual_bank','manual_wallet') then raise exception 'Unsupported payment method' using errcode='22023';end if;
+ if p_payment_method is null or p_payment_method not in ('manual_bank','manual_wallet') then raise exception 'Unsupported payment method' using errcode='22023';end if;
  if p_buyer_note is not null and char_length(p_buyer_note)>1000 then raise exception 'Order note is too long' using errcode='22023';end if;
  select u.email,u.email_confirmed_at into v_email,v_email_confirmed_at from auth.users u where u.id=v_actor;
  if v_email is null or v_email_confirmed_at is null then raise exception 'A verified account email is required' using errcode='22023';end if;
@@ -225,7 +225,7 @@ begin
   if coalesce(v_product.published_data->>'product_type','')<>'physical' then raise exception 'Digital product checkout is not enabled yet' using errcode='55000';end if;
   if v_count>0 and v_currency is distinct from(v_product.published_data->>'currency') then raise exception 'All products in one order must use the same currency' using errcode='22023';end if;
   v_currency:=v_product.published_data->>'currency';
-  if v_currency not in ('PKR','USD') then raise exception 'Product currency is invalid' using errcode='22023';end if;
+  if v_currency is null or v_currency not in ('PKR','USD') then raise exception 'Product currency is invalid' using errcode='22023';end if;
   if coalesce(v_product.published_data->>'price','') !~ '^[0-9]+([.][0-9]{1,2})?$' then raise exception 'Product price is invalid' using errcode='22023';end if;
   v_price:=(v_product.published_data->>'price')::numeric;
   if v_price<=0 then raise exception 'Product price must be positive' using errcode='22023';end if;
