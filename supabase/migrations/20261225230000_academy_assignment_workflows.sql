@@ -52,7 +52,7 @@ with check ((select private.is_admin()));
 drop policy if exists "Enrolled learners read published assignments" on public.course_assignments;
 create policy "Enrolled learners read published assignments" on public.course_assignments
 for select to authenticated using (
-  status = 'published' and exists (
+  status in ('published','closed') and exists (
     select 1 from public.enrollments e
     where e.course_id = course_assignments.course_id
       and e.user_id = (select auth.uid()) and e.status = 'active'
