@@ -14,7 +14,7 @@ create table if not exists public.seller_store_payment_proofs (
   submitted_by uuid not null references auth.users(id) on delete restrict,
   object_path text not null check (
     char_length(object_path) between 38 and 220
-    and object_path ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$'
+    and object_path ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[A-Za-z0-9._-]{1,180}$'
   ),
   transaction_reference text not null check (char_length(btrim(transaction_reference)) between 4 and 120),
   sender_name text check (sender_name is null or char_length(sender_name) <= 120),
@@ -74,10 +74,10 @@ drop policy if exists "Buyers upload seller payment proofs" on storage.objects;
 create policy "Buyers upload seller payment proofs" on storage.objects for insert to authenticated
 with check (
   bucket_id='seller-payment-proofs'
-  and name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$'
+  and name ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[A-Za-z0-9._-]{1,180}$'
   and exists (select 1 from public.seller_store_orders o
     where o.id=pg_catalog.split_part(name,'/',1)::uuid and o.buyer_user_id=(select auth.uid())
-      and o.status='awaiting_payment' and o.payment_status in ('unpaid','rejected')
+      and o.status='awaiting_payment' and o.payment_method<>'cash_on_delivery' and o.payment_status in ('unpaid','rejected')
       and o.reservation_expires_at>pg_catalog.now())
 );
 
@@ -249,7 +249,7 @@ declare
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
   if p_object_path is null
-     or p_object_path !~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]{1,180}$'
+     or p_object_path !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[A-Za-z0-9._-]{1,180}$'
      or pg_catalog.split_part(p_object_path,'/',1) <> p_order_id::text
      or p_transaction_reference is null or pg_catalog.char_length(btrim(p_transaction_reference)) not between 4 and 120
      or p_amount is null or p_amount <= 0 or p_currency is null or p_currency not in ('PKR','USD') then
