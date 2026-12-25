@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url);
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261225190000_theme_marketplace_installation.sql',import.meta.url),'utf8');
 const editor=fs.readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx',import.meta.url),'utf8');
+const market=fs.readFileSync(new URL('../src/pages/Studio/StudioPreview.tsx',import.meta.url),'utf8');
 for(const [name,ok] of [
  ['theme catalogue and version records',/create table if not exists public\.marketplace_themes/.test(migration)&&/create table if not exists public\.marketplace_theme_versions/.test(migration)],
  ['tenant-specific active installation',/create table if not exists public\.seller_store_theme_installs/.test(migration)&&/store_id uuid primary key/.test(migration)],
@@ -18,6 +19,7 @@ for(const [name,ok] of [
  ['seller editor applies layouts only to local draft state',/applyInstalledThemeLayout/.test(editor)&&/setConfig\(current=>\(\(\.\.\.current,theme:nextTheme,sections:nextSections/.test(editor)],
  ['seller editor requires explicit theme layout application',/Apply theme layout to draft/.test(editor)],
  ['seller editor protects existing content',/Your existing page content is not deleted/.test(editor)],
+ ['public theme market reads only published listings',/from\('marketplace_themes'\)[\s\S]*?eq\('status','published'\)/.test(market)&&/APPROVED THEME CATALOGUE/.test(market)],
  ['storefront remains an independent saved draft editor',/save_seller_storefront_draft/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme marketplace installation audit passed.');
