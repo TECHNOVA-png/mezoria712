@@ -56,7 +56,7 @@ Before enabling any paid AWS service, check the selected Amplify plan and its al
 - Checkout sends product IDs and quantities only; the database RPC calculates current prices, validates stock, enforces one currency per order, and creates the order snapshot.
 - Backend currently accepts physical products only. Digital product checkout is intentionally blocked until secure digital fulfilment/download entitlement is implemented.
 - Delivery fields are required and validated server-side: recipient, phone, address, city, region and country.
-- Payment methods currently exposed: manual wallet, bank transfer, and cash on delivery. Seller payment destination details are not stored in the seller profile yet; buyers must obtain transfer details directly from the seller before paying.
+- Payment methods currently exposed: manual wallet and bank transfer only. Cash on delivery is intentionally disabled until a separate COD cash-collection verification and seller-ledger workflow exists. Seller payment destination details are not stored in the seller profile yet; buyers must obtain transfer details directly from the seller before paying.
 - Payment receipt uploads go to the private `seller-payment-proofs` bucket (PNG/JPEG/WEBP/PDF, 10 MB maximum). The client submits the object path and transaction reference to the buyer-owned RPC. No public object URL is created.
 - Order confirmation links to `/my-store-orders`, where buyers can see their own order, payment proof status and delivery status.
 - Migration `20261225170000_seller_order_fulfillment_tracking.sql` adds owner/manager-only fulfilment updates. The server enforces verified payment and the sequence paid → processing → shipped → completed. Sellers may add a courier reference, HTTPS tracking URL and buyer note.
