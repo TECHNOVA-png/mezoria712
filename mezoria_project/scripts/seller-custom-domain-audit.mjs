@@ -22,7 +22,7 @@ const checks=[
  ['verification endpoint authenticates the caller',/auth\.getUser\(token\)/.test(edge)],
  ['verification endpoint checks active store membership',/seller_store_memberships/.test(edge)&&/owner","manager/.test(edge)],
  ['verification checks DNS TXT using an external resolver',/cloudflare-dns\.com/.test(edge)&&/type:"TXT"/.test(edge)],
- ['verification only promotes pending claims to verified',/eq\("status","pending_verification"\)/.test(edge)&&/status:"verified"/.test(edge)],
+ ['verification only promotes pending claims through an atomic service RPC',edge.includes('domain.status!=="pending_verification"')&&edge.includes('mark_seller_store_domain_verified')&&migration.includes('grant execute on function public.mark_seller_store_domain_verified(uuid) to service_role')],
  ['verification never marks a domain live automatically',/host routing and SSL/.test(edge)&&!/status:"active"/.test(edge)],
  ['seller domain page exposes DNS challenge details',/record_name/.test(page)&&/record_value/.test(page)],
  ['seller domain page can recheck and remove claims',/verify-seller-store-domain/.test(page)&&/remove_seller_store_domain/.test(page)],
