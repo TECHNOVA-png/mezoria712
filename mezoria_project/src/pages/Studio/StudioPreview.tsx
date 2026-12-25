@@ -88,22 +88,25 @@ const themeConcepts = [
 
 type LiveThemeListing = {id:string;slug:string;title:string;description:string;category:string;current_version_id:string|null};
 type LiveThemeVersion = {id:string;theme_id:string;version:string;changelog:string;compatibility_min:number;compatibility_max:number;manifest?:{sections?:Array<{id?:string;kind?:string;title?:string;body?:string}>}};
+type PublicThemeReview = {theme_id:string;rating:number;review_title:string;review_body:string;created_at:string};
 export function ThemeMarketPreview() {
   const [liveThemes,setLiveThemes] = useState<LiveThemeListing[]>([]);
   const [liveVersions,setLiveVersions] = useState<LiveThemeVersion[]>([]);
+  const [publicThemeReviews,setPublicThemeReviews] = useState<PublicThemeReview[]>([]);
   const [liveLoading,setLiveLoading] = useState(true);
   const [liveError,setLiveError] = useState('');
   useEffect(()=>{
     let active=true;
     async function loadLiveThemes(){
       if(!supabase){if(active){setLiveError('Theme listings will appear when the marketplace database is connected.');setLiveLoading(false);}return;}
-      const [{data:themes,error:themesError},{data:versions,error:versionsError}]=await Promise.all([
+      const [{data:themes,error:themesError},{data:versions,error:versionsError},{data:reviews}]=await Promise.all([
         supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
         supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
+        supabase.from('marketplace_theme_reviews').select('theme_id,rating,review_title,review_body,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(500),
       ]);
       if(!active)return;
       if(themesError||versionsError){setLiveError('Live theme catalogue is not available yet. The theme installation migration must be reviewed and applied first.');}
-      else{setLiveThemes((themes||[]) as LiveThemeListing[]);setLiveVersions((versions||[]) as LiveThemeVersion[]);}
+      else{setLiveThemes((themes||[]) as LiveThemeListing[]);setLiveVersions((versions||[]) as LiveThemeVersion[]);setPublicThemeReviews((reviews||[]) as PublicThemeReview[]);}
       setLiveLoading(false);
     }
     void loadLiveThemes();
@@ -142,7 +145,7 @@ export function ThemeMarketPreview() {
         {liveLoading?<p role="status" style={muted}>Loading approved themes…</p>:liveError?<p role="status" style={muted}>{liveError}</p>:liveThemes.length===0?<p role="status" style={muted}>No approved themes are listed yet. Creator submissions and editorial approval will populate this catalogue.</p>:
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
             {visibleLiveThemes.map(theme=><article key={theme.id} style={{border:'1px solid rgba(75,16,36,.14)',borderRadius:14,padding:14,background:'#fff'}}>
-              <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>
+              <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>{(()=>{const reviews=publicThemeReviews.filter(review=>review.theme_id===theme.id);const average=reviews.length?reviews.reduce((total,review)=>total+review.rating,0)/reviews.length:0;return <p aria-label={reviews.length?average.toFixed(1)+' out of 5 from '+reviews.length+' approved reviews':'No approved reviews yet'} style={{fontSize:13,color:'#6f2437',fontWeight:600}}>{reviews.length?'★ '+average.toFixed(1)+' / 5 · '+reviews.length+' reviews':'No approved reviews yet'}</p>;})()}
               <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>{(()=>{const release=liveVersions.find(version=>version.id===theme.current_version_id)||liveVersions.find(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);return release?.manifest?.sections?.length?<div style={{marginTop:12,padding:12,borderRadius:12,background:'#f5ebdd',border:'1px solid rgba(75,16,36,.12)'}}><small className="eyebrow">CURRENT RELEASE PREVIEW</small>{release.manifest.sections.map((section,index)=><div key={section.id||index} style={{padding:'9px 0',borderBottom:'1px solid rgba(75,16,36,.1)'}}><small>{section.kind||'section'}</small><strong style={{display:'block',margin:'3px 0'}}>{section.title||'Untitled section'}</strong><p style={{...muted,margin:0,fontSize:13}}>{section.body||''}</p></div>)}</div>:null;})()}
               <p style={{fontSize:12,color:'#786970'}}>Install from your approved seller store editor.</p>
               <Link className="small-button" to="/seller-dashboard">Open seller dashboard</Link>
