@@ -84,6 +84,7 @@ import { SellerBusinessManager } from './pages/Studio/SellerBusinessManager';
 import { SellerAnalytics } from './pages/Studio/SellerAnalytics';
 import { SellerWorkOrdersManager } from './pages/Studio/SellerWorkOrdersManager';
 import { AdminSellerManagement } from './pages/Admin/AdminSellerManagement';
+import { AdminSellerDomainReview } from './pages/Admin/AdminSellerDomainReview';
 import { AdminSellerPaymentReview } from './pages/Admin/AdminSellerPaymentReview';
 import { AdminSellerPayoutReview } from './pages/Admin/AdminSellerPayoutReview';
 import { InstructorWorkspace } from './pages/Instructor/InstructorWorkspace';
@@ -227,7 +228,7 @@ function Admin(){
    <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:24}}><div><span className="eyebrow">MÉZORIA / ADMINISTRATION</span><h1 style={{margin:'8px 0 4px'}}>Welcome back, Admin!</h1><p style={{margin:0,opacity:.7}}>Here's what's happening with your platform.</p></div><div style={{fontSize:13,background:'#fff8f2',padding:'10px 14px',borderRadius:14}}>◷　Live records · Refresh analytics below</div></header>
    <section id="admin-overview" style={{scrollMarginTop:20}}><AdminOverview/><AdminActivityFeed/></section>
    <section id="admin-users" style={{scrollMarginTop:20,marginTop:24}}><AdminUsersManager/></section>
-   <section id="admin-sellers" style={{scrollMarginTop:20,marginTop:24}}><AdminSellerManagement/><AdminSellerPaymentReview/><AdminSellerPayoutReview/></section>
+   <section id="admin-sellers" style={{scrollMarginTop:20,marginTop:24}}><AdminSellerManagement/><AdminSellerDomainReview/><AdminSellerPaymentReview/><AdminSellerPayoutReview/></section>
     <section id="admin-products" style={{scrollMarginTop:20,marginTop:24}}><ProductManager/></section>
    <section id="admin-academy" style={{scrollMarginTop:20,marginTop:24}}><CourseCatalogManager/><CourseModulesManager/><CourseLessonsManager/><CourseQuizManager/><CourseAssignmentsManager/><CourseAnnouncementsManager/><CourseClassSessionsManager/><CourseAttendanceManager/><CourseReviewsManager/><CourseQuestionsManager/><CourseInstructorManager/><AcademyGradeHistory/><AcademyAttendanceReports/><AcademyProgressReports/><AdminEnrollments/><AdminCertificates/></section>
    <section id="admin-services" style={{scrollMarginTop:20,marginTop:24}}><LearningServicesManager/></section>
