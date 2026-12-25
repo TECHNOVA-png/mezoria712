@@ -148,6 +148,23 @@ begin
 end;
 $$;
 
+create or replace function public.mark_seller_store_domain_verified(p_domain_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare v_store uuid; v_domain text;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'Service role required' using errcode='42501'; end if;
+  select store_id,domain into v_store,v_domain from public.seller_store_domains
+    where id=p_domain_id and status='pending_verification' for update;
+  if not found then raise exception 'Domain is no longer awaiting verification' using errcode='55000'; end if;
+  update public.seller_store_domains set status='verified',verified_at=pg_catalog.now(),updated_at=pg_catalog.now()
+    where id=p_domain_id;
+  insert into public.seller_store_events(store_id,event_type,metadata)
+    values(v_store,'custom_domain_verified',pg_catalog.jsonb_build_object('domain',v_domain));
+  return pg_catalog.jsonb_build_object('success',true,'domain',v_domain,'status','verified');
+end;
+$;
+
 create or replace function public.activate_seller_store_domain(p_domain_id uuid,p_make_primary boolean default false)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -172,11 +189,11 @@ $$;
 revoke all on function public.request_seller_store_domain(uuid,text) from public,anon;
 revoke all on function public.get_seller_store_domain_challenge(uuid) from public,anon;
 revoke all on function public.remove_seller_store_domain(uuid) from public,anon;
-revoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
+revoke all on function public.mark_seller_store_domain_verified(uuid) from public,anon,authenticated;\nrevoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.request_seller_store_domain(uuid,text) to authenticated;
 grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated;
 grant execute on function public.remove_seller_store_domain(uuid) to authenticated;
-grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
+grant execute on function public.mark_seller_store_domain_verified(uuid) to service_role;\ngrant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
 
 comment on table public.seller_store_domains is
   'Custom-domain claims and DNS verification. Active routing requires separate host and SSL provisioning.';
