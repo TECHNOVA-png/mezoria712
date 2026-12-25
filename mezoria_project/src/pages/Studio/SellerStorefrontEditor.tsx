@@ -4,12 +4,12 @@ import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
-type StoreNavItem = { id: string; label: string; target: string };
-type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[] };
+type StoreNavItem = { id: string; label: string; target: string };\ntype StoreSeo = { title: string; description: string };
+type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
-  version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
+  version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },\n  seo: { title: '', description: '' },
   navigation: [{ id: 'nav-home', label: 'Home', target: 'hero-1' }, { id: 'nav-collection', label: 'Collection', target: 'collection-1' }],
   sections: [
     { id: 'hero-1', kind: 'hero', title: 'A store with your point of view.', body: 'Introduce your brand and the products you care about.' },
@@ -70,7 +70,7 @@ export function SellerStorefrontEditor() {
       if(configData?.draft_config){
         const saved=configData.draft_config as StorefrontConfig;
         if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string' && (section.imageUrl===undefined || (typeof section.imageUrl==='string' && section.imageUrl.length<=2048 && /^https:\/\//i.test(section.imageUrl))))){
-          setConfig({...saved,navigation:Array.isArray(saved.navigation)?saved.navigation:[]});setSelected(saved.sections[0]?.id||'');
+          setConfig({...saved,navigation:Array.isArray(saved.navigation)?saved.navigation:[],seo:saved.seo&&typeof saved.seo==='object'?{title:String(saved.seo.title||''),description:String(saved.seo.description||'')}:{title:'',description:''}});setSelected(saved.sections[0]?.id||'');
         }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
       }
     }catch(cause){setError(cause instanceof Error?cause.message:'Storefront editor could not load.');}
@@ -114,7 +114,7 @@ export function SellerStorefrontEditor() {
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
     if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
     const nav=config.navigation||[];
-    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
+    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}\n    if((config.seo?.title||'').length>60||(config.seo?.description||'').length>160){setError('SEO title is limited to 60 characters and description to 160 characters.');return;}
     for(const section of config.sections){
       const image=section.imageUrl?.trim();
       if(image){
@@ -193,6 +193,17 @@ export function SellerStorefrontEditor() {
             <button type="button" className="small-button" aria-label={'Remove navigation link '+(index+1)} onClick={()=>setConfig(current=>({...current,navigation:(current.navigation||[]).filter(entry=>entry.id!==item.id)}))}>×</button>
           </div>)}
           <button type="button" className="small-button" disabled={(config.navigation||[]).length>=8||config.sections.length===0} onClick={()=>{const target=config.sections[0];setConfig(current=>({...current,navigation:[...(current.navigation||[]),{id:'nav-'+crypto.randomUUID().slice(0,8),label:'New link',target:target.id}]}));setNotice('Navigation link added. Save your draft to keep it.');}}>+ Add menu link</button>
+        </section>
+        <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:9}}>
+          <strong>Search appearance · SEO</strong>
+          <small style={{opacity:.75}}>Set how your published storefront appears in search results and link previews.</small>
+          <label style={{display:'grid',gap:5}}>SEO title <small>{(config.seo?.title||'').length}/60</small>
+            <input maxLength={60} value={config.seo?.title||''} placeholder={store.name+' | Official Store'} onChange={event=>setConfig(current=>({...current,seo:{title:event.target.value,description:current.seo?.description||''}}))}/>
+          </label>
+          <label style={{display:'grid',gap:5}}>Meta description <small>{(config.seo?.description||'').length}/160</small>
+            <textarea rows={3} maxLength={160} value={config.seo?.description||''} placeholder="Describe your store in a clear sentence for search visitors." onChange={event=>setConfig(current=>({...current,seo:{title:current.seo?.title||'',description:event.target.value}}))}/>
+          </label>
+          <small style={{opacity:.7}}>Preview: {(config.seo?.title||store.name+' | MÉZORIA')} — {(config.seo?.description||'Your storefront description will appear here.')}</small>
         </section>
         <strong>Add section</strong>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
