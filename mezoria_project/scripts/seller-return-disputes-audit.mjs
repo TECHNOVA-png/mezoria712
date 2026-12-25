@@ -21,5 +21,12 @@ const checks=[
  ['Seller UI displays return history and can respond to disputes',/returnActivity/.test(seller)&&/respond_seller_store_return_dispute/.test(seller)&&/Send dispute response/.test(seller)],
  ['Admin can read disputes and dispute event timelines',/Buyer store members and admins read return disputes/.test(sql)&&/Buyer store members and admins read dispute activity/.test(sql)]
 ];
+checks.push(
+ ['Expanded notification constraint preserves every pre-existing order, return and refund event type',/order_placed/.test(sql)&&/order_status_changed/.test(sql)&&/payment_status_changed/.test(sql)&&/return_submitted/.test(sql)&&/return_reviewed/.test(sql)&&/refund_recorded/.test(sql)&&/dispute_opened/.test(sql)&&/dispute_updated/.test(sql)],
+ ['Dispute notification trigger fires only for insert or status changes',/after insert or update of status on public\\.seller_store_return_disputes/.test(sql)],
+ ['Notification trigger is security-definer with an empty search path',/enqueue_seller_return_dispute_notifications\\(\\)[\\s\\S]*?security definer set search_path=''/i.test(sql)],
+ ['Dispute-open notifications target active store owners and managers',/m\\.is_active and m\\.role in\\('owner','manager'\\)/.test(sql)],
+ ['Status-update notifications are sent to the dispute buyer',/values\\(new\\.buyer_user_id,new\\.store_id,new\\.order_id,'dispute_updated'/.test(sql)]
+);
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller return dispute audit failed: '+name);
 console.log('Seller return dispute audit passed ('+checks.length+' assertions).');
