@@ -15,7 +15,7 @@ const checks=[
  ['Coupon redemptions are created atomically with orders',/insert into public.seller_store_coupon_redemptions/.test(sql)&&/drop function public.create_seller_store_order/.test(sql)],
  ['Order snapshots include coupon and discount totals',/coupon_code_snapshot/.test(sql)&&/discount_total/.test(sql)],
  ['Buyer checkout sends coupon code and displays server-confirmed discount',/p_coupon_code:couponCode/.test(checkout)&&/order.discount_total/.test(checkout)],
- ['Seller coupon UI validates values and exposes activate/deactivate',/Create coupon/.test(manager)&&/Deactivate/.test(manager)&&/save_seller_store_coupon/.test(manager)],
+ ['Seller coupon UI validates values, edits coupons and tracks redemptions',/Create coupon/.test(manager)&&/Deactivate/.test(manager)&&/p_coupon_id:editingId/.test(manager)&&/seller_store_coupon_redemptions/.test(manager)&&/usageCounts\[c.id\]/.test(manager)],
  ['Coupon manager route and seller dashboard link are registered',app.includes('seller-dashboard/:storeId/coupons')&&dashboard.includes('Coupons & discounts')]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller coupon audit failed: '+name);
