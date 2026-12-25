@@ -156,14 +156,14 @@ begin
  select * into v_item from public.seller_store_purchase_order_items where id=p_item_id and purchase_order_id=p_order_id and store_id=p_store_id for update;
  if not found or p_quantity>v_item.quantity_ordered-v_item.quantity_received then raise exception 'Received quantity exceeds outstanding quantity' using errcode='22023';end if;
  if v_item.variant_id is not null then
-  select inventory into v_previous from public.seller_store_product_variants where id=v_item.variant_id and store_id=p_store_id and product_id=v_item.product_id for update;
+  select inventory into v_previous from public.seller_store_product_variants where id=v_item.variant_id and store_id=p_store_id and product_id=v_item.product_id and status<>'archived' for update;
   if not found then raise exception 'SKU variant not found' using errcode='P0002';end if;
   v_next:=v_previous+p_quantity;
   update public.seller_store_product_variants set inventory=v_next,updated_at=now() where id=v_item.variant_id;
   insert into public.seller_store_variant_inventory_movements(store_id,product_id,variant_id,actor_user_id,quantity_change,previous_quantity,new_quantity,reason,note)
   values(p_store_id,v_item.product_id,v_item.variant_id,v_actor,p_quantity,v_previous,v_next,'restock','Purchase order '||v_order.order_number);
  else
-  select (draft_data->>'inventory')::integer into v_previous from public.seller_store_products where id=v_item.product_id and store_id=p_store_id for update;
+  select (draft_data->>'inventory')::integer into v_previous from public.seller_store_products where id=v_item.product_id and store_id=p_store_id and status<>'archived' for update;
   if not found or v_previous is null then raise exception 'Tracked product inventory is required' using errcode='22023';end if;
   v_next:=v_previous+p_quantity;
   update public.seller_store_products set draft_data=jsonb_set(draft_data,'{inventory}',to_jsonb(v_next),true),
