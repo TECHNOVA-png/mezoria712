@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { CSSProperties } from 'react';
 
 const plans = [
   { name: 'Explorer', detail: 'Start with one store and essential storefront tools.', price: 'Free preview' },
@@ -7,7 +8,7 @@ const plans = [
   { name: 'Pro', detail: 'Higher operating limits and advanced store controls.', price: 'Pricing to be announced' },
 ];
 
-const cardStyle: React.CSSProperties = { background: '#fffaf4', border: '1px solid rgba(75,16,36,.12)', borderRadius: 18, padding: 20 };
+const cardStyle: CSSProperties = { background: '#fffaf4', border: '1px solid rgba(75,16,36,.12)', borderRadius: 18, padding: 20 };
 const muted: React.CSSProperties = { color: '#786970', lineHeight: 1.65 };
 
 export function WebsiteBuilderLanding() {
@@ -43,7 +44,7 @@ export function SellerStudioPreview() {
       <h1>Your store, in one place.</h1>
       <p>This is a product preview only. Store creation, billing, seller balances and withdrawals are not active.</p>
     </section>
-    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(230px,.7fr)', gap: 16 }}>
+    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 16 }}>
       <article style={{ ...cardStyle, background: '#210910', color: '#F5EBDD' }}>
         <span className="eyebrow">STORE SWITCHER</span><h2 style={{ color: '#F5EBDD', fontSize: 30 }}>No stores connected yet</h2>
         <p style={{ ...muted, color: 'rgba(245,235,221,.76)' }}>When store onboarding opens, the stores you own or have permission to manage will appear here.</p>
