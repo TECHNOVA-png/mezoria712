@@ -79,3 +79,21 @@ create trigger seller_store_return_notification_trigger
  for each row execute function private.enqueue_seller_return_notifications();
 revoke all on function private.enqueue_seller_order_notifications() from public,anon,authenticated;
 revoke all on function private.enqueue_seller_return_notifications() from public,anon,authenticated;
+
+create or replace function private.enqueue_seller_refund_notification()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare v_buyer uuid;
+begin
+ select o.buyer_user_id into v_buyer from public.seller_store_orders o
+ where o.id=new.order_id and o.store_id=new.store_id;
+ if v_buyer is not null then
+  insert into public.seller_store_notifications(recipient_user_id,store_id,order_id,event_type,title,body)
+  values(v_buyer,new.store_id,new.order_id,'refund_recorded','Refund recorded',
+   'The seller recorded a refund of '||new.amount::text||' '||new.currency||'.');
+ end if;
+ return new;
+end;$$;
+drop trigger if exists seller_store_refund_notification_trigger on public.seller_store_order_refunds;
+create trigger seller_store_refund_notification_trigger after insert on public.seller_store_order_refunds
+ for each row execute function private.enqueue_seller_refund_notification();
+revoke all on function private.enqueue_seller_refund_notification() from public,anon,authenticated;
