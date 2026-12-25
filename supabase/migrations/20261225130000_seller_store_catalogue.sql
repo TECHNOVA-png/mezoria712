@@ -28,7 +28,7 @@ alter table public.seller_store_products enable row level security;
 grant select (id,name,slug,status,created_at) on public.seller_stores to anon;
 drop policy if exists "Visitors read published seller store identity" on public.seller_stores;
 create policy "Visitors read published seller store identity" on public.seller_stores
-for select to anon using (status = 'published');
+for select to anon, authenticated using (status = 'published');
 revoke all on public.seller_store_products from public,anon,authenticated;
 grant select on public.seller_store_products to authenticated;
 grant select (id,store_id,status,published_data,published_at) on public.seller_store_products to anon;
