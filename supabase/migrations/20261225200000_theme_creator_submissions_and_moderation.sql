@@ -60,6 +60,10 @@ create policy "Creators and admins read theme licence records" on public.marketp
  for select to authenticated using(creator_user_id=auth.uid() or (select private.is_admin()));
 create policy "Admins read theme review events" on public.marketplace_theme_review_events
  for select to authenticated using((select private.is_admin()));
+create policy "Admins read all marketplace themes" on public.marketplace_themes
+ for select to authenticated using((select private.is_admin()));
+create policy "Admins read all marketplace theme versions" on public.marketplace_theme_versions
+ for select to authenticated using((select private.is_admin()));
 
 create or replace function public.create_marketplace_theme_draft(
  p_slug text,p_title text,p_description text,p_category text,p_version text,p_manifest jsonb,p_changelog text default ''
@@ -73,6 +77,15 @@ begin
   or char_length(coalesce(p_category,'')) not between 2 and 60
   or p_version !~ '^[0-9]+\.[0-9]+\.[0-9]+$'
   or pg_catalog.jsonb_typeof(p_manifest)<>'object'
+  or coalesce(p_manifest->>'schema_version','')<>'1'
+  or pg_catalog.jsonb_typeof(p_manifest->'sections')<>'array'
+  or pg_catalog.jsonb_array_length(p_manifest->'sections') not between 1 and 40
+  or exists(select 1 from pg_catalog.jsonb_array_elements(p_manifest->'sections') as item(value)
+    where coalesce(value->>'kind','') not in('hero','text','products','banner')
+      or coalesce(value->>'title','')=''
+      or pg_catalog.char_length(value->>'title')>100
+      or pg_catalog.char_length(coalesce(value->>'body',''))>500
+      or value ? 'script' or value ? 'html' or value ? 'sql')
   or octet_length(p_manifest::text)>65536
   or char_length(coalesce(p_changelog,''))>4000 then
   raise exception 'Theme details, semantic version or manifest are invalid' using errcode='22023';
