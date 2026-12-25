@@ -26,7 +26,8 @@
     "audit:payments": "node scripts/payments-access-regression-audit.mjs",
     "audit:release": "npm run typecheck && npm run audit:routes && npm run audit:checkout && npm run audit:auth && npm run audit:auth-identity && npm run audit:notifications && npm run audit:dashboard && npm run audit:launch && npm run audit:links && npm run audit:a11y && npm run audit:flows && npm run audit:bundle && npm run audit:privacy && npm run audit:payments && npm run test:preview",
     "audit:seller-onboarding": "node scripts/seller-onboarding-regression-audit.mjs",
-    "audit:seo": "node scripts/seo-metadata-regression-audit.mjs"
+    "audit:seo": "node scripts/seo-metadata-regression-audit.mjs",
+    "audit:powered-by": "node scripts/powered-by-attribution-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
