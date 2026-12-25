@@ -31,7 +31,7 @@ create unique index if not exists seller_store_domains_one_primary_idx
 
 alter table public.seller_store_domains enable row level security;
 revoke all on public.seller_store_domains from public,anon,authenticated;
-grant select on public.seller_store_domains to authenticated;
+grant select (id,store_id,domain,status,is_primary,created_by,verified_at,activated_at,created_at,updated_at) on public.seller_store_domains to authenticated;
 grant all on public.seller_store_domains to service_role;
 drop policy if exists "Store members read their custom domains" on public.seller_store_domains;
 create policy "Store members read their custom domains"
@@ -78,7 +78,7 @@ begin
   select count(*) into v_count from public.seller_store_domains d
     where d.store_id=p_store_id and d.status in ('pending_verification','verified','active');
   if v_count>=5 then raise exception 'A store can have up to five custom domains' using errcode='54000'; end if;
-  v_token:=pg_catalog.encode(extensions.gen_random_bytes(24),'hex');
+  v_token:=pg_catalog.substr(pg_catalog.replace(gen_random_uuid()::text,'-','')||pg_catalog.replace(gen_random_uuid()::text,'-',''),1,48);
   insert into public.seller_store_domains(store_id,domain,verification_token,created_by)
     values(p_store_id,v_domain,v_token,v_actor) returning id into v_id;
   insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
