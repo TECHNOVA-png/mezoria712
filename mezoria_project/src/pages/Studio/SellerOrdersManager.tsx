@@ -1,8 +1,8 @@
-import { useCallback,useEffect,useState } from 'react';
+import { useCallback,useEffect,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null};
+type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null};
 type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};quantity:number;unit_price:number;line_total:number};
 type ProofRow={id:string;order_id:string;transaction_reference:string;amount:number;currency:string;status:string;created_at:string;review_note:string|null};
 type StoreRow={id:string;name:string;status:string};
@@ -18,6 +18,7 @@ export function SellerOrdersManager(){
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  const [role,setRole]=useState('');
+ const [updating,setUpdating]=useState<string|null>(null);
  const refresh=useCallback(async()=>{
   if(!supabase){setError('Seller orders are unavailable because Supabase is not configured.');setLoading(false);return;}
   setLoading(true);setError('');
@@ -27,7 +28,7 @@ export function SellerOrdersManager(){
    if(!membership||!['owner','manager','support_readonly','analyst'].includes(membership.role))throw new Error('You do not have permission to view this store’s orders.');
    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
    if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
-   const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,total,status,payment_status,payment_method,created_at,reservation_expires_at').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
+   const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,total,status,payment_status,payment_method,created_at,reservation_expires_at,tracking_reference,tracking_url,fulfillment_note').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
    if(ordersError)throw ordersError;
    const orderIds=(orderRows||[]).map(row=>row.id);
    let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];
@@ -43,6 +44,20 @@ export function SellerOrdersManager(){
   }catch(cause){setError(cause instanceof Error?cause.message:'Orders could not be loaded.');}
   finally{setLoading(false);}
  },[storeId]);
+ async function updateFulfillment(event:FormEvent<HTMLFormElement>,orderId:string){
+  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);
+  setUpdating(orderId);setError('');
+  try{
+   const {error}=await supabase.rpc('seller_update_store_order_fulfillment',{
+    p_order_id:orderId,p_status:String(form.get('status')||''),
+    p_tracking_reference:String(form.get('tracking_reference')||'').trim()||null,
+    p_tracking_url:String(form.get('tracking_url')||'').trim()||null,
+    p_fulfillment_note:String(form.get('fulfillment_note')||'').trim()||null
+   });
+   if(error)throw error;await refresh();
+  }catch(cause){setError(cause instanceof Error?cause.message:'Fulfillment update failed.');}
+  finally{setUpdating(null);}
+ }
  useEffect(()=>{void refresh();},[refresh]);
  const paid=orders.filter(order=>order.payment_status==='verified').length;
  const review=orders.filter(order=>['proof_submitted','under_review'].includes(order.payment_status)).length;
@@ -72,10 +87,21 @@ export function SellerOrdersManager(){
       <p><small>Payment method: {label(order.payment_method||'not selected')} · Subtotal: {money(Number(order.subtotal),order.currency)}</small></p>
       {order.reservation_expires_at&&order.payment_status!=='verified'&&<p><small>Inventory reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></p>}
      </div>
+     {order.tracking_reference&&<p><small>Tracking reference: {order.tracking_reference}</small></p>}
+     {order.tracking_url&&<p><a href={order.tracking_url} target="_blank" rel="noreferrer">Open courier tracking ↗</a></p>}
+     {order.fulfillment_note&&<p><small>Fulfillment note: {order.fulfillment_note}</small></p>}
      {orderProofs.length>0&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Payment proof history</strong>{orderProofs.map(proof=><p key={proof.id} style={{margin:'8px 0'}}><small>{label(proof.status)} · {proof.transaction_reference} · {money(Number(proof.amount),proof.currency)} · {new Date(proof.created_at).toLocaleString()}{proof.review_note?' · '+proof.review_note:''}</small></p>)}</div>}
+     {['owner','manager'].includes(role)&&order.payment_status==='verified'&&(['paid','processing','shipped'].includes(order.status))&&<form onSubmit={event=>void updateFulfillment(event,order.id)} style={{display:'grid',gap:10,borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}>
+      <strong>Update fulfillment</strong>
+      <label>Next status<select name="status" defaultValue={order.status==='paid'?'processing':order.status==='processing'?'shipped':'completed'}><option value="processing" disabled={order.status!=='paid'}>Processing</option><option value="shipped" disabled={order.status!=='processing'}>Shipped</option><option value="completed" disabled={order.status!=='shipped'}>Completed</option></select></label>
+      <label>Tracking reference (optional)<input name="tracking_reference" maxLength={120} defaultValue={order.tracking_reference||''}/></label>
+      <label>Courier tracking URL (HTTPS only)<input name="tracking_url" type="url" pattern="https://.*" maxLength={500} defaultValue={order.tracking_url||''}/></label>
+      <label>Buyer note (optional)<input name="fulfillment_note" maxLength={500} defaultValue={order.fulfillment_note||''}/></label>
+      <button className="pill-button" disabled={updating===order.id}>{updating===order.id?'Saving…':'Save fulfillment update'}</button>
+     </form>}
     </article>;
    })}
   </div>}
-  <p style={{marginTop:18}}><small>View-only seller order workspace. Payment decisions remain admin-controlled; this page cannot approve payments, edit balances or issue refunds. Access role: {label(role)}. Showing at most 100 newest orders.</small></p>
+  <p style={{marginTop:18}}><small>Seller order workspace. Only store owners/managers can update fulfillment after admin verifies payment. Payment decisions and payouts remain admin-controlled. Access role: {label(role)}. Showing at most 100 newest orders.</small></p>
  </main>;
 }
