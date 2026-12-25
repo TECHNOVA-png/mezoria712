@@ -8,7 +8,7 @@ const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',i
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
 const checks=[
- ['active domain claims are globally unique while removed claims can be reclaimed',migration.includes('create unique index if not exists seller_store_domains_domain_reserved_uidx')&&migration.includes("where status<>'removed'")],
+ ['active domain claims are globally unique while removed claims can be reclaimed',migration.includes('create unique index if not exists seller_store_domains_domain_reserved_uidx')&&migration.includes("where status <> 'removed'")],
  ['domain claims are tenant scoped',/store_id uuid not null references public\.seller_stores/.test(migration)],
  ['only approved published stores can request domains',/v_status<>'published'/.test(migration)],
  ['request permission is limited to active owner or manager',/m\.role in \('owner','manager'\)/.test(migration)],
