@@ -9,6 +9,8 @@ type StoreSeo = { title: string; description: string };
 type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
+type MarketplaceTheme = { id: string; slug: string; title: string; description: string; category: string; current_version_id: string|null };
+type MarketplaceThemeVersion = { id: string; theme_id: string; version: string; changelog: string; compatibility_min: number; compatibility_max: number; status: string };
 const initialConfig: StorefrontConfig = {
   version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
   seo: { title: '', description: '' },
@@ -44,6 +46,10 @@ export function SellerStorefrontEditor() {
   const [previewMode,setPreviewMode] = useState<'desktop'|'tablet'|'mobile'>('desktop');
   const [versions,setVersions] = useState<StorefrontVersion[]>([]);
   const [historyError,setHistoryError] = useState('');
+  const [marketplaceThemes,setMarketplaceThemes] = useState<MarketplaceTheme[]>([]);
+  const [marketplaceVersions,setMarketplaceVersions] = useState<MarketplaceThemeVersion[]>([]);
+  const [activeTheme,setActiveTheme] = useState<{theme_id:string;theme_version_id:string;installed_at:string}|null>(null);
+  const [themeError,setThemeError] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -63,6 +69,13 @@ export function SellerStorefrontEditor() {
       const {data:configData,error:configError}=await supabase.from('seller_storefront_configs')
         .select('draft_config,published_at').eq('store_id',storeId).maybeSingle();
       if(configError) throw configError;
+      const [{data:themeRows,error:themeRowsError},{data:versionRowsForThemes,error:themeVersionsError},{data:installedTheme,error:installedThemeError}] = await Promise.all([
+        supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
+        supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,compatibility_min,compatibility_max,status').eq('status','published').order('created_at',{ascending:false}).limit(250),
+        supabase.from('seller_store_theme_installs').select('theme_id,theme_version_id,installed_at').eq('store_id',storeId).maybeSingle(),
+      ]);
+      if(themeRowsError||themeVersionsError||installedThemeError) setThemeError('Theme marketplace is not available yet. Apply the staged theme marketplace migration after review.');
+      else {setMarketplaceThemes((themeRows||[]) as MarketplaceTheme[]);setMarketplaceVersions((versionRowsForThemes||[]) as MarketplaceThemeVersion[]);setActiveTheme(installedTheme||null);setThemeError('');}
       setStore(storeData as StoreRecord);setRole(membership.role);
       setPublishedAt(configData?.published_at||null);
       const {data:versionRows,error:versionError}=await supabase.from('seller_storefront_versions')
@@ -113,6 +126,32 @@ export function SellerStorefrontEditor() {
     const next=config.sections.filter(section=>section.id!==active.id);
     setConfig(current=>({...current,sections:next}));setSelected(next[0].id);setNotice('Section removed. Save your draft to keep it.');
   }
+  async function installTheme(theme:MarketplaceTheme,version:MarketplaceThemeVersion){
+    if(!supabase||!store||busy)return;
+    if(!window.confirm('Install '+theme.title+' version '+version.version+' as this store’s active theme? Your saved storefront content remains available.'))return;
+    setBusy(true);setError('');setNotice('');setThemeError('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('install_seller_store_theme',{p_store_id:store.id,p_theme_id:theme.id,p_version_id:version.id});
+      if(rpcError)throw rpcError;
+      if(data?.success===false)throw new Error(data.error||'Theme could not be installed.');
+      setActiveTheme({theme_id:theme.id,theme_version_id:version.id,installed_at:new Date().toISOString()});
+      setNotice(theme.title+' installed. Review your storefront draft before publishing.');
+    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be installed.');}
+    finally{setBusy(false);}
+  }
+  async function removeTheme(){
+    if(!supabase||!store||busy||!activeTheme)return;
+    if(!window.confirm('Remove the active marketplace theme? Your existing storefront draft will remain unchanged.'))return;
+    setBusy(true);setThemeError('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('remove_seller_store_theme',{p_store_id:store.id});
+      if(rpcError)throw rpcError;
+      if(data?.success===false)throw new Error(data.error||'Theme could not be removed.');
+      setActiveTheme(null);setNotice('Marketplace theme removed. Your storefront content remains intact.');
+    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be removed.');}
+    finally{setBusy(false);}
+  }
+
   async function saveDraft(){
     if(!supabase||!store||busy)return;
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
@@ -178,6 +217,26 @@ export function SellerStorefrontEditor() {
           <button type="button" className="small-button" disabled={index===0} aria-label={'Move section '+(index+1)+' up'} onClick={()=>moveSection(index,-1)}>↑</button>
           <button type="button" className="small-button" disabled={index===config.sections.length-1} aria-label={'Move section '+(index+1)+' down'} onClick={()=>moveSection(index,1)}>↓</button>
         </div>)}
+        <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
+          <strong>Theme marketplace</strong>
+          <small style={{opacity:.75}}>Install a reviewed theme version for this store. Your existing page content is not deleted.</small>
+          {themeError&&<small role="alert">{themeError}</small>}
+          {activeTheme?<div style={{border:'1px solid rgba(75,16,36,.18)',borderRadius:10,padding:10}}>
+            <strong>Active theme</strong><small style={{display:'block'}}> {marketplaceThemes.find(theme=>theme.id===activeTheme.theme_id)?.title||'Installed theme'} · {marketplaceVersions.find(version=>version.id===activeTheme.theme_version_id)?.version||'version'}</small>
+            <button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button>
+          </div>:<small>No marketplace theme installed. Your current custom storefront design remains active.</small>}
+          {marketplaceThemes.length===0&&!themeError&&<small>No approved theme listings yet. The marketplace will show themes after editorial review.</small>}
+          {marketplaceThemes.map(theme=>{
+            const versionsForTheme=marketplaceVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);
+            return <div key={theme.id} style={{border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:10,display:'grid',gap:6}}>
+              <strong>{theme.title}</strong><small>{theme.category} · {theme.description||'Curated storefront theme'}</small>
+              {versionsForTheme.length?versionsForTheme.map(version=><div key={version.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                <small>v{version.version}{version.changelog?' · '+version.changelog:''}</small>
+                <button type="button" className="small-button" disabled={busy||activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id} onClick={()=>void installTheme(theme,version)}>{activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id?'Installed':'Install version'}</button>
+              </div>):<small>No compatible published versions.</small>}
+            </div>;
+          })}
+        </section>
         <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
           <div><strong>Version history</strong><p style={{fontSize:12,margin:'4px 0',opacity:.75}}>Latest 20 saved draft snapshots. Restoring never changes the live storefront.</p></div>
           {historyError&&<small role="status">{historyError}</small>}
