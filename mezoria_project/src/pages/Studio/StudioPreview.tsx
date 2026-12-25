@@ -49,6 +49,7 @@ export function SellerStudioPreview() {
         <span className="eyebrow">STORE SWITCHER</span><h2 style={{ color: '#F5EBDD', fontSize: 30 }}>No stores connected yet</h2>
         <p style={{ ...muted, color: 'rgba(245,235,221,.76)' }}>When store onboarding opens, the stores you own or have permission to manage will appear here.</p>
         <span style={{ display: 'inline-flex', border: '1px solid rgba(245,235,221,.3)', borderRadius: 999, padding: '9px 14px', fontSize: 12 }}>Store access: not activated</span>
+        <div style={{ marginTop: 16 }}><Link className="pill-button" to="/seller-onboarding-preview">Preview seller onboarding</Link></div>
       </article>
       <article style={cardStyle}>
         <span className="eyebrow">FINANCE OVERVIEW</span><h2 style={{ fontSize: 27 }}>No live balance</h2>
