@@ -17,8 +17,15 @@ Deno.serve(withCors(async(req:Request)=>{
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:affiliate,error:lookupError}=await admin.from("affiliates").select("id,status,follower_count,follower_proof_url,follower_verified,user_id").eq("id",id).maybeSingle();if(lookupError)return json({error:"Application could not be loaded."},500);if(!affiliate)return json({error:"Application not found."},404);if(affiliate.status!=="pending")return json({error:"Only pending applications can be reviewed."},409);
   if(decision==="approve"&&(Number(affiliate.follower_count)<500||!affiliate.follower_verified||!affiliate.follower_proof_url))return json({error:"Verify the public audience proof and confirm at least 500 followers before approval."},422);
-  const patch=decision==="verify_followers"?{follower_verified:true,follower_verified_at:new Date().toISOString()}:decision==="approve"?{status:"approved",approved_at:new Date().toISOString(),public_id:`MZ-${id.slice(0,8).toUpperCase()}`}:{status:"rejected"};
-  const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at").maybeSingle();
+  let patch:Record<string,unknown>;
+  if(decision==="verify_followers")patch={follower_verified:true,follower_verified_at:new Date().toISOString()};
+  else if(decision==="approve"){
+   const {data:nextId,error:sequenceError}=await admin.rpc("next_mezoria_affiliate_id");
+   if(sequenceError||!nextId)return json({error:"Could not allocate the next partner ID."},500);
+   const publicId=String(nextId);
+   patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,referral_code:publicId,commission_rate:10,updated_at:new Date().toISOString()};
+  }else patch={status:"rejected",updated_at:new Date().toISOString()};
+  const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at,commission_rate").maybeSingle();
   if(updateError)return json({error:"Application status could not be updated."},500);if(!updated)return json({error:"Application was already reviewed. Refresh the list."},409);
   return json({success:true,application:updated});
  }catch(error){console.error("Affiliate review failed:",error);return json({error:"Affiliate review could not be completed."},500);}
