@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 type SellerProfile = {
@@ -9,6 +9,8 @@ type SellerProfile = {
   storeName: string;
   storeStyle: string;
 };
+
+const steps = ['Business basics', 'What you sell', 'Store identity', 'Review'];
 
 const initial: SellerProfile = {
   businessName: '',
@@ -35,17 +37,15 @@ export function SellerOnboardingPreview() {
   const [profile, setProfile] = useState(initial);
   const [notice, setNotice] = useState('');
   const [reviewed, setReviewed] = useState(false);
-  const steps = ['Business basics', 'What you sell', 'Store identity', 'Review'];
   const update = (key: keyof SellerProfile, value: string) => {
     setProfile(current => ({ ...current, [key]: value }));
     setNotice('');
   };
-  const canContinue = useMemo(() => {
-    if (step === 0) return profile.businessName.trim().length >= 2;
-    if (step === 1) return Boolean(profile.sellingModel && profile.category);
-    if (step === 2) return profile.storeName.trim().length >= 2;
-    return reviewed;
-  }, [step, profile, reviewed]);
+  const canContinue =
+    step === 0 ? profile.businessName.trim().length >= 2 :
+    step === 1 ? Boolean(profile.sellingModel && profile.category) :
+    step === 2 ? profile.storeName.trim().length >= 2 :
+    reviewed;
 
   function next() {
     if (!canContinue) {
@@ -125,7 +125,7 @@ export function SellerOnboardingPreview() {
             I understand this is a non-submitting product preview, not a seller application.
           </label>
         </>}
-        {notice && <p role="alert" style={{ color: '#9b2c37', fontSize: 13 }}>{notice}</p>}
+        {notice && <p role="status" aria-live="polite" style={{ color: '#9b2c37', fontSize: 13 }}>{notice}</p>}
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 26, flexWrap: 'wrap' }}>
           <button type="button" onClick={() => { setStep(current => Math.max(0, current - 1)); setNotice(''); }} disabled={step === 0} style={{ ...buttonStyle, background: '#eee5e2', color: '#4B1024', opacity: step === 0 ? .45 : 1 }}>Back</button>
           {step < 3 ? <button type="button" onClick={next} style={buttonStyle}>Continue</button> : <button type="button" disabled={!canContinue} onClick={() => { setNotice('Preview complete. No application was submitted and no data was saved.'); setStep(0); setReviewed(false); }} style={{ ...buttonStyle, opacity: canContinue ? 1 : .5, cursor: canContinue ? 'pointer' : 'not-allowed' }}>Finish preview</button>}
