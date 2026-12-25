@@ -2,6 +2,7 @@ import { useEffect,useState,type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 import { SellerPublicStorefront } from './SellerPublicStorefront';
+import { SellerStoreBuyerCheckout } from './SellerStoreBuyerCheckout';
 
 type ResolverState='checking'|'platform'|'custom';
 export function CustomDomainHost({children}:{children:ReactNode}){
@@ -21,6 +22,7 @@ export function CustomDomainHost({children}:{children:ReactNode}){
  if(state==='checking')return <main className="content-section" aria-live="polite"><p>Loading storefront…</p></main>;
  if(state==='custom'){
   const parts=pathname.split('/').filter(Boolean);
+  if(parts[0]==='checkout')return <SellerStoreBuyerCheckout storeSlug={slug}/>;
   const collection=parts[0]==='collections'?parts[1]||'':'';
   const page=parts[0]&&parts[0]!=='collections'?parts[0]:'';
   return <SellerPublicStorefront domainSlug={slug} domainPage={page} domainCollectionSlug={collection}/>;
