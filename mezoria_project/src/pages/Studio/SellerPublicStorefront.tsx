@@ -5,7 +5,7 @@ import { supabase } from '../../config/supabase';
 type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
 type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard'|'about'|'faq'|'contact';title:string;body:string;imageUrl?:string};
-type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
+type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string};brand?:{logoUrl?:string;tagline?:string}};
 type PublicCollection={id:string;published_title:string;published_slug:string;published_description:string;published_product_ids:string[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string;imageUrl?:string;layout?:'standard'|'about'|'faq'|'contact'}[]};status:string};
@@ -115,7 +115,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
  if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={storeBasePath||'/' }>Return to storefront</Link></div></main>;
  return <main style={{background:theme.background,color:theme.text,minHeight:'70vh'}}>
   <header style={{maxWidth:1180,margin:'0 auto',padding:'28px 22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderBottom:'1px solid currentColor'}}>
-   <strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>
+   <div style={{display:'flex',alignItems:'center',gap:12,minWidth:0}}>{safeImage(config.brand?.logoUrl)&&<img src={safeImage(config.brand?.logoUrl)} alt={store.name+' logo'} style={{width:52,height:52,objectFit:'contain',borderRadius:8}}/>}<div><strong style={{fontFamily:'Georgia,serif',fontSize:25}}>{store.name}</strong>{config.brand?.tagline&&<p style={{margin:'3px 0 0',fontSize:12,opacity:.78}}>{config.brand.tagline}</p>}</div></div>
    <nav aria-label="Store navigation" style={{display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
     {(config.navigation||[]).filter(item=>typeof item.label==='string'&&item.label.trim()&&item.label.length<=24&&config.sections.some(section=>section.id===item.target)).slice(0,8).map(item=>{const target=config.sections.find(section=>section.id===item.target)!;const route=pageSlug(target);const href=route?storeBasePath+'/'+route:storeBasePath+'#'+encodeURIComponent(item.target);return <Link key={item.id} to={href} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.label}</Link>})}
     {customPages.map(item=><Link key={item.id} to={storeBasePath+'/'+encodeURIComponent(item.slug)} style={{fontSize:13,color:theme.text,textDecoration:'none'}}>{item.title}</Link>)}
