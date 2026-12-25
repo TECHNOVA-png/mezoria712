@@ -3,7 +3,7 @@ import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
 type OrderRow={id:string;order_number:string;buyer_email:string;currency:'PKR'|'USD';subtotal:number;shipping_fee:number;total:number;status:string;payment_status:string;payment_method:string|null;created_at:string;reservation_expires_at:string|null;tracking_reference:string|null;tracking_url:string|null;fulfillment_note:string|null};
-type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};quantity:number;unit_price:number;line_total:number};
+type ItemRow={id:string;order_id:string;product_snapshot:{title?:string};variant_snapshot?:{sku?:string;options?:Record<string,string>}|null;quantity:number;unit_price:number;line_total:number};
 type ProofRow={id:string;order_id:string;transaction_reference:string;amount:number;currency:string;status:string;created_at:string;review_note:string|null};
 type StoreRow={id:string;name:string;status:string};
 type RefundRow={id:string;order_id:string;amount:number;currency:'PKR'|'USD';refund_method:string;refund_reference:string|null;reason:string;created_at:string};
@@ -40,7 +40,7 @@ export function SellerOrdersManager(){
    let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];let refundRows:RefundRow[]=[];let returnRows:ReturnRow[]=[];
    if(orderIds.length){
     const [itemResult,proofResult,refundResult,returnResult]=await Promise.all([
-     supabase.from('seller_store_order_items').select('id,order_id,product_snapshot,quantity,unit_price,line_total').in('order_id',orderIds),
+     supabase.from('seller_store_order_items').select('id,order_id,product_snapshot,variant_snapshot,quantity,unit_price,line_total').in('order_id',orderIds),
      supabase.from('seller_store_payment_proofs').select('id,order_id,transaction_reference,amount,currency,status,created_at,review_note').in('order_id',orderIds).order('created_at',{ascending:false}),
      supabase.from('seller_store_order_refunds').select('id,order_id,amount,currency,refund_method,refund_reference,reason,created_at').in('order_id',orderIds).order('created_at',{ascending:false}),
      supabase.from('seller_store_return_requests').select('id,order_id,reason,details,status,seller_response,created_at').in('order_id',orderIds).order('created_at',{ascending:false})
@@ -108,7 +108,7 @@ export function SellerOrdersManager(){
       <div style={{display:'flex',gap:6,flexWrap:'wrap',alignContent:'flex-start'}}><span className="small-button">{label(order.status)}</span><span className="small-button">{label(order.payment_status)}</span></div>
      </div>
      <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:14,paddingTop:12}}><strong>Items</strong>
-      {orderItems.map(item=><div key={item.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'7px 0'}}><span>{item.product_snapshot?.title||'Seller product'} × {item.quantity}</span><strong>{money(Number(item.line_total),order.currency)}</strong></div>)}
+      {orderItems.map(item=><div key={item.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'7px 0'}}><span>{item.product_snapshot?.title||'Seller product'}{item.variant_snapshot?.options?' · '+Object.entries(item.variant_snapshot.options).map(([key,value])=>key+': '+value).join(' / '):''}{item.variant_snapshot?.sku?' · SKU '+item.variant_snapshot.sku:''} × {item.quantity}</span><strong>{money(Number(item.line_total),order.currency)}</strong></div>)}
       <p><small>Payment method: {label(order.payment_method||'not selected')} · Subtotal: {money(Number(order.subtotal),order.currency)}</small></p>
       {order.reservation_expires_at&&order.payment_status!=='verified'&&<p><small>Inventory reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></p>}
      </div>
