@@ -93,9 +93,6 @@ export function SellerOrdersManager(){
     const orderRefunds=refunds.filter(refund=>refund.order_id===order.id);
     const refundedTotal=orderRefunds.reduce((sum,refund)=>sum+Number(refund.amount),0);
     const refundable=Math.max(0,Number(order.total)-refundedTotal);
-    const orderRefunds=refunds.filter(refund=>refund.order_id===order.id);
-    const refundedTotal=orderRefunds.reduce((sum,refund)=>sum+Number(refund.amount),0);
-    const refundable=Math.max(0,Number(order.total)-refundedTotal);
     return <article key={order.id} className="glass-panel info-panel" style={{padding:18}}>
      <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
       <div><span className="eyebrow">{order.order_number}</span><h2 style={{margin:'6px 0'}}>{money(Number(order.total),order.currency)}</h2><p style={{margin:'4px 0'}}>{order.buyer_email}</p><small>{new Date(order.created_at).toLocaleString()}</small></div>
