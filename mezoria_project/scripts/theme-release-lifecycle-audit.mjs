@@ -7,6 +7,7 @@ for(const [name,ok] of [
  ['rollback creates a draft rather than replacing live version',/compatibility_min,compatibility_max,status\)[\s\S]*?'draft'/.test(migration)],
  ['creator may withdraw only own pending submission',/creator_user_id<>v_actor or v_row\.status<>'pending'/.test(migration)&&/status='withdrawn'/.test(migration)],
  ['admin-only theme archive RPC',/not \(select private\.is_admin\(\)\)/.test(migration)&&/status='archived'/.test(migration)],
+ ['admin archive writes a moderation event',/values\\(null,p_theme_id,v_actor,'archived'/.test(migration)],
  ['approved licence records reject update and delete',/before update or delete on public\.marketplace_theme_licence_records/.test(migration)&&/immutable audit evidence/.test(migration)],
  ['creator portal exposes approved release history',/marketplace_theme_versions/.test(portal)&&/status','published'/.test(portal)],
  ['creator portal creates rollback as new submission',/rpc\('create_marketplace_theme_rollback_draft'/.test(portal)&&/Restore a previous release/.test(portal)],
