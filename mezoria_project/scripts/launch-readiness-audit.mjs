@@ -11,6 +11,7 @@ const socialCover = read('public/og-cover.svg');
 const vercel = JSON.parse(read('vercel.json'));
 const robots = read('public/robots.txt');
 const staticHeaders = read('public/_headers');
+const staticRedirects = read('public/_redirects');
 const downloadsFunction = read('../supabase/functions/get-my-downloads/index.ts');
 const lessonResourceFunction = read('../supabase/functions/lesson-resource-url/index.ts');
 const certificateArchiveMigration = read('../supabase/migrations/20261223200000_private_certificate_pdf_archive.sql');
@@ -48,6 +49,7 @@ const checks = [
   ['Social preview image points to a real branded SVG asset', /property="og:image" content="\/og-cover\.svg"/.test(html) && socialCover.includes('MÉZORIA')],
   ['Favicon uses the MÉZORIA burgundy and cream palette', favicon.includes('#4B1024') && favicon.includes('#F5EBDD')],
   ['Vercel keeps SPA route rewrites configured', vercel.rewrites?.some((rule) => rule.source === '/(.*)' && rule.destination === '/index.html') === true],
+  ['Netlify-compatible static hosting keeps deep links on the React app', /^\\/\\*\\s+\\/index\\.html\\s+200\\s*$/.test(staticRedirects.trim())],
   ['Vercel sets anti-clickjacking and MIME-sniffing headers', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'X-Frame-Options' && header.value === 'DENY') && rule.headers?.some((header) => header.key === 'X-Content-Type-Options' && header.value === 'nosniff')) === true],
   ['Vercel sets a restrictive browser permissions policy', vercel.headers?.some((rule) => rule.headers?.some((header) => header.key === 'Permissions-Policy' && header.value.includes('camera=()') && header.value.includes('microphone=()'))) === true],
   ['React root mount exists', /<div id="root"><\/div>/.test(html)],
