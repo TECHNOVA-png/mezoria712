@@ -10,7 +10,8 @@ const checks=[
  ['SKU adjustment validates reason and bounded delta',/p_reason is null/.test(sql)&&/p_delta=0/.test(sql)&&/100000/.test(sql)],
  ['SKU stock is locked and cannot become negative',/for update of v/.test(sql)&&/v_next<0/.test(sql)],
  ['SKU adjustment is atomic with journal insert',/update public.seller_store_product_variants set inventory=v_next/.test(sql)&&/insert into public.seller_store_variant_inventory_movements/.test(sql)],
- ['catalogue UI calls secured SKU stock RPC',/adjust_seller_store_variant_inventory/.test(ui)&&/Adjust SKU stock/.test(ui)]
+ ['catalogue UI calls secured SKU stock RPC',/adjust_seller_store_variant_inventory/.test(ui)&&/Adjust SKU stock/.test(ui)],
+ ['editing a SKU locks direct stock changes and uses existing journaled stock',/disabled=\{Boolean\(variantEditing\)\}/.test(ui)&&/existingVariant\?\.inventory/.test(ui)&&/stock adjustment journal below/.test(ui)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller SKU inventory audit failed: '+name);
 console.log('Seller SKU inventory audit passed ('+checks.length+' assertions).');
