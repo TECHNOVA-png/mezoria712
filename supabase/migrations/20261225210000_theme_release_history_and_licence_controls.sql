@@ -34,15 +34,18 @@ begin
 end; $$;
 
 create or replace function public.archive_marketplace_theme(p_theme_id uuid,p_reason text default '')
- returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_actor uuid:=auth.uid();
+ returns jsonb language plpgsql security definer set search_path='' as $
+declare v_actor uuid:=auth.uid(); v_title text;
 begin
  if v_actor is null or not (select private.is_admin()) then raise exception 'Administrator access required' using errcode='42501'; end if;
- if char_length(coalesce(p_reason,''))>1000 then raise exception 'Archive reason is too long' using errcode='22023'; end if;
- update public.marketplace_themes set status='archived',updated_at=now() where id=p_theme_id and status in('draft','published');
- if not found then raise exception 'Theme is already archived or unavailable' using errcode='P0002'; end if;
- return jsonb_build_object('success',true,'status','archived','theme_id',p_theme_id);
-end; $$;
+ if char_length(coalesce(p_reason,''))>2000 then raise exception 'Archive reason is too long' using errcode='22023'; end if;
+ update public.marketplace_themes set status='archived',updated_at=now()
+  where id=p_theme_id and status in('published','draft') returning title into v_title;
+ if not found then raise exception 'Active marketplace theme not found' using errcode='P0002'; end if;
+ insert into public.marketplace_theme_review_events(submission_id,theme_id,actor_user_id,action,note)
+ values(null,p_theme_id,v_actor,'archived',coalesce(p_reason,'Admin delisted theme.'));
+ return jsonb_build_object('success',true,'theme_id',p_theme_id,'title',v_title);
+end; $;
 
 create or replace function public.prevent_marketplace_licence_record_mutation()
  returns trigger language plpgsql set search_path='' as $$
