@@ -97,6 +97,7 @@ as $$
       )
   );
 $$;
+grant usage on schema private to authenticated;
 revoke all on function private.can_read_seller_payment_proof(text) from public,anon;
 grant execute on function private.can_read_seller_payment_proof(text) to authenticated;
 drop policy if exists "Buyers and authorized seller staff read seller payment proofs" on storage.objects;
