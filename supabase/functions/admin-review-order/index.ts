@@ -60,7 +60,7 @@ Deno.serve(withCors(async (req: Request) => {
     const orderId = body.order_id ?? body.orderId;
     const decision = body.decision ?? body.action;
     const transactionReference = String(body.transaction_reference ?? body.transactionReference ?? body.reference ?? "").trim();
-    if (typeof orderId !== "string" || typeof decision !== "string" || !["approve", "reject"].includes(decision)) {
+    if (typeof orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId) || typeof decision !== "string" || !["approve", "reject"].includes(decision)) {
       return json({ error: "Invalid review request. Required: order_id and decision (approve or reject)." }, 400);
     }
 
