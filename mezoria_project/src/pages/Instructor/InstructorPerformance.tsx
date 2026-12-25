@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {supabase} from '../../config/supabase';
 import {useAuth} from '../../hooks/useAuth';
 
+type QuizAnalyticsRow={course_id:string;course_title:string;quiz_id:string;quiz_title:string;is_published:boolean;is_required:boolean;attempt_count:number;passed_attempts:number;average_score:number;latest_attempt_at:string|null};
 type AnalyticsRow={
  course_id:string;course_title:string;active_learners:number;published_quizzes:number;
  quiz_attempts:number;passed_attempts:number;average_quiz_score:number;
@@ -13,6 +14,7 @@ type AnalyticsRow={
 export function InstructorPerformance(){
  const {user,loading:authLoading}=useAuth();
  const [rows,setRows]=useState<AnalyticsRow[]>([]);
+ const [quizRows,setQuizRows]=useState<QuizAnalyticsRow[]>([]);
  const [courseId,setCourseId]=useState('all');
  const [busy,setBusy]=useState(true);
  const [error,setError]=useState('');
@@ -21,13 +23,17 @@ export function InstructorPerformance(){
  async function load(){
   if(!supabase||!user)return;
   setBusy(true);setError('');
-  const {data,error:loadError}=await supabase.rpc('get_instructor_course_analytics');
-  if(loadError){setError(loadError.message);setRows([]);}
-  else{setRows((data||[]) as AnalyticsRow[]);setUpdatedAt(new Date().toISOString());}
+  const [courseResult,quizResult]=await Promise.all([supabase.rpc('get_instructor_course_analytics'),supabase.rpc('get_instructor_quiz_analytics')]);
+  if(courseResult.error){setError(courseResult.error.message);setRows([]);}
+  else setRows((courseResult.data||[]) as AnalyticsRow[]);
+  if(quizResult.error){setError(old=>old||quizResult.error.message);setQuizRows([]);}
+  else setQuizRows((quizResult.data||[]) as QuizAnalyticsRow[]);
+  if(!courseResult.error&&!quizResult.error)setUpdatedAt(new Date().toISOString());
   setBusy(false);
  }
  useEffect(()=>{if(!authLoading&&user)void load();else if(!authLoading)setBusy(false);},[authLoading,user?.id]);
  const visible=useMemo(()=>rows.filter(row=>courseId==='all'||row.course_id===courseId),[rows,courseId]);
+ const visibleQuizzes=useMemo(()=>quizRows.filter(row=>courseId==='all'||row.course_id===courseId),[quizRows,courseId]);
  const totals=useMemo(()=>{
   const sum=(key:keyof AnalyticsRow)=>visible.reduce((total,row)=>total+Number(row[key]||0),0);
   const attempts=sum('quiz_attempts');
@@ -64,6 +70,7 @@ export function InstructorPerformance(){
    <article className="admin-stat-card"><span>Scheduled sessions</span><strong>{totals.sessions}</strong></article>
    <article className="admin-stat-card"><span>Present / late records</span><strong>{totals.present}/{totals.attendance}</strong></article>
   </div>
+  <h2>Quiz analytics</h2><p>Per-quiz attempt totals and outcomes. Learner identities and answer keys are never included.</p>{visibleQuizzes.length?visibleQuizzes.map(quiz=><article className="order-card" key={quiz.quiz_id}><div style={{minWidth:0,flex:1}}><strong>{quiz.quiz_title}</strong><p>{quiz.course_title} · {quiz.is_published?'Published':'Draft'} · {quiz.is_required?'Required for certificate':'Practice quiz'}</p><p>{quiz.passed_attempts}/{quiz.attempt_count} passed · {quiz.attempt_count?Math.round(quiz.passed_attempts/quiz.attempt_count*100):0}% pass rate · {quiz.average_score}% average score</p><small>{quiz.latest_attempt_at?'Latest attempt '+new Date(quiz.latest_attempt_at).toLocaleString():'No attempts yet'}</small></div></article>):<p>No quiz analytics available for this course selection.</p>}
   <h2>Assigned course breakdown</h2>
   {visible.length?visible.map(row=><article className="order-card" key={row.course_id}><div style={{minWidth:0,flex:1}}><strong>{row.course_title}</strong><p>{row.active_learners} active learners · {row.average_lesson_progress}% average lesson progress</p><p>Quizzes: {row.passed_attempts}/{row.quiz_attempts} passed attempts · {row.average_quiz_score}% average score · {row.published_quizzes} published</p><p>Assignments: {row.graded_submissions}/{row.assignment_submissions} graded · Classes scheduled: {row.scheduled_sessions}</p><p>Attendance: {row.present_or_late}/{row.attendance_records} present or late</p></div></article>):<p>{error?'Performance data could not be loaded.':'No active course assignments are linked to this instructor account yet.'}</p>}
  </div></section></>;
