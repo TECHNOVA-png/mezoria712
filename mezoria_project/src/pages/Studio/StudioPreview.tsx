@@ -184,7 +184,7 @@ export function StudioEditorDemo() {
       <h1>Shape your storefront.</h1>
       <p>A local interactive prototype of the section editor. It does not connect to a store, database, billing or publishing service.</p>
     </section>
-    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'minmax(230px,.8fr) minmax(0,1.5fr)', gap: 16, alignItems: 'start' }}>
+    <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: 16, alignItems: 'start' }}>
       <aside style={{ ...cardStyle, display: 'grid', gap: 12 }}>
         <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Store display name<input value={storeName} maxLength={60} onChange={e => setStoreName(e.target.value)} /></label>
         <strong>Page sections ({blocks.length})</strong>
