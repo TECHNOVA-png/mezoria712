@@ -14,7 +14,7 @@ class UnsupportedMediaType extends Error {}
 
 async function readBoundedJson(req: Request): Promise<unknown> {
   const contentType = req.headers.get("Content-Type") || "";
-  if (!/^application\\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
+  if (!/^application\/json(?:;|$)/i.test(contentType)) throw new UnsupportedMediaType();
   const declaredLength = Number(req.headers.get("Content-Length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) throw new PayloadTooLarge();
   if (!req.body) throw new Error("Request body is required.");
