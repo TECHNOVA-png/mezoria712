@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import { supabase } from './config/supabase';
 import heroImage from './assets/mezoria-hoodie-hero.png';
 import Shop from './pages/Shop/Shop';
@@ -53,9 +52,9 @@ import AdminPrivacyRequests from './pages/Admin/AdminPrivacyRequests';
 import { SellerStudioPreview, WebsiteBuilderLanding, ThemeMarketPreview, StudioEditorDemo } from './pages/Studio/StudioPreview';
 import { SellerOnboardingPreview } from './pages/Studio/SellerOnboardingPreview';
 import { applyPageMetadata } from './config/routeMetadata';
+import { useAuth } from './hooks/useAuth';
 
 const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));
-function useAuth(){const [session,setSession]=useState<Session|null>(null);const [loading,setLoading]=useState(true);useEffect(()=>{if(!supabase){setLoading(false);return;}let active=true;supabase.auth.getSession().then(({data,error})=>{if(!active)return;if(error)console.warn('Could not restore MÉZORIA session:',error.message);setSession(data.session);setLoading(false)}).catch(error=>{if(active){console.warn('Session restore failed:',error);setLoading(false)}});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{if(active){setSession(s);setLoading(false)}});return()=>{active=false;subscription.unsubscribe()}},[]);return {session,user:session?.user??null,loading};}
 function ScrollToTop(){const {pathname}=useLocation();useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});},[pathname]);return null;}
 function Shell({children}:{children:React.ReactNode}){const {user}=useAuth();return <SiteShell user={user}>{children}<MezoriaAssistant/></SiteShell>}
 function Intro({eyebrow,title,description}:{eyebrow:string;title:React.ReactNode;description:string}){return <section className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></section>}
