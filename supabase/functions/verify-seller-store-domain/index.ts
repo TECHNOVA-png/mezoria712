@@ -30,9 +30,8 @@ Deno.serve(withCors(async(req:Request)=>{
   const expected="mezoria-verification="+domain.verification_token;
   const found=(answer.Answer||[]).some(item=>item.type===16&&(item.data||"").replace(/^"|"$/g,"").replace(/"\\s*"/g,"")===expected);
   if(!found)return json({success:false,verified:false,message:"DNS TXT record was not found yet. Check the record name and value, then try again."},200);
-  const {data:updated,error:updateError}=await admin.from("seller_store_domains").update({status:"verified",verified_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",domain.id).eq("status","pending_verification").select("id,status,verified_at").maybeSingle();
-  if(updateError||!updated)return json({error:"Domain verification could not be saved. Refresh and try again."},409);
-  await admin.from("seller_store_events").insert({store_id:domain.store_id,actor_user_id:auth.user.id,event_type:"custom_domain_verified",metadata:{domain:domain.domain}});
+  const {data:verified,error:verifyError}=await admin.rpc("mark_seller_store_domain_verified",{p_domain_id:domain.id});
+  if(verifyError||!verified?.success)return json({error:"Domain verification could not be saved. Refresh and try again."},409);
   return json({success:true,verified:true,status:"verified",message:"DNS ownership verified. MÉZORIA still needs to provision host routing and SSL before this domain can go live."});
  }catch(error){console.error("Seller domain verification failed:",error);return json({error:"Domain verification could not be completed."},500);}
 }));
