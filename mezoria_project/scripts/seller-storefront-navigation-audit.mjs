@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const editor=fs.readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx',import.meta.url),'utf8');
 const storefront=fs.readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
-const migration=fs.readFileSync(new URL('../../supabase/migrations/20261225150000_seller_storefront_navigation_validation.sql',import.meta.url),'utf8');
+const migration=fs.readFileSync(new URL('../../supabase/migrations/20261225571000_seller_storefront_navigation_validation.sql',import.meta.url),'utf8');
 const checks=[
 ['navigation configuration is persisted with storefront drafts',editor.includes('navigation?: StoreNavItem[]')&&editor.includes('p_config:config')],
 ['default navigation has home and collection anchors',editor.includes("label: 'Home', target: 'hero-1'")&&editor.includes("label: 'Collection', target: 'collection-1'")],
