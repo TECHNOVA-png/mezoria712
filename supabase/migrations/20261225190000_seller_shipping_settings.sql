@@ -32,7 +32,7 @@ begin
  return jsonb_build_object('success',true,'store_id',p_store_id);
 end; $$;
 revoke all on function public.save_seller_store_shipping_settings(uuid,boolean,text,numeric,numeric,text[]) from public,anon;
-grant execute on function public.save_seller_store_shipping_settings(uuid,boolean,numeric,numeric,text[]) to authenticated;
+grant execute on function public.save_seller_store_shipping_settings(uuid,boolean,text,numeric,numeric,text[]) to authenticated;
 create or replace function public.create_seller_store_order(
   p_store_id uuid,
   p_items jsonb,
