@@ -18,7 +18,7 @@ export function ThemeCreatorPortal(){
  const {user}=useAuth();
  const [title,setTitle]=useState('');const [slug,setSlug]=useState('');const [description,setDescription]=useState('');
  const [category,setCategory]=useState('Storefront');const [version,setVersion]=useState('1.0.0');
- const [licence,setLicence]=useState('commercial');const [rights,setRights]=useState(false);const [notes,setNotes]=useState('');
+ const [licence,setLicence]=useState('commercial');const [rights,setRights]=useState(false);const [notes,setNotes]=useState('');const [updateThemeId,setUpdateThemeId]=useState('');const [updateVersion,setUpdateVersion]=useState('1.1.0');
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [items,setItems]=useState<Submission[]>([]);
  async function load(){if(!supabase||!user)return;const {data,error}=await supabase.from('marketplace_theme_submissions').select('id,theme_id,version_id,submission_type,status,licence_type,licence_terms_version,creator_notes,created_at,theme:marketplace_themes(title,slug),version:marketplace_theme_versions(version)').order('created_at',{ascending:false}).limit(30);if(error){setMessage(error.message);return;}setItems((data||[]) as unknown as Submission[]);}
  useEffect(()=>{void load();},[user]);
@@ -33,6 +33,18 @@ export function ThemeCreatorPortal(){
   setMessage('Submitted successfully. Your theme is now in the admin review queue; it will not appear publicly until approved.');
   setTitle('');setSlug('');setDescription('');setNotes('');setRights(false);await load();
  }catch(error){setMessage(error instanceof Error?error.message:'Could not submit this theme.');}finally{setBusy(false);}}
+ const approvedThemes=Array.from(new Map(items.filter(item=>item.status==='approved').map(item=>[item.theme_id,item])).values());
+ async function submitUpdate(e:FormEvent){e.preventDefault();if(!supabase||!user||!updateThemeId||!rights)return;setBusy(true);setMessage('');try{
+  const selected=approvedThemes.find(item=>item.theme_id===updateThemeId);
+  const manifest={schema_version:'1',sections:[{id:'hero',kind:'hero',title:selected?.theme?.title||'Storefront',body:notes.trim().slice(0,500)}]};
+  const created=await supabase.rpc('create_marketplace_theme_version_draft',{p_theme_id:updateThemeId,p_version:updateVersion.trim(),p_manifest:manifest,p_changelog:notes.trim()||'Creator update'});
+  if(created.error)throw created.error;
+  const ids=created.data as {theme_id:string;version_id:string};
+  const sent=await supabase.rpc('submit_marketplace_theme',{p_theme_id:ids.theme_id,p_version_id:ids.version_id,p_rights_confirmed:true,p_licence_type:licence,p_terms_version:'2026-12-v1',p_creator_notes:notes.trim()});
+  if(sent.error)throw sent.error;
+  setMessage('Version update submitted for admin review. The currently published version remains live until approval.');
+  setNotes('');await load();
+ }catch(error){setMessage(error instanceof Error?error.message:'Could not submit this version update.');}finally{setBusy(false);}}
  if(!user)return <main className="content-section"><p>Sign in to submit a theme.</p><Link to="/login">Sign in</Link></main>;
  return <main style={{maxWidth:1040,margin:'0 auto',padding:'32px 18px',color:'#24151b'}}>
   <p className="eyebrow">MÉZORIA THEME MARKETPLACE</p><h1>Creator submission portal</h1><p style={{color:'#786970',lineHeight:1.7}}>Submit a theme for review. Only approved themes become public or installable. Do not upload assets you do not own or have permission to license.</p>
@@ -49,6 +61,14 @@ export function ThemeCreatorPortal(){
    <label style={{display:'flex',gap:10,alignItems:'flex-start',margin:'16px 0'}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>I confirm I own or have permission to license every submitted design, image, font and other asset, and that this submission does not contain malicious or executable code.</span></label>
    <button style={button} disabled={busy||!rights}>{busy?'Submitting…':'Submit for admin review'}</button>
   </form>{message&&<p role="status" aria-live="polite" style={{marginTop:14}}>{message}</p>}</section>
+  {approvedThemes.length>0&&<section style={{...panel,marginTop:18}}><h2>Submit a version update</h2><p style={{color:'#786970'}}>An approved version stays live while the new version is reviewed.</p><form onSubmit={submitUpdate}>
+   <label style={field}>Your approved theme<select style={input} required value={updateThemeId} onChange={e=>setUpdateThemeId(e.target.value)}><option value="">Choose a theme</option>{approvedThemes.map(item=><option key={item.theme_id} value={item.theme_id}>{item.theme?.title||item.theme_id}</option>)}</select></label>
+   <label style={field}>New semantic version<input style={input} required pattern="[0-9]+[.][0-9]+[.][0-9]+" value={updateVersion} onChange={e=>setUpdateVersion(e.target.value)}/></label>
+   <label style={field}>Update notes<textarea style={input} rows={2} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Describe the changes in this release."/></label>
+   <label style={field}>Licence for this release<select style={input} value={licence} onChange={e=>setLicence(e.target.value)}><option value="personal">Personal</option><option value="commercial">Commercial</option><option value="extended_commercial">Extended commercial</option></select></label>
+   <label style={{display:'flex',gap:10,alignItems:'flex-start',margin:'16px 0'}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>I confirm the new version's design and included assets are mine or properly licensed.</span></label>
+   <button style={button} disabled={busy||!rights||!updateThemeId}>{busy?'Submitting…':'Submit version update'}</button>
+  </form></section>}
   <section style={{...panel,marginTop:18}}><h2>Your submissions</h2>{items.length?items.map(item=><article key={item.id} style={{padding:'14px 0',borderBottom:'1px solid #eadfda'}}><strong>{item.theme?.title||'Theme submission'}</strong><p style={{margin:'5px 0',color:'#786970'}}>v{item.version?.version||'—'} · {item.submission_type} · {item.status||'pending'} · {item.licence_type.replaceAll('_',' ')}</p><span>{new Date(item.created_at).toLocaleString()} · Pending/admin decision is recorded securely.</span></article>):<p style={{color:'#786970'}}>No submissions yet.</p>}</section>
  </main>;
 }
