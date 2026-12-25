@@ -25,3 +25,8 @@ assert.match(supportUi,/ticketAgeHours/);
 assert.match(supportUi,/sla_due_at/);
 assert.match(supportUi,/SLA BREACHED/);
 assert.match(supportUi,/responseOverdue/);
+
+assert.match(supportUi,/Avg\. first response/);
+assert.match(supportUi,/Avg\. resolution time/);
+assert.match(supportUi,/first_admin_response_at/);
+assert.match(supportUi,/resolved_at/);
