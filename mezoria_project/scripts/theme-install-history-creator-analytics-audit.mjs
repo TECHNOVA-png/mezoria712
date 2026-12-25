@@ -11,6 +11,8 @@ for(const [name,ok] of [
  ['install, update and remove actions create history snapshots',/after insert or update or delete on public\.seller_store_theme_installs/.test(migration)&&/v_action:='removed'/.test(migration)&&/v_action:='installed'/.test(migration)],
  ['restore RPC requires active store design membership',/restore_seller_store_theme_install/.test(migration)&&/m\.is_active/.test(migration)&&/m\.role in\('owner','manager','designer'\)/.test(migration)],
  ['restore reuses server-side published theme installation validation',/install_seller_store_theme\(v_backup\.store_id,v_backup\.theme_id,v_backup\.theme_version_id\)/.test(migration)],
+ ['theme replacement snapshots preserve the previous version for rollback',/Preserve the state being replaced/.test(migration)&&/v_store_id:=old\.store_id; v_theme_id:=old\.theme_id; v_version_id:=old\.theme_version_id/.test(migration)],
+ ['removed theme backups can be restored when the release remains published',!/v_backup\.action='removed'/.test(migration)&&/disabled=\{busy\|\|!item\.theme_version_id/.test(editor)],
  ['creator analytics are authenticated and aggregate-only',/get_my_marketplace_theme_analytics/.test(migration)&&/t\.publisher_user_id=v_actor/.test(migration)&&/active_installs/.test(migration)&&/install_events/.test(migration)],
  ['creator analytics do not expose store or customer identifiers',/no store or customer identifiers/.test(migration)],
  ['seller editor reads recent theme history',/from\('seller_store_theme_install_history'\)/.test(editor)&&/Theme installation history/.test(editor)],
