@@ -23,7 +23,7 @@ Deno.serve(withCors(async(req:Request)=>{
    const {data:nextId,error:sequenceError}=await admin.rpc("next_mezoria_affiliate_id");
    if(sequenceError||!nextId)return json({error:"Could not allocate the next partner ID."},500);
    const publicId=String(nextId);
-   patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,referral_code:publicId,commission_rate:10,updated_at:new Date().toISOString()};
+   patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,commission_rate:10,updated_at:new Date().toISOString()};
   }else patch={status:"rejected",updated_at:new Date().toISOString()};
   const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at,commission_rate").maybeSingle();
   if(updateError)return json({error:"Application status could not be updated."},500);if(!updated)return json({error:"Application was already reviewed. Refresh the list."},409);
