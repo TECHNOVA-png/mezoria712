@@ -309,7 +309,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
 begin
@@ -333,7 +333,7 @@ begin
     pg_catalog.jsonb_build_object('action','commerce_settings_changed','platform_fee_bps',p_platform_fee_bps,'payout_minimum',p_payout_minimum));
   return pg_catalog.jsonb_build_object('success',true,'store_id',p_store_id,'platform_fee_bps',p_platform_fee_bps);
 end;
-$;
+$$;
 
 -- A trusted scheduler may call this function to release expired stock holds.
 create or replace function public.expire_seller_store_inventory_reservations()
@@ -341,7 +341,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_count integer;
 begin
@@ -351,7 +351,7 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
-$;
+$$;
 
 revoke all on function public.admin_set_seller_store_commerce_settings(uuid,integer,numeric) from public,anon;
 grant execute on function public.admin_set_seller_store_commerce_settings(uuid,integer,numeric) to authenticated;
