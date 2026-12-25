@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 type SellerProfile = {
@@ -19,13 +19,13 @@ const initial: SellerProfile = {
   storeStyle: 'Editorial',
 };
 
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   width: '100%', padding: '12px 14px', borderRadius: 10,
   border: '1px solid rgba(75,16,36,.2)', background: '#fffdf9',
   color: '#24151b', font: 'inherit', marginTop: 7,
 };
-const labelStyle: React.CSSProperties = { display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 16 };
-const buttonStyle: React.CSSProperties = {
+const labelStyle: CSSProperties = { display: 'block', fontWeight: 600, fontSize: 13, marginBottom: 16 };
+const buttonStyle: CSSProperties = {
   border: 0, borderRadius: 999, padding: '11px 18px',
   background: '#4B1024', color: '#F5EBDD', fontWeight: 650, cursor: 'pointer',
 };
