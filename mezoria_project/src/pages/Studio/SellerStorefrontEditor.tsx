@@ -54,6 +54,11 @@ export function SellerStorefrontEditor() {
   const [previewThemeVersionId,setPreviewThemeVersionId] = useState<string|null>(null);
   const [themeHistory,setThemeHistory] = useState<ThemeInstallHistory[]>([]);
   const [themeHistoryError,setThemeHistoryError] = useState('');
+  const [reviewRating,setReviewRating]=useState(5);
+  const [reviewTitle,setReviewTitle]=useState('');
+  const [reviewBody,setReviewBody]=useState('');
+  const [reviewNotice,setReviewNotice]=useState('');
+  const [reviewBusy,setReviewBusy]=useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -159,6 +164,17 @@ export function SellerStorefrontEditor() {
       await load();
     }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme backup could not be restored.');}
     finally{setBusy(false);}
+  }
+
+  async function submitThemeReview(){
+    if(!supabase||!store||!activeTheme||!['owner','manager'].includes(role)||reviewBusy)return;
+    setReviewBusy(true);setReviewNotice('');
+    try{
+      const {error}=await supabase.rpc('submit_marketplace_theme_review',{p_theme_id:activeTheme.theme_id,p_store_id:store.id,p_rating:reviewRating,p_title:reviewTitle.trim(),p_body:reviewBody.trim()});
+      if(error)throw error;
+      setReviewTitle('');setReviewBody('');setReviewNotice('Review submitted for moderation. It will appear publicly only after approval.');
+    }catch(error){setReviewNotice(error instanceof Error?error.message:'Could not submit your review.');}
+    finally{setReviewBusy(false);}
   }
 
   function applyInstalledThemeLayout(){
@@ -272,6 +288,7 @@ export function SellerStorefrontEditor() {
             <strong>Active theme</strong><small>{marketplaceThemes.find(theme=>theme.id===activeTheme.theme_id)?.title||'Installed theme'} · {marketplaceVersions.find(version=>version.id===activeTheme.theme_version_id)?.version||'version'}</small>
             {(()=>{const theme=marketplaceThemes.find(item=>item.id===activeTheme.theme_id);const latest=marketplaceVersions.filter(version=>version.theme_id===activeTheme.theme_id&&version.compatibility_min<=1&&version.compatibility_max>=1).sort((left,right)=>Date.parse(right.created_at||'')-Date.parse(left.created_at||''))[0];return latest&&latest.id!==activeTheme.theme_version_id&&theme?<div role="status" style={{padding:10,borderRadius:9,background:'#f5ebdd',display:'grid',gap:5}}><strong>Theme update available · v{latest.version}</strong><small>{latest.changelog||'A newer compatible release is ready.'}</small><button type="button" className="small-button" disabled={busy} onClick={()=>void installTheme(theme,latest)}>Update theme</button></div>:null;})()}
             <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="small-button" disabled={busy} onClick={applyInstalledThemeLayout}>Apply theme layout to draft</button><button type="button" className="small-button" disabled={busy} onClick={()=>void removeTheme()}>Remove active theme</button></div>
+            {['owner','manager'].includes(role)&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',paddingTop:10,display:'grid',gap:8}}><strong>Review this installed theme</strong><small>One review per store. Your feedback is sent to moderation before it can appear publicly.</small><label style={{display:'grid',gap:5,fontSize:13}}>Rating<select value={reviewRating} onChange={event=>setReviewRating(Number(event.target.value))}><option value={5}>5 · Excellent</option><option value={4}>4 · Good</option><option value={3}>3 · Average</option><option value={2}>2 · Needs improvement</option><option value={1}>1 · Poor</option></select></label><label style={{display:'grid',gap:5,fontSize:13}}>Review title<input value={reviewTitle} minLength={3} maxLength={100} onChange={event=>setReviewTitle(event.target.value)} placeholder="What stood out?"/></label><label style={{display:'grid',gap:5,fontSize:13}}>Your review<textarea value={reviewBody} minLength={20} maxLength={2000} rows={3} onChange={event=>setReviewBody(event.target.value)} placeholder="Share your experience using this theme…"/></label><button type="button" className="small-button" disabled={reviewBusy||reviewTitle.trim().length<3||reviewBody.trim().length<20} onClick={()=>void submitThemeReview()}>{reviewBusy?'Submitting…':'Submit review'}</button>{reviewNotice&&<small role="status" aria-live="polite">{reviewNotice}</small>}</div>}
           </div>:<small>No marketplace theme installed. Your current custom storefront design remains active.</small>}
           {marketplaceThemes.length===0&&!themeError&&<small>No approved theme listings yet. The marketplace will show themes after editorial review.</small>}
           {marketplaceThemes.map(theme=>{
