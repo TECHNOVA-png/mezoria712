@@ -66,7 +66,7 @@ const routeChecks=[
  ['seller editor links to the public storefront route',editor.includes("to={'/s/'+store.slug}>View public storefront")],
  ['public storefront resolves About, FAQ and Contact page layouts',storefront.includes("about:'about',faq:'faq',contact:'contact'")],
  ['public storefront filters content for selected page route',storefront.includes('(customPage?customPage.content.sections:pageSections).map((section,index)=>')],
- ['public storefront navigation opens dedicated page routes on platform and custom domains',storefront.includes('storeBasePath+\'/\'+route')],
+ ['public storefront navigation opens dedicated page routes on platform and custom domains',storefront.includes("route?storeBasePath+'/'+route:storeBasePath+'#'")],
 ];
 for(const [name,ok] of routeChecks){assert.ok(ok,name);console.log('PASS',name);}
 console.log('Seller storefront route audit: '+routeChecks.length+' checks passed.');
