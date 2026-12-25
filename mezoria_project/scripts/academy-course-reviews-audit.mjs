@@ -25,6 +25,9 @@ const checks=[
 ['learner can update pending or rejected feedback',/review\?await supabase\.from\('course_reviews'\)\.update\(payload\)/.test(learner)],
 ['learner sees moderation status and admin note',/review\.admin_note/.test(learner)&&/review\.status/.test(learner)],
 ['review form integrated into enrolled course workspace',/CourseReviewForm courseId=\{course\.id\} userId=\{userId\}/.test(learner)],
+['public visitors can read only published reviews',/Public read published course reviews/.test(migration)&&/using\(status='published'\)/.test(migration)],
+['course detail loads only published reviews',/from\('course_reviews'\)/.test(detail)&&/eq\('status','published'\)/.test(detail)],
+['course detail renders learner reviews',/Course reviews/.test(detail)&&/reviews\.map/.test(detail)],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Course review audit failed: '+name);
 console.log('Academy course review audit passed ('+checks.length+' assertions).');
