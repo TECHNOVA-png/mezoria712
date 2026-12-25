@@ -6,6 +6,7 @@ const finance=readFileSync(new URL('supabase/migrations/20261225160000_seller_ea
 const refund=readFileSync(new URL('supabase/migrations/20261225250000_seller_order_refund_ledger.sql',root),'utf8');
 const refundFix=readFileSync(new URL('supabase/migrations/20261225260000_seller_refund_ledger_balance_fix.sql',root),'utf8');
 const reconciliation=readFileSync(new URL('supabase/migrations/20261225490000_seller_refund_reconciliation.sql',root),'utf8');
+const refundHardening=readFileSync(new URL('supabase/migrations/20261225500000_seller_refund_input_hardening.sql',root),'utf8');
 
 function functionBody(source,name){
  const start=source.indexOf('create or replace function '+name+'(');
@@ -54,3 +55,12 @@ assert.match(refund,/Only payment-verified orders can be refunded/);
 assert.match(refund,/Refund exceeds the remaining refundable order balance/);
 assert.match(refundFix,/on conflict\(idempotency_key\) do nothing/);
 console.log('Seller finance security audit passed (access checks, pinned search_path, grants, RLS, locking and refund bounds).');
+
+const hardenedRefund=functionBody(refundHardening,'public.record_seller_store_order_refund');
+assert.match(hardenedRefund,/p_refund_method is null or p_refund_method not in/i,'Null and unsupported refund methods must be rejected');
+assert.match(hardenedRefund,/char_length\(btrim\(p_refund_reference\)\)>160/i,'Overlong refund references must be rejected before insert');
+assert.match(hardenedRefund,/payment_status is distinct from 'verified'/i,'Null or unverified payment status must be rejected');
+assert.match(hardenedRefund,/status is not distinct from 'cancelled'/i,'Cancelled orders must be rejected explicitly');
+assert.match(hardenedRefund,/where r\.store_id=p_store_id and r\.order_id=p_order_id/i,'Refund totals must be scoped to the locked store order');
+assert.match(hardenedRefund,/for update/i,'Refund attempts must serialize on the order row');
+console.log('Seller refund input hardening audit passed (nulls, reference length, payment state, cancellation and concurrency guards).');
