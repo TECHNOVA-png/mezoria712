@@ -29,6 +29,8 @@ const checks = [
   ['customer download endpoint authenticates the buyer', downloads.includes('auth.getUser(token)')],
   ['customer download query is scoped to the authenticated buyer and paid orders', downloads.includes('.eq("user_id", user.id)') && downloads.includes('.eq("order_items.orders.status", "paid")')],
   ['expired download grants are excluded', downloads.includes('new Date(row.expires_at).getTime() <= now')],
+  ['customer download grants must match the purchased product ID and canonical private file path', downloads.includes('row.product_id !== linkedProductId') && downloads.includes('row.object_path === canonicalObjectPath')],
+  ['customer download object paths reject empty and traversal segments', downloads.includes('segment !== "." && segment !== ".."') && downloads.includes('segment.length > 0')],
   ['private downloads use short-lived signed URLs', downloads.includes('createSignedUrl(row.object_path, 300)')]
 ];
 
