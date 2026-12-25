@@ -15,7 +15,9 @@ export function SellerOrdersManager(){
  const [store,setStore]=useState<StoreRow|null>(null);
  const [orders,setOrders]=useState<OrderRow[]>([]);
  const [items,setItems]=useState<ItemRow[]>([]);
- const [proofs,setProofs]=useState<ProofRow[]>([]);\n const [refunds,setRefunds]=useState<RefundRow[]>([]);\n const [refundBusy,setRefundBusy]=useState<string|null>(null);
+ const [proofs,setProofs]=useState<ProofRow[]>([]);
+ const [refunds,setRefunds]=useState<RefundRow[]>([]);
+ const [refundBusy,setRefundBusy]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  const [role,setRole]=useState('');
@@ -34,18 +36,28 @@ export function SellerOrdersManager(){
    const orderIds=(orderRows||[]).map(row=>row.id);
    let itemRows:ItemRow[]=[];let proofRows:ProofRow[]=[];let refundRows:RefundRow[]=[];
    if(orderIds.length){
-    const [itemResult,proofResult]=await Promise.all([
+    const [itemResult,proofResult,refundResult]=await Promise.all([
      supabase.from('seller_store_order_items').select('id,order_id,product_snapshot,quantity,unit_price,line_total').in('order_id',orderIds),
-     supabase.from('seller_store_payment_proofs').select('id,order_id,transaction_reference,amount,currency,status,created_at,review_note').in('order_id',orderIds).order('created_at',{ascending:false})
+     supabase.from('seller_store_payment_proofs').select('id,order_id,transaction_reference,amount,currency,status,created_at,review_note').in('order_id',orderIds).order('created_at',{ascending:false}),
+     supabase.from('seller_store_order_refunds').select('id,order_id,amount,currency,refund_method,refund_reference,reason,created_at').in('order_id',orderIds).order('created_at',{ascending:false})
     ]);
-    if(itemResult.error)throw itemResult.error;if(proofResult.error)throw proofResult.error;
-    itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];
+    if(itemResult.error)throw itemResult.error;if(proofResult.error)throw proofResult.error;if(refundResult.error)throw refundResult.error;
+    itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];refundRows=(refundResult.data||[]) as RefundRow[];
    }
    setStore(storeData as StoreRow);setRole(membership.role);setOrders((orderRows||[]) as OrderRow[]);setItems(itemRows);setProofs(proofRows);setRefunds(refundRows);
   }catch(cause){setError(cause instanceof Error?cause.message:'Orders could not be loaded.');}
   finally{setLoading(false);}
  },[storeId]);
- async function recordRefund(event:FormEvent<HTMLFormElement>,orderId:string){\n  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);\n  setRefundBusy(orderId);setError('');\n  try{\n   const {error}=await supabase.rpc('record_seller_store_order_refund',{p_store_id:storeId,p_order_id:orderId,p_amount:Number(form.get('amount')),p_refund_method:String(form.get('refund_method')||''),p_reason:String(form.get('reason')||'').trim(),p_refund_reference:String(form.get('refund_reference')||'').trim()||null});\n   if(error)throw error;await refresh();\n  }catch(cause){setError(cause instanceof Error?cause.message:'Refund record could not be saved.');}\n  finally{setRefundBusy(null);}\n }\n async function updateFulfillment(event:FormEvent<HTMLFormElement>,orderId:string){
+ async function recordRefund(event:FormEvent<HTMLFormElement>,orderId:string){
+  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);
+  setRefundBusy(orderId);setError('');
+  try{
+   const {error}=await supabase.rpc('record_seller_store_order_refund',{p_store_id:storeId,p_order_id:orderId,p_amount:Number(form.get('amount')),p_refund_method:String(form.get('refund_method')||''),p_reason:String(form.get('reason')||'').trim(),p_refund_reference:String(form.get('refund_reference')||'').trim()||null});
+   if(error)throw error;await refresh();
+  }catch(cause){setError(cause instanceof Error?cause.message:'Refund record could not be saved.');}
+  finally{setRefundBusy(null);}
+ }
+ async function updateFulfillment(event:FormEvent<HTMLFormElement>,orderId:string){
   event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);
   setUpdating(orderId);setError('');
   try{
@@ -77,7 +89,13 @@ export function SellerOrdersManager(){
   {orders.length===0?<div className="glass-panel info-panel"><h2>No seller orders yet</h2><p>New orders for this store will appear here when seller checkout is enabled.</p></div>:<div style={{display:'grid',gap:14}}>
    {orders.map(order=>{
     const orderItems=items.filter(item=>item.order_id===order.id);
-    const orderProofs=proofs.filter(proof=>proof.order_id===order.id);\n    const orderRefunds=refunds.filter(refund=>refund.order_id===order.id);\n    const refundedTotal=orderRefunds.reduce((sum,refund)=>sum+Number(refund.amount),0);\n    const refundable=Math.max(0,Number(order.total)-refundedTotal);
+    const orderProofs=proofs.filter(proof=>proof.order_id===order.id);
+    const orderRefunds=refunds.filter(refund=>refund.order_id===order.id);
+    const refundedTotal=orderRefunds.reduce((sum,refund)=>sum+Number(refund.amount),0);
+    const refundable=Math.max(0,Number(order.total)-refundedTotal);
+    const orderRefunds=refunds.filter(refund=>refund.order_id===order.id);
+    const refundedTotal=orderRefunds.reduce((sum,refund)=>sum+Number(refund.amount),0);
+    const refundable=Math.max(0,Number(order.total)-refundedTotal);
     return <article key={order.id} className="glass-panel info-panel" style={{padding:18}}>
      <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
       <div><span className="eyebrow">{order.order_number}</span><h2 style={{margin:'6px 0'}}>{money(Number(order.total),order.currency)}</h2><p style={{margin:'4px 0'}}>{order.buyer_email}</p><small>{new Date(order.created_at).toLocaleString()}</small></div>
@@ -91,7 +109,13 @@ export function SellerOrdersManager(){
      {order.tracking_reference&&<p><small>Tracking reference: {order.tracking_reference}</small></p>}
      {order.tracking_url&&<p><a href={order.tracking_url} target="_blank" rel="noreferrer">Open courier tracking ↗</a></p>}
      {order.fulfillment_note&&<p><small>Fulfillment note: {order.fulfillment_note}</small></p>}
-     {orderProofs.length>0&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Payment proof history</strong>{orderProofs.map(proof=><p key={proof.id} style={{margin:'8px 0'}}><small>{label(proof.status)} · {proof.transaction_reference} · {money(Number(proof.amount),proof.currency)} · {new Date(proof.created_at).toLocaleString()}{proof.review_note?' · '+proof.review_note:''}</small></p>)}</div>}\n     <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Refund ledger</strong><p><small>Recorded refunds: {money(refundedTotal,order.currency)} · Remaining refundable: {money(refundable,order.currency)}</small></p>{orderRefunds.map(refund=><p key={refund.id} style={{margin:'7px 0'}}><small>{money(Number(refund.amount),refund.currency)} · {label(refund.refund_method)} · {refund.reason}{refund.refund_reference?' · '+refund.refund_reference:''} · {new Date(refund.created_at).toLocaleString()}</small></p>)}\n      {['owner','manager'].includes(role)&&order.payment_status==='verified'&&refundable>0&&<form onSubmit={event=>void recordRefund(event,order.id)} style={{display:'grid',gap:9,marginTop:10}}><strong>Record a refund already paid to the buyer</strong><label>Amount<input name="amount" type="number" min="0.01" max={refundable.toFixed(2)} step="0.01" required/></label><label>Refund method<select name="refund_method" required><option value="bank_transfer">Bank transfer</option><option value="mobile_wallet">Mobile wallet</option><option value="cash">Cash</option><option value="card_processor">Card processor</option><option value="store_credit">Store credit</option><option value="other">Other</option></select></label><label>Reason<input name="reason" required minLength={3} maxLength={1000}/></label><label>Reference (optional)<input name="refund_reference" maxLength={160}/></label><button className="pill-button" disabled={refundBusy===order.id}>{refundBusy===order.id?'Saving…':'Save refund record'}</button></form>}\n      <small>Ledger entry only. The seller must complete the actual refund through their payment provider or chosen method; MÉZORIA does not transfer funds.</small></div>
+     {orderProofs.length>0&&<div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Payment proof history</strong>{orderProofs.map(proof=><p key={proof.id} style={{margin:'8px 0'}}><small>{label(proof.status)} · {proof.transaction_reference} · {money(Number(proof.amount),proof.currency)} · {new Date(proof.created_at).toLocaleString()}{proof.review_note?' · '+proof.review_note:''}</small></p>)}</div>}
+     <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Refund ledger</strong><p><small>Recorded refunds: {money(refundedTotal,order.currency)} · Remaining refundable: {money(refundable,order.currency)}</small></p>{orderRefunds.map(refund=><p key={refund.id} style={{margin:'7px 0'}}><small>{money(Number(refund.amount),refund.currency)} · {label(refund.refund_method)} · {refund.reason}{refund.refund_reference?' · '+refund.refund_reference:''} · {new Date(refund.created_at).toLocaleString()}</small></p>)}
+      {['owner','manager'].includes(role)&&order.payment_status==='verified'&&refundable>0&&<form onSubmit={event=>void recordRefund(event,order.id)} style={{display:'grid',gap:9,marginTop:10}}><strong>Record a refund already paid to the buyer</strong><label>Amount<input name="amount" type="number" min="0.01" max={refundable.toFixed(2)} step="0.01" required/></label><label>Refund method<select name="refund_method" required><option value="bank_transfer">Bank transfer</option><option value="mobile_wallet">Mobile wallet</option><option value="cash">Cash</option><option value="card_processor">Card processor</option><option value="store_credit">Store credit</option><option value="other">Other</option></select></label><label>Reason<input name="reason" required minLength={3} maxLength={1000}/></label><label>Reference (optional)<input name="refund_reference" maxLength={160}/></label><button className="pill-button" disabled={refundBusy===order.id}>{refundBusy===order.id?'Saving…':'Save refund record'}</button></form>}
+      <small>Ledger entry only. The seller must complete the actual refund through their payment provider or chosen method; MÉZORIA does not transfer funds.</small></div>
+     <div style={{borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}><strong>Refund ledger</strong><p><small>Recorded refunds: {money(refundedTotal,order.currency)} · Remaining refundable: {money(refundable,order.currency)}</small></p>{orderRefunds.map(refund=><p key={refund.id} style={{margin:'7px 0'}}><small>{money(Number(refund.amount),refund.currency)} · {label(refund.refund_method)} · {refund.reason}{refund.refund_reference?' · '+refund.refund_reference:''} · {new Date(refund.created_at).toLocaleString()}</small></p>)}
+      {['owner','manager'].includes(role)&&order.payment_status==='verified'&&refundable>0&&<form onSubmit={event=>void recordRefund(event,order.id)} style={{display:'grid',gap:9,marginTop:10}}><strong>Record a refund already paid to the buyer</strong><label>Amount<input name="amount" type="number" min="0.01" max={refundable.toFixed(2)} step="0.01" required/></label><label>Refund method<select name="refund_method" required><option value="bank_transfer">Bank transfer</option><option value="mobile_wallet">Mobile wallet</option><option value="cash">Cash</option><option value="card_processor">Card processor</option><option value="store_credit">Store credit</option><option value="other">Other</option></select></label><label>Reason<input name="reason" required minLength={3} maxLength={1000}/></label><label>Reference (optional)<input name="refund_reference" maxLength={160}/></label><button className="pill-button" disabled={refundBusy===order.id}>{refundBusy===order.id?'Saving…':'Save refund record'}</button></form>}
+      <small>Ledger entry only. The seller must complete the actual refund through their payment provider or chosen method; MÉZORIA does not transfer funds.</small></div>
      {['owner','manager'].includes(role)&&order.payment_status==='verified'&&(['paid','processing','shipped'].includes(order.status))&&<form onSubmit={event=>void updateFulfillment(event,order.id)} style={{display:'grid',gap:10,borderTop:'1px solid rgba(75,16,36,.12)',marginTop:12,paddingTop:12}}>
       <strong>Update fulfillment</strong>
       <label>Next status<select name="status" defaultValue={order.status==='paid'?'processing':order.status==='processing'?'shipped':'completed'}><option value="processing" disabled={order.status!=='paid'}>Processing</option><option value="shipped" disabled={order.status!=='processing'}>Shipped</option><option value="completed" disabled={order.status!=='shipped'}>Completed</option></select></label>
