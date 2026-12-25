@@ -75,8 +75,11 @@ Deno.serve(withCors(async (req: Request) => {
     const orderId = body.order_id;
     const proofPath = body.proof_path;
     const reference = typeof body.reference === "string" ? body.reference.trim() : "";
-    if (typeof orderId !== "string" || typeof proofPath !== "string" ||
-        !proofPath.startsWith(`${user.id}/${orderId}/`)) {
+    const isUuid = (value: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+    if (typeof orderId !== "string" || !isUuid(orderId) || typeof proofPath !== "string" ||
+        !proofPath.startsWith(`${user.id}/${orderId}/`) ||
+        proofPath.split("/").length !== 3) {
       return json({ error: "Invalid proof path" }, 400);
     }
     if (reference.length < 4 || reference.length > 120) {
