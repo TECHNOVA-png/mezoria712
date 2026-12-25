@@ -121,3 +121,12 @@ drop trigger if exists enforce_seller_order_payment_settings on public.seller_st
 create trigger enforce_seller_order_payment_settings
 before insert on public.seller_store_orders
 for each row execute function private.enforce_seller_order_payment_settings();
+
+drop policy if exists "Store owners read their payment settings" on public.seller_store_payment_settings;
+create policy "Store owners read their payment settings"
+on public.seller_store_payment_settings for select to authenticated
+using (exists(
+ select 1 from public.seller_store_memberships m
+ where m.store_id=seller_store_payment_settings.store_id
+  and m.user_id=(select auth.uid()) and m.is_active=true and m.role='owner'
+));
