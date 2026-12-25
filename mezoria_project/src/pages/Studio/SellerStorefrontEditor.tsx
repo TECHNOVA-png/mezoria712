@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
-type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[] };
+type StoreNavItem = { id: string; label: string; target: string };\ntype StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[] };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
@@ -68,7 +68,7 @@ export function SellerStorefrontEditor() {
       if(configData?.draft_config){
         const saved=configData.draft_config as StorefrontConfig;
         if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string' && (section.imageUrl===undefined || (typeof section.imageUrl==='string' && section.imageUrl.length<=2048 && /^https:\/\//i.test(section.imageUrl))))){
-          setConfig(saved);setSelected(saved.sections[0]?.id||'');
+          setConfig({...saved,navigation:Array.isArray(saved.navigation)?saved.navigation:[]});setSelected(saved.sections[0]?.id||'');
         }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
       }
     }catch(cause){setError(cause instanceof Error?cause.message:'Storefront editor could not load.');}
@@ -110,7 +110,7 @@ export function SellerStorefrontEditor() {
   async function saveDraft(){
     if(!supabase||!store||busy)return;
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
-    if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
+    if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}\n    const nav=config.navigation||[];\n    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
     for(const section of config.sections){
       const image=section.imageUrl?.trim();
       if(image){
@@ -177,6 +177,18 @@ export function SellerStorefrontEditor() {
             <span><strong>Version {version.version_number}</strong><small style={{display:'block'}}>{new Date(version.created_at).toLocaleString()}</small></span>
             <button type="button" className="small-button" disabled={busy||!!historyError} onClick={()=>void restoreVersion(version)}>Restore draft</button>
           </div>)}
+        </section>
+        <section style={{borderTop:'1px solid rgba(75,16,36,.14)',paddingTop:14,display:'grid',gap:8}}>
+          <strong>Store navigation · {(config.navigation||[]).length}/8</strong>
+          <small style={{opacity:.75}}>Create a compact menu that jumps visitors to sections on your published storefront.</small>
+          {(config.navigation||[]).map((item,index)=><div key={item.id} style={{display:'grid',gridTemplateColumns:'minmax(90px,1fr) minmax(110px,1fr) auto',gap:6,alignItems:'center'}}>
+            <input aria-label={'Navigation label '+(index+1)} value={item.label} maxLength={24} placeholder="Link label" onChange={event=>setConfig(current=>({...current,navigation:(current.navigation||[]).map(entry=>entry.id===item.id?{...entry,label:event.target.value}:entry)}))}/>
+            <select aria-label={'Navigation target '+(index+1)} value={item.target} onChange={event=>setConfig(current=>({...current,navigation:(current.navigation||[]).map(entry=>entry.id===item.id?{...entry,target:event.target.value}:entry)}))}>
+              {config.sections.map(section=><option key={section.id} value={section.id}>{section.title||section.kind}</option>)}
+            </select>
+            <button type="button" className="small-button" aria-label={'Remove navigation link '+(index+1)} onClick={()=>setConfig(current=>({...current,navigation:(current.navigation||[]).filter(entry=>entry.id!==item.id)}))}>×</button>
+          </div>)}
+          <button type="button" className="small-button" disabled={(config.navigation||[]).length>=8||config.sections.length===0} onClick={()=>{const target=config.sections[0];setConfig(current=>({...current,navigation:[...(current.navigation||[]),{id:'nav-'+crypto.randomUUID().slice(0,8),label:'New link',target:target.id}]}));setNotice('Navigation link added. Save your draft to keep it.');}}>+ Add menu link</button>
         </section>
         <strong>Add section</strong>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
