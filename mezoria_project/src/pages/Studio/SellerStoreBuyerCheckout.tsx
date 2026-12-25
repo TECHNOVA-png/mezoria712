@@ -4,6 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type Product={id:string;published_data:{title:string;description:string;price:number;currency:'PKR'|'USD';product_type:'physical'|'digital';inventory:number|null}};
 type Order={id:string;order_number:string;currency:'PKR'|'USD';total:number;reservation_expires_at:string};
+type PaySettings={wallet_enabled:boolean;wallet_provider:string|null;wallet_account_title:string|null;wallet_account_reference:string|null;bank_enabled:boolean;bank_name:string|null;bank_account_title:string|null;bank_account_reference:string|null;payment_note:string|null};
 const money=(n:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
 const field={width:'100%',padding:12,border:'1px solid rgba(75,16,36,.25)',borderRadius:10,background:'#fffaf4',color:'#24151b'} as const;
 
@@ -11,7 +12,7 @@ export function SellerStoreBuyerCheckout(){
  const {slug=''}=useParams();
  const [store,setStore]=useState<{id:string;name:string}|null>(null);
  const [products,setProducts]=useState<Product[]>([]);
- const [config,setConfig]=useState<any>(null);
+ const [config,setConfig]=useState<any>(null),[paymentSettings,setPaymentSettings]=useState<PaySettings|null>(null);
  const [qty,setQty]=useState<Record<string,number>>({});
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[proofBusy,setProofBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -22,9 +23,9 @@ export function SellerStoreBuyerCheckout(){
  const [file,setFile]=useState<File|null>(null),[reference,setReference]=useState(''),[sender,setSender]=useState(''),[proofSent,setProofSent]=useState(false);
  useEffect(()=>{let live=true;async function load(){const client=supabase;if(!client){setError('Storefront is unavailable.');setLoading(false);return;}try{
   const {data:s,error:se}=await client.from('seller_stores').select('id,name,slug').eq('slug',slug).eq('status','published').maybeSingle();if(se)throw se;if(!s)throw new Error('Store not found or not published.');
-  const [c,p]=await Promise.all([client.from('seller_storefront_configs').select('published_config').eq('store_id',s.id).maybeSingle(),client.from('seller_store_products').select('id,published_data').eq('store_id',s.id).eq('status','published').order('published_at',{ascending:false}).limit(100)]);
-  if(c.error)throw c.error;if(p.error)throw p.error;if(!c.data?.published_config)throw new Error('Storefront is not published.');
-  if(live){setStore(s);setConfig(c.data.published_config);setProducts((p.data||[]) as Product[]);}
+  const [c,p,pay]=await Promise.all([client.from('seller_storefront_configs').select('published_config').eq('store_id',s.id).maybeSingle(),client.from('seller_store_products').select('id,published_data').eq('store_id',s.id).eq('status','published').order('published_at',{ascending:false}).limit(100),client.from('seller_store_payment_settings').select('wallet_enabled,wallet_provider,wallet_account_title,wallet_account_reference,bank_enabled,bank_name,bank_account_title,bank_account_reference,payment_note').eq('store_id',s.id).maybeSingle()]);
+  if(c.error)throw c.error;if(p.error)throw p.error;if(pay.error)throw pay.error;if(!c.data?.published_config)throw new Error('Storefront is not published.');
+  if(live){setStore(s);setConfig(c.data.published_config);setProducts((p.data||[]) as Product[]);setPaymentSettings(pay.data as PaySettings|null);if(pay.data?.wallet_enabled)setMethod('manual_wallet');else if(pay.data?.bank_enabled)setMethod('manual_bank');}
  }catch(e){if(live)setError(e instanceof Error?e.message:'Could not load store.');}finally{if(live)setLoading(false);}}void load();return()=>{live=false};},[slug]);
  const lines=useMemo(()=>products.filter(p=>(qty[p.id]||0)>0).map(p=>({p,q:qty[p.id]})),[products,qty]);
  const currency=lines[0]?.p.published_data.currency||'PKR',mixed=lines.some(x=>x.p.published_data.currency!==currency),total=lines.reduce((s,x)=>s+Number(x.p.published_data.price)*x.q,0);
@@ -33,7 +34,7 @@ export function SellerStoreBuyerCheckout(){
  const change=(k:string,v:string)=>setShipping(s=>({...s,[k]:v}));
  async function place(e:FormEvent){e.preventDefault();const client=supabase;if(!client||!store)return;setBusy(true);setError('');try{
   const {data:{user},error:ue}=await client.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Sign in before checkout.');if(!user.email_confirmed_at)throw new Error('Verify your email before ordering.');
-  if(!lines.length||mixed||!physical)throw new Error('Select physical products in one currency from this store.');
+  if(!lines.length||mixed||!physical)throw new Error('Select physical products in one currency from this store.');if(!paymentSettings||(!paymentSettings.wallet_enabled&&!paymentSettings.bank_enabled))throw new Error('This seller has not configured payment instructions yet.');if(method==='manual_wallet'&&!paymentSettings.wallet_enabled||method==='manual_bank'&&!paymentSettings.bank_enabled)throw new Error('Choose a payment method enabled by this seller.');
   const {data,error:oe}=await client.rpc('create_seller_store_order',{p_store_id:store.id,p_items:lines.map(x=>({product_id:x.p.id,quantity:x.q})),p_shipping_snapshot:shipping,p_payment_method:method,p_buyer_note:note.trim()||null});
   if(oe)throw oe;if(!data?.success||!data.order_id)throw new Error('Order could not be created.');
   setOrder({id:data.order_id,order_number:data.order_number,currency:data.currency,total:Number(data.total),reservation_expires_at:data.reservation_expires_at});
@@ -61,13 +62,14 @@ export function SellerStoreBuyerCheckout(){
    {lines.length>0&&<p><strong>Subtotal: {money(total,currency)}</strong></p>}
    {lines.length>0&&!order&&<form onSubmit={place} style={{maxWidth:700,display:'grid',gap:12,border:'1px solid currentColor',borderRadius:14,padding:18}}>
     <h3>Delivery details</h3><p><Link to="/login">Sign in to your MÉZORIA account</Link> before placing an order. Your account email must be verified.</p>{([['full_name','Full name'],['phone','Phone / WhatsApp'],['address','Street address'],['city','City'],['region','Province / region'],['postal_code','Postal code'],['country','Country']] as const).map(([k,label])=><label key={k} style={{display:'grid',gap:5}}>{label}<input required maxLength={k==='address'?1000:120} style={field} value={shipping[k]} onChange={e=>change(k,e.target.value)}/></label>)}
-    <label>Order note (optional)<textarea style={field} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label><h3>Payment</h3><label><input type="radio" name="seller-payment" checked={method==='manual_wallet'} onChange={()=>setMethod('manual_wallet')}/> Manual wallet</label><label><input type="radio" name="seller-payment" checked={method==='manual_bank'} onChange={()=>setMethod('manual_bank')}/> Bank transfer</label>
+    <label>Order note (optional)<textarea style={field} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label><h3>Payment</h3>{paymentSettings?.wallet_enabled&&<label><input type="radio" name="seller-payment" checked={method==='manual_wallet'} onChange={()=>setMethod('manual_wallet')}/> {paymentSettings.wallet_provider==='jazzcash'?'JazzCash':paymentSettings.wallet_provider==='easypaisa'?'Easypaisa':'Mobile wallet'}</label>}{paymentSettings?.bank_enabled&&<label><input type="radio" name="seller-payment" checked={method==='manual_bank'} onChange={()=>setMethod('manual_bank')}/> Bank transfer</label>}{!paymentSettings?.wallet_enabled&&!paymentSettings?.bank_enabled&&<p role="alert">Seller payment instructions are not configured yet. Please contact the store owner before placing an order.</p>}
     <p>Ask the seller for their payment details before transferring. Never share your PIN, password or OTP. Proof submission does not mean payment is approved.</p>
     <p><small>Physical items only. One currency per order. The server checks the current product prices and stock; inventory is reserved for 20 minutes.</small></p>
     {mixed&&<p role="alert">Remove products in another currency; one order must use one currency.</p>}
-    <button className="pill-button" disabled={busy||mixed||!physical}>{busy?'Placing order…':'Place order'}</button>
+    <button className="pill-button" disabled={busy||mixed||!physical||!paymentSettings||(!paymentSettings.wallet_enabled&&!paymentSettings.bank_enabled)}>{busy?'Placing order…':'Place order'}</button>
    </form>}
    {order&&<article style={{maxWidth:700,border:'1px solid currentColor',borderRadius:14,padding:18,marginTop:18}}><small>ORDER CREATED</small><h3>{order.order_number}</h3><p>Total: <strong>{money(order.total,order.currency)}</strong></p><p>{notice}</p>
+    <section style={{border:'1px solid currentColor',borderRadius:10,padding:12,margin:'12px 0'}}><strong>Seller payment instructions</strong>{order&&paymentSettings?.wallet_enabled&&<p><small>{paymentSettings.wallet_provider==='jazzcash'?'JazzCash':paymentSettings.wallet_provider==='easypaisa'?'Easypaisa':'Wallet'} · {paymentSettings.wallet_account_title} · {paymentSettings.wallet_account_reference}</small></p>}{paymentSettings?.bank_enabled&&<p><small>{paymentSettings.bank_name} · {paymentSettings.bank_account_title} · {paymentSettings.bank_account_reference}</small></p>}{paymentSettings?.payment_note&&<p>{paymentSettings.payment_note}</p>}<small>Transfer the exact order total. Never share PIN, OTP or password.</small></section>
     {!proofSent&&<form onSubmit={uploadProof} style={{display:'grid',gap:12}}><label>Transaction reference<input required minLength={4} maxLength={120} style={field} value={reference} onChange={e=>setReference(e.target.value)}/></label><label>Sender name (optional)<input style={field} maxLength={120} value={sender} onChange={e=>setSender(e.target.value)}/></label><label>Receipt (PNG/JPG/WEBP/PDF, max 10 MB)<input required type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="pill-button" disabled={proofBusy||!file}>{proofBusy?'Uploading…':'Submit payment proof'}</button><small>Reservation expiry: {new Date(order.reservation_expires_at).toLocaleString()}</small></form>}
     {proofSent&&<p>Proof submitted. Please wait for admin verification.</p>}<p><Link to="/my-store-orders">View all your seller-store orders ↗</Link></p>
    </article>}
