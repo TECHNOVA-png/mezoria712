@@ -7,6 +7,8 @@ const versioning=read('../supabase/migrations/20261223190000_versioned_course_ce
 const archive=read('../supabase/migrations/20261223200000_private_certificate_pdf_archive.sql');
 const admin=read('src/pages/Admin/AdminCertificates.tsx');
 const verify=read('src/pages/Certificate/CertificateVerification.tsx');
+const reapply=read('../supabase/functions/reapply-course-certificate/index.ts');
+const quiz=read('../supabase/functions/submit-course-quiz/index.ts');
 const checks=[
  ['certificate event ledger is append-only',/before update or delete on public\.course_certificate_events/i.test(lifecycle)],
  ['event ledger reads are admin-only',/course_certificate_events_admin_read[\s\S]*private\.is_admin\(\)/i.test(lifecycle)],
