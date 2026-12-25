@@ -8,6 +8,7 @@ const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 assert.ok(migration.includes('save_seller_store_payment_settings'));
 assert.ok(migration.includes("m.role='owner'") && migration.includes('m.is_active=true'));
 assert.ok(migration.includes('Published storefront payment instructions are public'));
+assert.ok(migration.includes('Store owners read their payment settings'));
 assert.ok(migration.includes('enforce_seller_order_payment_settings'));
 assert.ok(migration.includes('wallet_enabled') && migration.includes('bank_enabled'));
 assert.ok(migration.includes('Never store PINs') || migration.includes('never store PINs'));
