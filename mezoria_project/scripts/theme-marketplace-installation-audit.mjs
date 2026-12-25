@@ -22,4 +22,9 @@ for(const [name,ok] of [
  ['public theme market reads only published listings',/from\('marketplace_themes'\)[\s\S]*?eq\('status','published'\)/.test(market)&&/APPROVED THEME CATALOGUE/.test(market)],
  ['storefront remains an independent saved draft editor',/save_seller_storefront_draft/.test(editor)],
 ]) {assert.ok(ok,name);console.log('PASS',name);}
+
+for(const [name,ok] of [
+ ['seller can preview a published theme before installation',/previewThemeVersionId/.test(editor)&&/STORE THEME PREVIEW/.test(editor)&&/>Preview<\\//.test(editor)],
+ ['theme preview is separate from applying, saving and publishing',/Preview only\\. Installing will not publish/.test(editor)&&/applyInstalledThemeLayout/.test(editor)&&/save_seller_storefront_draft/.test(editor)&&/publish_seller_storefront/.test(editor)],
+]) {assert.ok(ok,name);console.log('PASS',name);}
 console.log('Theme marketplace installation audit passed.');
