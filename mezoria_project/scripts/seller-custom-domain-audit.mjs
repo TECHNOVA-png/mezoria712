@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const migration=readFileSync(new URL('../../supabase/migrations/20261225583000_seller_custom_domains.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../../supabase/migrations/20261225584000_seller_custom_domains.sql',import.meta.url),'utf8');
 const edge=readFileSync(new URL('../../supabase/functions/verify-seller-store-domain/index.ts',import.meta.url),'utf8');
 const page=readFileSync(new URL('../src/pages/Studio/SellerDomainSettings.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
