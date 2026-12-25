@@ -170,10 +170,12 @@ end;
 $$;
 
 revoke all on function public.request_seller_store_domain(uuid,text) from public,anon;
-revoke all on function public.get_seller_store_domain_challenge(uuid) from public,anon;\nrevoke all on function public.remove_seller_store_domain(uuid) from public,anon;
+revoke all on function public.get_seller_store_domain_challenge(uuid) from public,anon;
+revoke all on function public.remove_seller_store_domain(uuid) from public,anon;
 revoke all on function public.activate_seller_store_domain(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.request_seller_store_domain(uuid,text) to authenticated;
-grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated;\ngrant execute on function public.remove_seller_store_domain(uuid) to authenticated;
+grant execute on function public.get_seller_store_domain_challenge(uuid) to authenticated;
+grant execute on function public.remove_seller_store_domain(uuid) to authenticated;
 grant execute on function public.activate_seller_store_domain(uuid,boolean) to service_role;
 
 comment on table public.seller_store_domains is
