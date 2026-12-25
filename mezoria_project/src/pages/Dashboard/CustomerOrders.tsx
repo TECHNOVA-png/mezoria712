@@ -35,6 +35,7 @@ export function CustomerOrders(){
    if(!active||error||!user)return;
    channel=supabase.channel('customer-orders-live-'+user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'user_id=eq.'+user.id},()=>{if(active)void load();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'refund_requests',filter:'user_id=eq.'+user.id},()=>{if(active)void load();})
     .subscribe();
   })();
   return()=>{active=false;if(channel)void supabase?.removeChannel(channel);};
