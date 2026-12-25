@@ -100,7 +100,7 @@ export function ThemeMarketPreview() {
     </section>
     <section className="content-section">
       <label style={{display:'grid',gap:6,maxWidth:520,marginBottom:16}}>Search theme concepts<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search by name, style or feature" aria-label="Search theme concepts"/></label>
-      <p style={{...muted,marginBottom:12}}>{visible.length} {visible.length===1?'concept':'concepts'} shown · preview only</p>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}><p style={{...muted,margin:0}}>{visible.length} {visible.length===1?'concept':'concepts'} shown · preview only</p>{(search||category!=='All')&&<button type="button" className="small-button" onClick={()=>{setSearch('');setCategory('All');setSelected('atelier');}}>Clear filters</button>}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }} aria-label="Filter theme concepts">
         {categories.map(item => <button type="button" key={item} className="small-button" aria-pressed={category === item} onClick={() => { setCategory(item); const first = item === 'All' ? themeConcepts[0] : themeConcepts.find(theme => theme.category === item); if (first) setSelected(first.id); }} style={{ background: category === item ? '#4B1024' : '#fffaf4', color: category === item ? '#F5EBDD' : '#4B1024' }}>{item}</button>)}
       </div>
