@@ -50,6 +50,7 @@ export function SellerStorefrontEditor() {
   const [marketplaceVersions,setMarketplaceVersions] = useState<MarketplaceThemeVersion[]>([]);
   const [activeTheme,setActiveTheme] = useState<{theme_id:string;theme_version_id:string;installed_at:string}|null>(null);
   const [themeError,setThemeError] = useState('');
+  const [previewThemeVersionId,setPreviewThemeVersionId] = useState<string|null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -253,12 +254,34 @@ export function SellerStorefrontEditor() {
           {marketplaceThemes.length===0&&!themeError&&<small>No approved theme listings yet. The marketplace will show themes after editorial review.</small>}
           {marketplaceThemes.map(theme=>{
             const versionsForTheme=marketplaceVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);
-            return <div key={theme.id} style={{border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:10,display:'grid',gap:6}}>
+            return <div key={theme.id} style={{border:'1px solid rgba(75,16,36,.12)',borderRadius:10,padding:10,display:'grid',gap:8}}>
               <strong>{theme.title}</strong><small>{theme.category} · {theme.description||'Curated storefront theme'}</small>
               {versionsForTheme.length?versionsForTheme.map(version=><div key={version.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
                 <small>v{version.version}{version.changelog?' · '+version.changelog:''}</small>
-                <button type="button" className="small-button" disabled={busy||activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id} onClick={()=>void installTheme(theme,version)}>{activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id?'Installed':'Install version'}</button>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                  <button type="button" className="small-button" aria-pressed={previewThemeVersionId===version.id} onClick={()=>setPreviewThemeVersionId(current=>current===version.id?null:version.id)}>{previewThemeVersionId===version.id?'Hide preview':'Preview'}</button>
+                  <button type="button" className="small-button" disabled={busy||activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id} onClick={()=>void installTheme(theme,version)}>{activeTheme?.theme_id===theme.id&&activeTheme?.theme_version_id===version.id?'Installed':'Install version'}</button>
+                </div>
               </div>):<small>No compatible published versions.</small>}
+              {versionsForTheme.filter(version=>version.id===previewThemeVersionId).map(version=>{
+                const sections=Array.isArray(version.manifest?.sections)?version.manifest.sections:[];
+                const rawTheme=version.manifest?.theme&&typeof version.manifest.theme==='object'?version.manifest.theme as Record<string,unknown>:{};
+                const accent=typeof rawTheme.accent==='string'&&colour(rawTheme.accent)?rawTheme.accent:'#4B1024';
+                const background=typeof rawTheme.background==='string'&&colour(rawTheme.background)?rawTheme.background:'#F5EBDD';
+                const foreground=typeof rawTheme.text==='string'&&colour(rawTheme.text)?rawTheme.text:'#10090D';
+                return <div key={version.id} aria-label={'Preview of '+theme.title+' version '+version.version} style={{border:'1px solid rgba(75,16,36,.16)',borderRadius:12,overflow:'hidden',background,color:foreground}}>
+                  <div style={{background:accent,color:'#fff',padding:'12px 14px'}}><small style={{letterSpacing:1.5}}>STORE THEME PREVIEW · v{version.version}</small><strong style={{display:'block',fontSize:20,marginTop:5}}>{theme.title}</strong></div>
+                  <div style={{padding:12,display:'grid',gap:8}}>
+                    {sections.map((section,index)=><article key={section.id||index} style={{padding:12,borderRadius:9,border:'1px solid rgba(75,16,36,.12)',background:'rgba(255,255,255,.62)'}}>
+                      <small style={{textTransform:'uppercase',letterSpacing:1}}>{section.kind||'section'}</small>
+                      <strong style={{display:'block',fontSize:16,margin:'4px 0'}}>{section.title||'Untitled section'}</strong>
+                      <p style={{margin:0,fontSize:13,lineHeight:1.5}}>{section.body||''}</p>
+                    </article>)}
+                    {sections.length===0&&<small>This release has no previewable sections.</small>}
+                    <small>Preview only. Installing will not publish or replace your saved storefront until you apply, save and publish changes.</small>
+                  </div>
+                </div>;
+              })}
             </div>;
           })}
         </section>
