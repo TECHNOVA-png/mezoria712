@@ -91,7 +91,9 @@ create policy "Admins read seller store events" on public.seller_store_events fo
 using ((select private.is_admin()));
 
 revoke all on public.seller_stores, public.seller_store_memberships, public.seller_store_invitations, public.seller_store_events from public, anon, authenticated;
-grant select on public.seller_stores, public.seller_store_memberships, public.seller_store_invitations, public.seller_store_events to authenticated;
+grant select on public.seller_stores, public.seller_store_memberships, public.seller_store_events to authenticated;
+grant select (id, store_id, email, role, status, expires_at, created_by, accepted_by, accepted_at, created_at)
+  on public.seller_store_invitations to authenticated;
 grant all on public.seller_stores, public.seller_store_memberships, public.seller_store_invitations, public.seller_store_events to service_role;
 
 comment on table public.seller_stores is 'Third-party seller storefront identity; separate from first-party MÉZORIA commerce.';
