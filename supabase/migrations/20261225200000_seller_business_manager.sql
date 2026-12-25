@@ -1193,7 +1193,7 @@ end; $$;
 
 create or replace function public.get_seller_business_summary(p_store_id uuid,p_from timestamptz default now()-interval '30 days',p_to timestamptz default now())
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_actor uuid:=auth.uid();v_rows jsonb;
+declare v_actor uuid:=auth.uid();v_rows jsonb;v_daily jsonb;v_top_products jsonb;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
  if p_from is null or p_to is null or p_from>=p_to or p_to-p_from>interval '366 days' then raise exception 'Choose a valid reporting period up to 366 days' using errcode='22023';end if;
@@ -1221,7 +1221,29 @@ begin
  )
  select coalesce(jsonb_agg(jsonb_build_object('currency',currency,'revenue',revenue,'cost_of_goods',cogs,'gross_profit',revenue-cogs,'expenses',expenses,'platform_fees',platform_fees,'net_profit',revenue-cogs-expenses-platform_fees,'unknown_cost_revenue',unknown_cost_revenue,'profit_complete',unknown_cost_revenue=0)),'[]'::jsonb)
  into v_rows from combined;
- return jsonb_build_object('store_id',p_store_id,'from',p_from,'to',p_to,'currencies',v_rows);
+ select coalesce(jsonb_agg(jsonb_build_object('day',day,'currency',currency,'revenue',revenue) order by day desc),'[]'::jsonb)
+ into v_daily from (
+  select day,currency,sum(revenue) revenue from (
+   select o.created_at::date day,o.currency,o.subtotal-o.discount_total revenue
+   from public.seller_store_orders o where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
+   union all
+   select s.created_at::date day,s.currency,s.subtotal-s.discount_total revenue
+   from public.seller_store_pos_sales s where s.store_id=p_store_id and s.status='paid' and s.created_at>=p_from and s.created_at<p_to
+  ) daily_rows group by day,currency
+ ) daily_totals;
+ select coalesce(jsonb_agg(jsonb_build_object('title',title,'currency',currency,'quantity',quantity,'revenue',revenue) order by quantity desc),'[]'::jsonb)
+ into v_top_products from (
+  select title,currency,sum(quantity)::integer quantity,sum(revenue) revenue from (
+   select coalesce(i.product_snapshot->>'title','Product') title,o.currency,i.quantity,i.line_total revenue
+   from public.seller_store_order_items i join public.seller_store_orders o on o.id=i.order_id
+   where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
+   union all
+   select coalesce(i.product_snapshot->>'title','Product') title,s.currency,i.quantity,i.line_total revenue
+   from public.seller_store_pos_sale_items i join public.seller_store_pos_sales s on s.id=i.sale_id
+   where s.store_id=p_store_id and s.status='paid' and s.created_at>=p_from and s.created_at<p_to
+  ) product_rows group by title,currency order by sum(quantity) desc limit 10
+ ) best_sellers;
+ return jsonb_build_object('store_id',p_store_id,'from',p_from,'to',p_to,'currencies',v_rows,'daily_sales',v_daily,'top_products',v_top_products);
 end; $$;
 
 revoke all on function public.adjust_seller_store_stock(uuid,uuid,integer,numeric,integer,text,text,text) from public,anon;
