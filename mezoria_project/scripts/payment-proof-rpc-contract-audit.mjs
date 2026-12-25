@@ -4,7 +4,7 @@ const edge=fs.readFileSync(new URL('../../supabase/functions/submit-payment-proo
 const checks=[
  ['payment proof uses the atomic database RPC',edge.includes('rpc("submit_payment_proof_atomic"')],
  ['payment proof passes the protected four-argument RPC contract',edge.includes('p_order_id: orderId')&&edge.includes('p_proof_path: proofPath')&&edge.includes('p_reference: reference')&&edge.includes('p_user_id: user.id')],
- ['payment proof does not pass an unsupported user-id argument',!edge.includes('p_user_id: user.id')],
+ ['payment proof passes the authenticated user identity required by the protected RPC',edge.includes('p_user_id: user.id')],
  ['payment proof authenticates the caller before RPC',edge.includes('auth.getUser(token)')],
  ['payment proof verifies the private file before state mutation',edge.includes('matchesProofSignature(proofBlob')],
  ['payment proof keeps the order and payment update atomic',edge.includes('submit_payment_proof_atomic')]
