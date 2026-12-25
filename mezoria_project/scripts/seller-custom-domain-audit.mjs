@@ -33,6 +33,7 @@ const checks=[
  ['custom host wrapper resolves domain on page load',host.includes("resolve-seller-store-domain")&&host.includes("window.location.hostname")],
  ['platform deployment hosts keep the main MÉZORIA app',host.includes(".vercel.app")&&host.includes(".netlify.app")&&host.includes("mezoria.com")],
  ['custom host wrapper maps root, collection and page routes',host.includes("domainPage={page}")&&host.includes("domainCollectionSlug={collection}")],
+ ['custom-domain checkout uses the seller checkout workflow',host.includes("parts[0]==='checkout'")&&host.includes('<SellerStoreBuyerCheckout storeSlug={slug}/>')&&storefront.includes("const checkoutPath=domainSlug?'/checkout':'/store/'+store.slug")],
  ['custom storefront navigation stays on the seller domain',storefront.includes("const storeBasePath=domainSlug?'':'/s/'+store.slug")&&storefront.includes("storeBasePath+'/collections/'")],
  ['seller domain page exposes DNS challenge details',/record_name/.test(page)&&/record_value/.test(page)],
  ['seller domain page can recheck and remove claims',/verify-seller-store-domain/.test(page)&&/remove_seller_store_domain/.test(page)],
