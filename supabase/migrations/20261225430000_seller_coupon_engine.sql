@@ -148,7 +148,8 @@ begin
      or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'region',''))) not between 2 and 100
      or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'country',''))) not between 2 and 80
      or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_shipping_snapshot->>'postal_code',''))) > 30
-     or coalesce(p_shipping_snapshot->>'country_code','') !~ '^[A-Z]{2}
+     or pg_catalog.char_length(coalesce(p_shipping_snapshot->>'country_code','')) <> 2
+     or coalesce(p_shipping_snapshot->>'country_code','') !~ '^[A-Z][A-Z]' then
     raise exception 'Complete valid delivery details are required' using errcode = '22023';
   end if;
   if p_payment_method is null or p_payment_method not in ('manual_bank','manual_wallet') then
