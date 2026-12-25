@@ -54,7 +54,7 @@ export function getPageMetadata(pathname: string): PageMetadata {
     const slug = path.split('/')[2] || '';
     return { ...defaults, title: `${titleFromSlug(slug)} | ${brand}`, description: `Discover ${titleFromSlug(slug)} from MÉZORIA. Explore product details and purchase information.` };
   }
-  if (/^\\/academy\\/[^/]+$/.test(path)) {
+  if (path.startsWith('/academy/') && !path.endsWith('/enrol')) {
     const slug = path.split('/')[2] || '';
     return { ...defaults, title: `${titleFromSlug(slug)} Course | MÉZORIA Academy`, description: `Explore the ${titleFromSlug(slug)} course at MÉZORIA Academy, including course information and learning details.` };
   }
