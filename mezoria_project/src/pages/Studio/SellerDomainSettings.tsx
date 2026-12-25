@@ -44,6 +44,12 @@ export function SellerDomainSettings(){
   }catch(error){setNotice(error instanceof Error?error.message:'Could not request this domain.');}
   finally{setBusy(false);}
  }
+ async function showChallenge(id:string){
+  if(!supabase)return;setBusy(true);setNotice('');
+  try{const {data,error}=await supabase.rpc('get_seller_store_domain_challenge',{p_domain_id:id});if(error)throw error;if(!data?.record_name||!data?.record_value)throw new Error('DNS instructions are not available for this request.');setChallenge(data as Challenge);setNotice('DNS instructions loaded.');}
+  catch(error){setNotice(error instanceof Error?error.message:'Could not load DNS instructions.');}
+  finally{setBusy(false);}
+ }
  async function verifyDomain(id:string){
   if(!supabase)return;setBusy(true);setNotice('');
   try{
@@ -88,7 +94,7 @@ export function SellerDomainSettings(){
    <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}><h2>Your domains</h2><button type="button" className="small-button" onClick={()=>void refresh()} disabled={busy}>Refresh</button></div>
    {domains.length===0?<p>No custom domains have been requested yet.</p>:<div style={{display:'grid',gap:12}}>{domains.map(item=><article key={item.id} style={{borderTop:'1px solid var(--border-color,rgba(75,16,36,.15))',paddingTop:14}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}><div><strong>{item.domain}</strong><p style={{margin:'5px 0'}}>{statusLabel[item.status]}{item.is_primary?' · Primary':''}</p></div>
-     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{item.status==='pending_verification'&&<button type="button" className="small-button" disabled={busy} onClick={()=>void verifyDomain(item.id)}>Check DNS</button>}{item.status!=='removed'&&<button type="button" className="small-button" disabled={busy} onClick={()=>void removeDomain(item.id)}>Remove</button>}</div>
+     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{item.status==='pending_verification'&&<><button type="button" className="small-button" disabled={busy} onClick={()=>void showChallenge(item.id)}>Show DNS record</button><button type="button" className="small-button" disabled={busy} onClick={()=>void verifyDomain(item.id)}>Check DNS</button></>}{item.status!=='removed'&&<button type="button" className="small-button" disabled={busy} onClick={()=>void removeDomain(item.id)}>Remove</button>}</div>
     </div>
     {item.status==='verified'&&<p><small>Ownership is verified. MÉZORIA still needs to provision host routing and SSL before this domain can go live.</small></p>}
     {item.status==='active'&&<p><small>Domain is activated by the platform host.</small></p>}
