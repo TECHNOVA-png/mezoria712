@@ -128,7 +128,6 @@ Deno.serve(withCors(async (req: Request) => {
       p_order_id: orderId,
       p_proof_path: proofPath,
       p_reference: reference,
-      p_user_id: user.id,
     });
     if (error) {
       const status = error.code === "28000" ? 401 :
