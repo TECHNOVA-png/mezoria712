@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const migration=readFileSync(new URL('../../supabase/migrations/20261225140000_seller_storefront_version_history.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../../supabase/migrations/20261225570000_seller_storefront_version_history.sql',import.meta.url),'utf8');
 const ui=readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx',import.meta.url),'utf8');
 const checks=[
  ['version snapshots are tenant scoped',migration.includes('store_id uuid not null references public.seller_stores')],
