@@ -147,6 +147,9 @@ jobs:
       - name: Seller return request and refund workflow audit
         working-directory: mezoria_project
         run: npm run audit:seller-returns
+      - name: Seller order notifications audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-notifications
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
