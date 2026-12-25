@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type Store={id:string;name:string;slug:string};
 type Theme={accent:string;background:string;text:string};
-type Section={id:string;kind:'hero'|'text'|'products'|'banner';title:string;body:string;imageUrl?:string};
+type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard'|'about'|'faq'|'contact';title:string;body:string;imageUrl?:string};
 type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
 
@@ -96,9 +96,9 @@ export function SellerPublicStorefront(){
   </header>
   <div style={{maxWidth:1180,margin:'0 auto',padding:'0 22px'}}>
    {config.sections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
-    <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.kind}</small>
+    <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.layout||section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
-    <p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>
+    {section.layout==='faq'?<div style={{maxWidth:760,display:'grid',gap:10,marginTop:18}}>{section.body.split('\\n').filter(line=>line.trim()).map((line,index)=>{const split=line.indexOf('|');const question=split>=0?line.slice(0,split).trim():line.trim();const answer=split>=0?line.slice(split+1).trim():'';return <details key={index} style={{border:'1px solid currentColor',borderRadius:12,padding:14}}><summary style={{cursor:'pointer',fontWeight:600}}>{question}</summary>{answer&&<p style={{lineHeight:1.7,marginBottom:0,whiteSpace:'pre-wrap'}}>{answer}</p>}</details>;})}</div>:<p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>}
     {safeImage(section.imageUrl)&&<img src={safeImage(section.imageUrl)} alt={section.title||'Storefront section image'} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:980,maxHeight:560,objectFit:'cover',borderRadius:16,marginTop:22}}/>}
     {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
      {products.length?products.map(product=><article key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14}}>
