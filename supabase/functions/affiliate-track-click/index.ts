@@ -17,21 +17,28 @@ const clean = (value: unknown, max: number): string | null => {
 Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const contentLength = Number(req.headers.get("content-length") || "0");
-  if (Number.isFinite(contentLength) && contentLength > 4096) return json({ error: "Tracking request is too large." }, 413);
   if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
     return json({ error: "Content-Type must be application/json." }, 415);
   }
 
   try {
+    // Enforce the limit on the actual body, not only the optional Content-Length header.
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) return json({ error: "Tracking request is too large." }, 413);
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json({ error: "Affiliate tracking is not configured." }, 503);
 
-    const body = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400);
-    const referralCode = clean(body.referral_code, 64);
-    if (!referralCode || referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "A JSON object is required." }, 400);
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "A valid JSON object is required." }, 400);
+    }
+    const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim() : "";
+    if (referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
       return json({ error: "A valid referral code is required." }, 400);
     }
 
