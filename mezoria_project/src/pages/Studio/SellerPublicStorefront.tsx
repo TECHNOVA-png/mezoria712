@@ -8,6 +8,7 @@ type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard
 type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string}};
 type PublicCollection={id:string;published_title:string;published_slug:string;published_description:string;published_product_ids:string[]};
 type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
+type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string}[]};status:string};
 
 export function SellerPublicStorefront(){
  const {slug='',page='',collectionSlug=''}=useParams();
@@ -16,6 +17,7 @@ export function SellerPublicStorefront(){
  const [products,setProducts]=useState<Product[]>([]);
  const [collections,setCollections]=useState<PublicCollection[]>([]);
  const [activeCollection,setActiveCollection]=useState<PublicCollection|null>(null);
+ const [customPage,setCustomPage]=useState<CustomPage|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  useEffect(()=>{
@@ -31,18 +33,19 @@ export function SellerPublicStorefront(){
     const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,published_title,published_slug,published_description,published_product_ids').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(collectionError)throw collectionError;
     const collectionList=(collectionData||[]) as PublicCollection[];
+    const builtInPages=['about','faq','contact'];let loadedCustomPage:CustomPage|null=null;if(page&&!builtInPages.includes(page.toLowerCase())){const {data:pageData,error:pageError}=await supabase.from('seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('slug',page).eq('status','published').maybeSingle();if(pageError)throw pageError;if(!pageData)throw new Error('This store page is not available.');loadedCustomPage=pageData as CustomPage;}
     const chosenCollection=collectionSlug?collectionList.find(item=>item.published_slug===collectionSlug):null;
     if(collectionSlug&&!chosenCollection)throw new Error('This collection is not available.');
     let productQuery=supabase.from('seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(chosenCollection)productQuery=productQuery.in('id',chosenCollection.published_product_ids.length?chosenCollection.published_product_ids:['00000000-0000-0000-0000-000000000000']);
     const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
-    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);}
+    if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);setCustomPage(loadedCustomPage);}
    }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Storefront could not be loaded.');}
    finally{if(active)setLoading(false);}
   }
   void load();return()=>{active=false};
- },[slug,collectionSlug]);
+ },[slug,collectionSlug,page]);
  useEffect(()=>{
   if(!store||!config)return;
   const script=document.createElement('script');
@@ -75,9 +78,9 @@ export function SellerPublicStorefront(){
  },[store,config,products]);
  useEffect(()=>{
   if(!store||!config)return;
-  const title=activeCollection?activeCollection.published_title+' | '+store.name:(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
+  const title=customPage?customPage.title+' | '+store.name:activeCollection?activeCollection.published_title+' | '+store.name:(config.seo?.title||'').trim()||store.name+' | MÉZORIA';
   const fallback=(config.sections.find(section=>section.kind==='hero')?.body||config.sections[0]?.body||'Explore this independent storefront powered by MÉZORIA.').replace(/\s+/g,' ').trim().slice(0,160);
-  const description=activeCollection?(activeCollection.published_description||'Explore '+activeCollection.published_title+' at '+store.name+'.').slice(0,160):(config.seo?.description||'').trim()||fallback;
+  const description=customPage?(customPage.meta_description||'Explore '+customPage.title+' at '+store.name+'.').slice(0,160):activeCollection?(activeCollection.published_description||'Explore '+activeCollection.published_title+' at '+store.name+'.').slice(0,160):(config.seo?.description||'').trim()||fallback;
   document.title=title;
   const setMeta=(selector:string,attribute:string,key:string,value:string)=>{
    let element=document.head.querySelector<HTMLMetaElement>(selector);
@@ -91,7 +94,7 @@ export function SellerPublicStorefront(){
   let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}
   canonical.href=window.location.origin+window.location.pathname;
- },[store,config,activeCollection]);
+ },[store,config,activeCollection,customPage]);
  if(loading)return <main className="content-section"><p>Loading storefront…</p></main>;
  if(error||!store||!config)return <main className="content-section"><div className="page-intro"><span className="eyebrow">MÉZORIA STOREFRONT</span><h1>Store unavailable.</h1><p>{error||'This storefront is not currently public.'}</p><Link to="/website-builder">Explore MÉZORIA Website Studio</Link></div></main>;
  const theme=config.theme;
@@ -99,7 +102,7 @@ export function SellerPublicStorefront(){
  const requestedLayout=pageLayouts[page.toLowerCase()];
  const pageSections=requestedLayout?config.sections.filter(section=>section.layout===requestedLayout):config.sections;
  const isPageRoute=Boolean(page);
- const pageMissing=(isPageRoute&&(!requestedLayout||pageSections.length===0))||(Boolean(collectionSlug)&&!activeCollection);
+ const pageMissing=(isPageRoute&&(!requestedLayout||pageSections.length===0)&&!customPage)||(Boolean(collectionSlug)&&!activeCollection);
  const pageSlug=(section:Section)=>section.layout&&['about','faq','contact'].includes(section.layout)?section.layout:'';
  const safeImage=(value?:string)=>{if(!value||value.length>2048)return '';try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.toString():'';}catch{return '';}};
  if(pageMissing)return <main style={{background:theme.background,color:theme.text,minHeight:'70vh',padding:32}}><div style={{maxWidth:900,margin:'0 auto'}}><p>This store page is not available.</p><Link to={'/s/'+store.slug}>Return to storefront</Link></div></main>;
@@ -115,10 +118,10 @@ export function SellerPublicStorefront(){
    {isPageRoute&&<p style={{paddingTop:18}}><Link to={'/s/'+store.slug} style={{color:theme.accent}}>← Back to {store.name}</Link></p>}
    {!isPageRoute&&collections.length>0&&<nav aria-label="Product collections" style={{display:'flex',gap:10,flexWrap:'wrap',padding:'18px 0'}}>{collections.map(item=><Link key={item.id} to={'/s/'+store.slug+'/collections/'+encodeURIComponent(item.published_slug)} style={{color:theme.accent,border:'1px solid currentColor',borderRadius:999,padding:'8px 13px',textDecoration:'none'}}>{item.published_title}</Link>)}</nav>}
    {activeCollection&&<header style={{padding:'28px 0',borderBottom:'1px solid currentColor'}}><small style={{letterSpacing:2}}>COLLECTION</small><h1 style={{fontFamily:'Georgia,serif',fontSize:'clamp(30px,5vw,48px)'}}>{activeCollection.published_title}</h1><p>{activeCollection.published_description}</p></header>}
-   {pageSections.map(section=><section id={section.id} key={section.id} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
-    <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{section.layout||section.kind}</small>
+   {(customPage?customPage.content.sections:pageSections).map((section,index)=><section id={'id' in section&&section.id?section.id:'custom-page-section-'+index} key={'id' in section&&section.id?section.id:index} style={{scrollMarginTop:24,padding:'clamp(32px,7vw,76px) 0',borderBottom:'1px solid currentColor'}}>
+    <small style={{color:theme.accent,letterSpacing:2,textTransform:'uppercase'}}>{'layout' in section&&section.layout?section.layout:section.kind}</small>
     <h1 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?'clamp(34px,6vw,64px)':'clamp(25px,4vw,40px)',maxWidth:850,lineHeight:1.12,margin:'14px 0'}}>{section.title}</h1>
-    {section.layout==='faq'?<div style={{maxWidth:760,display:'grid',gap:10,marginTop:18}}>{section.body.split('\n').filter(line=>line.trim()).map((line,index)=>{const split=line.indexOf('|');const question=split>=0?line.slice(0,split).trim():line.trim();const answer=split>=0?line.slice(split+1).trim():'';return <details key={index} style={{border:'1px solid currentColor',borderRadius:12,padding:14}}><summary style={{cursor:'pointer',fontWeight:600}}>{question}</summary>{answer&&<p style={{lineHeight:1.7,marginBottom:0,whiteSpace:'pre-wrap'}}>{answer}</p>}</details>;})}</div>:<p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>}
+    {section.kind==='faq'||('layout' in section&&section.layout==='faq')?<div style={{maxWidth:760,display:'grid',gap:10,marginTop:18}}>{section.body.split('\n').filter(line=>line.trim()).map((line,index)=>{const split=line.indexOf('|');const question=split>=0?line.slice(0,split).trim():line.trim();const answer=split>=0?line.slice(split+1).trim():'';return <details key={index} style={{border:'1px solid currentColor',borderRadius:12,padding:14}}><summary style={{cursor:'pointer',fontWeight:600}}>{question}</summary>{answer&&<p style={{lineHeight:1.7,marginBottom:0,whiteSpace:'pre-wrap'}}>{answer}</p>}</details>;})}</div>:<p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>}
     {safeImage(section.imageUrl)&&<img src={safeImage(section.imageUrl)} alt={section.title||'Storefront section image'} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:980,maxHeight:560,objectFit:'cover',borderRadius:16,marginTop:22}}/>}
     {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
      {products.length?products.map(product=><article key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14}}>
