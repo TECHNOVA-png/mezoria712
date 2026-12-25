@@ -4,7 +4,7 @@ const root=new URL('../../',import.meta.url);
 const sql=readFileSync(new URL('supabase/migrations/20261225450000_seller_store_variant_checkout.sql',root),'utf8');
 const ui=readFileSync(new URL('mezoria_project/src/pages/Studio/SellerStoreBuyerCheckout.tsx',root),'utf8');
 const checks=[
- ['Variant checkout migration has one complete SQL function',/create or replace function public.create_seller_store_order/.test(sql)&&(sql.match(/\$\$/g)||[]).length===4&&sql.trimEnd().endsWith('$$;')],
+ ['Variant checkout migration has one complete SQL function',/create or replace function public.create_seller_store_order/.test(sql)&&(sql.match(/\$\$/g)||[]).length===4&&(sql.match(/create or replace function/g)||[]).length===2&&sql.trimEnd().endsWith('to authenticated;')],
  ['Order items preserve SKU identity and option snapshots',/add column if not exists variant_id/.test(sql)&&/add column if not exists variant_snapshot/.test(sql)],
  ['Inventory reservations are independently keyed by SKU',/add column if not exists variant_id uuid references public.seller_store_product_variants/.test(sql)&&/seller_store_inventory_reservations_product_variant_order_uidx/.test(sql)],
  ['Checkout rejects duplicate product and SKU lines, but allows distinct variants',/group by x\.value->>'product_id',coalesce\(x\.value->>'variant_id',''\)/.test(sql)],
