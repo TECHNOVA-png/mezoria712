@@ -44,7 +44,20 @@ const routes: Array<{ pattern: RegExp; metadata: PageMetadata }> = [
 ];
 
 function titleFromSlug(slug: string): string {
-  return slug.split('-').filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  let readableSlug = slug;
+  try {
+    readableSlug = decodeURIComponent(slug);
+  } catch {
+    // Keep the original slug when a URL contains malformed percent-encoding.
+  }
+
+  return readableSlug
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 export function getPageMetadata(pathname: string): PageMetadata {
