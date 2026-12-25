@@ -4,12 +4,14 @@ import { supabase } from '../../config/supabase';
 
 type SectionKind = 'hero' | 'text' | 'products' | 'banner';
 type StoreSection = { id: string; kind: SectionKind; title: string; body: string; imageUrl?: string };
-type StoreNavItem = { id: string; label: string; target: string };\ntype StoreSeo = { title: string; description: string };
+type StoreNavItem = { id: string; label: string; target: string };
+type StoreSeo = { title: string; description: string };
 type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[]; navigation?: StoreNavItem[]; seo?: StoreSeo };
 type StoreRecord = { id: string; name: string; slug: string; status: string };
 type StorefrontVersion = { id: string; version_number: number; created_at: string };
 const initialConfig: StorefrontConfig = {
-  version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },\n  seo: { title: '', description: '' },
+  version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
+  seo: { title: '', description: '' },
   navigation: [{ id: 'nav-home', label: 'Home', target: 'hero-1' }, { id: 'nav-collection', label: 'Collection', target: 'collection-1' }],
   sections: [
     { id: 'hero-1', kind: 'hero', title: 'A store with your point of view.', body: 'Introduce your brand and the products you care about.' },
@@ -114,7 +116,8 @@ export function SellerStorefrontEditor() {
     if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
     if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
     const nav=config.navigation||[];
-    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}\n    if((config.seo?.title||'').length>60||(config.seo?.description||'').length>160){setError('SEO title is limited to 60 characters and description to 160 characters.');return;}
+    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
+    if((config.seo?.title||'').length>60||(config.seo?.description||'').length>160){setError('SEO title is limited to 60 characters and description to 160 characters.');return;}
     for(const section of config.sections){
       const image=section.imageUrl?.trim();
       if(image){
