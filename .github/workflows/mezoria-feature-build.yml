@@ -130,6 +130,9 @@ jobs:
       - name: Seller storefront security and editor audit
         working-directory: mezoria_project
         run: npm run audit:seller-storefront
+      - name: Seller custom-domain and host-routing audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-custom-domains
       - name: Seller storefront version history audit
         working-directory: mezoria_project
         run: npm run audit:seller-storefront-history
