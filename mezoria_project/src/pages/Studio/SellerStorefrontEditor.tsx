@@ -1,0 +1,162 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+
+type SectionKind = 'hero' | 'text' | 'products' | 'banner';
+type StoreSection = { id: string; kind: SectionKind; title: string; body: string };
+type StorefrontConfig = { version: 1; theme: { accent: string; background: string; text: string }; sections: StoreSection[] };
+type StoreRecord = { id: string; name: string; slug: string; status: string };
+const initialConfig: StorefrontConfig = {
+  version: 1, theme: { accent: '#4B1024', background: '#F5EBDD', text: '#10090D' },
+  sections: [
+    { id: 'hero-1', kind: 'hero', title: 'A store with your point of view.', body: 'Introduce your brand and the products you care about.' },
+    { id: 'story-1', kind: 'text', title: 'Designed with intention', body: 'Tell visitors what makes your collection different.' },
+    { id: 'collection-1', kind: 'products', title: 'Featured collection', body: 'Your selected products will appear here.' },
+  ],
+};
+const kinds: SectionKind[] = ['hero','text','products','banner'];
+const colour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
+
+export function SellerStorefrontEditor() {
+  const { storeId = '' } = useParams();
+  const navigate = useNavigate();
+  const [store,setStore] = useState<StoreRecord|null>(null);
+  const [config,setConfig] = useState<StorefrontConfig>(initialConfig);
+  const [selected,setSelected] = useState('hero-1');
+  const [role,setRole] = useState('');
+  const [publishedAt,setPublishedAt] = useState<string|null>(null);
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
+    if (!storeId) { setError('A store ID is required.'); setLoading(false); return; }
+    setLoading(true); setError('');
+    try {
+      const {data:membership,error:membershipError}=await supabase.from('seller_store_memberships')
+        .select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();
+      if(membershipError) throw membershipError;
+      if(!membership) throw new Error('You do not have active access to this store.');
+      if(!['owner','manager','designer'].includes(membership.role)) throw new Error('Your store role cannot edit storefront design.');
+      const {data:storeData,error:storeError}=await supabase.from('seller_stores')
+        .select('id,name,slug,status').eq('id',storeId).maybeSingle();
+      if(storeError) throw storeError;
+      if(!storeData) throw new Error('Store not found or access is unavailable.');
+      if(['suspended','archived'].includes(storeData.status)) throw new Error('This store is not available for editing.');
+      const {data:configData,error:configError}=await supabase.from('seller_storefront_configs')
+        .select('draft_config,published_at').eq('store_id',storeId).maybeSingle();
+      if(configError) throw configError;
+      setStore(storeData as StoreRecord);setRole(membership.role);
+      setPublishedAt(configData?.published_at||null);
+      if(configData?.draft_config){
+        const saved=configData.draft_config as StorefrontConfig;
+        if(saved.version===1 && saved.theme && colour(saved.theme.accent) && colour(saved.theme.background) && colour(saved.theme.text) && Array.isArray(saved.sections) && saved.sections.length>=1 && saved.sections.length<=40 && saved.sections.every(section=>section && typeof section.id==='string' && kinds.includes(section.kind) && typeof section.title==='string' && typeof section.body==='string')){
+          setConfig(saved);setSelected(saved.sections[0]?.id||'');
+        }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
+      }
+    }catch(cause){setError(cause instanceof Error?cause.message:'Storefront editor could not load.');}
+    finally{setLoading(false);}
+  },[storeId]);
+
+  useEffect(()=>{void load();},[load]);
+  const active=useMemo(()=>config.sections.find(section=>section.id===selected)||config.sections[0],[config.sections,selected]);
+  const canPublish=role==='owner' && store?.status==='published';
+
+  function updateSection(patch:Partial<StoreSection>){
+    if(!active)return;
+    setConfig(current=>({...current,sections:current.sections.map(section=>section.id===active.id?{...section,...patch}:section)}));
+    setNotice('Unsaved changes. Save your draft before leaving.');
+  }
+  function addSection(kind:SectionKind){
+    if(config.sections.length>=40){setError('A storefront can contain up to 40 sections.');return;}
+    const id=kind+'-'+crypto.randomUUID().slice(0,8);
+    const defaults:Record<SectionKind,[string,string]>={hero:['Your brand headline','A short introduction to your store.'],text:['Tell your story','Share more about your brand.'],products:['Featured collection','Your selected products will appear here.'],banner:['A note for your visitors','Add an announcement or offer.']};
+    const [title,body]=defaults[kind];
+    setConfig(current=>({...current,sections:[...current.sections,{id,kind,title,body}]}));setSelected(id);setError('');setNotice('New section added. Save your draft to keep it.');
+  }
+  function moveSection(index:number,direction:-1|1){
+    setConfig(current=>{const next=[...current.sections];const target=index+direction;if(target<0||target>=next.length)return current;[next[index],next[target]]=[next[target],next[index]];return {...current,sections:next};});
+    setNotice('Section order changed. Save your draft to keep it.');
+  }
+  function removeSection(){
+    if(!active||config.sections.length===1){setError('Keep at least one section in your storefront.');return;}
+    const next=config.sections.filter(section=>section.id!==active.id);
+    setConfig(current=>({...current,sections:next}));setSelected(next[0].id);setNotice('Section removed. Save your draft to keep it.');
+  }
+  async function saveDraft(){
+    if(!supabase||!store||busy)return;
+    if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
+    if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
+    setBusy(true);setError('');setNotice('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('save_seller_storefront_draft',{p_store_id:store.id,p_config:config});
+      if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Draft was not saved.');
+      setNotice('Draft saved securely to your MÉZORIA seller account.');
+    }catch(cause){setError(cause instanceof Error?cause.message:'Draft could not be saved.');}
+    finally{setBusy(false);}
+  }
+  async function publish(){
+    if(!supabase||!store||busy||!canPublish)return;
+    if(!window.confirm('Publish the latest saved storefront draft? Visitors will see the saved version.'))return;
+    setBusy(true);setError('');setNotice('');
+    try{
+      const {data,error:rpcError}=await supabase.rpc('publish_seller_storefront',{p_store_id:store.id});
+      if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Storefront was not published.');
+      setPublishedAt(data.published_at||new Date().toISOString());setNotice('Your saved storefront draft is now published.');
+    }catch(cause){setError(cause instanceof Error?cause.message:'Storefront could not be published.');}
+    finally{setBusy(false);}
+  }
+
+  if(loading)return <main className="content-section"><p>Loading your storefront editor…</p></main>;
+  if(!store)return <main className="content-section"><div className="notice" role="alert">{error||'Store not available.'}</div><Link to="/seller-dashboard">Back to seller dashboard</Link></main>;
+  return <main className="content-section" style={{maxWidth:1240,margin:'0 auto',color:'#24151b'}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+      <div><span className="eyebrow">MÉZORIA / STOREFRONT EDITOR</span><h1 style={{margin:'8px 0'}}> {store.name}</h1><p style={{margin:0}}>/{store.slug} · {store.status.replaceAll('_',' ')}</p></div>
+      <Link className="small-button" to="/seller-dashboard">Back to stores</Link>
+    </div>
+    {error&&<p className="notice" role="alert">{error}</p>}
+    {notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
+    <div style={{display:'grid',gridTemplateColumns:'minmax(260px,340px) minmax(0,1fr)',gap:18,alignItems:'start',marginTop:20}}>
+      <aside style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:18,display:'grid',gap:12}}>
+        <strong>Page sections · {config.sections.length}/40</strong>
+        {config.sections.map((section,index)=><div key={section.id} style={{display:'flex',gap:6,alignItems:'center'}}>
+          <button type="button" className="small-button" aria-pressed={selected===section.id} onClick={()=>setSelected(section.id)} style={{flex:1,textAlign:'left',background:selected===section.id?'#4B1024':'#fff',color:selected===section.id?'#fff':'#4B1024'}}>{index+1}. {section.kind} · {section.title||'Untitled'}</button>
+          <button type="button" className="small-button" disabled={index===0} aria-label={'Move section '+(index+1)+' up'} onClick={()=>moveSection(index,-1)}>↑</button>
+          <button type="button" className="small-button" disabled={index===config.sections.length-1} aria-label={'Move section '+(index+1)+' down'} onClick={()=>moveSection(index,1)}>↓</button>
+        </div>)}
+        <strong>Add section</strong>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{kinds.map(kind=><button type="button" key={kind} className="small-button" disabled={config.sections.length>=40} onClick={()=>addSection(kind)}>+ {kind}</button>)}</div>
+        <button type="button" className="small-button" onClick={removeSection} disabled={config.sections.length===1}>Remove selected</button>
+        <hr/>
+        <strong>Brand colours</strong>
+        {(['accent','background','text'] as const).map(key=><label key={key} style={{display:'grid',gap:5,fontSize:13,textTransform:'capitalize'}}>{key}<input type="text" value={config.theme[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" onChange={event=>setConfig(current=>({...current,theme:{...current.theme,[key]:event.target.value}}))}/></label>)}
+        <small>Enter six-digit HEX values, e.g. #4B1024.</small>
+      </aside>
+      <div style={{display:'grid',gap:14,minWidth:0}}>
+        {active&&<article style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:20}}>
+          <span className="eyebrow">SECTION SETTINGS</span><h2>Edit section</h2>
+          <label style={{display:'grid',gap:6,marginTop:12}}>Heading<input value={active.title} maxLength={100} onChange={event=>updateSection({title:event.target.value})}/></label>
+          <label style={{display:'grid',gap:6,marginTop:12}}>Description<textarea rows={3} value={active.body} maxLength={500} onChange={event=>updateSection({body:event.target.value})}/></label>
+        </article>}
+        <article style={{background:config.theme.background,color:config.theme.text,borderRadius:18,padding:'clamp(20px,4vw,44px)',border:'1px solid rgba(0,0,0,.08)'}}>
+          <small style={{letterSpacing:2}}>STOREFRONT PREVIEW · {store.name.toUpperCase()}</small>
+          {config.sections.map(section=><section key={section.id} style={{padding:'28px 0',borderBottom:'1px solid currentColor',opacity:.94}}>
+            <small style={{color:config.theme.accent,textTransform:'uppercase',letterSpacing:2}}>{section.kind}</small>
+            <h2 style={{fontFamily:'Georgia,serif',fontSize:section.kind==='hero'?36:26,margin:'10px 0'}}>{section.title}</h2>
+            <p style={{lineHeight:1.7,maxWidth:620}}>{section.body}</p>
+            {section.kind==='products'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><span style={{border:'1px solid currentColor',padding:'9px 12px'}}>Product collection preview</span><span style={{border:'1px solid currentColor',padding:'9px 12px'}}>Product collection preview</span></div>}
+          </section>)}
+          <strong style={{display:'block',marginTop:18,color:config.theme.accent}}>Powered by MÉZORIA</strong>
+        </article>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+          <button type="button" className="pill-button" onClick={()=>void saveDraft()} disabled={busy}>{busy?'Saving…':'Save draft'}</button>
+          <button type="button" className="small-button" onClick={()=>void publish()} disabled={busy||!canPublish}>Publish saved draft</button>
+          {!canPublish&&<small>Publishing unlocks after store approval; only the owner can publish.</small>}
+        </div>
+        <small>{publishedAt?'Last published: '+new Date(publishedAt).toLocaleString():'This store has no published storefront snapshot yet.'} · Changes are drafts until the owner publishes.</small>
+      </div>
+    </div>
+  </main>;
+}
