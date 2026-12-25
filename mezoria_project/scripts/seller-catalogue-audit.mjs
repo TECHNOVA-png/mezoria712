@@ -6,7 +6,7 @@ const checks=[
 ['draft and published snapshots are separate',/draft_data jsonb not null[\s\S]*published_data jsonb/.test(sql)],
 ['public reads require published product and store',/status = 'published' and published_data is not null[\s\S]*s\.status = 'published'/.test(sql)],
 ['browser direct writes are revoked',/revoke all on public\.seller_store_products from public,anon,authenticated/.test(sql)],
-['product input is bounded and validated',/32768[\s\S]*title must contain 2 to 120[\s\S]*5000 characters/.test(sql)],
+['product input is bounded and validated',/32768[\s\S]*title must contain 2 to 120[\s\S]*5,000 characters/.test(sql)],
 ['slug and price are validated',/v_slug !~ '\^\[a-z0-9\]/.test(sql)&&/v_price <= 0/.test(sql)],
 ['only catalogue roles save drafts',/m\.role in \('owner','manager','catalog_editor'\)/.test(sql)],
 ['only owner and manager publish',/m\.role in \('owner','manager'\) and m\.is_active = true/.test(sql)],
