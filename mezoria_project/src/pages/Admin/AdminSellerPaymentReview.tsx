@@ -38,7 +38,7 @@ export function AdminSellerPaymentReview(){
   }catch(cause){setError(cause instanceof Error?cause.message:'Payment review failed.');}
   finally{setBusy(null);}
  }
- return <section className="glass-panel info-panel" style={{marginTop:24}}>
+ return <section className="glass-panel info-panel admin-seller-payment-review" style={{marginTop:24}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}><div><span className="eyebrow">SELLER MARKETPLACE</span><h2>Seller payment proof review</h2><p>Review private proof files before verifying payment. No automatic approval.</p></div><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||Boolean(busy)}>Refresh queue</button></div>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
   {loading?<p>Loading seller payment queue…</p>:proofs.length===0?<p>No seller payment proofs are waiting for review.</p>:<div style={{display:'grid',gap:14}}>
