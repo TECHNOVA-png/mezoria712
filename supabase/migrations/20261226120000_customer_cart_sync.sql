@@ -3,7 +3,7 @@
 create table if not exists public.customer_carts (
   user_id uuid primary key references auth.users(id) on delete cascade,
   items jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 100),
+    check (case when jsonb_typeof(items) = 'array' then jsonb_array_length(items) <= 100 else false end),
   updated_at timestamptz not null default now()
 );
 
