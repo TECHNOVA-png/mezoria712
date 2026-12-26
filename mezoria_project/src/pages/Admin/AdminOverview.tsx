@@ -110,13 +110,13 @@ export function AdminOverview() {
     ['Conversions · 30 days', stats.conversions30d],
   ];
 
-  return <section className="admin-module">
+  return <section className="admin-module admin-overview-module">
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <div><h2>Business overview</h2><p>Live totals and the latest 30-day activity from connected records.</p></div>
       <button type="button" className="small-button" onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh overview'}</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 12 }}>
+    <div className="admin-overview-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 12 }}>
       {cards.map(([label, value]) => <article key={label} className="glass-card" style={{ padding: 18, borderRadius: 16 }}>
         <span style={{ opacity: .7, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</span>
         <strong style={{ display: 'block', fontSize: 28, marginTop: 8 }}>{busy ? '—' : value.toLocaleString()}</strong>
