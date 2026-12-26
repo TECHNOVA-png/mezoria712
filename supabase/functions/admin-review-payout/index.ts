@@ -33,13 +33,25 @@ Deno.serve(withCors(async(req:Request)=>{
   }
   const allowed=action==="approve"?["requested"]:action==="reject"?["requested","approved"]:["approved"];
   if(!allowed.includes(payout.status))return json({error:"This payout is not in a reviewable state."},409);
-  const reviewedAt=new Date().toISOString();const reviewAudit={reviewed_by:auth.user.id,reviewed_at:reviewedAt};
-  const patch=action==="approve"?{status:"approved",admin_note:note||null,...reviewAudit}:action==="reject"?{status:"rejected",admin_note:note||null,...reviewAudit}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:reviewedAt,...reviewAudit};
-  const {data:updated,error:updateError}=await admin.from("affiliate_payouts").update(patch).eq("id",id).eq("status",payout.status).select("id,status,amount,currency,payout_reference,paid_at,admin_note").maybeSingle();
-  if(updateError){if(action==="mark_paid"&&updateError.code==="P0001")return json({error:"Database payout reconciliation blocked settlement. Refresh the payout and resolve any flagged commission."},409);return json({error:"Payout status could not be updated."},500);}if(!updated)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
+  const reviewedAt=new Date().toISOString();
+  let updated:any=null;
   if(action==="reject"){
-    const {error:releaseError}=await admin.from("affiliate_payout_commissions").delete().eq("payout_id",id);
-    if(releaseError)return json({error:"Payout was rejected, but its commission reservations need administrator reconciliation."},500);
+    const {data,error}=await admin.rpc("reject_affiliate_payout",{
+      p_payout_id:id,p_admin_user_id:auth.user.id,p_admin_note:note||null
+    });
+    if(error){
+      if(error.code==="P0001")return json({error:"Payout rejection could not be completed because its status changed or reservations need reconciliation. Refresh and retry."},409);
+      return json({error:"Payout rejection and commission release could not be completed atomically."},500);
+    }
+    updated=data;
+    if(!updated?.id||updated.status!=="rejected")return json({error:"Payout rejection returned an invalid result. Refresh the payout history."},500);
+  }else{
+    const reviewAudit={reviewed_by:auth.user.id,reviewed_at:reviewedAt};
+    const patch=action==="approve"?{status:"approved",admin_note:note||null,...reviewAudit}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:reviewedAt,...reviewAudit};
+    const {data,error}=await admin.from("affiliate_payouts").update(patch).eq("id",id).eq("status",payout.status).select("id,status,amount,currency,payout_reference,paid_at,admin_note").maybeSingle();
+    if(error){if(action==="mark_paid"&&error.code==="P0001")return json({error:"Database payout reconciliation blocked settlement. Refresh the payout and resolve any flagged commission."},409);return json({error:"Payout status could not be updated."},500);}
+    if(!data)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
+    updated=data;
   }
   return json({success:true,payout:updated,message:action==="mark_paid"?"Payout recorded as paid. No transfer was initiated by MÉZORIA.":"Payout request "+(action==="approve"?"approved":"rejected")+". No money was transferred."});
  }catch(error){console.error("Affiliate payout review failed:",error);return json({error:"Payout review could not be completed."},500);}
