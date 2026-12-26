@@ -1,0 +1,20 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const courseEdge = readFileSync(new URL('../../supabase/functions/create-course-order/index.ts', import.meta.url), 'utf8');
+const courseSql = readFileSync(new URL('../../supabase/migrations/20261225050000_atomic_course_checkout.sql', import.meta.url), 'utf8');
+const productEdge = readFileSync(new URL('../../supabase/functions/create-order/index.ts', import.meta.url), 'utf8');
+const checks = [
+  ['Academy international country requests remain explicitly blocked until the paired migration exists', courseEdge.includes('if (country !== "PK")') && courseEdge.includes('Course checkout is currently configured for Pakistan')],
+  ['Course RPC still limits methods to Pakistan manual-payment options', courseSql.includes("p_payment_provider not in ('jazzcash', 'easypaisa', 'bank_transfer')")],
+  ['Course RPC stores PKR and Pakistan country metadata rather than pretending USD is supported', courseSql.includes("'PKR', v_expected_total, 0, v_expected_total") && courseSql.includes("'country_code', 'PK'")],
+  ['Course checkout keeps manual proof and admin approval as separate steps', courseEdge.includes('status: "pending"') && !/status:\s*["']paid["']/.test(courseEdge)],
+  ['General digital checkout already supports Payoneer for international customers', productEdge.includes('pay.payoneer_enabled?["payoneer"]:[]') && productEdge.includes('const currency=country==="PK"?"PKR":"USD"')],
+  ['Physical products remain Pakistan-only in general checkout', productEdge.includes('country!=="PK"&&p.product_type==="physical"') && productEdge.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
+  ['International Academy sales must not be enabled by changing only the Edge Function', courseSql.includes('create or replace function public.create_course_order_atomic') && courseSql.includes('p_payment_provider not in')],
+];
+for (const [name, passed] of checks) {
+  assert.ok(passed, name);
+  console.log('PASS ' + name);
+}
+console.log('Academy international checkout safety gate passed: ' + checks.length + '/' + checks.length + '.');
