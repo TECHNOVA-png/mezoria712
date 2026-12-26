@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 const root = process.cwd();
 const source = fs.readFileSync(path.join(root, "../supabase/functions/admin-review-commission/index.ts"), "utf8");
 const orderReview = fs.readFileSync(path.join(root, "../supabase/functions/admin-review-order/index.ts"), "utf8");
+const reviewMigration = fs.readFileSync(path.join(root, "../supabase/migrations/20261226170000_affiliate_commission_review_audit.sql"), "utf8");
+const adminPage = fs.readFileSync(path.join(root, "src/pages/Admin/AffiliateAdmin.tsx"), "utf8");
+const partnerPage = fs.readFileSync(path.join(root, "src/pages/Affiliate/Affiliate.tsx"), "utf8");
 const checks = [
   ["POST-only commission endpoint", /req\.method !== "POST"/.test(source)],
   ["shared strict CORS wrapper", /withCors\(async \(req: Request\)/.test(source)],
@@ -14,6 +17,11 @@ const checks = [
   ["validates UUID and action", /commission_id[\s\S]{0,500}approve[\s\S]{0,80}reverse/.test(source)],
   ["uses server-side service key", /SUPABASE_SERVICE_ROLE_KEY/.test(source)],
   ["only reviews pending commission", /commission\.status !== "pending"/.test(source)],
+  ["reversal requires a bounded partner-visible reason", /action === "reverse"[\s\S]{0,180}reason\.length < 10[\s\S]{0,100}reason\.length > 500/.test(source)],
+  ["commission review records admin actor and review timestamp", source.includes("reviewed_by: auth.user.id") && source.includes("reviewed_at: new Date().toISOString()")],
+  ["commission reversal reason is stored in a constrained column", reviewMigration.includes("partner_visible_reason text") && reviewMigration.includes("between 10 and 500")],
+  ["admin UI captures a reason before reversal", adminPage.includes("Enter the reason the partner will see")],
+  ["partner dashboard displays the recorded reversal reason", partnerPage.includes("partner_visible_reason")],
   ["compare-and-set prevents concurrent review", /\.eq\("status", "pending"\)[\s\S]{0,100}maybeSingle\(\)/.test(source)],
   ["reuses conversions only after verifying affiliate, amount, currency and approved state",
     orderReview.includes("conversion.affiliate_id !== affiliate.id") &&
