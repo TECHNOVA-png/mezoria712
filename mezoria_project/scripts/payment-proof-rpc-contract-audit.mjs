@@ -17,6 +17,14 @@ const checks=[
  ['payment proof RPC keeps order and payment changes atomic',edge.includes('submit_payment_proof_atomic')],
  ['customer order UI submits proof through the validating Edge Function',customerOrders.includes('/functions/v1/submit-payment-proof')],
  ['customer order UI does not call the privileged proof RPC directly',!customerOrders.includes('rpc(\'submit_payment_proof_atomic\'')&&!customerOrders.includes('rpc("submit_payment_proof_atomic"')]
+  ['privileged RPC pins an empty search_path',/security definer\\s+set search_path = ''/i.test(migration)],
+  ['Edge Function accepts POST only',edge.includes('if (req.method !== "POST")')],
+  ['request JSON body has a hard byte limit',edge.includes('const MAX_BODY_BYTES = 8 * 1024')&&edge.includes('total > MAX_BODY_BYTES')],
+  ['proof object is checked in the private payment-proofs bucket',edge.includes('.from("payment-proofs").list')&&edge.includes('.from("payment-proofs").download')],
+  ['proof object must match the exact requested filename',edge.includes('file.id !== null && file.name === fileName')],
+  ['proof MIME and object size are allowlisted before download',edge.includes('allowedTypes.has(storedMime || "")')&&edge.includes('storedSize > 10 * 1024 * 1024')],
+  ['downloaded proof bytes must match stored metadata size',edge.includes('proofBlob.size !== storedSize')],
+  ['proof bytes are signature-checked before atomic RPC call',edge.indexOf('matchesProofSignature(proofBlob') < edge.indexOf('admin.rpc("submit_payment_proof_atomic"')],
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Payment proof RPC contract audit passed: ${checks.length} checks.`);
