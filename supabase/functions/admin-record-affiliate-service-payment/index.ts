@@ -116,16 +116,16 @@ Deno.serve(withCors(async (req: Request) => {
     }
 
     let { data: conversion, error: conversionError } = await admin.from("affiliate_conversions")
-      .select("id,affiliate_id,amount,currency,status").eq("service_enquiry_id", enquiryId).maybeSingle();
+      .select("id,affiliate_id,amount,currency,status,campaign_id").eq("service_enquiry_id", enquiryId).maybeSingle();
     if (conversionError) return json({ error: "Service conversion could not be checked." }, 500);
     if (!conversion) {
       const { data: inserted, error: insertError } = await admin.from("affiliate_conversions")
         .insert({ affiliate_id: affiliate.id, order_id: null, service_enquiry_id: enquiryId, amount, currency, campaign_id: enquiry.affiliate_campaign_id || null, status: "approved" })
-        .select("id,affiliate_id,amount,currency,status").single();
+        .select("id,affiliate_id,amount,currency,status,campaign_id").single();
       if (insertError) {
         if (insertError.code !== "23505") return json({ error: "Service conversion could not be recorded." }, 500);
         const { data: existing, error: retryError } = await admin.from("affiliate_conversions")
-          .select("id,affiliate_id,amount,currency,status").eq("service_enquiry_id", enquiryId).maybeSingle();
+          .select("id,affiliate_id,amount,currency,status,campaign_id").eq("service_enquiry_id", enquiryId).maybeSingle();
         if (retryError || !existing) return json({ error: "Service conversion needs manual reconciliation." }, 500);
         conversion = existing;
       } else conversion = inserted;
@@ -138,11 +138,13 @@ Deno.serve(withCors(async (req: Request) => {
 
     const commissionAmount = Math.round(amount * rate) / 100;
     const { data: existingCommission, error: commissionLookupError } = await admin.from("affiliate_commissions")
-      .select("id,affiliate_id,amount,currency,status").eq("conversion_id", conversion.id).maybeSingle();
+      .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id").eq("conversion_id", conversion.id).maybeSingle();
     if (commissionLookupError) return json({ error: "Service commission could not be checked." }, 500);
     if (existingCommission) {
       if (existingCommission.affiliate_id !== affiliate.id || Number(existingCommission.amount) !== commissionAmount ||
-          existingCommission.currency !== currency || !["pending", "approved", "paid"].includes(existingCommission.status)) {
+          existingCommission.currency !== currency || Number(existingCommission.commission_rate) !== rate ||
+          String(existingCommission.campaign_id || "") !== String(enquiry.affiliate_campaign_id || "") ||
+          !["pending", "approved", "paid"].includes(existingCommission.status)) {
         return json({ error: "Existing service commission needs manual reconciliation." }, 409);
       }
     } else {
