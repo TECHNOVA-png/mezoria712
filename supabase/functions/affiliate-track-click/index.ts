@@ -37,6 +37,12 @@ Deno.serve(withCors(async (req: Request) => {
     } catch {
       return json({ error: "A valid JSON object is required." }, 400);
     }
+    const visitorId = typeof body.visitor_id === "string" ? body.visitor_id.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+      return json({ error: "A valid anonymous visitor token is required." }, 400);
+    }
+    const visitorDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(visitorId));
+    const visitorHash = Array.from(new Uint8Array(visitorDigest), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim() : "";
     if (referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
       return json({ error: "A valid referral code is required." }, 400);
@@ -59,6 +65,15 @@ Deno.serve(withCors(async (req: Request) => {
     // Unknown, pending and rejected codes are deliberately not attributed.
     if (!partner) return json({ tracked: false });
 
+    const { data: clickAllowed, error: rateLimitError } = await admin.rpc("allow_affiliate_click", {
+      p_affiliate_id: partner.id,
+      p_visitor_hash: visitorHash,
+    });
+    if (rateLimitError) {
+      console.error("Affiliate click rate limit failed:", rateLimitError.message);
+      return json({ error: "Referral tracking is temporarily unavailable." }, 503);
+    }
+    if (clickAllowed !== true) return json({ tracked: false, reason: "duplicate_or_rate_limited" });
     const requestedPath = clean(body.landing_path, 500) || "/";
     const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\u0000-\u001f]/.test(requestedPath) ? requestedPath : "/";
     const utmSource = clean(body.utm_source, 120);
