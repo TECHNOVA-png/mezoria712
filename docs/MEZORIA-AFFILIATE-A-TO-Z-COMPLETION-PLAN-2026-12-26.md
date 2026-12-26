@@ -11,7 +11,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - Every promotional video must tag MÉZORIA's official social account and mention the brand in its caption or description. Exact official handles must be configured by the brand before campaign launch.
 - Referral clicks are analytics only. Commissions require an eligible, verified order/service conversion and admin review.
 - No guaranteed income, instant approval or automatic payout promises.
-- Physical hoodie referrals are excluded from the eligible commission subtotal unless an explicitly approved campaign policy is implemented. Digital products and eligible courses are currently covered by the order-review flow.
+- Verified paid MÉZORIA hoodie orders are included alongside digital products and eligible courses in the order-review commission subtotal. COD hoodie commissions are created only after delivery and confirmed cash collection.
 - Each approved commission is held for 14 full days from its commission-recorded timestamp before payout eligibility. The database payout RPC enforces `available_at`; held commissions must not appear in available-to-request balances.
 - Payout requests are review-only. An admin must verify and record an external transaction reference; the app does not transfer money.
 - Never collect passwords, OTPs, card numbers, PINs or bank login credentials.
@@ -36,7 +36,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Applicants must accept the promotional identity, tagging and conduct rules; acceptance timestamp is stored server-side.
 - [x] Manual follower verification before approval.
 - [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
-- [ ] Review application form privacy: minimise payout information collected before a partner is eligible to request payout.
+- [x] Application form stores no payout method or destination before approval; approved partners add a payout destination only when they are ready to request payment.
 - [x] State that applications are manually reviewed, timing varies and submission does not guarantee approval; status is visible in the partner page.
 
 ### Batch B — Referral tracking and attribution
@@ -52,7 +52,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [ ] Review click abuse controls and analytics retention against real traffic before launch.
 
 ### Batch C — Commission ledger and partner dashboard
-- [x] Pending/approved/reversed commission lifecycle and admin review.
+- [x] Pending/approved/reversed commission lifecycle and admin review; approved-but-unpaid commissions can be reversed only when no payout has been requested or paid in that partner/currency.
 - [x] Partner dashboard shows clicks, conversions, commission and payout records.
 - [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
 - [x] Commission reversal requires a partner-visible reason and stores the admin actor and review timestamp.
@@ -66,14 +66,14 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Block duplicate open payout requests and prevent over-requesting through the database RPC.
 - [x] Admin approve/reject/mark-paid workflow and transaction reference requirement.
 - [x] Clearly state that recording a payout does not initiate a transfer.
-- [ ] Review payout-detail collection and ensure only the minimum verified payout destination data is collected at the appropriate stage.
+- [x] Payout destinations are collected only from approved partners; the application does not collect payout credentials. Sensitive login secrets, OTPs, PINs and card security codes are rejected.
 - [ ] Reconcile multi-currency payout balances and reversal behaviour in an isolated staging database.
 - [x] Show pending, 14-day-held and payout-available commission balances separately in the admin workspace.
 
 ### Batch E — QA and release
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
-- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier and held-balance checks.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, payout-input validation and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, eligible conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
