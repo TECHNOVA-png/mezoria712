@@ -23,6 +23,7 @@ export default function Shop({ add }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
+  const [exchangeRate, setExchangeRate] = useState(276.8);
   const refreshSequence = useRef(0);
 
   // Restore control values when a visitor opens or navigates to a shared URL.
@@ -45,6 +46,17 @@ export default function Shop({ add }: Props) {
     }
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
   }, [search, type, category, availability, sort, params, setParams]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void supabase.from('site_settings').select('value').eq('key', 'currency_settings').maybeSingle().then(({ data, error }) => {
+      if (!active || error) return;
+      const rate = Number((data?.value as any)?.usd_to_pkr_rate);
+      if (Number.isFinite(rate) && rate >= 1 && rate <= 10000) setExchangeRate(rate);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -89,12 +101,13 @@ export default function Shop({ add }: Props) {
         (category === 'all' || product.category_id === category) &&
         (availability === 'all' || (availability === 'in-stock' ? isAvailable : !isAvailable));
     });
+    const comparablePrice = (product: Product) => { const value = Number(product.sale_price ?? product.price ?? 0); return String(product.currency || 'USD').toUpperCase() === 'USD' ? value * exchangeRate : value; };
     if (sort === 'featured') list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) || Number(Boolean(b.is_bestseller)) - Number(Boolean(a.is_bestseller)) || Number(Boolean(b.is_new)) - Number(Boolean(a.is_new)));
-    if (sort === 'price-low') list.sort((a, b) => Number(a.sale_price ?? a.price ?? 0) - Number(b.sale_price ?? b.price ?? 0));
-    if (sort === 'price-high') list.sort((a, b) => Number(b.sale_price ?? b.price ?? 0) - Number(a.sale_price ?? a.price ?? 0));
+    if (sort === 'price-low') list.sort((a, b) => comparablePrice(a) - comparablePrice(b));
+    if (sort === 'price-high') list.sort((a, b) => comparablePrice(b) - comparablePrice(a));
     if (sort === 'newest') list.sort((a, b) => Date.parse(b.created_at || '') - Date.parse(a.created_at || ''));
     return list;
-  }, [products, search, type, category, availability, sort]);
+  }, [products, search, type, category, availability, sort, exchangeRate]);
 
   return (
     <div className="shop-page">
