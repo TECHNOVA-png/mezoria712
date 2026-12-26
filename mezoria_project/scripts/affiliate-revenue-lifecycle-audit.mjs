@@ -20,6 +20,7 @@ const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
 const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
 const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign_rules.sql');
+const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
 const checks = [
  ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
  ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
@@ -28,7 +29,7 @@ const checks = [
  ['Admin-managed campaign rules enforce valid rates, dates and product categories', campaigns.includes('commission_rate > 0 and commission_rate <= 100') && campaigns.includes("array['digital','course','physical','service']") && campaigns.includes("status in ('active','paused','archived')")],
  ['Campaign rules and attribution are snapshotted on Shop, Academy and paid Service conversions', createOrder.includes('affiliate_campaign_id') && createOrder.includes('affiliate_campaign_eligible_types') && courseOrder.includes('affiliate_campaign_id') && orderReview.includes('campaign_id: order.metadata?.affiliate_campaign_id') && servicePayment.includes('campaign_id: enquiry.affiliate_campaign_id')],
  ['Admin can create, pause, activate and archive campaigns', adminPage.includes('createCampaign') && adminPage.includes("setCampaignStatus(c.id,'paused')") && adminPage.includes("setCampaignStatus(c.id,'archived')")],
- ['Campaign commission snapshots are not retroactively recalculated', orderReview.includes('affiliate_campaign_eligible_types') && orderReview.includes('commission_rate: rate') && servicePayment.includes('commission_rate: rate') && orderReview.includes('existingCommission.commission_rate') && servicePayment.includes('existingCommission.commission_rate')],
+ ['Campaign commission snapshots are not retroactively recalculated', orderReview.includes('affiliate_campaign_eligible_types') && orderReview.includes('commission_rate: rate') && servicePayment.includes('commission_rate: rate') && servicePayment.includes('enquiry.affiliate_campaign_rate') && serviceCampaignSnapshot.includes('new.affiliate_campaign_rate := v_campaign.commission_rate') && orderReview.includes('existingCommission.commission_rate') && servicePayment.includes('existingCommission.commission_rate')],
  ['Click tracker accepts POST only and bounds actual request bytes', click.includes('req.method !== "POST"') && click.includes('new TextEncoder().encode(rawBody).byteLength > 4096')],
  ['Click tracker attributes only approved referral codes', click.includes('.eq("status", "approved")') && click.includes('if (!partner) return json({ tracked: false })')],
  ['Click tracker does not trust caller-supplied affiliate IDs', click.includes('.eq("referral_code", referralCode)') && !click.includes('body.affiliate_id')],
