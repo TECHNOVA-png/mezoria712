@@ -6,7 +6,7 @@ type Message = {
   id: string; name: string; email: string; subject: string | null; message: string;
   status: string; project_stage: string; assigned_to: string | null;
   quoted_amount: number | null; quoted_currency: string; target_delivery_date: string | null;
-  internal_notes: string | null; created_at: string;
+  internal_notes: string | null; created_at: string; affiliate_id?: string | null; service_paid_at?: string | null; service_invoice_reference?: string | null;
 };
 type InboxFilter = 'all' | 'new' | 'read' | 'replied' | 'archived';
 type ProjectStage = 'new' | 'reviewing' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
@@ -81,6 +81,25 @@ export function ContactInbox() {
 
   const assignToMe = (row: Message) => update(row.id, { assigned_to: row.assigned_to === adminId ? null : adminId });
 
+  const recordAffiliateServicePayment = async (row: Message) => {
+    if (!supabase || !row.affiliate_id || busy) return;
+    const invoiceReference = window.prompt('Enter the approved service invoice reference:')?.trim() || '';
+    if (invoiceReference.length < 3 || invoiceReference.length > 120) { setError('Enter a valid invoice reference (3–120 characters).'); return; }
+    const paymentReference = window.prompt('Enter the verified received-payment transaction reference:')?.trim() || '';
+    if (paymentReference.length < 4 || paymentReference.length > 120) { setError('Enter the verified payment reference (4–120 characters).'); return; }
+    if (!window.confirm('Confirm that the accepted service invoice has been fully paid and the funds have actually arrived? This will create a pending affiliate commission.')) return;
+    setBusy(row.id); setError('');
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-record-affiliate-service-payment', {
+        body: { enquiry_id: row.id, invoice_reference: invoiceReference, payment_reference: paymentReference, payment_confirmed: true },
+      });
+      if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || 'Service payment could not be verified.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Service payment could not be verified.');
+    } finally { setBusy(''); }
+  };
+
   return <section className="admin-module service-inquiry-manager admin-contact-inbox">
     <div className="admin-section-heading">
       <div><span className="blog-kicker">STUDIO OPERATIONS</span><h2>Service operations</h2>
@@ -143,6 +162,10 @@ export function ContactInbox() {
                 onBlur={event => { if (event.target.value !== (row.internal_notes || '')) void update(row.id, { internal_notes: event.target.value }); }}/>
             </label>
           </div>
+          {row.affiliate_id && <div className="notice" role="status">
+            <strong>Affiliate referral attached.</strong> {row.service_paid_at ? 'Paid service conversion recorded on ' + new Date(row.service_paid_at).toLocaleDateString() + '.' : stage === 'accepted' ? 'After confirming the invoice is fully paid, record the service conversion here.' : 'Commission remains disabled until the proposal is accepted and payment is verified.'}
+            {!row.service_paid_at && stage === 'accepted' && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServicePayment(row)}>Verify paid service & create commission</button>}
+          </div>}
           <small>Received {new Date(row.created_at).toLocaleString()}</small>
         </div>
         <div className="admin-actions">
