@@ -190,3 +190,51 @@ begin
 end;
 $$;
 revoke all on function public.reverse_affiliate_commissions_for_order() from public, anon, authenticated;
+
+-- Enforce payout reconciliation in the database too, closing the race between
+-- an Edge Function check and a concurrent order refund.
+create or replace function public.guard_affiliate_payout_paid()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_reserved_total numeric(14,2);
+  v_reserved_count integer;
+  v_reversal_count integer;
+  v_currency_count integer;
+begin
+  if new.status='paid' and old.status is distinct from 'paid' then
+    perform 1
+    from public.affiliate_commissions c
+    join public.affiliate_payout_commissions pc on pc.commission_id=c.id
+    where pc.payout_id=new.id
+    for update of c;
+
+    select count(*),round(coalesce(sum(pc.amount),0),2),
+      count(*) filter (where c.reversal_required),
+      count(*) filter (where pc.currency<>new.currency or c.currency<>new.currency)
+    into v_reserved_count,v_reserved_total,v_reversal_count,v_currency_count
+    from public.affiliate_payout_commissions pc
+    join public.affiliate_commissions c on c.id=pc.commission_id
+    where pc.payout_id=new.id;
+
+    if coalesce(v_reserved_count,0)=0 or v_reserved_total is distinct from round(new.amount,2) then
+      raise exception 'Payout commission reservations do not reconcile to the payout amount';
+    end if;
+    if v_reversal_count>0 then
+      raise exception 'Payout contains a commission flagged for refund/cancellation reconciliation';
+    end if;
+    if v_currency_count>0 then
+      raise exception 'Payout commission currency does not match the payout currency';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_affiliate_payout_paid() from public,anon,authenticated;
+drop trigger if exists affiliate_payout_paid_reconciliation_guard on public.affiliate_payouts;
+create trigger affiliate_payout_paid_reconciliation_guard
+before update of status on public.affiliate_payouts
+for each row execute function public.guard_affiliate_payout_paid();
