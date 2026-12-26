@@ -20,9 +20,12 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data:payout,error:lookupError}=await admin.from("affiliate_payouts").select("id,status,amount,currency").eq("id",id).maybeSingle();if(lookupError)return json({error:"Payout request could not be loaded."},500);if(!payout)return json({error:"Payout request not found."},404);
   if(action==="mark_paid"){
     const {data:reserved,error:reservationError}=await admin.from("affiliate_payout_commissions")
-      .select("commission_id").eq("payout_id",id);
+      .select("commission_id,amount,currency").eq("payout_id",id);
     if(reservationError)return json({error:"Reserved commission rows could not be verified."},503);
     if(!reserved?.length)return json({error:"This payout has no auditable commission reservation. Reconcile it before marking paid."},409);
+    const reservedTotal=reserved.reduce((sum:number,row:any)=>sum+Number(row.amount||0),0);
+    if(Math.abs(reservedTotal-Number(payout.amount))>0.01||reserved.some((row:any)=>row.currency!==payout.currency))
+      return json({error:"Reserved commission amounts do not reconcile to this payout. Resolve the ledger discrepancy before marking paid."},409);
     const {data:flagged,error:flagError}=await admin.from("affiliate_commissions")
       .select("id").in("id",reserved.map((row:any)=>row.commission_id)).eq("reversal_required",true).limit(1);
     if(flagError)return json({error:"Commission reversal status could not be verified."},503);
