@@ -132,7 +132,8 @@ export default function ProductDetails({ add }: Props) {
   useEffect(() => {
     if (!product?.id) return;
     try {
-      const saved = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]') as string[];
+      const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
+      const saved = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
       setIsFavourite(saved.includes(product.id));
     } catch { setIsFavourite(false); }
   }, [product?.id]);
@@ -140,7 +141,8 @@ export default function ProductDetails({ add }: Props) {
   const toggleFavourite = () => {
     if (!product?.id) return;
     try {
-      const saved = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]') as string[];
+      const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
+      const saved = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
       const next = saved.includes(product.id) ? saved.filter((id) => id !== product.id) : [...saved, product.id];
       window.localStorage.setItem('mezoria_wishlist', JSON.stringify(next));
       setIsFavourite(next.includes(product.id));
