@@ -44,9 +44,11 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Attribute clicks only to approved partner codes.
 - [x] Store bounded landing path and UTM source/campaign.
 - [x] Pass saved referral code into Shop and Academy checkout.
-- [x] Exclude self-referrals and hoodie lines from eligible commission subtotal.
+- [x] Exclude self-referrals.
+- [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
 - [x] Duplicate-safe conversion and commission creation.
 - [ ] Add campaign-level eligibility/commission rules with immutable order-time snapshots before supporting special rates or excluded product groups.
+- [ ] Add paid-service referral conversion: the current Services form creates an enquiry only, so a quote/enquiry must never trigger a commission. Build an admin-recorded, invoice-backed paid-service conversion flow before service commissions are enabled.
 - [ ] Review click abuse controls and analytics retention against real traffic before launch.
 
 ### Batch C — Commission ledger and partner dashboard
@@ -66,11 +68,12 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Clearly state that recording a payout does not initiate a transfer.
 - [ ] Review payout-detail collection and ensure only the minimum verified payout destination data is collected at the appropriate stage.
 - [ ] Reconcile multi-currency payout balances and reversal behaviour in an isolated staging database.
+- [x] Show pending, 14-day-held and payout-available commission balances separately in the admin workspace.
 
 ### Batch E — QA and release
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
-- [ ] Run the complete release audit on the latest branch commit and fix any failures, including the new social-tier and held-balance checks.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, eligible conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
