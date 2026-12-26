@@ -47,7 +47,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Exclude self-referrals.
 - [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
 - [x] Duplicate-safe conversion and commission creation.
-- [ ] Add campaign-level eligibility/commission rules with immutable order-time snapshots before supporting special rates or excluded product groups.
+- [x] Add admin-managed campaign codes, active/paused/archived status, category eligibility and commission rates. Referral campaign codes are captured separately from UTM analytics and rates/category rules are snapshotted at checkout or paid-service verification; existing commissions are not recalculated.
 - [x] Add paid-service referral conversion: service enquiries carry only a referral code; the database resolves it to an approved partner. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
 - [ ] Review click abuse controls and analytics retention against real traffic before launch.
 
@@ -73,7 +73,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 ### Batch E — QA and release
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
-- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, payout-input validation and held-balance checks.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, campaign attribution, payout-input validation and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, Shop/Academy/paid-Service conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
