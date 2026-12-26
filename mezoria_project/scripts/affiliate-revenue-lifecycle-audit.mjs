@@ -5,6 +5,7 @@ const app = read('src/App.tsx');
 const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
 const adminPage = read('src/pages/Admin/AffiliateAdmin.tsx');
 const click = read('../supabase/functions/affiliate-track-click/index.ts');
+const clickTracker = click;
 const apply = read('../supabase/functions/affiliate-apply/index.ts');
 const review = read('../supabase/functions/admin-review-affiliate/index.ts');
 const createOrder = read('../supabase/functions/create-order/index.ts');
