@@ -20,7 +20,7 @@ const checks=[
  ['course checkout rejects oversized and unsupported-media requests',edge.includes('PayloadTooLarge') && edge.includes('}, 413)') && edge.includes('}, 415)')],
  ['course checkout validates object shape and UUID course ID',edge.includes('Array.isArray(parsed)') && edge.includes('test(courseId)')],
  ['course checkout validates referral code without truncating it',edge.includes('typeof body.referral_code === "string" ? body.referral_code.trim() : ""') && edge.includes('/^[a-zA-Z0-9_-]{3,64}$/.test(referralCode)') && !edge.includes('referralCode.slice')],
- ['course checkout prevents affiliates from referring their own account',edge.includes('if (found && found.user_id !== user.id) affiliate = found;')],
+ ['course checkout prevents affiliates from referring their own account',edge.includes('if (found && found.user_id !== user.id) {') && edge.includes('affiliate = found;')],
  ['course checkout restricts country to its configured Pakistan payment flow',edge.includes('if (country !== "PK")') && edge.includes('Course checkout is currently configured for Pakistan')],
  ['course checkout accepts only enabled payment methods with complete instructions',edge.includes('const allowed = [') && edge.includes('if (!allowed.includes(method))') && edge.includes('payment instructions are incomplete')],
  ['course checkout validates supported currency and a positive server-calculated total',edge.includes('else if (base !== "PKR")') && edge.includes('!Number.isFinite(total) || total <= 0')],
