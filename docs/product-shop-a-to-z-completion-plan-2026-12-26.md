@@ -43,7 +43,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Low-stock variant visibility and SKU display exist.
 - [x] Supplier/purchase-order, returns/refund, CRM and seller commerce modules have branch audit coverage.
 - [ ] Confirm a first-party MÉZORIA admin product editor exists for add/edit/draft/publish/archive; do not assume seller marketplace tooling is the same as the platform's own catalogue manager.
-- [ ] Complete product media manager (cover and up to four gallery image uploads now validate JPG/PNG/WEBP up to 8 MB; alt text entry supported; gallery reorder and deletion remain).
+- [x] Add product cover and gallery uploads with JPG/PNG/WEBP validation, 8 MB per-image limits and cleanup for failed uploads.\n- [x] Add per-image alt text editing, gallery reordering and removal in the admin product editor.
 - [ ] Confirm product fields: title, slug, type, category, description, price, sale price, currency, labels, SEO, status and download asset.
 - [ ] Confirm hoodie fields: size, colour, SKU, variant price, stock, low-stock threshold and Pakistan-only shipping restriction.
 - [ ] Confirm digital delivery fields use private object paths and signed/authorized download access.
