@@ -192,9 +192,13 @@ Deno.serve(withCors(async (req: Request) => {
       // Only paid, admin-verified orders reach this point. Include digital products,
       // Academy courses and MÉZORIA's physical hoodie products; exclude any
       // non-merchandise charges because only order-item line totals are summed.
-      const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) =>
-        sum + (item.course_id || ["digital", "physical"].includes(item.products?.[0]?.product_type)
-          ? Number(item.line_total || 0) : 0), 0);
+      const campaignTypes = Array.isArray(order.metadata?.affiliate_campaign_eligible_types)
+        ? order.metadata.affiliate_campaign_eligible_types : null;
+      const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) => {
+        const type = item.course_id ? "course" : item.products?.[0]?.product_type === "physical" ? "physical" : "digital";
+        const eligible = campaignTypes ? campaignTypes.includes(type) : ["digital", "physical", "course"].includes(type);
+        return sum + (eligible ? Number(item.line_total || 0) : 0);
+      }, 0);
       if (eligibleSubtotal <= 0) return { recorded: false, reason: "no_eligible_items" };
       const currency = String(order.currency || "PKR");
       let { data: conversion, error: conversionLookupError } = await admin.from("affiliate_conversions")
@@ -203,7 +207,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (!conversion) {
         const { data: inserted, error: conversionInsertError } = await admin.from("affiliate_conversions")
           .insert({ affiliate_id: affiliate.id, order_id: orderId, amount: eligibleSubtotal,
-            currency, status: "approved" }).select("id,affiliate_id,amount,currency,status").single();
+            currency, campaign_id: order.metadata?.affiliate_campaign_id || null, status: "approved" }).select("id,affiliate_id,amount,currency,status").single();
         if (conversionInsertError) {
           if (conversionInsertError.code !== "23505") throw new Error("Could not record affiliate conversion: " + conversionInsertError.message);
           const { data: existing, error: retryError } = await admin.from("affiliate_conversions")
@@ -215,7 +219,8 @@ Deno.serve(withCors(async (req: Request) => {
       if (conversion.affiliate_id !== affiliate.id ||
           Number(conversion.amount) !== eligibleSubtotal ||
           String(conversion.currency) !== currency ||
-          conversion.status !== "approved") {
+          conversion.status !== "approved" ||
+          String(conversion.campaign_id || "") !== String(order.metadata?.affiliate_campaign_id || "")) {
         throw new Error("Existing affiliate conversion does not match this order's verified attribution and eligible subtotal.");
       }
       const rate = Number(order.metadata?.affiliate_commission_rate ?? affiliate.commission_rate ?? 10);
@@ -234,7 +239,7 @@ Deno.serve(withCors(async (req: Request) => {
       } else {
         const { error: commissionInsertError } = await admin.from("affiliate_commissions").insert({
           conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
-          currency, commission_rate: rate, status: "pending"
+          currency, commission_rate: rate, campaign_id: order.metadata?.affiliate_campaign_id || null, status: "pending"
         });
         if (commissionInsertError && commissionInsertError.code !== "23505")
           throw new Error("Could not create affiliate commission: " + commissionInsertError.message);
