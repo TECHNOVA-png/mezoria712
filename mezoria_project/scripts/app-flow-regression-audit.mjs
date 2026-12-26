@@ -34,6 +34,7 @@ const productService = read('src/services/productService.ts');
 const productTypes = read('src/types/index.ts');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
+const adminFulfilment = read('../supabase/functions/admin-update-fulfilment-status/index.ts');
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
 const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
@@ -145,7 +146,7 @@ checks.push(
 );
 
 checks.push(
-  ['Admin records shipped and delivered timestamps during fulfilment updates', app.includes("patch.shipped_at=timestamp") && app.includes("patch.delivered_at=timestamp")],
+  ['Secure fulfilment endpoint records shipped and delivered timestamps server-side', adminFulfilment.includes('patch.shipped_at = timestamp') && adminFulfilment.includes('patch.delivered_at = timestamp')],
   ['Admin fulfilment update detects stale concurrent order changes', app.includes("if(!updatedOrder)setError('This order changed in another session.") && app.includes(".select('id').maybeSingle()")],
 );
 
