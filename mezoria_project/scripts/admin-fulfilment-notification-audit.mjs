@@ -17,6 +17,7 @@ const checks = [
   ['courier and tracking updates are validated and bounded', endpoint.includes('provider.length < 2 || provider.length > 80') && endpoint.includes('tracking.length < 3 || tracking.length > 120')],
   ['tracking cannot be saved without a courier', endpoint.includes('if (nextTracking && !nextProvider)')],
   ['courier details are only editable after packing or at dispatch', endpoint.includes('["packed", "shipped"].includes(current)') && endpoint.includes('next !== "shipped"')],
+  ['admin courier inputs stay disabled until packing or dispatch', app.includes("!['packed','shipped'].includes(o.fulfilment_status||'unfulfilled')")],
   ['tracking edits are routed through the authenticated fulfilment endpoint', app.includes("functions.invoke('admin-update-fulfilment-status',{body:{order_id:order.id,[field]:value||null}})")],
   ['customer alert includes courier and tracking metadata', endpoint.includes('shipping_provider: nextProvider') && endpoint.includes('tracking_number: nextTracking') && endpoint.includes('Courier: ') && endpoint.includes('Tracking number: ')],
   ['tracking-only updates preserve fulfilment status', endpoint.includes('const statusForMessage = hasFulfilment ? (next as string) : current') && endpoint.includes('if (hasFulfilment && current !== next)')],
