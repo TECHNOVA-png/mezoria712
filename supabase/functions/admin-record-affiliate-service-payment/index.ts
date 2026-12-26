@@ -59,7 +59,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: enquiry, error: enquiryError } = await admin.from("contact_messages")
-      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,service_paid_at,service_invoice_reference,service_payment_reference")
+      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,affiliate_campaign_rate,affiliate_campaign_eligible_types,service_paid_at,service_invoice_reference,service_payment_reference")
       .eq("id", enquiryId).maybeSingle();
     if (enquiryError) return json({ error: "Service enquiry could not be loaded." }, 500);
     if (!enquiry) return json({ error: "Service enquiry not found." }, 404);
@@ -81,18 +81,11 @@ Deno.serve(withCors(async (req: Request) => {
     if (!Number.isFinite(amount) || amount <= 0 || !["PKR", "USD", "GBP", "EUR"].includes(currency)) {
       return json({ error: "Set a valid accepted service quote and currency before recording payment." }, 409);
     }
-    let campaignRate: number | null = null;
-    if (enquiry.affiliate_campaign_id) {
-      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
-        .select("commission_rate,eligible_product_types,status,starts_at,ends_at")
-        .eq("id", enquiry.affiliate_campaign_id).maybeSingle();
-      if (campaignError || !campaign || campaign.status !== "active" ||
-          !campaign.eligible_product_types?.includes("service") ||
-          new Date(campaign.starts_at).getTime() > Date.now() ||
-          (campaign.ends_at && new Date(campaign.ends_at).getTime() <= Date.now())) {
-        return json({ error: "The attributed service campaign is no longer eligible; manual review is required." }, 409);
-      }
-      campaignRate = Number(campaign.commission_rate);
+    const campaignRate = enquiry.affiliate_campaign_id && Array.isArray(enquiry.affiliate_campaign_eligible_types) &&
+      enquiry.affiliate_campaign_eligible_types.includes("service")
+      ? Number(enquiry.affiliate_campaign_rate) : null;
+    if (enquiry.affiliate_campaign_id && campaignRate === null) {
+      return json({ error: "The service campaign snapshot is incomplete; manual reconciliation is required." }, 409);
     }
     const rate = Number(campaignRate ?? affiliate.commission_rate ?? 10);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100) return json({ error: "Affiliate commission rate is invalid." }, 409);
