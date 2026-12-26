@@ -296,8 +296,8 @@ function ProductManager(){
  function exportProductsCsv(){
   const columns=['id','title','slug','category_id','product_type','price','sale_price','currency','status','image_url','download_object_path','track_inventory','stock_quantity','low_stock_threshold','seo_title','seo_description','tags'];
   const quote=(value:any)=>{const raw=Array.isArray(value)?value.join('|'):value==null?'':String(value);return '"'+raw.replace(/"/g,'""')+'"';};
-  const csv=[columns.join(','),...products.map((product)=>columns.map((column)=>quote(product[column])).join(','))].join('\\r\\n');
-  const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+  const csv=[columns.join(','),...products.map((product)=>columns.map((column)=>quote(product[column])).join(','))].join(String.fromCharCode(13,10));
+  const blob=new Blob([String.fromCharCode(0xFEFF),csv],{type:'text/csv;charset=utf-8;'});
   const url=window.URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='mezoria-products-export.csv';document.body.appendChild(link);link.click();link.remove();window.URL.revokeObjectURL(url);
  }
  const count=(v:string)=>products.filter(p=>p.status===v).length;
