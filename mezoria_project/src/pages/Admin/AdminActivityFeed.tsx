@@ -4,7 +4,7 @@ import { supabase } from '../../config/supabase';
 
 type Item = {
   id: string;
-  kind: 'order' | 'message' | 'affiliate' | 'support';
+  kind: 'order' | 'message' | 'affiliate' | 'support' | 'audit';
   title: string;
   detail: string;
   created_at: string;
@@ -85,7 +85,7 @@ export function AdminActivityFeed() {
         return;
       }
 
-      const [orders, messages, affiliates, supportTickets, inbox] = await Promise.all([
+      const [orders, messages, affiliates, supportTickets, inbox, auditLog] = await Promise.all([
         supabase.from('orders')
           .select('id,customer_name,customer_email,total,currency,status,created_at')
           .eq('status', 'pending').order('created_at', { ascending: false }).limit(8),
@@ -102,9 +102,12 @@ export function AdminActivityFeed() {
         supabase.from('user_notifications')
           .select('id,notification_type,title,body,read_at,created_at')
           .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
+        supabase.from('admin_activity_log')
+          .select('id,action,entity_type,entity_id,summary,created_at')
+          .order('created_at', { ascending: false }).limit(12),
       ]);
 
-      const failures = [orders, messages, affiliates, supportTickets, inbox].filter(result => result.error);
+      const failures = [orders, messages, affiliates, supportTickets, inbox, auditLog].filter(result => result.error);
       if (failures.length) {
         setError('Some operations data could not be loaded: ' + failures.map(result => result.error?.message).join(' · '));
       }
@@ -130,6 +133,11 @@ export function AdminActivityFeed() {
           id: row.id, kind: 'support' as const, title: 'Support ticket · ' + row.priority,
           detail: (row.category || 'general').replaceAll('_', ' ') + ' · ' + row.subject,
           created_at: row.created_at, href: '#admin-support',
+        })),
+        ...(auditLog.data || []).map(row => ({
+          id: row.id, kind: 'audit' as const, title: row.summary,
+          detail: row.action.replaceAll('_', ' ') + ' · ' + row.entity_type,
+          created_at: row.created_at, href: row.entity_type === 'product' ? '#admin-products' : row.entity_type === 'inventory' ? '#admin-stock' : '#admin-orders',
         })),
       ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 12);
 
