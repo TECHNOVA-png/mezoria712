@@ -1428,3 +1428,24 @@ html { scroll-behavior: smooth; }
  .admin-course-form .form-grid{grid-template-columns:minmax(0,1fr)!important}
  .admin-enrolment-manager .admin-actions{display:grid;grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Private payment-proof review on small screens */
+.admin-seller-payment-review{min-width:0;overflow:hidden}
+.admin-seller-payment-review article{min-width:0;overflow-wrap:anywhere}
+.admin-seller-payment-review article label{display:grid;gap:7px}
+.admin-seller-payment-review textarea{width:100%;max-width:100%;min-width:0}
+@media(max-width:620px){
+ .admin-seller-payment-review{padding:13px!important;border-radius:14px!important}
+ .admin-seller-payment-review>div:first-child{align-items:flex-start!important;gap:10px!important}
+ .admin-seller-payment-review>div:first-child h2{font-size:21px;line-height:1.2}
+ .admin-seller-payment-review>div:first-child p{font-size:11px;line-height:1.65}
+ .admin-seller-payment-review>div:first-child button{min-height:44px}
+ .admin-seller-payment-review article{padding:12px!important;border-radius:12px!important}
+ .admin-seller-payment-review article h3{font-size:17px;line-height:1.2}
+ .admin-seller-payment-review article p,.admin-seller-payment-review article small{font-size:10px;line-height:1.7;overflow-wrap:anywhere}
+ .admin-seller-payment-review article label{font-size:11px}
+ .admin-seller-payment-review article textarea{min-height:78px;font-size:12px}
+ .admin-seller-payment-review article .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .admin-seller-payment-review article .admin-actions button{width:100%;min-height:46px}
+}
