@@ -62,6 +62,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Append-only commission event ledger records creation, status changes, reversal flags, amount/currency and actor/reason context.
 - [x] Order cancellation/refund automatically reverses pending or approved commissions only when no payout is reserved; paid or payout-reserved commissions are flagged for manual reconciliation instead of being silently reversed. Admin and partner dashboards surface the flag.
 - [x] Payouts reserve exact commission rows with amount/currency snapshots; legacy requested/approved/paid payout batches are backfilled FIFO to prevent double-paying old commissions.
+- [x] Admin commission availability now subtracts exact active payout reservations (including paid batches), displays reserved totals separately, and the payout-paid ledger retains the reviewing admin actor.
 - [x] Legacy FIFO backfill is time-bounded: a payout can only reserve commissions created on or before that payout, preventing later earnings from being attached to older payout records.
 - [x] Payout cannot be marked paid unless its reserved commission rows reconcile exactly to payout amount/currency and none has a refund/reversal flag; rejecting a payout releases its reservations.
 - [x] Append-only commission ledger also records payout reservation, release and paid events.
