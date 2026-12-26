@@ -20,7 +20,7 @@ const checks = [
   ['shop search, filters and sort are shareable URL state', /useSearchParams\(\)/.test(shop) && /setParams\(next, \{ replace: true \}\)/.test(shop) && /params\.get\('q'\)/.test(shop)],
   ['shop restores filter values when URL navigation changes', /Restore control values/.test(shop) && /\[params\]/.test(shop)],
   ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
-  ['empty search recovery', /Clear filters/.test(shop)],
+  ['empty search recovery and full filter/sort reset', /Clear filters/.test(shop) && /setSort\('featured'\)/.test(shop) && /sort !== 'featured'/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
   ['physical and digital image placeholders are labelled correctly', /HOODIE EDITION/.test(shop) && /HOODIE EDITION/.test(detail)],
