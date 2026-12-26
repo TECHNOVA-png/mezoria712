@@ -14,6 +14,13 @@ const checks = [
   ['customer notification is created for the verified order owner', endpoint.includes('user_id: order.user_id') && endpoint.includes('notification_type: "order_update"') && endpoint.includes('metadata: { order_id: order.id, fulfilment_status: next }')],
   ['shipped and delivered transitions stamp their timestamps', endpoint.includes('patch.shipped_at = now') && endpoint.includes('patch.delivered_at = now')],
   ['notification failure is surfaced without falsely rolling back the order', endpoint.includes('notification_created: !notificationError') && endpoint.includes('notification could not be saved')],
+  ['courier and tracking updates are validated and bounded', endpoint.includes('provider.length < 2 || provider.length > 80') && endpoint.includes('tracking.length < 3 || tracking.length > 120')],
+  ['tracking cannot be saved without a courier', endpoint.includes('if (nextTracking && !nextProvider)')],
+  ['courier details are only editable after packing or at dispatch', endpoint.includes('["packed", "shipped"].includes(current)') && endpoint.includes('next !== "shipped"')],
+  ['tracking edits are routed through the authenticated fulfilment endpoint', app.includes("functions.invoke('admin-update-fulfilment-status',{body:{order_id:order.id,[field]:value||null}})")],
+  ['customer alert includes courier and tracking metadata', endpoint.includes('shipping_provider: nextProvider') && endpoint.includes('tracking_number: nextTracking') && endpoint.includes('Courier: ') && endpoint.includes('Tracking number: ')],
+  ['tracking-only updates preserve fulfilment status', endpoint.includes('const statusForMessage = hasFulfilment ? (next as string) : current') && endpoint.includes('if (hasFulfilment && current !== next)')],
+
   ['endpoint rejects non-admin callers before creating a service client', endpoint.indexOf('role?.role !== "admin"') < endpoint.indexOf('const admin = createClient(url, service)')],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Fulfilment notification audit failed: ' + name);
