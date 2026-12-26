@@ -106,15 +106,31 @@ Deno.serve(withCors(async (req: Request) => {
       if (reservations?.length) return json({ error: "This commission is reserved by a payout batch. Reject/reconcile that exact payout before reversing the commission." }, 409);
     }
 
-    // Compare-and-set prevents concurrent reviews. Only this commission's exact reservation blocks reversal.
-    const nextStatus = action === "approve" ? "approved" : "reversed";
+    if (action === "reverse") {
+      const { data: reversed, error: reversalError } = await admin.rpc("admin_reverse_affiliate_commission", {
+        p_commission_id: commissionId,
+        p_admin_user_id: auth.user.id,
+        p_reason: reason,
+      });
+      if (reversalError) {
+        if (reversalError.code === "P0001") return json({ error: "This commission is reserved by a payout or is no longer reversible. Reconcile the payout and refresh the records." }, 409);
+        if (reversalError.code === "P0002") return json({ error: "Commission not found. Refresh the records." }, 404);
+        if (reversalError.code === "42501") return json({ error: "Administrator access required." }, 403);
+        return json({ error: "Commission reversal could not be completed atomically." }, 500);
+      }
+      if (!reversed?.id || reversed.status !== "reversed") return json({ error: "Commission reversal returned an invalid result. Refresh the records." }, 500);
+      return json({ success: true, commission: { id: reversed.id, status: reversed.status, amount: reversed.amount, currency: reversed.currency }, message: "Commission reversed. No money was transferred." });
+    }
+
+    // Approval remains compare-and-set; reversal uses the serialized database RPC above.
+    const nextStatus = "approved";
     const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
       .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: action === "reverse" ? reason : null })
       .eq("id", commissionId)
       .eq("status", commission.status)
       .select("id,status,amount,currency")
       .maybeSingle();
-    if (updateError) { if (updateError.code === "P0001") return json({ error: "This commission was reserved by a payout while the review was in progress. Reconcile that payout before reversing the commission." }, 409); return json({ error: "Commission status could not be updated." }, 500); }
+    if (updateError) return json({ error: "Commission status could not be updated." }, 500);
     if (!updated) return json({ error: "Commission was already reviewed. Refresh the records." }, 409);
 
     return json({
