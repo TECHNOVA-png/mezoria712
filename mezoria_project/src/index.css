@@ -1479,3 +1479,25 @@ html { scroll-behavior: smooth; }
  .admin-learning-services .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  .admin-learning-services .admin-actions button{width:100%;min-height:44px}
 }
+
+
+/* Launch polish: keyboard focus, reduced motion and mobile safe-area support */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+}
+html,body{max-width:100%;overflow-x:clip}
+img,video,canvas,svg{max-width:100%}
+:where(button,[role="button"],input,select,textarea){scroll-margin-block:6rem}
+.mobile-bottom-safe{
+  padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
