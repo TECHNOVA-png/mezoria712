@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const app = read('src/App.tsx');
+const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
+const adminPage = read('src/pages/Admin/AffiliateAdmin.tsx');
+const click = read('../supabase/functions/affiliate-track-click/index.ts');
+const apply = read('../supabase/functions/affiliate-apply/index.ts');
+const review = read('../supabase/functions/admin-review-affiliate/index.ts');
+const createOrder = read('../supabase/functions/create-order/index.ts');
+const courseOrder = read('../supabase/functions/create-course-order/index.ts');
+const orderReview = read('../supabase/functions/admin-review-order/index.ts');
+const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
+const checks = [
+ ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
+ ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
+ ['Click tracking is deduplicated per session and landing context', /sessionStorage.getItem\(clickKey\)/.test(app) && /sessionStorage.setItem\(clickKey,'1'\)/.test(app)],
+ ['Landing invokes server-side click tracker with campaign metadata', /functions.invoke\('affiliate-track-click'/.test(app) && /utm_campaign:params.get\('utm_campaign'\)/.test(app)],
+ ['Click tracker accepts POST only and bounds actual request bytes', click.includes('req.method !== "POST"') && click.includes('new TextEncoder().encode(rawBody).byteLength > 4096')],
+ ['Click tracker attributes only approved referral codes', click.includes('.eq("status", "approved")') && click.includes('if (!partner) return json({ tracked: false })')],
+ ['Click tracker does not trust caller-supplied affiliate IDs', click.includes('.eq("referral_code", referralCode)') && !click.includes('body.affiliate_id')],
+ ['Application requires an authenticated user and 500+ audience', apply.includes('auth.getUser(token)') && apply.includes('Number(followers)<500')],
+ ['Application is pending and user ID comes only from verified auth', apply.includes('status:"pending"') && apply.includes('user_id:auth.user.id')],
+ ['Affiliate admin verifies audience before approval', review.includes('!affiliate.follower_verified') && review.includes('follower_verified')],
+ ['Affiliate admin uses pending-state compare-and-set', review.includes('.eq("status","pending")')],
+ ['Affiliate page activates referral link only after approval', affiliatePage.includes("application.status==='approved'") && affiliatePage.includes('Your referral link will be available after admin approval.')],
+ ['General checkout passes saved referral code to order service', app.includes('referral_code:referralCode')],
+ ['Course checkout passes saved referral code to course order service', read('src/pages/Academy/CourseCheckout.tsx').includes('referral_code: referralCode')],
+ ['General checkout resolves referral against approved affiliate server-side', createOrder.includes('.eq("referral_code",referralCode)') && createOrder.includes('.eq("status","approved")')],
+ ['Course checkout resolves referral against approved affiliate server-side', courseOrder.includes('.eq("referral_code", referralCode)') && courseOrder.includes('.eq("status", "approved")')],
+ ['Self-referral is excluded from conversion attribution', orderReview.includes('affiliate.user_id === order.user_id')],
+ ['Affiliate eligible subtotal excludes physical hoodie lines', orderReview.includes('item.course_id || item.products?.[0]?.product_type === "digital"')],
+ ['Affiliate conversion is unique per order and duplicate-safe', orderReview.includes('.eq("order_id", orderId).maybeSingle()') && orderReview.includes('conversionInsertError.code !== "23505"')],
+ ['Commission is based on saved rate and eligible subtotal', orderReview.includes('order.metadata?.affiliate_commission_rate ?? affiliate.commission_rate ?? 10') && orderReview.includes('Math.round(eligibleSubtotal * rate) / 100')],
+ ['Commission insertion is duplicate-safe per conversion', orderReview.includes('.eq("conversion_id", conversion.id).maybeSingle()') && orderReview.includes('commissionInsertError.code !== "23505"')],
+ ['Partner dashboard displays clicks, conversions, commission and payouts', ['affiliate_clicks','affiliate_conversions','affiliate_commissions','affiliate_payouts'].every(t => affiliatePage.includes("from('"+t+"')"))],
+ ['Payout request is submitted through server-side function', affiliatePage.includes("functions.invoke('affiliate-request-payout'")],
+ ['Payout request does not initiate an automatic transfer', payout.includes('No transfer was initiated')],
+ ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
+ ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
+];
+let passed=0;
+for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
+console.log('Affiliate revenue lifecycle audit: '+passed+'/'+checks.length+' checks passed.');
