@@ -45,6 +45,7 @@ const checks = [
   ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
   ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
   ['cart hydration ignores malformed local storage entries', /Array\.isArray\(stored\)/.test(app) && /typeof item\.id===\x27string\x27/.test(app)],
+  ['cart state synchronises across open browser tabs', /function readStoredCart\(\)/.test(app) && /window\.addEventListener\('storage',syncCart\)/.test(app) && /event\.key!==\x27mezoria_cart\x27/.test(app) && /window\.removeEventListener\('storage',syncCart\)/.test(app)],
   ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
   ['checkout shows separate digital and hoodie subtotals', /physicalSubtotal/.test(app) && /digitalSubtotal/.test(app) && /Digital products subtotal/.test(app) && /Hoodies subtotal/.test(app)],
   ['checkout preview rounds converted unit prices to server currency precision', /Math\.round\(value\*100\)\/100/.test(app)],
