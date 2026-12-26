@@ -169,7 +169,7 @@ export default function ProductDetails({ add }: Props) {
     <section className="product-detail-editorial">
       <div className="product-gallery">
         <div className={`product-gallery-main ${isPhysical ? 'is-physical' : 'is-digital'}`}>
-          {selectedImage ? <img src={selectedImage.src} alt={selectedImage.alt}/> : <div className="product-gallery-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>DIGITAL EDITION</small></div>}
+          {selectedImage ? <img src={selectedImage.src} alt={selectedImage.alt}/> : <div className="product-gallery-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>{isPhysical ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}
           {product.is_new && <span className="gallery-edition-label">NEW EDITION</span>}
         </div>
         {gallery.length > 1 && <div className="product-gallery-thumbs" aria-label="Product images">{gallery.map((image, index) =>
@@ -209,7 +209,7 @@ export default function ProductDetails({ add }: Props) {
     {recentlyViewed.length > 0 && <section className="related-products-editorial recently-viewed-products">
       <div className="related-heading"><div><span className="shop-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Recently <em>viewed.</em></h2></div></div>
       <div className="related-product-grid">{recentlyViewed.map((item) => <article className="related-product-card" key={item.id}>
-        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>DIGITAL EDITION</small></div>}</Link>
+        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>{item.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link>
         <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
       </article>)}</div>
     </section>}
