@@ -2,7 +2,7 @@ import {supabase} from '../config/supabase';
 import type {Product,ProductCategory} from '../types';
 export async function getPublishedProducts():Promise<{products:Product[];categories:ProductCategory[];error:string|null}>{
  if(!supabase)return {products:[],categories:[],error:'Supabase is not configured. Add the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY values to .env.local.'};
- const [p,c]=await Promise.all([supabase.from('products').select('id,title,slug,short_description,description,price,sale_price,currency,image_url,status,product_type,download_object_path,category_id,is_featured,track_inventory,stock_quantity,low_stock_threshold,created_at').eq('status','published').order('created_at',{ascending:false}),supabase.from('categories').select('id,name').eq('is_active',true).order('name')]);
+ const [p,c]=await Promise.all([supabase.from('products').select('id,title,slug,short_description,description,price,sale_price,currency,image_url,status,product_type,download_object_path,category_id,is_featured,is_bestseller,is_new,label,track_inventory,stock_quantity,low_stock_threshold,created_at').eq('status','published').order('created_at',{ascending:false}),supabase.from('categories').select('id,name').eq('is_active',true).order('name')]);
  if(p.error)return {products:[],categories:c.data??[],error:p.error.message};
  const rows=(p.data??[]) as Product[];
  const physicalIds=rows.filter((product)=>product.product_type==='physical'&&product.track_inventory).map((product)=>product.id);
