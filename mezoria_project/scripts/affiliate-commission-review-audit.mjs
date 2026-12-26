@@ -16,13 +16,13 @@ const checks = [
   ["bounds actual request bytes", /size \+= value\.byteLength[\s\S]{0,100}size > MAX_BODY_BYTES/.test(source)],
   ["validates UUID and action", /commission_id[\s\S]{0,500}approve[\s\S]{0,80}reverse/.test(source)],
   ["uses server-side service key", /SUPABASE_SERVICE_ROLE_KEY/.test(source)],
-  ["only reviews pending commission", /commission\.status !== "pending"/.test(source)],
+  ["approval is limited to pending commissions and reversal is limited to pending or approved unpaid commissions", source.includes('action === "approve" && commission.status !== "pending"') && source.includes('["pending", "approved"].includes(commission.status)') && source.includes('payouts')],
   ["reversal requires a bounded partner-visible reason", /action === "reverse"[\s\S]{0,180}reason\.length < 10[\s\S]{0,100}reason\.length > 500/.test(source)],
   ["commission review records admin actor and review timestamp", source.includes("reviewed_by: auth.user.id") && source.includes("reviewed_at: new Date().toISOString()")],
   ["commission reversal reason is stored in a constrained column", reviewMigration.includes("partner_visible_reason text") && reviewMigration.includes("between 10 and 500")],
   ["admin UI captures a reason before reversal", adminPage.includes("Enter the reason the partner will see")],
   ["partner dashboard displays the recorded reversal reason", partnerPage.includes("partner_visible_reason")],
-  ["compare-and-set prevents concurrent review", /\.eq\("status", "pending"\)[\s\S]{0,100}maybeSingle\(\)/.test(source)],
+  ["compare-and-set prevents concurrent review using the previously read status", source.includes('.eq("status", commission.status)') && source.includes("maybeSingle()")],
   ["reuses conversions only after verifying affiliate, amount, currency and approved state",
     orderReview.includes("conversion.affiliate_id !== affiliate.id") &&
     orderReview.includes("Number(conversion.amount) !== eligibleSubtotal") &&
