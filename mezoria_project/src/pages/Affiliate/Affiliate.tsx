@@ -27,7 +27,7 @@ export default function AffiliatePage(){const [user,setUser]=useState<any>(null)
     }
     const { data: affiliate, error: affiliateError } = await client
       .from('affiliates')
-      .select('*')
+      .select('id,status,referral_code,public_id,display_name,commission_rate,follower_count,follower_verified,primary_platform')
       .eq('user_id', currentUser.id)
       .maybeSingle();
     if (cancelled) return;
@@ -40,7 +40,7 @@ export default function AffiliatePage(){const [user,setUser]=useState<any>(null)
       setStatsLoading(false);
       return;
     }
-    setApplication(affiliate as Affiliate);setPayoutForm({payout_method:affiliate.payout_method||'Payoneer',payout_details:affiliate.payout_details||''});const {data:campaignRows}=await client.from('affiliate_campaigns').select('name,campaign_code,commission_rate,eligible_product_types').eq('status','active').order('name');if(!cancelled)setActiveCampaigns(campaignRows||[]);
+    setApplication(affiliate as Affiliate);if(affiliate.status==='approved'){const {data:payoutDestination,error:payoutDestinationError}=await client.from('affiliates').select('payout_method,payout_details').eq('id',affiliate.id).maybeSingle();if(!cancelled){if(payoutDestinationError){setMessage('Your payout destination could not be loaded. You can retry by refreshing this page.');}else{setPayoutForm({payout_method:payoutDestination?.payout_method||'Payoneer',payout_details:payoutDestination?.payout_details||''});setApplication(current=>current?{...current,...payoutDestination}:current);}}}const {data:campaignRows}=await client.from('affiliate_campaigns').select('name,campaign_code,commission_rate,eligible_product_types').eq('status','active').order('name');if(!cancelled)setActiveCampaigns(campaignRows||[]);
     const [commissions, conversions, payouts, clicks, events] = await Promise.all([
       client.from('affiliate_commissions').select('id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at,reversal_required,reversal_reason,reversal_detected_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_conversions').select('id,order_id,amount,currency,status,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
