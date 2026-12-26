@@ -81,7 +81,7 @@ export function ContactInbox() {
 
   const assignToMe = (row: Message) => update(row.id, { assigned_to: row.assigned_to === adminId ? null : adminId });
 
-  return <section className="admin-module service-inquiry-manager">
+  return <section className="admin-module service-inquiry-manager admin-contact-inbox">
     <div className="admin-section-heading">
       <div><span className="blog-kicker">STUDIO OPERATIONS</span><h2>Service operations</h2>
         <p>Manage incoming briefs, quotations, project delivery and customer replies.</p></div>
