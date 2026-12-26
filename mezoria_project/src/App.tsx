@@ -107,7 +107,44 @@ const cartLineKey=(p:Product)=>p.id+'::'+(p.selected_variant_id||'base');
 function readStoredCart():Product[]{try{const stored=JSON.parse(window.localStorage.getItem('mezoria_cart')||'[]');return Array.isArray(stored)?stored.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string'):[]}catch{return []}}
 function useCart(){
  const [items,setItems]=useState<Product[]>(readStoredCart);
+ const [ownerId,setOwnerId]=useState<string|null>(null);
  useEffect(()=>{try{window.localStorage.setItem('mezoria_cart',JSON.stringify(items))}catch(error){console.warn('Could not persist the MÉZORIA cart in this browser:',error)}},[items]);
+ useEffect(()=>{
+  if(!supabase)return;
+  let active=true;
+  const hydrate=async(userId:string|null)=>{
+   if(!userId){setOwnerId(null);return;}
+   const {data,error}=await supabase.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
+   if(!active)return;
+   if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
+   const remote=Array.isArray(data?.items)?data.items.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string') as Product[]:[];
+   if(remote.length){
+    setItems(local=>{
+     const merged=[...local];
+     for(const item of remote){
+      const key=cartLineKey(item);
+      const current=merged.filter(existing=>cartLineKey(existing)===key).length;
+      const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
+      for(let count=current;count<Math.min(20,Math.max(current,incoming));count++)merged.push(item);
+     }
+     return merged.slice(0,100);
+    });
+   }
+   setOwnerId(userId);
+  };
+  void supabase.auth.getUser().then(({data})=>hydrate(data.user?.id||null));
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{void hydrate(session?.user?.id||null)});
+  return()=>{active=false;subscription.unsubscribe()};
+ },[]);
+ useEffect(()=>{
+  if(!supabase||!ownerId)return;
+  const timer=window.setTimeout(()=>{
+   void supabase.from('customer_carts').upsert({user_id:ownerId,items,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
+    if(error)console.warn('Could not sync the MÉZORIA cart to this account.',error);
+   });
+  },450);
+  return()=>window.clearTimeout(timer);
+ },[items,ownerId]);
  useEffect(()=>{
   const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;setItems(readStoredCart());};
   window.addEventListener('storage',syncCart);
@@ -115,7 +152,7 @@ function useCart(){
  },[]);
  return {
   items,
-  add:(p:Product)=>setItems(old=>old.filter(item=>cartLineKey(item)===cartLineKey(p)).length>=20?old:[...old,p]),
+  add:(p:Product)=>setItems(old=>old.filter(item=>cartLineKey(item)===cartLineKey(p)).length>=20||old.length>=100?old:[...old,p]),
   remove:(id:string)=>setItems(old=>{const index=old.findIndex(x=>cartLineKey(x)===id||x.id===id);return index<0?old:old.filter((_,i)=>i!==index)}),
   clear:()=>setItems([])
  };
