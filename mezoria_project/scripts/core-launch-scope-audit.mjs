@@ -25,7 +25,7 @@ const checks = [
   ['Checkout submits proof through the Edge Function, not a browser RPC', checkout.includes('/functions/v1/submit-payment-proof') && !checkout.includes('rpc("submit_payment_proof_atomic"')],
   ['Checkout sends a stable idempotency key to order creation', checkout.includes('checkout_request_id:requestId')],
   ['Order creation resolves product records server-side', createOrder.includes('from("products")') && createOrder.includes('.in("id",ids)')],
-  ['Order creation enforces Pakistan-only physical product rules', /product_type\\s*===\\s*["']physical["']/.test(createOrder) && /country\\s*!==\\s*["']PK["']/.test(createOrder)],
+  ['Order creation enforces Pakistan-only physical product rules', /product_type\s*===\s*["']physical["']/.test(createOrder) && /country\s*!==\s*["']PK["']/.test(createOrder)],
   ['Order creation validates payment method against configured methods', createOrder.includes('allowed.includes(method)')],
   ['Affiliate application enforces the minimum 500 audience threshold', affiliate.includes('followerCount<500')],
   ['Affiliate application requires a public audience-proof URL', affiliate.includes("key==='follower_proof_url'") && affiliate.includes('Add a public profile or audience-proof URL.')],
