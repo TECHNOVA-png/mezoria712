@@ -33,6 +33,7 @@ const payoutReservations = read('../supabase/migrations/20261226280000_affiliate
 const payoutLedger = read('../supabase/migrations/20261226290000_affiliate_payout_ledger_events.sql');
 const payoutActorAudit = read('../supabase/migrations/20261226300000_affiliate_payout_review_actor_audit.sql');
 const commissionReservationGuard = read('../supabase/migrations/20261226340000_affiliate_commission_reversal_reservation_guard.sql');
+const commissionReversalRpc = read('../supabase/migrations/20261226350000_affiliate_commission_reversal_serialized_rpc.sql');
 const payoutRejectRpc = read('../supabase/migrations/20261226320000_affiliate_payout_rejection_atomic.sql');
 const payoutReview = read('../supabase/functions/admin-review-payout/index.ts');
 const commissionAdminReview = read('../supabase/functions/admin-review-commission/index.ts');
@@ -106,6 +107,7 @@ const checks = [
  ['Approved commissions can be reversed only before any payout is reserved for that partner/currency', commissionReview.includes('Only pending or approved, unpaid commissions can be reversed') && commissionReview.includes('from("affiliate_payout_commissions")') && commissionReview.includes('.eq("commission_id", commissionId)') && commissionReview.includes('No money was transferred.')],
  ['Admin can initiate reversal for pending and approved commission records', adminPage.includes("['pending','approved'].includes(c.status)") && adminPage.includes("reviewCommission(c.id,'reverse')")],
  ['Database prevents commission reversal racing with an active or paid payout reservation', commissionReservationGuard.includes('before update of status on public.affiliate_commissions') && commissionReservationGuard.includes('pc.commission_id = old.id') && commissionReview.includes('updateError.code === "P0001"') && commissionReview.includes('}, 409)')],
+ ['Admin reversal RPC locks affiliate before commission, matching payout request lock order', commissionReversalRpc.includes('from public.affiliates a where a.id=v_affiliate_id for update') && commissionReversalRpc.includes('for update;') && commissionReversalRpc.includes('admin_reverse_affiliate_commission') && commissionReview.includes('admin.rpc("admin_reverse_affiliate_commission"')],
  ['Commission changes create an immutable actor/reason ledger', commissionLedger.includes('affiliate_commission_events') && commissionLedger.includes('log_affiliate_commission_event') && commissionLedger.includes('after insert or update')],
  ['Order refund/cancellation automatically reverses unpaid commissions', exactOrderReversal.includes("new.status not in ('cancelled','refunded')") && exactOrderReversal.includes("then 'reversed'")],
  ['Order refunds flag only commissions reserved in that exact payout, not unrelated partner/currency payouts', exactOrderReversal.includes('pc.commission_id = c.id') && exactOrderReversal.includes('join public.affiliate_payouts p on p.id = pc.payout_id') && !exactOrderReversal.includes('p.affiliate_id = c.affiliate_id') && !exactOrderReversal.includes('p.currency = c.currency')],
