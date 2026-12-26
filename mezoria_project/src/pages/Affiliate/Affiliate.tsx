@@ -77,20 +77,6 @@ export function MezoriaAssistant(){
  const [input,setInput]=useState('');
  const [busy,setBusy]=useState(false);
  const [messages,setMessages]=useState<{role:'user'|'assistant';content:string}[]>([{role:'assistant',content:'Hi! I’m the MÉZORIA guide. I can help you explore hoodies, digital products, learning and creative services.'}]);
- const [lessonContext,setLessonContext]=useState('');
- useEffect(()=>{
-  const sync=()=>{
-   const expanded=Array.from(document.querySelectorAll<HTMLElement>('[data-mezoria-lesson-context][open]'));
-   const cards=Array.from(new Set(expanded.map(node=>node.closest('.learning-lesson-card')||node)));
-   const context=cards.map(card=>card.textContent?.replace(/\\s+/g,' ').trim()).filter(Boolean).join('\\n\\n');
-   setLessonContext(context.slice(0,5000));
-  };
-  sync();
-  const observer=new MutationObserver(sync);
-  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open']});
-  document.addEventListener('toggle',sync,true);
-  return()=>{observer.disconnect();document.removeEventListener('toggle',sync,true)};
- },[]);
  async function send(value=input){
   const question=value.trim();
   if(!question||busy)return;
@@ -99,7 +85,7 @@ export function MezoriaAssistant(){
   setBusy(true);
   try{
    if(!supabase)throw new Error('The website connection is not configured yet.');
-   const {data,error}=await supabase.functions.invoke('mezoria-assistant',{body:{message:question,history:messages.slice(-6),context:lessonContext}});
+   const {data,error}=await supabase.functions.invoke('mezoria-assistant',{body:{message:question,history:messages.slice(-6),context:''}});
    if(error)throw error;
    setMessages(old=>[...old,{role:'assistant',content:data?.reply||data?.error||'Please try again in a moment.'}]);
   }catch(e:any){
@@ -108,11 +94,11 @@ export function MezoriaAssistant(){
  }
  return <div className="mz-assistant">
   <button className="mz-assistant-launch" aria-label="Open MÉZORIA assistant" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'×':'✦'}</button>
-  {open&&<section className="mz-assistant-panel" aria-label="MÉZORIA AI tutor and guide">
-   <header><span>MÉZORIA AI TUTOR & GUIDE</span><button type="button" aria-label="Close assistant" onClick={()=>setOpen(false)}>×</button></header>
+  {open&&<section className="mz-assistant-panel" aria-label="MÉZORIA website assistant">
+   <header><span>MÉZORIA GUIDE</span><button type="button" aria-label="Close assistant" onClick={()=>setOpen(false)}>×</button></header>
    {lessonContext&&<div className="mz-assistant-context" role="status">Using the expanded lesson notes as context.</div>}
    <div className="mz-assistant-messages" aria-live="polite">{messages.map((m,i)=><p className={m.role} key={i}>{m.content}</p>)}{busy&&<p>Thinking…</p>}</div>
-   <div className="mz-assistant-suggestions">{['Explain this lesson simply','Give me a practical example','Quiz me on this topic','Help me find a course'].map(s=><button type="button" key={s} disabled={busy} onClick={()=>send(s)}>{s}</button>)}</div>
+   <div className="mz-assistant-suggestions">{['Find a product','What offers are available?','How do I place an order?','How can I join as a partner?'].map(s=><button type="button" key={s} disabled={busy} onClick={()=>send(s)}>{s}</button>)}</div>
    <form onSubmit={e=>{e.preventDefault();void send()}}><input value={input} onChange={e=>setInput(e.target.value)} maxLength={2000} aria-label="Ask MÉZORIA" placeholder="Ask MÉZORIA anything…"/><button type="submit" disabled={busy||!input.trim()}>Send</button></form>
   </section>}
  </div>
