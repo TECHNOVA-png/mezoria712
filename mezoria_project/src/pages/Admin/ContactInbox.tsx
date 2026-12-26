@@ -90,7 +90,7 @@ export function ContactInbox() {
     if (!window.confirm('Confirm that the accepted service invoice has been fully paid and the funds have actually arrived? This will create a pending affiliate commission.')) return;
     setBusy(row.id); setError('');
     try {
-      const { error: invokeError } = await supabase.functions.invoke('admin-record-affiliate-service-payment', {
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-record-affiliate-service-payment', {
         body: { enquiry_id: row.id, invoice_reference: invoiceReference, payment_reference: paymentReference, payment_confirmed: true },
       });
       if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || 'Service payment could not be verified.');
