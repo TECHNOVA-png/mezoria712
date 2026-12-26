@@ -29,6 +29,7 @@ const payoutReversalGuard = read('../supabase/migrations/20261226270000_affiliat
 const payoutReservations = read('../supabase/migrations/20261226280000_affiliate_payout_commission_reservations.sql');
 const payoutLedger = read('../supabase/migrations/20261226290000_affiliate_payout_ledger_events.sql');
 const payoutActorAudit = read('../supabase/migrations/20261226300000_affiliate_payout_review_actor_audit.sql');
+const payoutRejectRpc = read('../supabase/migrations/20261226320000_affiliate_payout_rejection_atomic.sql');
 const payoutReview = read('../supabase/functions/admin-review-payout/index.ts');
 const commissionAdminReview = read('../supabase/functions/admin-review-commission/index.ts');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
@@ -103,7 +104,7 @@ const checks = [
  ['Payout cannot be marked paid unless reserved commission amount/currency reconcile and no reversal is flagged', payoutReview.includes('reservedTotal-Number(payout.amount)') && payoutReview.includes('row.currency!==payout.currency') && payoutReview.includes('reversal_required')],
  ['Database blocks payout settlement unless exact reservations reconcile and no commission is reversal-flagged', payoutReservations.includes('guard_affiliate_payout_paid') && payoutReservations.includes('before update of status on public.affiliate_payouts') && payoutReservations.includes('v_reserved_total is distinct from round(new.amount,2)')],
  ['Admin commission reversal checks only the exact commission reservation, not unrelated partner payouts', commissionAdminReview.includes('from("affiliate_payout_commissions")') && commissionAdminReview.includes('.eq("commission_id", commissionId)') && !commissionAdminReview.includes('payoutLookupError')],
- ['Rejected payout releases its exact commission reservations', payoutReview.includes('action==="reject"') && payoutReview.includes('from("affiliate_payout_commissions").delete()')],
+ ['Rejected payout atomically updates status and releases exact commission reservations with an admin-attributed ledger event', payoutReview.includes('admin.rpc("reject_affiliate_payout"') && payoutRejectRpc.includes('for update') && payoutRejectRpc.includes("set status = 'rejected'") && payoutRejectRpc.includes('delete from public.affiliate_payout_commissions') && payoutRejectRpc.includes('coalesce(auth.uid(),v_actor)') && payoutRejectRpc.includes('to service_role')],
  ['Commission ledger records payout reservation, release and paid events', payoutLedger.includes("'payout_reserved'") && payoutLedger.includes("'payout_released'") && payoutLedger.includes("'payout_paid'") && payoutLedger.includes('affiliate_payout_commission_ledger_after_write') && payoutLedger.includes('affiliate_payout_paid_ledger_after_update')],
  ['Payout review stores the authenticated admin actor and ledger events attribute paid/released events to that actor', payoutActorAudit.includes('reviewed_by uuid references auth.users(id)') && payoutActorAudit.includes('coalesce(auth.uid(),new.reviewed_by)') && read('../supabase/functions/admin-review-payout/index.ts').includes('reviewed_by:auth.user.id')],
  ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
