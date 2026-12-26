@@ -99,9 +99,16 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   if(!eligible.length||eligible.some(x=>!['digital','course','physical','service'].includes(x))){setMessage('Choose only digital, course, physical or service categories.');return;}
   const description=(window.prompt('Optional campaign description (max 500 characters):')||'').trim();
   if(description.length>500){setMessage('Campaign description must be 500 characters or fewer.');return;}
+  const startText=(window.prompt('Campaign start date/time (ISO 8601; blank = now):',new Date().toISOString())||'').trim();
+  const startsAt=startText?new Date(startText):new Date();
+  if(Number.isNaN(startsAt.getTime())){setMessage('Enter a valid campaign start date/time.');return;}
+  const endText=(window.prompt('Campaign end date/time (ISO 8601; blank = no end):')||'').trim();
+  const endsAt=endText?new Date(endText):null;
+  if(endsAt&&Number.isNaN(endsAt.getTime())){setMessage('Enter a valid campaign end date/time.');return;}
+  if(endsAt&&endsAt.getTime()<=startsAt.getTime()){setMessage('Campaign end must be after its start.');return;}
   setBusy('campaign');setMessage('');
   try{
-   const {error}=await supabase.from('affiliate_campaigns').insert({name,campaign_code:code,description,commission_rate:rate,eligible_product_types:eligible,created_by:(await supabase.auth.getUser()).data.user?.id||null});
+   const {error}=await supabase.from('affiliate_campaigns').insert({name,campaign_code:code,description,commission_rate:rate,eligible_product_types:eligible,starts_at:startsAt.toISOString(),ends_at:endsAt?.toISOString()||null,created_by:(await supabase.auth.getUser()).data.user?.id||null});
    if(error)throw error;
    setMessage('Campaign created. Partners can use referral URLs with ?ref=CODE&campaign='+code+'.');
    await load();
