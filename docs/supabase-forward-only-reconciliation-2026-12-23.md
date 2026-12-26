@@ -228,3 +228,15 @@ The general product checkout already has a separate international Payoneer path 
 6. Keep international physical-product purchases and COD rejected.
 
 Do not remove the Pakistan restriction from the Edge Function alone: the current SQL RPC hardcodes PKR/PK, so both layers must be updated atomically in a new forward-only migration and tested together.
+
+
+## Production duplicate customer support notifications — 2026-12-26
+
+Read-only inspection of production triggers and function bodies found two AFTER INSERT triggers on `public.support_messages` that both create a customer notification when an admin replies:
+
+- `support_notify_customer_reply_after_message` calls `public.support_notify_customer_reply()`.
+- `trg_notify_customer_on_admin_support_reply` calls `public.notify_customer_on_admin_support_reply()`.
+
+Both functions insert into `public.user_notifications` for the same ticket/message and same customer. This can create duplicate in-app alerts for one admin reply. The branch forward-only migration `20261226010000_dedupe_customer_support_reply_notifications.sql` removes the legacy `support_notify_customer_reply_after_message` trigger and its now-unused function, retaining `trg_notify_customer_on_admin_support_reply` as the single canonical handler.
+
+The new `audit:support-notification-deduplication` check is included in `audit:release`. This branch migration has not been applied to production. Before rollout, verify the canonical trigger remains enabled and run a single admin-reply smoke test confirming exactly one customer notification is inserted.
