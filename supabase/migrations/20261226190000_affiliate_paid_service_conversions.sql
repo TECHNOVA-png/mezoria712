@@ -53,7 +53,8 @@ begin
       and status = 'approved'
     limit 1;
 
-    if found and (auth.uid() is null or v_affiliate.user_id <> auth.uid()) then
+    if found and (auth.uid() is null or v_affiliate.user_id <> auth.uid())
+       and lower(btrim(coalesce(new.email, ''))) <> lower(btrim(coalesce(v_affiliate.email, ''))) then
       new.affiliate_id := v_affiliate.id;
       new.affiliate_referral_code := v_code;
     else
