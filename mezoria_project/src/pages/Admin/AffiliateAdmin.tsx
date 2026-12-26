@@ -5,13 +5,16 @@ type Partner={id:string;display_name:string|null;email:string|null;phone:string|
 type Metrics={clicks:number;conversions:number;currencyTotals:Record<string,{total:number;pending:number;held:number;available:number}>;sourceTotals:Record<string,number>;campaignTotals:Record<string,number>;};
 export function AffiliateAdmin(){
  const [rows,setRows]=useState<Partner[]>([]);
-const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsErrors,setMetricsErrors]=useState<Record<string,boolean>>({});const [ordersByPartner,setOrdersByPartner]=useState<Record<string,any[]>>({});const [rates,setRates]=useState<Record<string,string>>({});const [commissionRows,setCommissionRows]=useState<Record<string,any[]>>({});const [payoutRows,setPayoutRows]=useState<any[]>([]);const [message,setMessage]=useState('');const [busy,setBusy]=useState('');const [partnersLoading,setPartnersLoading]=useState(true);const [partnersError,setPartnersError]=useState('');
+const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsErrors,setMetricsErrors]=useState<Record<string,boolean>>({});const [ordersByPartner,setOrdersByPartner]=useState<Record<string,any[]>>({});const [rates,setRates]=useState<Record<string,string>>({});const [campaigns,setCampaigns]=useState<any[]>([]);const [commissionRows,setCommissionRows]=useState<Record<string,any[]>>({});const [payoutRows,setPayoutRows]=useState<any[]>([]);const [message,setMessage]=useState('');const [busy,setBusy]=useState('');const [partnersLoading,setPartnersLoading]=useState(true);const [partnersError,setPartnersError]=useState('');
  async function load(){
   if(!supabase){setPartnersError('Database connection is not configured.');setPartnersLoading(false);return;}
   setPartnersLoading(true);setPartnersError('');
   try{
    const {data,error}=await supabase.from('affiliates').select('id,display_name,email,phone,status,referral_code,public_id,follower_count,primary_platform,follower_proof_url,follower_verified,commission_rate,created_at,application_note,instagram_url,tiktok_url,youtube_url,pinterest_url,facebook_url,website_url,blog_url').order('created_at',{ascending:false});
    if(error)throw error;
+   const {data:campaignRows,error:campaignError}=await supabase.from('affiliate_campaigns').select('id,name,campaign_code,description,commission_rate,eligible_product_types,starts_at,ends_at,status,created_at').order('created_at',{ascending:false});
+   if(campaignError)throw campaignError;
+   setCampaigns(campaignRows||[]);
    const partners=(data||[]) as Partner[];setRows(partners);
    const next:Record<string,Metrics>={};const nextErrors:Record<string,boolean>={};const orderRows:Record<string,any[]>={};const nextRates:Record<string,string>={};const nextCommissionRows:Record<string,any[]>={};
    const results=await Promise.all(partners.map(async p=>{
@@ -81,6 +84,37 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission review failed. Please retry.');}
   finally{setBusy('');}
  }
+ async function createCampaign(){
+  if(!supabase||busy)return;
+  const name=(window.prompt('Campaign name (3–100 characters):')||'').trim();
+  if(name.length<3||name.length>100)return;
+  const code=(window.prompt('Unique campaign code (A–Z, 0–9, _ or -, max 32):')||'').trim().toUpperCase();
+  if(!/^[A-Z0-9_-]{3,32}$/.test(code)){setMessage('Campaign code must be 3–32 letters, numbers, underscores or hyphens.');return;}
+  const rawRate=window.prompt('Campaign commission rate (1–100):','10');
+  if(rawRate===null)return;
+  const rate=Number(rawRate);
+  if(!Number.isFinite(rate)||rate<=0||rate>100){setMessage('Enter a campaign rate above 0% and no more than 100%.');return;}
+  const typeText=(window.prompt('Eligible categories, comma-separated: digital, course, physical, service','digital,course,physical,service')||'').toLowerCase();
+  const eligible=Array.from(new Set(typeText.split(',').map(x=>x.trim()).filter(Boolean)));
+  if(!eligible.length||eligible.some(x=>!['digital','course','physical','service'].includes(x))){setMessage('Choose only digital, course, physical or service categories.');return;}
+  const description=(window.prompt('Optional campaign description (max 500 characters):')||'').trim();
+  if(description.length>500){setMessage('Campaign description must be 500 characters or fewer.');return;}
+  setBusy('campaign');setMessage('');
+  try{
+   const {error}=await supabase.from('affiliate_campaigns').insert({name,campaign_code:code,description,commission_rate:rate,eligible_product_types:eligible,created_by:(await supabase.auth.getUser()).data.user?.id||null});
+   if(error)throw error;
+   setMessage('Campaign created. Partners can use referral URLs with ?ref=CODE&campaign='+code+'.');
+   await load();
+  }catch(cause){setMessage(cause instanceof Error?cause.message:'Campaign could not be created.');}
+  finally{setBusy('');}
+ }
+ async function setCampaignStatus(id:string,status:'active'|'paused'|'archived'){
+  if(!supabase||busy)return;
+  setBusy(id);setMessage('');
+  try{const {error}=await supabase.from('affiliate_campaigns').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await load();setMessage('Campaign status updated.');}
+  catch(cause){setMessage(cause instanceof Error?cause.message:'Campaign status could not be updated.');}
+  finally{setBusy('');}
+ }
  async function saveRate(id:string){
   const value=Number(rates[id]);
   if(!supabase||busy)return;
@@ -94,7 +128,9 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission rate could not be saved. Please retry.');}
   finally{setBusy('');}
  }
- return <section className="admin-module admin-affiliate-workspace"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{partnersLoading&&<p role="status">Loading affiliate applications…</p>}{partnersError&&<p role="alert">{partnersError} <button className="small-button" onClick={()=>void load()}>Retry</button></p>}<p className="notice">Commission rates are manually assigned per partner and apply to future eligible conversions only. Existing commission records are not recalculated. Custom rates remain available.</p>{message&&<p role="status">{message}</p>}
+ return <section className="admin-module admin-affiliate-workspace"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{partnersLoading&&<p role="status">Loading affiliate applications…</p>}{partnersError&&<p role="alert">{partnersError} <button className="small-button" onClick={()=>void load()}>Retry</button></p>}<p className="notice">Commission rates are manually assigned per partner and apply to future eligible conversions only. Campaign rates are captured at checkout/payment verification and never recalculate existing commissions.</p>{message&&<p role="status">{message}</p>}
+ <h2>Affiliate campaigns</h2><p>Create time-bounded campaigns with category-specific commission rates. Share a partner link as <code>?ref=PARTNER_CODE&amp;campaign=CAMPAIGN_CODE</code>.</p><button className="small-button" disabled={busy==='campaign'} onClick={()=>void createCampaign()}>Create campaign</button>
+ {campaigns.length?campaigns.map(c=><article className="order-card" key={c.id}><strong>{c.name} · {c.campaign_code}</strong><p>{c.commission_rate}% · Eligible: {(c.eligible_product_types||[]).join(', ')} · {c.status}</p>{c.description&&<p>{c.description}</p>}<small>{new Date(c.starts_at).toLocaleDateString()} – {c.ends_at?new Date(c.ends_at).toLocaleDateString():'No end date'}</small><div className="admin-actions">{c.status!=='active'&&<button className="small-button" disabled={busy===c.id} onClick={()=>void setCampaignStatus(c.id,'active')}>Activate</button>}{c.status==='active'&&<button className="small-button" disabled={busy===c.id} onClick={()=>void setCampaignStatus(c.id,'paused')}>Pause</button>}{c.status!=='archived'&&<button className="small-button" disabled={busy===c.id} onClick={()=>void setCampaignStatus(c.id,'archived')}>Archive</button>}</div></article>):<p>No campaigns created yet.</p>}
  {!partnersLoading&&!partnersError&&rows.length?rows.map(p=>{const m=metrics[p.id];return <article className="order-card" key={p.id}><div><strong>{p.display_name||'New applicant'} · {p.status}</strong><p>{p.email||'No email'} · {p.phone||'No phone'}</p><small>Promotion identity: {Number(p.follower_count)>=1000?'Own verified social account':p.public_id||'Assigned on approval'} · Referral code: {p.referral_code||'Not assigned'} · Applied: {new Date(p.created_at).toLocaleDateString()}</small><p><b>Audience check:</b> {p.follower_count||0} followers on {p.primary_platform||'primary account'} · {p.follower_verified?'Verified':'Not verified'} {p.follower_proof_url&&<>· <a href={p.follower_proof_url} target="_blank" rel="noreferrer">Open proof ↗</a></>}</p><p><b>Social profiles:</b> {p.instagram_url&&<a href={p.instagram_url} target="_blank" rel="noreferrer">Instagram ↗ </a>}{p.tiktok_url&&<a href={p.tiktok_url} target="_blank" rel="noreferrer">TikTok ↗ </a>}{p.youtube_url&&<a href={p.youtube_url} target="_blank" rel="noreferrer">YouTube ↗ </a>}{p.pinterest_url&&<a href={p.pinterest_url} target="_blank" rel="noreferrer">Pinterest ↗ </a>}{p.facebook_url&&<a href={p.facebook_url} target="_blank" rel="noreferrer">Facebook ↗ </a>}{p.website_url&&<a href={p.website_url} target="_blank" rel="noreferrer">Website ↗ </a>}{p.blog_url&&<a href={p.blog_url} target="_blank" rel="noreferrer">Blog ↗</a>}{!p.instagram_url&&!p.tiktok_url&&!p.youtube_url&&!p.pinterest_url&&!p.facebook_url&&!p.website_url&&!p.blog_url?'No profile links supplied.':''}</p><div className="admin-actions"><label>Configured commission rate <input aria-label={`Custom commission rate for ${p.display_name||p.email||p.id}`} type="number" min="0" max="100" step="0.5" value={rates[p.id]??String(p.commission_rate??'')} onChange={e=>setRates(old=>({...old,[p.id]:e.target.value}))}/>%</label><button className="small-button" disabled={busy===p.id} onClick={()=>saveRate(p.id)}>Save rate</button></div>{p.application_note&&<p>{p.application_note}</p>}
  <p><b>Configured commission:</b> {p.commission_rate==null?'Not set':`${p.commission_rate}%`} · <b>Traffic:</b> {m?m.clicks:metricsErrors[p.id]?'Unavailable':'—'} clicks · <b>Conversions:</b> {m?m.conversions:metricsErrors[p.id]?'Unavailable':'—'}</p><p><b>Click sources:</b> {m?Object.entries(m.sourceTotals).map(([source,count])=><span key={source} style={{display:'block'}}>{source}: {count}</span>):metricsErrors[p.id]?'Unavailable':'Loading…'} · <b>Campaigns:</b> {m?Object.entries(m.campaignTotals).map(([campaign,count])=><span key={campaign} style={{display:'block'}}>{campaign}: {count}</span>):metricsErrors[p.id]?'Unavailable':'Loading…'}</p><p><b>Commission balances:</b> {m?Object.entries(m.currencyTotals).length?Object.entries(m.currencyTotals).map(([currency,b])=><span key={currency} style={{display:'block'}}>{currency} · Total {(b as any).total.toFixed(2)} · Pending {(b as any).pending.toFixed(2)} · 14-day hold {(b as any).held.toFixed(2)} · Available {(b as any).available.toFixed(2)}</span>):'No commissions recorded yet.':metricsErrors[p.id]?'Unavailable':'Loading…'}</p><details><summary>Commission records ({commissionRows[p.id]?.length||0})</summary>{(commissionRows[p.id]||[]).map((c:any)=><p key={c.id}>{c.amount} {c.currency} · {c.status}{c.available_at&&new Date(c.available_at).getTime()>Date.now()?' · On 14-day hold until '+new Date(c.available_at).toLocaleDateString():''} {c.reviewed_at?'· Reviewed '+new Date(c.reviewed_at).toLocaleDateString():''}{c.partner_visible_reason?' · Reason: '+c.partner_visible_reason:''} {c.status==='pending'&&<button className="small-button" disabled={busy===c.id} onClick={()=>reviewCommission(c.id,'approve')}>Approve commission</button>}{['pending','approved'].includes(c.status)&&<button className="small-button" disabled={busy===c.id} onClick={()=>reviewCommission(c.id,'reverse')}>Reverse commission</button>}</p>)}</details><details><summary>View referred orders ({ordersByPartner[p.id]?.length||0})</summary>{(ordersByPartner[p.id]||[]).length?(ordersByPartner[p.id]||[]).map((c:any,i:number)=><p key={c.id||i}>Order: {c.order_id||c.order?.id||'Recorded conversion'} · {c.status||'Recorded'} · {c.created_at?new Date(c.created_at).toLocaleString():'Date unavailable'}</p>):<p>No conversion records are currently available.</p>}</details>
  {p.status==='approved'&&p.referral_code&&<p>Referral link: <code>{window.location.origin}/?ref={p.referral_code}</code></p>}
