@@ -34,7 +34,7 @@ export function AdminSellerPaymentReview(){
   try{
    const {data,error:rpcError}=await supabase.rpc('review_seller_store_payment_proof',{p_proof_id:proofId,p_decision:decision,p_note:message});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Payment review was not saved.');
-   await recordAdminActivity({action:'payment_reviewed',entityType:'payment',entityId:proofId,summary:decision==='verify'?'Verified seller payment proof':'Rejected seller payment proof',details:{decision,note:message.trim()||null}});setNotice(decision==='verify'?'Payment marked verified. Reserved stock is now committed.':'Payment proof rejected. The order is returned to awaiting payment.');
+   await recordAdminActivity({action:'payment_reviewed',entityType:'payment',entityId:proofId,summary:decision==='verify'?'Verified seller payment proof':'Rejected seller payment proof',details:{decision,note:message}});setNotice(decision==='verify'?'Payment marked verified. Reserved stock is now committed.':'Payment proof rejected. The order is returned to awaiting payment.');
    await refresh();
   }catch(cause){setError(cause instanceof Error?cause.message:'Payment review failed.');}
   finally{setBusy(null);}
