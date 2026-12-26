@@ -84,24 +84,29 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service);
     let affiliate: any = null;
-    if (referralCode) {
-      const { data: found, error: affiliateError } = await admin
-        .from("affiliates")
-        .select("id,user_id,referral_code,commission_rate,status")
-        .eq("referral_code", referralCode)
-        .eq("status", "approved")
-        .maybeSingle();
-      if (affiliateError) return json({ error: "Could not verify referral code. Please retry." }, 503);
-      if (found && found.user_id !== user.id) affiliate = found;
-    }
-
     let affiliateCampaign: any = null;
-    if (affiliate && campaignCode) {
-      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
-        .select("id,campaign_code,commission_rate,eligible_product_types").eq("campaign_code", campaignCode).eq("status", "active")
-        .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
-      if (campaignError) return json({ error: "Affiliate campaign could not be verified." }, 503);
-      if (campaign) affiliateCampaign = campaign;
+    const visitorId = typeof body.visitor_id === "string" ? body.visitor_id.trim() : "";
+    if (referralCode && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+      const { data: found, error: affiliateError } = await admin.from("affiliates")
+        .select("id,user_id,referral_code,commission_rate,status")
+        .eq("referral_code", referralCode).eq("status", "approved").maybeSingle();
+      if (affiliateError) return json({ error: "Could not verify referral code. Please retry." }, 503);
+      if (found && found.user_id !== user.id) {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(visitorId));
+        const visitorHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const { data: attribution, error: attributionError } = await admin.from("affiliate_referral_sessions")
+          .select("campaign_id,campaign_code,campaign_rate,campaign_eligible_types")
+          .eq("affiliate_id", found.id).eq("visitor_hash", visitorHash)
+          .gt("expires_at", new Date().toISOString()).maybeSingle();
+        if (attributionError) return json({ error: "Referral attribution could not be verified." }, 503);
+        if (attribution) {
+          affiliate = found;
+          if (attribution.campaign_id) affiliateCampaign = {
+            id: attribution.campaign_id, campaign_code: attribution.campaign_code,
+            commission_rate: attribution.campaign_rate, eligible_product_types: attribution.campaign_eligible_types,
+          };
+        }
+      }
     }
 
     const [
