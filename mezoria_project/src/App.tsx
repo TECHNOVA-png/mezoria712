@@ -108,15 +108,19 @@ function readStoredCart():Product[]{try{const stored=JSON.parse(window.localStor
 function useCart(){
  const [items,setItems]=useState<Product[]>(readStoredCart);
  const [ownerId,setOwnerId]=useState<string|null>(null);
+ const lastOwnerRef=useRef<string|null>(null);
  useEffect(()=>{try{window.localStorage.setItem('mezoria_cart',JSON.stringify(items))}catch(error){console.warn('Could not persist the MÉZORIA cart in this browser:',error)}},[items]);
  useEffect(()=>{
   const client=supabase;
   if(!client)return;
   let active=true;
+  let authRevision=0;
   const hydrate=async(userId:string|null)=>{
-   if(!userId){setOwnerId(null);return;}
+   const revision=++authRevision;
+   if(!userId){if(lastOwnerRef.current)setItems([]);lastOwnerRef.current=null;setOwnerId(null);return;}
+   if(lastOwnerRef.current&&lastOwnerRef.current!==userId)setItems([]);
    const {data,error}=await client.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
-   if(!active)return;
+   if(!active||revision!==authRevision)return;
    if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
    const remote=Array.isArray(data?.items)?data.items.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string') as Product[]:[];
    if(remote.length){
@@ -131,6 +135,7 @@ function useCart(){
      return merged.slice(0,100);
     });
    }
+   lastOwnerRef.current=userId;
    setOwnerId(userId);
   };
   void client.auth.getUser().then(({data})=>hydrate(data.user?.id||null));
