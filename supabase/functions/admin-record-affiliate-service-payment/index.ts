@@ -135,7 +135,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (commissionLookupError) return json({ error: "Service commission could not be checked." }, 500);
     if (existingCommission) {
       if (existingCommission.affiliate_id !== affiliate.id || Number(existingCommission.amount) !== commissionAmount ||
-          existingCommission.currency !== currency || Number(existingCommission.commission_rate) !== rate ||
+          existingCommission.currency !== currency || (existingCommission.commission_rate != null && Number(existingCommission.commission_rate) !== rate) ||
           String(existingCommission.campaign_id || "") !== String(enquiry.affiliate_campaign_id || "") ||
           !["pending", "approved", "paid"].includes(existingCommission.status)) {
         return json({ error: "Existing service commission needs manual reconciliation." }, 409);
