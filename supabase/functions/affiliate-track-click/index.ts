@@ -80,12 +80,14 @@ Deno.serve(withCors(async (req: Request) => {
     const utmCampaign = clean(body.utm_campaign, 160);
     const campaignCode = (clean(body.campaign_code, 32) || "").toUpperCase();
     let campaignId: string | null = null;
+    let campaignSnapshot: any = null;
     if (campaignCode) {
       if (!/^[A-Z0-9_-]{3,32}$/.test(campaignCode)) return json({ error: "Campaign code is invalid." }, 400);
       const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
         .select("id,campaign_code,commission_rate,eligible_product_types").eq("campaign_code", campaignCode).eq("status", "active")
         .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
       if (campaignError) return json({ error: "Campaign could not be verified." }, 503);
+      campaignSnapshot = campaign || null;
       campaignId = campaign?.id || null;
     }
     const { error: sessionError } = await admin.from("affiliate_referral_sessions").upsert({
@@ -93,8 +95,8 @@ Deno.serve(withCors(async (req: Request) => {
       visitor_hash: visitorHash,
       campaign_id: campaignId,
       campaign_code: campaignId ? campaignCode : null,
-      campaign_rate: campaignId ? Number((await admin.from("affiliate_campaigns").select("commission_rate").eq("id", campaignId).maybeSingle()).data?.commission_rate) : null,
-      campaign_eligible_types: campaignId ? (await admin.from("affiliate_campaigns").select("eligible_product_types").eq("id", campaignId).maybeSingle()).data?.eligible_product_types || null : null,
+      campaign_rate: campaignSnapshot ? Number(campaignSnapshot.commission_rate) : null,
+      campaign_eligible_types: campaignSnapshot?.eligible_product_types || null,
       last_clicked_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
     }, { onConflict: "affiliate_id,visitor_hash" });
