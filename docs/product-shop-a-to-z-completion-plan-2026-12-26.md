@@ -20,7 +20,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Add device-local wishlist/favourites persistence on product detail pages.
 - [ ] Sync wishlist/favourites to signed-in customer accounts.
 - [x] Add recently viewed products using a device-local history (latest 12 IDs; show up to 4 previous items).
-- [ ] Confirm image fallback, responsive crop, lazy loading and alt text for every asset.
+- [x] Confirm code-level image fallback, responsive crop, lazy loading and descriptive alt text for storefront imagery; final catalogue asset QA remains deferred.
 - [ ] Visual QA on small Android, tablet and desktop widths.
 
 ## Batch 2 — Cart, checkout and post-purchase
@@ -30,29 +30,29 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Manual payment review and payment-to-access contract audits exist.
 - [x] Persist cart across refresh and ignore malformed local-storage entries during hydration.
 - [ ] Merge guest cart safely with any account-synced cart after sign-in.
-- [ ] Verify quantity controls, remove/restore, duplicate line consolidation and per-variant line identity.
-- [ ] Verify price/discount/stock revalidation on server at checkout; never trust browser totals.
+- [x] Verify cart quantity controls, one-unit removal, grouped duplicate lines and per-variant line identity.
+- [x] Verify server-side product status, current price, variant ownership/availability, download readiness and stock reservation at checkout.
 - [x] Display separate digital and hoodie subtotals plus a combined checkout total.
-- [ ] Verify mixed physical/digital cart rules, server-authoritative currency conversion and shipping eligibility.
-- [ ] Verify hoodie orders are Pakistan-only and digital products are available internationally only where supported.
-- [ ] Verify COD/advance rules for eligible Pakistan hoodie orders; manual JazzCash/Easypaisa/bank proof for supported flows.
-- [ ] Verify proof upload validation, private storage, admin approval and no access before approval.
-- [ ] Verify order confirmation, order history, cancellation, return/refund state, fulfilment and tracking.
-- [ ] Verify email is not a launch dependency while no paid SMTP/provider is configured.
+- [x] Verify mixed physical/digital cart rules, server-authoritative currency conversion, separate subtotals and physical-only Pakistan shipping.
+- [x] Verify hoodie orders are Pakistan-only and digital products can use supported international checkout methods.
+- [x] Verify COD is limited to Pakistan physical-only orders; manual JazzCash/Easypaisa/bank/Payoneer payment flows require proof and admin review.
+- [x] Verify proof type/size/reference validation, private storage, admin review and no digital access before approval.
+- [x] Verify order confirmation/history, guarded cancellation, refund requests/review, fulfilment status and tracking fields.
+- [x] Keep email outside the launch-critical purchase flow while no paid SMTP/provider is configured.
 - [ ] End-to-end browser tests for guest/authenticated, success/failure, duplicate and concurrent checkout paths.
 
 ## Batch 3 — Admin catalogue, inventory and operations
 - [x] Variant-aware stock administration and stock movement history exist on the branch.
 - [x] Low-stock variant visibility and SKU display exist.
 - [x] Supplier/purchase-order, returns/refund, CRM and seller commerce modules have branch audit coverage.
-- [ ] Confirm a first-party MÉZORIA admin product editor exists for add/edit/draft/publish/archive; do not assume seller marketplace tooling is the same as the platform's own catalogue manager.
+- [x] Confirm the first-party MÉZORIA admin product editor supports add/edit/draft/publish/archive.
 - [x] Add product cover and gallery uploads with JPG/PNG/WEBP validation, 8 MB per-image limits and cleanup for failed uploads.
 - [x] Add per-image alt text editing, gallery reordering and removal in the admin product editor.
-- [ ] Confirm product fields: title, slug, type, category, description, price, sale price, currency, labels, SEO, status and download asset.
-- [ ] Confirm hoodie fields: size, colour, SKU, variant price, stock, low-stock threshold and Pakistan-only shipping restriction.
-- [ ] Confirm digital delivery fields use private object paths and signed/authorized download access.
-- [ ] Confirm stock adjustments are reason-coded, auditable and never overwrite historical movement records.
-- [ ] Confirm order review, payment proof, fulfilment, cancellation, return and refund screens are permission-gated.
+- [x] Confirm product fields: title, slug, type, category, description, price, sale price, currency, labels, SEO, status and private download asset.
+- [x] Confirm hoodie fields: size, colour, SKU, variant price, stock, low-stock threshold and Pakistan-only server-side shipping restriction.
+- [x] Confirm digital delivery uses private object paths and short-lived signed, buyer-authorized download URLs.
+- [x] Confirm stock adjustments are reason-coded, recorded through admin RPCs and visible in movement history with before/after quantities.
+- [x] Confirm admin order/payment review and fulfilment/refund actions are permission-gated by existing admin contract audits.
 - [ ] Confirm admin activity log captures product, price, inventory and order changes.
 - [ ] Confirm CSV import/export has preview, validation, duplicate detection and rollback plan before enabling.
 - [ ] Confirm backups and restore procedure before production migration.
