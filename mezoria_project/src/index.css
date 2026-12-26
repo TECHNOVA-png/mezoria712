@@ -1042,3 +1042,60 @@ html { scroll-behavior: smooth; }
   .product-variant-selectors{grid-template-columns:1fr}
   .product-breadcrumb>span{max-width:115px}
 }
+
+
+/* Homepage phone layout: keep the first screen focused and the next actions obvious */
+@media(max-width:620px){
+  .norden-hero{min-height:0;padding:18px 16px 20px}
+  .hero-kicker{display:flex;justify-content:space-between;gap:12px;font-size:6px;letter-spacing:.8px}
+  .norden-hero-grid{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:28px}
+  .norden-copy{order:1}
+  .norden-copy h1{margin:13px 0;font-size:clamp(46px,13vw,62px);line-height:.93;letter-spacing:-1.4px}
+  .norden-overline{font-size:8px;letter-spacing:1.3px}
+  .norden-description{max-width:330px;font-size:11px;line-height:1.75}
+  .norden-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:20px}
+  .norden-actions .button-burgundy{min-height:48px;justify-content:center}
+  .norden-actions .text-arrow-link{min-height:42px;justify-content:center}
+  .hero-index{margin-top:18px;font-size:7px}
+  .norden-art{order:2;width:100%;max-width:430px;margin:0 auto;transform:none}
+  .hero-image-frame{aspect-ratio:1.08}
+  .hero-image-frame img{object-fit:contain}
+  .hero-image-caption{font-size:6px;letter-spacing:.8px}
+  .hero-seal{width:65px;height:65px;right:5px;top:8px}
+  .hero-seal b{font-size:13px}
+  .hero-bottomline{margin-top:22px;font-size:6px;letter-spacing:.7px}
+  .hero-bottomline a{min-height:36px}
+  .manifesto-strip{display:grid;grid-template-columns:1fr;gap:8px;padding:23px 16px;text-align:center}
+  .manifesto-strip p{font-size:25px;line-height:1.05}
+  .virtualfit-section{padding:46px 16px}
+  .section-intro h2,.pillars-heading h2,.faq-heading h2{font-size:clamp(35px,10vw,45px);line-height:1}
+  .section-intro>p{font-size:11px;line-height:1.8}
+  .virtualfit-card{grid-template-columns:minmax(0,1fr);gap:0}
+  .virtualfit-visual{min-height:300px;aspect-ratio:1/1}
+  .virtualfit-details{padding:22px 17px}
+  .virtualfit-details h3{font-size:27px}
+  .look-selector{display:grid;grid-template-columns:1fr;gap:5px}
+  .look-selector button{min-height:42px;text-align:left}
+  .virtualfit-link{display:flex;align-items:center;justify-content:center;min-height:47px}
+  .virtualfit-disclaimer{font-size:9px;line-height:1.6}
+  .home-pillars{padding:44px 16px}
+  .pillars-heading{margin-bottom:20px}
+  .pillar-row{min-height:76px;gap:12px;padding:13px 0}
+  .pillar-row>div h3{font-size:20px}
+  .pillar-row>div p{font-size:9px;line-height:1.5}
+  .faq-section{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:44px 16px}
+  .faq-heading>p{font-size:11px}
+  .faq-heading .text-arrow-link{display:inline-flex;min-height:42px;align-items:center}
+  .faq-item>button{display:grid;grid-template-columns:26px minmax(0,1fr) 20px;gap:10px;min-height:58px;padding:12px 0;text-align:left;font-size:12px}
+  .faq-answer p{font-size:11px;line-height:1.8}
+  .home-final-cta{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:42px 18px;text-align:left}
+  .home-final-cta h2{font-size:clamp(34px,9.5vw,45px);line-height:1}
+  .home-final-cta .button-cream{display:flex;align-items:center;justify-content:center;min-height:48px}
+  .cta-side-note{position:static;font-size:7px;line-height:1.6}
+}
+@media(max-width:380px){
+  .hero-kicker span:last-child{max-width:105px;text-align:right}
+  .norden-copy h1{font-size:45px}
+  .hero-bottomline{align-items:flex-start;flex-direction:column;gap:7px}
+  .virtualfit-visual{min-height:260px}
+}
