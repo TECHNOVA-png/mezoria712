@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from
 import { supabase } from '../../config/supabase';
 import { getPublishedProducts } from '../../services/productService';
 import type { Product, ProductCategory } from '../../types';
+import ProductMedia from '../../components/products/ProductMedia';
 
 type Props = { add: (product: Product) => void };
 const money = (n: number | null | undefined, currency = 'USD') =>
@@ -143,8 +144,7 @@ export default function Shop({ add }: Props) {
             const outOfStock = isPhysical && product.track_inventory === true && availableStock < 1;
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
-                {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> :
-                  <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>{isPhysical ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}
+                <ProductMedia src={product.image_url} alt={title} title={title} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/>
                 <span className="shop-image-index">0{index + 1}</span>
                 {product.is_new && <span className="shop-product-label">NEW EDITION</span>}{outOfStock && <span className="shop-product-label">SOLD OUT</span>}
               </Link>
