@@ -59,7 +59,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: enquiry, error: enquiryError } = await admin.from("contact_messages")
-      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,affiliate_campaign_rate,affiliate_campaign_eligible_types,affiliate_visitor_id,affiliate_attributed_at,service_paid_at,service_invoice_reference,service_payment_reference")
+      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,affiliate_campaign_code,affiliate_campaign_rate,affiliate_campaign_eligible_types,affiliate_visitor_id,affiliate_attributed_at,service_paid_at,service_invoice_reference,service_payment_reference")
       .eq("id", enquiryId).maybeSingle();
     if (enquiryError) return json({ error: "Service enquiry could not be loaded." }, 500);
     if (!enquiry) return json({ error: "Service enquiry not found." }, 404);
