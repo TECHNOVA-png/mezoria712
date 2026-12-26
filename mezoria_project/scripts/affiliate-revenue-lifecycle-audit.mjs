@@ -11,6 +11,10 @@ const createOrder = read('../supabase/functions/create-order/index.ts');
 const courseOrder = read('../supabase/functions/create-course-order/index.ts');
 const orderReview = read('../supabase/functions/admin-review-order/index.ts');
 const commissionReview = read('../supabase/functions/admin-review-commission/index.ts');
+const servicePayment = read('../supabase/functions/admin-record-affiliate-service-payment/index.ts');
+const serviceForm = read('src/pages/Services/Services.tsx');
+const contactInbox = read('src/pages/Admin/ContactInbox.tsx');
+const serviceAttribution = read('../supabase/migrations/20261226190000_affiliate_paid_service_conversions.sql');
 const payoutDetails = read('../supabase/functions/affiliate-update-payout-details/index.ts');
 const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
 const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
@@ -55,6 +59,11 @@ const checks = [
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
  ['Admin commission balances separate pending, held and payout-available amounts', adminPage.includes('available_at') && adminPage.includes('14-day hold') && adminPage.includes('Available')],
  ['Commission approval message correctly explains the 14-day hold', commissionReview.includes('remains on the 14-day hold')],
+ ['Service enquiry captures referral code but does not create a commission', serviceForm.includes('affiliate_referral_code:') && !serviceForm.includes('affiliate_commissions')],
+ ['Service referral is resolved server-side to approved affiliates and excludes self-referrals', serviceAttribution.includes("status = 'approved'") && serviceAttribution.includes('new.affiliate_id := v_affiliate.id') && serviceAttribution.includes('v_affiliate.user_id <> auth.uid()') && serviceAttribution.includes('new.email')],
+ ['Paid service conversion requires accepted proposal and verified payment references', servicePayment.includes('enquiry.project_stage !== "accepted"') && servicePayment.includes('body.payment_confirmed !== true') && servicePayment.includes('invoiceReference.length < 3') && servicePayment.includes('paymentReference.length < 4')],
+ ['Admin inbox only offers service commission recording after acceptance and before paid status', contactInbox.includes("stage === 'accepted'") && contactInbox.includes('!row.service_paid_at') && contactInbox.includes('admin-record-affiliate-service-payment')],
+ ['Service conversion is duplicate-safe and creates pending commission with a saved rate snapshot', servicePayment.includes('.eq("service_enquiry_id", enquiryId).maybeSingle()') && servicePayment.includes('commission_rate: rate, status: "pending"')],
  ['Payout destination endpoint parses Bearer tokens and blocks credential secrets', payoutDetails.includes('.replace(/^Bearer\\s+/i') && payoutDetails.includes('/\\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\\b/i')],
  ['Approved commissions can be reversed only before any payout is reserved for that partner/currency', commissionReview.includes('Only pending or approved, unpaid commissions can be reversed') && commissionReview.includes('payouts') && commissionReview.includes('No money was transferred.')],
  ['Admin can initiate reversal for pending and approved commission records', adminPage.includes("['pending','approved'].includes(c.status)") && adminPage.includes("reviewCommission(c.id,'reverse')")],
