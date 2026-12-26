@@ -107,6 +107,21 @@ Deno.serve(withCors(async (req: Request) => {
     const { data: currentPayment, error: currentPaymentError } = await admin.from("payments").select("id,status").eq("order_id", orderId).maybeSingle();
     if (currentPaymentError || !currentPayment) return json({ error: "Payment record could not be verified." }, 409);
 
+    const notifyCustomer = async (decision: "approve" | "reject") => {
+      if (!order.user_id) return "Order has no customer account for notification delivery.";
+      const approved = decision === "approve";
+      const { error } = await admin.from("user_notifications").insert({
+        user_id: order.user_id,
+        notification_type: "order_update",
+        title: approved ? "Your MÉZORIA payment is confirmed" : "Your MÉZORIA payment was not approved",
+        body: approved
+          ? "Your payment has been verified. Your digital access is being prepared, or your physical order will continue through fulfilment."
+          : "Your payment proof was not approved and the order was closed. Please contact MÉZORIA support if you need help.",
+        metadata: { order_id: orderId, payment_status: approved ? "paid" : "rejected" },
+      });
+      return error ? "Payment status changed, but the customer notification could not be saved." : null;
+    };
+
     // Payment is finalized before any access grants. An admin retry can safely
     // reconcile missing digital downloads/course enrolments without re-opening payment.
     if (order.status === "paid" && currentPayment.status === "approved" && decision === "approve") {
@@ -230,7 +245,8 @@ Deno.serve(withCors(async (req: Request) => {
     if (decision === "reject") {
       const { data: rejected, error: rejectError } = await admin.rpc("reject_order_and_release_inventory", { p_order_id: orderId });
       if (rejectError || !rejected?.success) return json({ error: rejectError?.message || "Order could not be rejected safely." }, 409);
-      return json({ success: true, status: "failed", inventory_released: rejected.inventory_released === true, message: "Order rejected and reserved stock released." });
+      const notificationWarning = await notifyCustomer("reject");
+      return json({ success: true, status: "failed", inventory_released: rejected.inventory_released === true, ...(notificationWarning ? { notification_warning: notificationWarning } : {}), message: "Order rejected and reserved stock released." });
     }
 
     if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
@@ -253,8 +269,9 @@ Deno.serve(withCors(async (req: Request) => {
         p_payment_event:{cash_on_delivery:true,collection_reference:transactionReference},p_is_cod:true
       });
       if(finalizeError||!finalized?.success)return json({error:finalizeError?.message||"COD payment could not be finalized."},409);
-      let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",cod_collected:true},200); }
-      return json({success:true,status:"paid",downloads_created:0,cod_collected:true,affiliate_commission:affiliateCommission});
+      const notificationWarning = await notifyCustomer("approve");
+      let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",cod_collected:true,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
+      return json({success:true,status:"paid",downloads_created:0,cod_collected:true,affiliate_commission:affiliateCommission,...(notificationWarning ? { notification_warning: notificationWarning } : {})});
     }
 
     const proofPath = String(order.metadata?.payment_proof_path || "");
@@ -312,31 +329,32 @@ Deno.serve(withCors(async (req: Request) => {
       p_payment_event:{manual_verification:true,transaction_reference:transactionReference},p_is_cod:false
     });
     if(finalizeError||!finalized?.success)return json({error:finalizeError?.message||"Payment could not be finalized."},409);
+    const notificationWarning = await notifyCustomer("approve");
 
     // Only create private download grants after the order/payment transaction wins.
     const toInsert = [];
     for (const item of digitalItems) {
       const { data: existing, error: existingError } = await admin.from("downloads")
         .select("id").eq("order_item_id", item.id).maybeSingle();
-      if (existingError) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + existingError.message }, 200);
+      if (existingError) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + existingError.message, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) }, 200);
       if (!existing) toInsert.push({
         user_id: order.user_id, order_item_id: item.id, product_id: item.product_id,
         object_path: item.products[0].download_object_path
       });
     }
     const downloadGrantResult = await insertDownloadGrantsSafely(admin, toInsert);
-    if (downloadGrantResult.error) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + downloadGrantResult.error.message }, 200);
+    if (downloadGrantResult.error) return json({ success: false, status: "paid", warning: "Payment is confirmed, but download access needs admin reconciliation: " + downloadGrantResult.error.message, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) }, 200);
 
     for (const item of courseItems) {
       const { error: enrollmentError } = await admin.from("enrollments").upsert(
         { user_id: order.user_id, course_id: item.course_id, status: "active" },
         { onConflict: "user_id,course_id" }
       );
-      if (enrollmentError) return json({ error: "Payment is approved, but course access needs admin attention: " + enrollmentError.message }, 500);
+      if (enrollmentError) return json({ error: "Payment is approved, but course access needs admin attention: " + enrollmentError.message, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) }, 500);
     }
 
-    let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",downloads_created:toInsert.length,course_enrolments_created:courseItems.length},200); }
-    return json({ success: true, status: "paid", downloads_created: toInsert.length, course_enrolments_created: courseItems.length, affiliate_commission:affiliateCommission });
+    let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",downloads_created:toInsert.length,course_enrolments_created:courseItems.length,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
+    return json({ success: true, status: "paid", downloads_created: toInsert.length, course_enrolments_created: courseItems.length, affiliate_commission:affiliateCommission, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) });
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
     if (error instanceof UnsupportedMediaType) return json({ error: "Send the order review details as JSON." }, 415);
