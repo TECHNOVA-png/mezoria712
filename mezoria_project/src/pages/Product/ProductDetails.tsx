@@ -217,7 +217,7 @@ export default function ProductDetails({ add }: Props) {
     {related.length > 0 && <section className="related-products-editorial">
       <div className="related-heading"><div><span className="shop-eyebrow">MORE TO DISCOVER</span><h2>You may also <em>love.</em></h2></div><Link to="/shop">View all <ArrowUpRight size={15}/></Link></div>
       <div className="related-product-grid">{related.map((item) => <article className="related-product-card" key={item.id}>
-        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>DIGITAL EDITION</small></div>}</Link>
+        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>{item.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link>
         <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
       </article>)}</div>
     </section>}
