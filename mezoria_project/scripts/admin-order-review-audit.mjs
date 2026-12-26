@@ -14,7 +14,7 @@ const checks=[
  ['server validates order UUID and decision allowlist',/!\["approve", "reject"\]\.includes\(decision\)/.test(review)&&/orderId\)/.test(review)],
  ['server requires a verified payment confirmation for approval',/payment_confirmed/.test(review)&&/decision === "approve"/.test(review)],
  ['server rejects finalized orders from being reviewed again',/\["paid", "fulfilled", "cancelled", "refunded"\]\.includes\(order\.status\)/.test(review)],
- ['customer order status is updated only from the server response',/setOrders\(old=>old\.map\(o=>o\.id===id\?\{\.\.\.o,status:data\.status\}:o\)\)/.test(app)],
+ ['admin review refreshes the order queue from server-confirmed state',/functions\.invoke\('admin-review-order',\{body:\{order_id:id,decision,payment_confirmed:decision==='approve',transaction_reference\}\}\)/.test(app)&&/await refreshOrders\(\)/.test(app)],
  ['Verified approval and rejection write customer-scoped notifications',/notifyCustomer = async \(decision: "approve" \| "reject"\)/.test(review)&&/\.from\("user_notifications"\)\.insert/.test(review)&&/user_id: order\.user_id/.test(review)],
  ['Admin payment review displays notification persistence failures as manual follow-up warnings',/setShippingNotice\(data\?\.notification_warning/.test(app)&&/customer notification needs manual follow-up/.test(app)],
  ['Payment notification failure is surfaced without hiding the finalized payment decision',/notification_warning: notificationWarning/.test(review)&&/Your MÉZORIA payment is confirmed/.test(review)&&/Your MÉZORIA payment was not approved/.test(review)],
