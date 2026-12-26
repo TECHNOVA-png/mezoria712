@@ -23,6 +23,7 @@ const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign
 const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
 const serviceClickSession = read('../supabase/migrations/20261226260000_affiliate_service_click_session_verification.sql');
 const commissionLedger = read('../supabase/migrations/20261226250000_affiliate_commission_ledger_and_order_reversals.sql');
+const payoutReversalGuard = read('../supabase/migrations/20261226270000_affiliate_payout_excludes_reversal_flags.sql');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const attributionSessions = read('../supabase/migrations/20261226240000_affiliate_click_attribution_sessions.sql');
 const checks = [
@@ -86,6 +87,7 @@ const checks = [
  ['Commission changes create an immutable actor/reason ledger', commissionLedger.includes('affiliate_commission_events') && commissionLedger.includes('log_affiliate_commission_event') && commissionLedger.includes('after insert or update')],
  ['Order refund/cancellation automatically reverses unpaid commissions', commissionLedger.includes("new.status not in ('cancelled','refunded')") && commissionLedger.includes("then 'reversed'")],
  ['Paid or payout-reserved commissions are flagged for reconciliation instead of silently reversed', commissionLedger.includes('reversal_required') && commissionLedger.includes("p.status in ('requested','approved','paid')")],
+ ['Payout RPC excludes reversal-flagged commissions from new payout requests', payoutReversalGuard.includes('c.reversal_required = false') && affiliatePage.includes('!row.reversal_required')],
  ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
  ['Partner dashboard displays append-only commission ledger events', affiliatePage.includes("from('affiliate_commission_events')") && affiliatePage.includes('Audit trail') && affiliatePage.includes('event_type.replaceAll')],
 ];
