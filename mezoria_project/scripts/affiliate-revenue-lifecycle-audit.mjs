@@ -11,6 +11,7 @@ const createOrder = read('../supabase/functions/create-order/index.ts');
 const courseOrder = read('../supabase/functions/create-course-order/index.ts');
 const orderReview = read('../supabase/functions/admin-review-order/index.ts');
 const commissionReview = read('../supabase/functions/admin-review-commission/index.ts');
+const payoutDetails = read('../supabase/functions/affiliate-update-payout-details/index.ts');
 const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
 const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
@@ -54,6 +55,8 @@ const checks = [
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
  ['Admin commission balances separate pending, held and payout-available amounts', adminPage.includes('available_at') && adminPage.includes('14-day hold') && adminPage.includes('Available')],
  ['Commission approval message correctly explains the 14-day hold', commissionReview.includes('remains on the 14-day hold')],
+ ['Payout destination endpoint parses Bearer tokens and blocks credential secrets', payoutDetails.includes('.replace(/^Bearer\\s+/i') && payoutDetails.includes('/\\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\\b/i')],
+ ['Approved commissions can be reversed only before any payout is reserved for that partner/currency', commissionReview.includes('Only pending or approved, unpaid commissions can be reversed') && commissionReview.includes('payouts') && commissionReview.includes('No money was transferred.')],
 ];
 let passed=0;
 for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
