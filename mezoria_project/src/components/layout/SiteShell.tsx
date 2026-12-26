@@ -77,6 +77,8 @@ export default function SiteShell({ children, user }: Props) {
         </nav>
 
         <div className="header-tools">
+          <Link to="/shop" className="header-icon-link" aria-label="Browse and search catalogue"><Search size={17} strokeWidth={1.5}/></Link>
+          <Link to="/wishlist" className="header-icon-link" aria-label="Your wishlist"><Heart size={17} strokeWidth={1.5}/></Link>
           <Link to="/cart" className="header-cart" aria-label="Shopping cart"><ShoppingBag size={17} strokeWidth={1.5}/><span>Bag</span></Link>
           <Link to={accountPath} className="header-account">{user ? 'My account' : 'Sign in'} <ArrowUpRight size={14}/></Link>
           <button className="mobile-menu-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
