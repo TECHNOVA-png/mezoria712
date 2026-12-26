@@ -26,6 +26,7 @@ const commissionLedger = read('../supabase/migrations/20261226250000_affiliate_c
 const payoutReversalGuard = read('../supabase/migrations/20261226270000_affiliate_payout_excludes_reversal_flags.sql');
 const payoutReservations = read('../supabase/migrations/20261226280000_affiliate_payout_commission_reservations.sql');
 const payoutReview = read('../supabase/functions/admin-review-payout/index.ts');
+const commissionAdminReview = read('../supabase/functions/admin-review-commission/index.ts');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const attributionSessions = read('../supabase/migrations/20261226240000_affiliate_click_attribution_sessions.sql');
 const checks = [
@@ -92,6 +93,8 @@ const checks = [
  ['Payout RPC excludes reversal-flagged commissions from new payout requests', payoutReversalGuard.includes('c.reversal_required = false') && affiliatePage.includes('!row.reversal_required')],
  ['Payouts reserve exact commission rows and backfill legacy paid/requested batches FIFO', payoutReservations.includes('affiliate_payout_commissions') && payoutReservations.includes('running_end-amount as running_start') && payoutReservations.includes('for update of c')],
  ['Payout cannot be marked paid unless reserved commission amount/currency reconcile and no reversal is flagged', payoutReview.includes('reservedTotal-Number(payout.amount)') && payoutReview.includes('row.currency!==payout.currency') && payoutReview.includes('reversal_required')],
+ ['Database blocks payout settlement unless exact reservations reconcile and no commission is reversal-flagged', payoutReservations.includes('guard_affiliate_payout_paid') && payoutReservations.includes('before update of status on public.affiliate_payouts') && payoutReservations.includes('v_reserved_total is distinct from round(new.amount,2)')],
+ ['Admin commission reversal checks only the exact commission reservation, not unrelated partner payouts', commissionAdminReview.includes('from("affiliate_payout_commissions")') && commissionAdminReview.includes('.eq("commission_id", commissionId)') && !commissionAdminReview.includes('payoutLookupError')],
  ['Rejected payout releases its exact commission reservations', payoutReview.includes('action==="reject"') && payoutReview.includes('from("affiliate_payout_commissions").delete()')],
  ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
  ['Partner dashboard displays append-only commission ledger events', affiliatePage.includes("from('affiliate_commission_events')") && affiliatePage.includes('Audit trail') && affiliatePage.includes('event_type.replaceAll')],
