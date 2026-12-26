@@ -35,7 +35,7 @@ const checks=[
  ['payment proof accepts only approved file types and caps uploads at 10 MB',checkoutUi.includes("'image/png','image/jpeg','image/webp','application/pdf'")&&/file\.size>10\*1024\*1024/.test(checkoutUi)],
  ['payment proof requires a bounded transaction reference',/reference\.trim\(\)\.length<4\|\|reference\.trim\(\)\.length>120/.test(checkoutUi)],
  ['payment proof copy clearly states admin verification is required',/Payment proof submitted\. Your order will unlock only after admin verifies the payment\./.test(checkoutUi)],
- ['cart persists between page visits using guarded local storage',/localStorage\.getItem\('mezoria_cart'\)/.test(checkoutUi)&&/localStorage\.setItem\('mezoria_cart',JSON\.stringify\(items\)\)/.test(checkoutUi)&&/try\{return JSON\.parse/.test(checkoutUi)],
+ ['cart persists between page visits using guarded local storage',/localStorage\.getItem\('mezoria_cart'\)/.test(checkoutUi)&&/localStorage\.setItem\('mezoria_cart',JSON\.stringify\(items\)\)/.test(checkoutUi)&&/try\{const stored=JSON\.parse/.test(checkoutUi)],
  ['cart keeps product variants as separate line items',/cartLineKey=\(p:Product\)=>p\.id\+'::'\+\(p\.selected_variant_id\|\|'base'\)/.test(checkoutUi)],
  ['cart quantity controls cap each line at 20 items',/length>=20\?old:\[\.\.\.old,p\]/.test(checkoutUi)&&/disabled=\{qty>=20\}/.test(checkoutUi)],
  ['cart displays grouped quantities and supports removing one item',/const qty=items\.filter\(x=>cartLineKey\(x\)===key\)\.length/.test(checkoutUi)&&/Remove one \$\{p\.title\}/.test(checkoutUi)],
