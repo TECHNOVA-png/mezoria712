@@ -21,6 +21,7 @@ const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_p
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
 const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign_rules.sql');
 const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
+const commissionLedger = read('../supabase/migrations/20261226250000_affiliate_commission_ledger_and_order_reversals.sql');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const attributionSessions = read('../supabase/migrations/20261226240000_affiliate_click_attribution_sessions.sql');
 const checks = [
@@ -80,6 +81,10 @@ const checks = [
  ['Payout destination endpoint parses Bearer tokens and blocks credential secrets', payoutDetails.includes('.replace(/^Bearer\\s+/i') && payoutDetails.includes('/\\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\\b/i')],
  ['Approved commissions can be reversed only before any payout is reserved for that partner/currency', commissionReview.includes('Only pending or approved, unpaid commissions can be reversed') && commissionReview.includes('payouts') && commissionReview.includes('No money was transferred.')],
  ['Admin can initiate reversal for pending and approved commission records', adminPage.includes("['pending','approved'].includes(c.status)") && adminPage.includes("reviewCommission(c.id,'reverse')")],
+ ['Commission changes create an immutable actor/reason ledger', commissionLedger.includes('affiliate_commission_events') && commissionLedger.includes('log_affiliate_commission_event') && commissionLedger.includes('after insert or update')],
+ ['Order refund/cancellation automatically reverses unpaid commissions', commissionLedger.includes("new.status not in ('cancelled','refunded')") && commissionLedger.includes("then 'reversed'")],
+ ['Paid or payout-reserved commissions are flagged for reconciliation instead of silently reversed', commissionLedger.includes('reversal_required') && commissionLedger.includes("p.status in ('requested','approved','paid')")],
+ ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
 ];
 let passed=0;
 for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
