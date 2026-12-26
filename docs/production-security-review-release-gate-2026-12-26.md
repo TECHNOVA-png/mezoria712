@@ -33,7 +33,19 @@ A read-only query against the linked production database confirmed the release b
 - Its ACL includes `authenticated` execution (`postgres=X/postgres,authenticated=X/postgres`).
 - The branch's hardened four-argument function and service-role-only grant are **not yet present in production**.
 
-This confirms the branch migration is staged code, not a live security fix. Do not describe the payment-proof RPC as hardened in production until the coordinated migration and Edge Function release is applied and verified. The migration-history drift remains a separate deployment blocker.
+This confirms the branch migration is staged code, not a live security fix. Do not describe the payment-proof RPC as hardened in production until the coordinated migration and Edge Function release is applied and verified.
+
+### Migration history parity snapshot
+
+A second read-only comparison on 2026-12-26 found:
+
+- Branch contains **94** SQL migration files.
+- Production migration history contains **42** recorded versions.
+- Latest production version is `20261223190003`.
+- Earlier parity comparison found only one exact version overlap; this means filenames in the branch must not be treated as a safe ordered deployment queue.
+- Branch-only migrations include dependent commerce/variant/checkout work. Production-only historical versions also exist.
+
+The counts are not a migration plan. Before any deployment, build a reviewed mapping of each live schema object to the intended branch migration and function version. Resolve dependencies, already-applied-but-unrecorded changes, and branch-only migrations individually. Never bulk replay the 94 branch files.
 
 ## Release gates
 
