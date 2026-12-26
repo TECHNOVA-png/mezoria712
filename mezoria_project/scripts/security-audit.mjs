@@ -224,7 +224,7 @@ const checks = [
   ["Learner dashboard offers reapplication after rejection", learning.includes("reapply-course-certificate") && learning.includes("Reapply for certificate")],
   ["Store checkout forwards referral code to its order endpoint", app.includes("referral_code:referralCode") && app.includes("mezoria_referral_code")],
   ["Affiliate referral capture validates code format", app.includes("/^[a-zA-Z0-9_-]{3,64}$/")],
-  ["Affiliate referral capture preserves first-touch attribution", app.includes("const attributionValid=!!savedCode&&capturedAt>0&&Date.now()-capturedAt<30*24*60*60*1000") && app.includes("if(!attributionValid){localStorage.setItem('mezoria_referral_code',code)")],
+  ["Affiliate referral capture preserves first-touch attribution", app.includes("const attributionValid=!!savedCode&&capturedAt>0&&Date.now()-capturedAt<30*24*60*60*1000") && app.includes("if(!attributionValid){window.localStorage.setItem('mezoria_referral_code',code)")],
   ["Affiliate click tracking is deduplicated within the browser session", app.includes("sessionStorage.getItem(clickKey)") && app.includes("sessionStorage.setItem(clickKey,'1')")],
   ["Server click tracker enforces the same referral code length", read("../supabase/functions/affiliate-track-click/index.ts").includes("referralCode.length < 3") && read("../supabase/functions/affiliate-track-click/index.ts").includes("referralCode.length > 64")],
   ["Click tracker only records clicks and never issues commissions", read("../supabase/functions/affiliate-track-click/index.ts").includes(".eq(\"status\", \"approved\")") && !read("../supabase/functions/affiliate-track-click/index.ts").includes("affiliate_commissions")],
