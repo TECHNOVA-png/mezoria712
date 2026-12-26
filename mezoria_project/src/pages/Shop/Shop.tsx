@@ -17,6 +17,7 @@ export default function Shop({ add }: Props) {
   const [search, setSearch] = useState('');
   const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
   const [category, setCategory] = useState('all');
+  const [availability, setAvailability] = useState('all');
   const [sort, setSort] = useState('featured');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,15 +61,18 @@ export default function Shop({ add }: Props) {
       const title = cleanTitle(product.title).toLowerCase();
       const matchesSearch = title.includes(search.trim().toLowerCase()) ||
         (product.short_description ?? '').toLowerCase().includes(search.trim().toLowerCase());
+      const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
+      const isAvailable = product.product_type !== 'physical' || product.track_inventory !== true || availableStock > 0;
       return matchesSearch && (type === 'all' || product.product_type === type) &&
-        (category === 'all' || product.category_id === category);
+        (category === 'all' || product.category_id === category) &&
+        (availability === 'all' || (availability === 'in-stock' ? isAvailable : !isAvailable));
     });
     if (sort === 'featured') list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) || Number(Boolean(b.is_bestseller)) - Number(Boolean(a.is_bestseller)) || Number(Boolean(b.is_new)) - Number(Boolean(a.is_new)));
     if (sort === 'price-low') list.sort((a, b) => Number(a.sale_price ?? a.price ?? 0) - Number(b.sale_price ?? b.price ?? 0));
     if (sort === 'price-high') list.sort((a, b) => Number(b.sale_price ?? b.price ?? 0) - Number(a.sale_price ?? a.price ?? 0));
     if (sort === 'newest') list.sort((a, b) => Date.parse(b.created_at || '') - Date.parse(a.created_at || ''));
     return list;
-  }, [products, search, type, category, sort]);
+  }, [products, search, type, category, availability, sort]);
 
   return (
     <div className="shop-page">
@@ -105,6 +109,8 @@ export default function Shop({ add }: Props) {
         <div className="shop-subfilters">
           <span>SHOWING {filtered.length} ITEMS</span>
           <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <select aria-label="Filter by availability" value={availability} onChange={(e) => setAvailability(e.target.value)}><option value="all">All availability</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select>
+          {(search || type !== 'all' || category !== 'all' || availability !== 'all') && <button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setAvailability('all'); }}>Clear all filters</button>}
         </div>
 
         {error && <div className="notice">{error}</div>}
