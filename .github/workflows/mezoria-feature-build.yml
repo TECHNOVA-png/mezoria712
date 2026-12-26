@@ -67,6 +67,12 @@ jobs:
       - name: Critical payment, access and admin-domain contract audits
         working-directory: mezoria_project
         run: npm run audit:payment-proof-rpc && npm run audit:payment-to-access && npm run audit:store-checkout-inputs && npm run audit:atomic-course-checkout && npm run audit:academy-international-checkout && npm run audit:lesson-resource && npm run audit:admin-seller-domains && npm run audit:affiliate-application-review && npm run audit:affiliate-payout-request && npm run audit:affiliate-payout-review && npm run audit:affiliate-commission-review
+      - name: Affiliate referral-to-commission lifecycle audit
+        working-directory: mezoria_project
+        run: npm run audit:affiliate-revenue
+      - name: Academy normal-course enrolment and access lifecycle audit
+        working-directory: mezoria_project
+        run: npm run audit:academy-normal-course
       - name: MÉZORIA core launch scope contract audit
         working-directory: mezoria_project
         run: npm run audit:core-launch
