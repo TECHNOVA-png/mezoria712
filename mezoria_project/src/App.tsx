@@ -153,6 +153,19 @@ function useCart(){
   return()=>window.clearTimeout(timer);
  },[items,ownerId]);
  useEffect(()=>{
+  const client=supabase;
+  if(!client||!ownerId)return;
+  const channel=client.channel('customer-cart-live-'+ownerId)
+   .on('postgres_changes',{event:'*',schema:'public',table:'customer_carts',filter:'user_id=eq.'+ownerId},payload=>{
+    const incoming=(payload.new as any)?.items;
+    if(!Array.isArray(incoming))return;
+    const safe=incoming.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string').slice(0,100) as Product[];
+    setItems(current=>JSON.stringify(current)===JSON.stringify(safe)?current:safe);
+   })
+   .subscribe();
+  return()=>{void client.removeChannel(channel)};
+ },[ownerId]);
+ useEffect(()=>{
   const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;setItems(readStoredCart());};
   window.addEventListener('storage',syncCart);
   return()=>window.removeEventListener('storage',syncCart);
