@@ -134,7 +134,8 @@
     "audit:support-notification-deduplication": "node scripts/support-notification-deduplication-audit.mjs",
     "audit:affiliate-payout-review": "node scripts/affiliate-payout-review-audit.mjs",
     "audit:notification-recovery": "node scripts/notification-recovery-boundary-audit.mjs",
-    "audit:academy-international-checkout": "node scripts/academy-international-checkout-safety-audit.mjs"
+    "audit:academy-international-checkout": "node scripts/academy-international-checkout-safety-audit.mjs",
+    "audit:core-launch": "node scripts/core-launch-scope-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
