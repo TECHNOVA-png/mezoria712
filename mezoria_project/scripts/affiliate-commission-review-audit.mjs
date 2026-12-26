@@ -16,7 +16,7 @@ const checks = [
   ["bounds actual request bytes", /size \+= value\.byteLength[\s\S]{0,100}size > MAX_BODY_BYTES/.test(source)],
   ["validates UUID and action", /commission_id[\s\S]{0,500}approve[\s\S]{0,80}reverse/.test(source)],
   ["uses server-side service key", /SUPABASE_SERVICE_ROLE_KEY/.test(source)],
-  ["approval is limited to pending commissions and reversal is limited to pending or approved unpaid commissions", source.includes('action === "approve" && commission.status !== "pending"') && source.includes('["pending", "approved"].includes(commission.status)') && source.includes('payouts')],
+  ["approval is limited to pending commissions and reversal is limited to pending or approved unpaid commissions", source.includes('action === "approve" && commission.status !== "pending"') && source.includes('["pending", "approved"].includes(commission.status)') && source.includes('from("affiliate_payout_commissions")') && source.includes('.eq("commission_id", commissionId)')],
   ["reversal requires a bounded partner-visible reason", /action === "reverse"[\s\S]{0,180}reason\.length < 10[\s\S]{0,100}reason\.length > 500/.test(source)],
   ["commission review records admin actor and review timestamp", source.includes("reviewed_by: auth.user.id") && source.includes("reviewed_at: new Date().toISOString()")],
   ["commission reversal reason is stored in a constrained column", reviewMigration.includes("partner_visible_reason text") && reviewMigration.includes("between 10 and 500")],
