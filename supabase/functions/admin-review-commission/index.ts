@@ -125,7 +125,7 @@ Deno.serve(withCors(async (req: Request) => {
     // Approval remains compare-and-set; reversal uses the serialized database RPC above.
     const nextStatus = "approved";
     const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
-      .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: action === "reverse" ? reason : null })
+      .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: null })
       .eq("id", commissionId)
       .eq("status", commission.status)
       .select("id,status,amount,currency")
