@@ -43,7 +43,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Referral code capture and session-level click deduplication.
 - [x] Server-side click abuse guard: random browser UUID is SHA-256 hashed, no raw IP or visitor token is stored, per-partner visitor clicks are deduplicated for 30 minutes and limited to 10 per rolling hour.
 - [x] Server-verifiable first-party referral sessions expire after 30 days; Shop and Academy checkout must present the same anonymous visitor token and approved referral code. Campaign rates/category eligibility are snapshotted on the click session.
-- [x] Service enquiry stores the anonymous visitor token only with an approved referral; paid-Service conversion verifies that the enquiry was submitted inside the 30-day click window.
+- [x] Service enquiry stores the anonymous visitor token only with an approved referral; paid-Service conversion verifies that the enquiry was submitted inside the 30-day click window. It now also proves the first click predated enquiry submission and rejects missing/swapped campaign snapshots, preventing a campaign-excluded service from falling back to the default commission rate.
 - [x] Attribute clicks only to approved partner codes.
 - [x] Store bounded landing path and UTM source/campaign.
 - [x] Pass saved referral code into Shop and Academy checkout.
