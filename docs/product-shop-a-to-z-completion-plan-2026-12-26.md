@@ -54,7 +54,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Confirm stock adjustments are reason-coded, recorded through admin RPCs and visible in movement history with before/after quantities.
 - [x] Confirm admin order/payment review and fulfilment/refund actions are permission-gated by existing admin contract audits.
 - [ ] Confirm admin activity log captures product, price, inventory and order changes.
-- [ ] Complete CSV import/export workflow (admin product CSV export is implemented; import preview, validation, duplicate detection and rollback remain).
+- [x] Add admin product CSV export.\n- [x] Add CSV import preview with quoted-field parsing, required-column and field validation, active-category checks, duplicate-slug detection and draft-only bulk import.\n- [ ] Run a staging import/rollback rehearsal before enabling bulk catalogue uploads.
 - [ ] Confirm backups and restore procedure before production migration.
 
 ## Release gates / known constraints
