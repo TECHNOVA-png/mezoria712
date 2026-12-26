@@ -53,11 +53,38 @@ try {
     await page.close();
   }
 
+  const shopExperience = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  shopExperience.on('pageerror', error => failures.push(`shop interactions: ${error.message}`));
+  await shopExperience.goto(new URL('/shop', origin).href, { waitUntil: 'networkidle', timeout: 30000 });
+  await dismissCookieConsent(shopExperience);
+  const shopSearch = shopExperience.getByRole('textbox', { name: 'Search products' });
+  assert.equal(await shopSearch.count(), 1, 'Shop must expose an accessible product search');
+  await shopSearch.fill('mezoria browser audit query');
+  await shopExperience.waitForFunction(() => new URL(location.href).searchParams.get('q') === 'mezoria browser audit query');
+  assert.equal(await shopExperience.getByRole('button', { name: 'Clear all filters' }).count(), 1, 'Active search must expose a clear-all recovery action');
+  await shopExperience.getByRole('button', { name: 'Hoodies', exact: true }).click();
+  await shopExperience.waitForFunction(() => new URL(location.href).searchParams.get('type') === 'physical');
+  await shopExperience.getByRole('button', { name: 'Digital', exact: true }).click();
+  await shopExperience.waitForFunction(() => new URL(location.href).searchParams.get('type') === 'digital');
+  await shopExperience.getByRole('button', { name: 'Everything', exact: true }).click();
+  await shopExperience.getByLabel('Sort products').selectOption('price-low');
+  await shopExperience.waitForFunction(() => new URL(location.href).searchParams.get('sort') === 'price-low');
+  await shopExperience.getByRole('button', { name: 'Clear all filters' }).click();
+  await shopExperience.waitForFunction(() => !new URL(location.href).searchParams.has('q') && !new URL(location.href).searchParams.has('type') && !new URL(location.href).searchParams.has('sort'));
+  assert.equal(await shopSearch.inputValue(), '', 'Clearing filters must reset the visible search input');
+  await shopExperience.close();
+
   for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
     const page = await browser.newPage({ viewport });
     page.on('pageerror', error => failures.push(`viewport ${viewport.width}: ${error.message}`));
     await page.goto(origin, { waitUntil: 'networkidle', timeout: 30000 });
     await dismissCookieConsent(page);
+    const shopPage = await browser.newPage({ viewport });
+    shopPage.on('pageerror', error => failures.push(`shop viewport ${viewport.width}: ${error.message}`));
+    await shopPage.goto(new URL('/shop', origin).href, { waitUntil: 'networkidle', timeout: 30000 });
+    const shopDimensions = await shopPage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+    assert.ok(shopDimensions.content <= shopDimensions.viewport + 1, `Shop horizontal overflow at ${viewport.width}px: ${JSON.stringify(shopDimensions)}`);
+    await shopPage.close();
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
