@@ -90,7 +90,7 @@ Deno.serve(withCors(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: commission, error: lookupError } = await admin.from("affiliate_commissions")
-      .select("id,status,amount,currency").eq("id", commissionId).maybeSingle();
+      .select("id,status,amount,currency,available_at").eq("id", commissionId).maybeSingle();
     if (lookupError) return json({ error: "Commission could not be loaded." }, 500);
     if (!commission) return json({ error: "Commission not found." }, 404);
     if (commission.status !== "pending") {
@@ -113,7 +113,7 @@ Deno.serve(withCors(async (req: Request) => {
       success: true,
       commission: updated,
       message: action === "approve"
-        ? "Commission approved and added to the partner's payable balance."
+        ? "Commission approved. It remains on the 14-day hold and becomes payout-eligible only after its availability date."
         : "Pending commission reversed. No money was transferred.",
     });
   } catch (error) {
