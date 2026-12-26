@@ -75,6 +75,10 @@ Deno.serve(withCors(async (req: Request) => {
     }
     if (!body) return json({ error: "A JSON object is required." }, 400);
     const commissionId = body.commission_id;
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (body.action === "reverse" && (reason.length < 10 || reason.length > 500)) {
+      return json({ error: "Provide a partner-visible reversal reason between 10 and 500 characters." }, 400);
+    }
     const action = body.action;
     if (typeof commissionId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(commissionId) ||
@@ -97,7 +101,7 @@ Deno.serve(withCors(async (req: Request) => {
     // pending commission concurrently. This operation never initiates a payout.
     const nextStatus = action === "approve" ? "approved" : "reversed";
     const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
-      .update({ status: nextStatus })
+      .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: action === "reverse" ? reason : null })
       .eq("id", commissionId)
       .eq("status", "pending")
       .select("id,status,amount,currency")
