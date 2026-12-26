@@ -130,7 +130,7 @@ checks.push(
   ['Customer COD orders never display an advance payment-proof form', customerOrders.includes("active.payment_provider?.toLowerCase()!=='cod'") && customerOrders.includes("p.provider?.toLowerCase()==='cod'")],
   ['Admin can advance COD fulfilment while payment remains pending', app.includes("o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod'") && app.includes('valid COD orders can enter fulfilment')],
   ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
-  ['COD fulfilment updates use the observed order status as a concurrency guard', app.includes(".eq('id',o.id).eq('status',o.status)")],
+  ['COD fulfilment updates use the secure endpoint and server compare-and-set guard', app.includes("functions.invoke('admin-update-fulfilment-status'") && adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)')],
 );
 
 checks.push(
