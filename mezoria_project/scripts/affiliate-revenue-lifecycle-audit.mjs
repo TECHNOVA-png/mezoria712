@@ -12,6 +12,7 @@ const courseOrder = read('../supabase/functions/create-course-order/index.ts');
 const orderReview = read('../supabase/functions/admin-review-order/index.ts');
 const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
 const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
+const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
 const checks = [
  ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
  ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
@@ -39,6 +40,9 @@ const checks = [
  ['Partner dashboard displays clicks, conversions, commission and payouts', ['affiliate_clicks','affiliate_conversions','affiliate_commissions','affiliate_payouts'].every(t => affiliatePage.includes("from('"+t+"')"))],
  ['Payout request is submitted through server-side function', affiliatePage.includes("functions.invoke('affiliate-request-payout'")],
  ['Payout request creates a review-only request without initiating a transfer', payout.includes('request_affiliate_payout') && payoutRpc.includes("'requested'") && payoutRpc.includes('insert into public.affiliate_payouts') && !/transfer|banking provider|payment API/i.test(payout)],
+ ['Database records a 14-day commission availability timestamp', payoutHold.includes("now() + interval '14 days'") && payoutHold.includes('available_at set not null')],
+ ['Atomic payout RPC excludes commissions whose 14-day hold has not elapsed', payoutHold.includes('and c.available_at <= now()')],
+ ['Partner dashboard labels held commissions and excludes them from payout balance', affiliatePage.includes('On 14-day hold') && affiliatePage.includes("['approved','payable'].includes(x.status)&&isPayoutEligible(x)")],
  ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
 ];
