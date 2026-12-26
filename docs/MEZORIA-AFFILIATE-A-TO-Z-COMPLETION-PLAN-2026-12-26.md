@@ -64,6 +64,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Payouts reserve exact commission rows with amount/currency snapshots; legacy requested/approved/paid payout batches are backfilled FIFO to prevent double-paying old commissions.
 - [x] Payout cannot be marked paid unless its reserved commission rows reconcile exactly to payout amount/currency and none has a refund/reversal flag; rejecting a payout releases its reservations.
 - [x] Append-only commission ledger also records payout reservation, release and paid events.
+- [x] Payout review stores the authenticated administrator ID and timestamps; payout paid/released ledger events retain the reviewer attribution.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
 - [x] Add date/currency filters to the downloadable partner statement.
 
