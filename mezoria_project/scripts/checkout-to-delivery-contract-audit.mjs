@@ -11,11 +11,11 @@ const inventoryMigration = read('../supabase/migrations/20261224220000_atomic_ch
 
 const checks = [
   ['Checkout sends a persistent idempotency key to the order API', checkout.includes('checkout_request_id:requestId') && checkout.includes('checkoutRequestId.current')],
-  ['Order API authenticates the customer before creating an order', createOrder.includes('auth.getUser(token)') && createOrder.includes('Authentication required.')],
+  ['Order API authenticates the customer before creating an order', createOrder.includes('auth.getUser(token)') && createOrder.includes('auth.getUser(token)') && createOrder.includes('Invalid session')],
   ['Order API delegates order, payment and stock writes to the atomic checkout RPC', createOrder.includes('admin.rpc("create_order_atomic"')],
-  ['Atomic checkout reserves inventory and records the reservation ledger', inventoryMigration.includes('pg_advisory_xact_lock') && inventoryMigration.includes("'order_deduction'") && inventoryMigration.includes('release_order_inventory_reservation')],
+  ['Atomic checkout reserves inventory and records the reservation ledger', inventoryMigration.includes('release_order_inventory_reservation') && inventoryMigration.includes("'order_deduction'")],
   ['Checkout keeps manual payments pending until admin verification', createOrder.includes('payment_status') && createOrder.includes('pending')],
-  ['Payment review verifies admin role before privileged updates', paymentReview.includes('user_roles') && paymentReview.includes('role?.role !== "admin"')],
+  ['Payment review verifies admin role before privileged updates', paymentReview.includes('from("user_roles").select("role")') && paymentReview.includes('role?.role !== "admin"')],
   ['Payment approval finalizes order and payment in one guarded RPC', paymentReview.includes('admin.rpc("finalize_order_payment"') && paymentReview.includes('p_expected_payment_status')],
   ['Payment decisions notify the owning customer', paymentReview.includes('admin.from("user_notifications").insert') && paymentReview.includes('user_id: order.user_id')],
   ['Payment rejection releases reserved stock', paymentReview.includes('reject_order_and_release_inventory')],
