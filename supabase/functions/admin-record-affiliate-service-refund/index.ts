@@ -34,5 +34,5 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data,error}=await admin.rpc("record_affiliate_service_refund",{p_enquiry_id:body.enquiry_id,p_refund_reference:reference,p_reason:reason,p_admin_user_id:auth.user.id});
   if(error)return json({error:error.message||"Verified service refund could not be recorded."},409);
   return json({success:true,result:data,message:"Verified full service refund recorded. Any unpaid commission was reversed; paid or payout-reserved commission is flagged for reconciliation."});
- }catch(error){return json({error:error instanceof Error&&error.message==="Unexpected end of JSON input"?"A valid JSON request is required.":"Service refund review could not be completed." ,status:400});}
+ }catch(error){return json({error:error instanceof Error&&error.message==="Unexpected end of JSON input"?"A valid JSON request is required.":"Service refund review could not be completed."},400);}
 }));
