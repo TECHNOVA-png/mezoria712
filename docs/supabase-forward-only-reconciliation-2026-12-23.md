@@ -210,3 +210,21 @@ The deployed function inventory also shows `create-order` v14, `submit-payment-p
 ### Required Edge Function release matrix
 
 For each production-critical function, record branch commit/hash, deployed version/hash, required DB migration versions, JWT mode, secrets, callers and smoke-test result. Include checkout, payment proof, admin review, downloads, course checkout/quiz/certificate resources, affiliate application/click/payout, seller domain and fulfilment. Any missing or mismatched dependency blocks live paid checkout.
+
+
+## Academy international checkout requirement gap — 2026-12-26
+
+The current branch Edge Function `supabase/functions/create-course-order/index.ts` explicitly rejects every `country_code` other than `PK`. It only offers JazzCash, Easypaisa and bank transfer, converts course prices into PKR, and the current atomic course-order migration stores currency/country as PKR/PK. This conflicts with the agreed global digital-products direction if Academy courses are intended to be purchasable internationally.
+
+The general product checkout already has a separate international Payoneer path and USD currency handling, while physical products and COD remain Pakistan-only. Course checkout needs the same country-aware digital-payment model, subject to a configured international Payoneer instruction/reference workflow and server-verified currency conversion.
+
+### Required implementation before claiming global Academy sales
+
+1. Add country-aware course checkout: Pakistan methods in PKR; supported international manual Payoneer method in USD.
+2. Extend the atomic course-order RPC with explicit currency/country/payment method inputs, validating the course's canonical price and exchange-rate direction server-side. Store the true country/currency in order, payment and metadata.
+3. Keep manual proof submission and admin approval mandatory before enrolment.
+4. Ensure course affiliate commissions use the final order currency and do not duplicate on approval retries.
+5. Add regression tests for Pakistan JazzCash/Easypaisa/bank transfer, international Payoneer, currency tampering, country spoofing, duplicate retries, existing pending orders and proof/approval/enrolment.
+6. Keep international physical-product purchases and COD rejected.
+
+Do not remove the Pakistan restriction from the Edge Function alone: the current SQL RPC hardcodes PKR/PK, so both layers must be updated atomically in a new forward-only migration and tested together.
