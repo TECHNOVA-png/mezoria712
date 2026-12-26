@@ -10,6 +10,7 @@ const service = read('src/services/productService.ts');
 const cart = read('src/context/CartContext.tsx');
 const checkout = read('src/pages/Checkout/Checkout.tsx');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const app = read('src/App.tsx');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -26,8 +27,11 @@ const checks = [
   ['live variant availability updates', /product-variants-live-/.test(detail)],
   ['related products', /related-products-editorial/.test(detail)],
   ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
-  ['cart context is implemented', cart.length > 100 && /localStorage|sessionStorage|useState/.test(cart)],
-  ['checkout page is implemented', checkout.length > 100 && /order|payment|checkout/i.test(checkout)],
+  ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
+  ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
+  ['checkout idempotency and stock validation request', /checkout_request_id/.test(app) && /crypto.randomUUID/.test(app) && /variant_id/.test(app)],
+  ['COD is restricted to physical products', /items.every\(p=>p.product_type==='physical'\)/.test(app) && /value="cod"/.test(app)],
+  ['empty checkout recovery', /Your cart is empty/.test(app) && /Explore the shop/.test(app)],
 ];
 
 let failed = 0;
