@@ -54,6 +54,7 @@ const checks = [
   ['admin product gallery supports reorder, per-image alt text and removal', /function ProductGalleryManager/.test(app) && /Move up/.test(app) && /Move down/.test(app) && /Save alt text/.test(app) && /Remove this gallery image/.test(app)],
   ['admin product catalogue exports escaped UTF-8 CSV', /function exportProductsCsv/.test(app) && /replace\(\/\"\/g,'\"\"'\)/.test(app) && /text\/csv;charset=utf-8/.test(app) && /mezoria-products-export\.csv/.test(app)],
   ['admin CSV import parses quoted rows and validates new draft products', /function parseProductCsv/.test(app) && /quoted&&text\[i\+1\]==='\"'/.test(app) && /duplicate product slug/.test(app) && /status:'draft'/.test(app) && /Import \{csvPreview.length\} draft/.test(app)],
+  ['admin product editor and CSV import allow only server-supported USD and PKR currencies', /\['USD','PKR'\]\.includes\(currencyCode\)/.test(app) && !/option>GBP<\/option>/.test(app)],
   ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
 ];
 
