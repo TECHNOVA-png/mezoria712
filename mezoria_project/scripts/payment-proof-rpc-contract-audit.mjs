@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const edge=fs.readFileSync(new URL('../../supabase/functions/submit-payment-proof/index.ts',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql',import.meta.url),'utf8');
+const customerOrders=fs.readFileSync(new URL('../src/pages/Dashboard/CustomerOrders.tsx',import.meta.url),'utf8');
 const checks=[
  ['payment proof uses the atomic database RPC',edge.includes('rpc("submit_payment_proof_atomic"')],
  ['Edge Function passes all four arguments in the staged RPC contract',edge.includes('p_order_id: orderId')&&edge.includes('p_proof_path: proofPath')&&edge.includes('p_reference: reference')&&edge.includes('p_user_id: user.id')],
@@ -13,7 +14,9 @@ const checks=[
  ['payment proof authenticates the caller before privileged work',edge.includes('auth.getUser(token)')],
  ['payment proof verifies the private file signature before state mutation',edge.includes('matchesProofSignature(proofBlob')],
  ['payment proof verifies private storage object size and MIME metadata',edge.includes('storedSize > 10 * 1024 * 1024')&&edge.includes('allowedTypes.has(storedMime || "")')],
- ['payment proof RPC keeps order and payment changes atomic',edge.includes('submit_payment_proof_atomic')]
+ ['payment proof RPC keeps order and payment changes atomic',edge.includes('submit_payment_proof_atomic')],
+ ['customer order UI submits proof through the validating Edge Function',customerOrders.includes('/functions/v1/submit-payment-proof')],
+ ['customer order UI does not call the privileged proof RPC directly',!customerOrders.includes('rpc(\'submit_payment_proof_atomic\'')&&!customerOrders.includes('rpc("submit_payment_proof_atomic"')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Payment proof RPC contract audit passed: ${checks.length} checks.`);
