@@ -48,6 +48,7 @@ Deno.serve(withCors(async (req: Request) => {
     const details = typeof body.payout_details === "string" ? body.payout_details.trim() : "";
     if (!METHODS.has(method)) return json({ error: "Choose a supported payout method." }, 400);
     if (details.length < 4 || details.length > 500) return json({ error: "Enter payout destination details between 4 and 500 characters." }, 400);
+    if (/[\\u0000-\\u001f\\u007f]/.test(details)) return json({ error: "Payout destination details cannot contain control characters." }, 400);
     if (/\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\b/i.test(details)) {
       return json({ error: "Never enter passwords, OTPs, PINs, card security codes or bank login credentials." }, 400);
     }
