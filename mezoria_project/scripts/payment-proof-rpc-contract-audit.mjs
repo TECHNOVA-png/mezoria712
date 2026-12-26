@@ -17,7 +17,7 @@ const checks=[
  ['payment proof RPC keeps order and payment changes atomic',edge.includes('submit_payment_proof_atomic')],
  ['customer order UI submits proof through the validating Edge Function',customerOrders.includes('/functions/v1/submit-payment-proof')],
  ['customer order UI does not call the privileged proof RPC directly',!customerOrders.includes('rpc(\'submit_payment_proof_atomic\'')&&!customerOrders.includes('rpc("submit_payment_proof_atomic"')],
-  ['privileged RPC pins an empty search_path',/security definer\\s+set search_path = ''/i.test(migration)],
+  ['privileged RPC pins an empty search_path',migration.includes("security definer\nset search_path = ''")],
   ['Edge Function accepts POST only',edge.includes('if (req.method !== "POST")')],
   ['request JSON body has a hard byte limit',edge.includes('const MAX_BODY_BYTES = 8 * 1024')&&edge.includes('total > MAX_BODY_BYTES')],
   ['proof object is checked in the private payment-proofs bucket',edge.includes('.from("payment-proofs").list')&&edge.includes('.from("payment-proofs").download')],
