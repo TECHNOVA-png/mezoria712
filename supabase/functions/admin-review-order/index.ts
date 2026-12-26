@@ -234,7 +234,7 @@ Deno.serve(withCors(async (req: Request) => {
       } else {
         const { error: commissionInsertError } = await admin.from("affiliate_commissions").insert({
           conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
-          currency, status: "pending"
+          currency, commission_rate: rate, status: "pending"
         });
         if (commissionInsertError && commissionInsertError.code !== "23505")
           throw new Error("Could not create affiliate commission: " + commissionInsertError.message);
