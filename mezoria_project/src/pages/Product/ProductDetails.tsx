@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, Shoppin
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
 import type { Product, ProductVariant } from '../../types';
+import ProductMedia from '../../components/products/ProductMedia';
 
 type Props = { add: (product: Product) => void };
 type GalleryImage = { src: string; alt: string };
@@ -200,7 +201,7 @@ export default function ProductDetails({ add }: Props) {
     <section className="product-detail-editorial">
       <div className="product-gallery">
         <div className={`product-gallery-main ${isPhysical ? 'is-physical' : 'is-digital'}`}>
-          {selectedImage ? <img src={selectedImage.src} alt={selectedImage.alt}/> : <div className="product-gallery-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>{isPhysical ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}
+          <ProductMedia src={selectedImage?.src} alt={selectedImage?.alt || title} title={title} productType={product?.product_type || 'digital'} fallbackClass="product-gallery-placeholder" loading="eager"/>
           {product.is_new && <span className="gallery-edition-label">NEW EDITION</span>}
         </div>
         {gallery.length > 1 && <div className="product-gallery-thumbs" aria-label="Product images">{gallery.map((image, index) =>
@@ -240,7 +241,7 @@ export default function ProductDetails({ add }: Props) {
     {recentlyViewed.length > 0 && <section className="related-products-editorial recently-viewed-products">
       <div className="related-heading"><div><span className="shop-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Recently <em>viewed.</em></h2></div></div>
       <div className="related-product-grid">{recentlyViewed.map((item) => <article className="related-product-card" key={item.id}>
-        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>{item.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link>
+        <Link to={`/product/${item.slug}`} className="related-product-image"><ProductMedia src={item.image_url} alt={cleanTitle(item.title)} title={cleanTitle(item.title)} productType={item.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/></Link>
         <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
       </article>)}</div>
     </section>}
@@ -248,7 +249,7 @@ export default function ProductDetails({ add }: Props) {
     {related.length > 0 && <section className="related-products-editorial">
       <div className="related-heading"><div><span className="shop-eyebrow">MORE TO DISCOVER</span><h2>You may also <em>love.</em></h2></div><Link to="/shop">View all <ArrowUpRight size={15}/></Link></div>
       <div className="related-product-grid">{related.map((item) => <article className="related-product-card" key={item.id}>
-        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>{item.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link>
+        <Link to={`/product/${item.slug}`} className="related-product-image"><ProductMedia src={item.image_url} alt={cleanTitle(item.title)} title={cleanTitle(item.title)} productType={item.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/></Link>
         <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
       </article>)}</div>
     </section>}
@@ -302,5 +303,5 @@ export function WishlistPage({ add }: Props) {
       }
     }
   };
-  return <div className="product-page"><section className="related-products-editorial"><div className="related-heading"><div><span className="shop-eyebrow">YOUR MÉZORIA EDIT</span><h1>Saved <em>favourites.</em></h1></div><Link to="/shop">Continue shopping <ArrowUpRight size={15}/></Link></div>{message && <div className="notice" role="status">{message}</div>}{loading ? <div className="shop-loading">Loading your saved products…</div> : products.length ? <div className="related-product-grid">{products.map((product) => <article className="related-product-card" key={product.id}><Link to={`/product/${product.slug}`} className="related-product-image">{product.image_url ? <img src={product.image_url} alt={cleanTitle(product.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(product.title)}</strong><small>{product.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link><div><Link to={`/product/${product.slug}`}>{cleanTitle(product.title)}</Link><strong>{money(product.sale_price ?? product.price, product.currency)}</strong></div><div className="wishlist-card-actions"><button type="button" onClick={() => add(product)}><ShoppingBag size={14}/> Add to bag</button><button type="button" onClick={() => remove(product.id)}>Remove</button></div></article>)}</div> : <div className="shop-empty"><span>YOUR SAVED EDIT</span><h2>No favourites saved yet.</h2><p>Save products you love and they’ll be waiting here when you return on this device.</p><Link to="/shop">Explore the collection <ArrowUpRight size={14}/></Link></div>}</section></div>;
+  return <div className="product-page"><section className="related-products-editorial"><div className="related-heading"><div><span className="shop-eyebrow">YOUR MÉZORIA EDIT</span><h1>Saved <em>favourites.</em></h1></div><Link to="/shop">Continue shopping <ArrowUpRight size={15}/></Link></div>{message && <div className="notice" role="status">{message}</div>}{loading ? <div className="shop-loading">Loading your saved products…</div> : products.length ? <div className="related-product-grid">{products.map((product) => <article className="related-product-card" key={product.id}><Link to={`/product/${product.slug}`} className="related-product-image"><ProductMedia src={product.image_url} alt={cleanTitle(product.title)} title={cleanTitle(product.title)} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/></Link><div><Link to={`/product/${product.slug}`}>{cleanTitle(product.title)}</Link><strong>{money(product.sale_price ?? product.price, product.currency)}</strong></div><div className="wishlist-card-actions"><button type="button" onClick={() => add(product)}><ShoppingBag size={14}/> Add to bag</button><button type="button" onClick={() => remove(product.id)}>Remove</button></div></article>)}</div> : <div className="shop-empty"><span>YOUR SAVED EDIT</span><h2>No favourites saved yet.</h2><p>Save products you love and they’ll be waiting here when you return on this device.</p><Link to="/shop">Explore the collection <ArrowUpRight size={14}/></Link></div>}</section></div>;
 }
