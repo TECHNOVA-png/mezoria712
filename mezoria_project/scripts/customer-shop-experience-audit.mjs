@@ -28,6 +28,7 @@ const checks = [
   ['shop search, filters and sort are shareable URL state', /useSearchParams\(\)/.test(shop) && /setParams\(next, \{ replace: true \}\)/.test(shop) && /params\.get\('q'\)/.test(shop)],
   ['shop restores filter values when URL navigation changes', /Restore control values/.test(shop) && /\[params\]/.test(shop)],
   ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
+  ['mixed-currency price sorting converts USD into PKR using the configured store rate', /exchangeRate/.test(shop) && /usd_to_pkr_rate/.test(shop) && /value \* exchangeRate/.test(shop) && /comparablePrice\(a\) - comparablePrice\(b\)/.test(shop) && /comparablePrice\(b\) - comparablePrice\(a\)/.test(shop)],
   ['empty search recovery and full filter/sort reset', /Clear filters/.test(shop) && /setSort\('featured'\)/.test(shop) && /sort !== 'featured'/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
