@@ -18,6 +18,8 @@ const checks = [
   ['physical and digital filters', /physical.*Hoodies/.test(shop) && /digital.*Digital/.test(shop)],
   ['category filter', /category_id === category/.test(shop)],
   ['in-stock and sold-out filters', /Filter by availability/.test(shop) && /availability === 'in-stock'/.test(shop) && /availability === 'all'/.test(shop)],
+  ['shop search, filters and sort are shareable URL state', /useSearchParams\(\)/.test(shop) && /setParams\(next, \{ replace: true \}\)/.test(shop) && /params\.get\('q'\)/.test(shop)],
+  ['shop restores filter values when URL navigation changes', /Restore control values/.test(shop) && /\[params\]/.test(shop)],
   ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
   ['empty search recovery', /Clear filters/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
