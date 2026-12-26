@@ -789,7 +789,7 @@ html { scroll-behavior: smooth; }
 @media(max-width:600px){.legal-policy{padding:20px 17px}.legal-policy>section{padding:18px 0}.legal-policy p{font-size:12px}}
 
 /* Cookie consent and data-rights request centre */
-.cookie-settings-trigger{position:fixed;left:18px;bottom:18px;z-index:999;min-height:38px;padding:9px 13px;border:1px solid rgba(197,164,119,.8);border-radius:999px;background:#f5ebdd;color:#4b1024;font-size:10px;font-weight:800;box-shadow:0 6px 22px rgba(33,9,16,.12)}
+.cookie-settings-trigger{position:static;z-index:auto;min-height:38px;padding:9px 13px;border:1px solid rgba(197,164,119,.8);border-radius:999px;background:#f5ebdd;color:#4b1024;font-size:10px;font-weight:800;box-shadow:0 6px 22px rgba(33,9,16,.12)}
 .cookie-consent-backdrop{position:fixed;inset:0;z-index:1200;display:grid;align-items:end;justify-items:center;padding:20px;background:rgba(16,9,13,.48);backdrop-filter:blur(5px)}
 .cookie-consent-panel{width:min(100%,680px);max-height:min(88vh,760px);overflow:auto;padding:clamp(20px,4vw,34px);border:1px solid rgba(197,164,119,.6);background:#f8f2e9;color:#25151a;box-shadow:0 24px 90px rgba(0,0,0,.28)}
 .cookie-consent-heading h2{margin:12px 0;color:#4b1024;font:500 clamp(28px,4vw,42px)/1.05 var(--serif)}
@@ -823,7 +823,7 @@ html { scroll-behavior: smooth; }
 .privacy-admin-card label{display:grid;gap:7px;color:#4b1024;font-size:10px;font-weight:800}
 .privacy-admin-card textarea{width:100%;padding:10px;border:1px solid rgba(75,16,36,.2);background:#fff;color:#25151a}
 .privacy-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-@media(max-width:600px){.cookie-consent-backdrop{padding:0}.cookie-consent-panel{max-height:88vh;padding:22px 17px}.cookie-consent-actions{display:grid;grid-template-columns:1fr}.cookie-button{width:100%}.cookie-settings-trigger{left:10px;bottom:10px}.privacy-admin-actions .small-button{flex:1}}
+@media(max-width:600px){.cookie-consent-backdrop{padding:0}.cookie-consent-panel{max-height:88vh;padding:22px 17px}.cookie-consent-actions{display:grid;grid-template-columns:1fr}.cookie-button{width:100%}.privacy-admin-actions .small-button{flex:1}}
 
 /* Privacy consent history, request audit timeline and deletion verification */
 .cookie-consent-panel :focus-visible,.cookie-settings-trigger:focus-visible{outline:3px solid #c5a477;outline-offset:4px}
