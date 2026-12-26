@@ -77,7 +77,7 @@ jobs:
       - name: Type-check private lesson resource Edge Function
         run: deno check supabase/functions/lesson-resource-url/index.ts
       - name: Type-check affiliate application and tracking Edge Functions
-        run: deno check supabase/functions/affiliate-apply/index.ts && deno check supabase/functions/affiliate-track-click/index.ts
+        run: deno check supabase/functions/affiliate-apply/index.ts && deno check supabase/functions/affiliate-track-click/index.ts && deno check supabase/functions/create-order/index.ts && deno check supabase/functions/create-course-order/index.ts
       - name: Type-check affiliate admin and payout Edge Functions
         run: deno check supabase/functions/admin-review-affiliate/index.ts && deno check supabase/functions/admin-review-commission/index.ts && deno check supabase/functions/affiliate-request-payout/index.ts && deno check supabase/functions/admin-review-payout/index.ts && deno check supabase/functions/admin-record-affiliate-service-payment/index.ts
       - name: Critical payment, access and admin-domain contract audits
