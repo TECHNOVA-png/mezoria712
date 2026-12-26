@@ -169,3 +169,26 @@ Read-only `pg_get_functiondef` inspection was completed for the four authenticat
 Read-only trigger inventory on production showed order triggers for fulfilment transition guard, order/payment audit, paid-order inventory deduction, affiliate commission and order notifications. It did not show a cancellation stock-release trigger. Do not assume the cancellation migration's behavior exists in production merely because the feature branch contains that migration.
 
 No production data, grants, functions, triggers, migrations or Edge Functions were modified.
+
+
+## Production checkout and hoodie-variant schema comparison — 2026-12-26
+
+A read-only production catalog comparison against the branch's atomic checkout and variant migrations found these concrete differences:
+
+- Production `orders` does not yet have `checkout_request_id`, `inventory_reserved_until`, or `inventory_reservation_released_at`.
+- Production has no `public.product_variants` table.
+- Production `inventory_movements` has no `variant_id` column.
+- Production `inventory_movements` currently has a reason CHECK limited to `manual_adjustment`, `restock`, `correction`, `order_deduction`, and `return_restock`.
+- The branch's checkout and cancellation SQL relies on those reservation fields and variant structures, and records stock release with `return_restock`.
+
+Therefore, the production cancellation RPC currently inspected is not equivalent to the branch's cancellation implementation. The branch migration `20261224230000_hoodie_product_variants.sql` introduces variant-aware reservation release, and `20261224280000_customer_order_cancellation_stock_release.sql` restores either product-level or variant-level stock while recording audit movements. These migrations have not been recorded in the production ledger.
+
+### Launch implications
+
+1. Do not enable physical hoodie checkout or promise size/colour inventory accuracy on production until the reconciled variant + atomic checkout + cancellation migrations and matching Edge Functions are deployed together.
+2. Do not apply the cancellation migration alone: its `variant_id` references depend on the preceding hoodie variant migration.
+3. Before rollout, test one product-level stock cancellation, one size/colour variant cancellation, idempotent repeated cancellation, expired reservation cancellation, proof-submitted cancellation rejection, and concurrent last-unit checkouts in staging.
+4. Confirm the inventory movement reason constraint and all dependent triggers/indexes are compatible after the complete migration sequence.
+5. Preserve existing order and inventory history; do not rewrite old movement rows to fabricate variant identities.
+
+This is a production schema gap, not a frontend-only issue. No production schema or data was changed during this inspection.
