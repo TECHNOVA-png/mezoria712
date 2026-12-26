@@ -63,8 +63,19 @@ Deno.serve(withCors(async (req: Request) => {
     const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\u0000-\u001f]/.test(requestedPath) ? requestedPath : "/";
     const utmSource = clean(body.utm_source, 120);
     const utmCampaign = clean(body.utm_campaign, 160);
+    const campaignCode = clean(body.campaign_code, 32).toUpperCase();
+    let campaignId: string | null = null;
+    if (campaignCode) {
+      if (!/^[A-Z0-9_-]{3,32}$/.test(campaignCode)) return json({ error: "Campaign code is invalid." }, 400);
+      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
+        .select("id").eq("campaign_code", campaignCode).eq("status", "active")
+        .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
+      if (campaignError) return json({ error: "Campaign could not be verified." }, 503);
+      campaignId = campaign?.id || null;
+    }
     const { error: insertError } = await admin.from("affiliate_clicks").insert({
       affiliate_id: partner.id,
+      campaign_id: campaignId,
       landing_path: landingPath.startsWith("/") ? landingPath : "/",
       utm_source: utmSource,
       utm_campaign: utmCampaign,
