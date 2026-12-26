@@ -35,7 +35,7 @@ Deno.serve(withCors(async(req:Request)=>{
   if(!allowed.includes(payout.status))return json({error:"This payout is not in a reviewable state."},409);
   const patch=action==="approve"?{status:"approved",admin_note:note||null}:action==="reject"?{status:"rejected",admin_note:note||null}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:new Date().toISOString()};
   const {data:updated,error:updateError}=await admin.from("affiliate_payouts").update(patch).eq("id",id).eq("status",payout.status).select("id,status,amount,currency,payout_reference,paid_at,admin_note").maybeSingle();
-  if(updateError)return json({error:"Payout status could not be updated."},500);if(!updated)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
+  if(updateError){if(action==="mark_paid"&&updateError.code==="P0001")return json({error:"Database payout reconciliation blocked settlement. Refresh the payout and resolve any flagged commission."},409);return json({error:"Payout status could not be updated."},500);}if(!updated)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
   if(action==="reject"){
     const {error:releaseError}=await admin.from("affiliate_payout_commissions").delete().eq("payout_id",id);
     if(releaseError)return json({error:"Payout was rejected, but its commission reservations need administrator reconciliation."},500);
