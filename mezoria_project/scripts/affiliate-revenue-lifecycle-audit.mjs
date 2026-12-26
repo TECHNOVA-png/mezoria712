@@ -21,6 +21,7 @@ const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_p
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
 const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign_rules.sql');
 const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
+const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const checks = [
  ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
  ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
@@ -35,6 +36,8 @@ const checks = [
  ['Click tracker accepts POST only and bounds actual request bytes', click.includes('req.method !== "POST"') && click.includes('new TextEncoder().encode(rawBody).byteLength > 4096')],
  ['Click tracker attributes only approved referral codes', click.includes('.eq("status", "approved")') && click.includes('if (!partner) return json({ tracked: false })')],
  ['Click tracker does not trust caller-supplied affiliate IDs', click.includes('.eq("referral_code", referralCode)') && !click.includes('body.affiliate_id')],
+ ['Click abuse guard hashes anonymous visitor tokens and rate-limits duplicate visitors', click.includes('crypto.subtle.digest("SHA-256"') && click.includes('allow_affiliate_click') && clickGuard.includes("interval '30 minutes'") && clickGuard.includes('click_count < 10')],
+ ['Referral attribution expires after 30 days for Shop and Academy checkout', app.includes('30*24*60*60*1000') && app.includes('campaign_code:campaignCode') && read('src/pages/Academy/CourseCheckout.tsx').includes('30 * 24 * 60 * 60 * 1000')],
  ['Application requires an authenticated user and 500+ audience', apply.includes('auth.getUser(token)') && apply.includes('Number(followers)<500')],
  ['Application is pending and user ID comes only from verified auth', apply.includes('status:"pending"') && apply.includes('user_id:auth.user.id')],
  ['Affiliate admin verifies audience before approval', review.includes('!affiliate.follower_verified') && review.includes('follower_verified')],
