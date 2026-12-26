@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../config/supabase';
+import { recordAdminActivity } from '../../lib/adminActivity';
 
 type Product = {
   id: string;
@@ -131,6 +132,7 @@ export function InventoryManager() {
         p_note: note.trim() || null,
       });
       if (movementError) throw movementError;
+      await recordAdminActivity({action:'inventory_adjusted',entityType:'inventory',entityId:product,summary:'Product stock '+kind,details:{quantity_change:quantityChange,note:note.trim()||null}});
 
       setNotice('Stock movement recorded successfully.');
       setQuantity('1');
@@ -160,6 +162,7 @@ export function InventoryManager() {
         p_note: note.trim() || null,
       });
       if (adjustError) throw adjustError;
+      await recordAdminActivity({action:'variant_inventory_adjusted',entityType:'inventory',entityId:variant,summary:'Hoodie variant stock '+variantKind,details:{quantity_change:variantKind==='damage'?-amount:amount,note:note.trim()||null}});
       setNotice('Hoodie variant stock updated and movement recorded.');
       setVariantQuantity('1'); setNote('');
       await load();
