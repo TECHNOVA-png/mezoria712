@@ -7,7 +7,7 @@ Deno.serve(withCors(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
  try{
-  const token=(req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
   if(!token)return json({error:"Administrator sign-in is required."},401);
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service)return json({error:"Service refund review is not configured."},503);
@@ -23,7 +23,7 @@ Deno.serve(withCors(async(req:Request)=>{
   if(typeof body.enquiry_id!=="string"||!UUID.test(body.enquiry_id))return json({error:"A valid service enquiry is required."},400);
   const reference=typeof body.refund_reference==="string"?body.refund_reference.trim():"";
   const reason=typeof body.reason==="string"?body.reason.trim():"";
-  if(reference.length<4||reference.length>120||/[\\u0000-\\u001f\\u007f]/.test(reference))return json({error:"Enter the verified refund transaction reference (4–120 characters)."},400);
+  if(reference.length<4||reference.length>120||/[\u0000-\u001f\u007f]/.test(reference))return json({error:"Enter the verified refund transaction reference (4–120 characters)."},400);
   if(reason.length<10||reason.length>500)return json({error:"Provide a refund reason between 10 and 500 characters."},400);
   if(body.refund_confirmed!==true)return json({error:"Confirm that the full customer refund has actually been sent."},400);
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
