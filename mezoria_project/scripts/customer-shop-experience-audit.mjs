@@ -12,6 +12,7 @@ const app = read('src/App.tsx');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
+  ['shop catalogue loads bestseller, new and product label merchandising fields', /is_bestseller,is_new,label/.test(service)],
   ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
   ['physical and digital filters', /physical.*Hoodies/.test(shop) && /digital.*Digital/.test(shop)],
   ['category filter', /category_id === category/.test(shop)],
