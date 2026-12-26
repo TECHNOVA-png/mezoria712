@@ -64,8 +64,9 @@ export default function CourseCheckout() {
       try { referralCode = window.localStorage.getItem('mezoria_referral_code')?.trim() || ''; }
       catch { /* Private browsing or storage restrictions: continue without referral attribution. */ }
 
+      let campaignCode = ''; try { campaignCode = window.localStorage.getItem('mezoria_affiliate_campaign_code')?.trim() || ''; } catch { /* Optional attribution only. */ }
       const { data, error } = await supabase.functions.invoke('create-course-order', {
-        body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode },
+        body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode, campaign_code: campaignCode },
       });
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not create course order.');
       if (!data?.order_id) throw new Error('The order service returned no order ID. Please contact MÉZORIA support before retrying.');
