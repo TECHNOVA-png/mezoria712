@@ -137,3 +137,21 @@ This is a migration-history reconciliation issue, not proof that every one of th
 ### Confirmed launch-critical production warning
 
 The production catalog previously showed the legacy three-argument `submit_payment_proof_atomic(uuid,text,text)` executable by authenticated users, while the branch's later lockdown migration is not recorded as applied. Keep public paid checkout disabled until the reconciled rollout removes the browser-callable path and the matching hardened Edge Function is deployed and verified together.
+
+
+## Production security catalog snapshot — 2026-12-26
+
+A read-only catalog check found row-level security enabled on all **50/50** public base tables. This is a positive baseline, but it does not prove each policy is correctly scoped or that every RPC is safe.
+
+The live catalog also showed these SECURITY DEFINER functions executable by `authenticated`:
+
+- `public.admin_adjust_product_stock(uuid,integer,text,text)`
+- `public.cancel_unpaid_customer_order(uuid,text)`
+- `public.request_order_refund(uuid,text)`
+- `public.submit_payment_proof_atomic(uuid,text,text)`
+
+The `private.is_admin()` helper is executable by anon and authenticated because it is used in RLS expressions. Do not treat it as equivalent to a state-changing RPC.
+
+The four authenticated-executable SECURITY DEFINER functions require individual source/grant review. In particular, confirm the function body checks the caller's identity and ownership/admin role internally, not only in the UI. Do not blanket-revoke privileges: cancellation/refund/customer flows may depend on these signatures. The payment-proof RPC is separately launch-blocking until the hardened service-role-only replacement and matching Edge Function are deployed together.
+
+The public catalog query returned **50 RLS-enabled tables and 0 RLS-disabled tables**. Policy review must still inspect command type, role targets, `USING`, and `WITH CHECK` expressions, especially for sensitive order/payment/profile/affiliate data.
