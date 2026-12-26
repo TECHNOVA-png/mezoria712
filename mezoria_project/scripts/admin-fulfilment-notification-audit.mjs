@@ -6,6 +6,7 @@ const endpoint = read('../../supabase/functions/admin-update-fulfilment-status/i
 const checks = [
   ['admin UI calls the secure fulfilment endpoint', app.includes("functions.invoke('admin-update-fulfilment-status'")],
   ['endpoint authenticates the caller with Supabase Auth', endpoint.includes('userClient.auth.getUser(token)')],
+  ['endpoint correctly strips a Bearer authorization prefix', endpoint.includes('replace(/^Bearer\\s+/i, "").trim()')],
   ['endpoint verifies the admin role before service-role access', /role\?\.role !== "admin"/.test(endpoint) && endpoint.indexOf('role?.role !== "admin"') < endpoint.indexOf('createClient(url, service)')],
   ['endpoint validates order UUID and fulfilment status', endpoint.includes('order_id') && endpoint.includes('Object.values(transitions).flat().includes(next)')],
   ['endpoint allows only one-step forward fulfilment transitions', endpoint.includes('unfulfilled: ["processing"]') && endpoint.includes('processing: ["packed"]') && endpoint.includes('packed: ["shipped"]') && endpoint.includes('shipped: ["delivered"]') && endpoint.includes('transitions[current]?.includes(next as string)')],
