@@ -25,6 +25,7 @@ const checks = [
   ['physical and digital image placeholders are labelled correctly', /HOODIE EDITION/.test(shop) && /HOODIE EDITION/.test(detail)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
+  ['customer wishlist route lists, adds and removes saved products', /export function WishlistPage/.test(detail) && /WishlistPage/.test(app) && /path="\/wishlist"/.test(app) && /wishlist-card-actions/.test(detail)],
   ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
   ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
   ['sold-out variant cannot be added', /!selectedVariant/.test(detail) && /disabled=\{outOfStock/.test(detail)],
