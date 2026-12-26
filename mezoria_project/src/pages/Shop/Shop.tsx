@@ -24,6 +24,15 @@ export default function Shop({ add }: Props) {
   const [added, setAdded] = useState('');
   const refreshSequence = useRef(0);
 
+  // Restore control values when a visitor opens or navigates to a shared URL.
+  useEffect(() => {
+    setSearch(params.get('q') ?? '');
+    setType(['digital', 'physical'].includes(params.get('type') ?? '') ? (params.get('type') ?? 'all') : 'all');
+    setCategory(params.get('category') ?? 'all');
+    setAvailability(['all', 'in-stock', 'sold-out'].includes(params.get('availability') ?? '') ? (params.get('availability') ?? 'all') : 'all');
+    setSort(['featured', 'newest', 'price-low', 'price-high'].includes(params.get('sort') ?? '') ? (params.get('sort') ?? 'featured') : 'featured');
+  }, [params]);
+
   // Keep catalogue controls shareable and restorable with browser back/forward.
   useEffect(() => {
     const next = new URLSearchParams(params);
