@@ -1501,3 +1501,21 @@ img,video,canvas,svg{max-width:100%}
     transition-duration:.01ms!important;
   }
 }
+
+
+/* Checkout recovery and mobile purchase clarity */
+.checkout-empty-state{max-width:620px;margin-inline:auto;text-align:center}
+.checkout-empty-state p{color:var(--muted);line-height:1.75}
+.checkout-empty-state .pill-button{margin:12px auto 0}
+.checkout-page-panel :where(input,select){border:1px solid rgba(75,16,36,.2);border-radius:10px;background:#fffdf9;color:#24151b}
+.checkout-page-panel :where(input,select):focus-visible{border-color:var(--burgundy)}
+.checkout-page-panel input[type=file]{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:620px){
+ .checkout-empty-state{padding:22px 16px!important}
+ .checkout-empty-state h2{font-size:22px}
+ .checkout-empty-state .pill-button{width:100%;min-height:52px}
+ .checkout-page-panel>label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+ .checkout-page-panel :where(input,select){min-width:0;max-width:100%;width:100%}
+ .cart-page-panel .cart-quantity{align-items:center;flex-wrap:nowrap}
+ .cart-page-panel .cart-quantity button{flex:0 0 42px}
+}
