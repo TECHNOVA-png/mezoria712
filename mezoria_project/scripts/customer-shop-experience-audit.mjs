@@ -47,6 +47,7 @@ const checks = [
   ['first-party admin product manager is mounted', /function ProductManager/.test(app) && /admin-products/.test(app) && /ProductManager/.test(app)],
   ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
   ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
+  ['physical products can publish without a digital download file', /status==='published'&&productType==='digital'&&!file&&!existingObjectPath/.test(app)],
   ['admin product cover upload validates image type and size', /coverFile/.test(app) && /product-images/.test(app) && /8 MB or smaller/.test(app)],
   ['admin gallery upload validates image type, size and cleans failed uploads', /galleryFiles/.test(app) && /product_images/.test(app) && /pendingGalleryPaths/.test(app) && /up to four additional gallery images/.test(app)],
   ['admin product gallery supports reorder, per-image alt text and removal', /function ProductGalleryManager/.test(app) && /Move up/.test(app) && /Move down/.test(app) && /Save alt text/.test(app) && /Remove this gallery image/.test(app)],
