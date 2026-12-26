@@ -11,6 +11,7 @@ const createOrder = read('../supabase/functions/create-order/index.ts');
 const courseOrder = read('../supabase/functions/create-course-order/index.ts');
 const orderReview = read('../supabase/functions/admin-review-order/index.ts');
 const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
+const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
 const checks = [
  ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
  ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
@@ -35,7 +36,7 @@ const checks = [
  ['Commission insertion is duplicate-safe per conversion', orderReview.includes('.eq("conversion_id", conversion.id).maybeSingle()') && orderReview.includes('commissionInsertError.code !== "23505"')],
  ['Partner dashboard displays clicks, conversions, commission and payouts', ['affiliate_clicks','affiliate_conversions','affiliate_commissions','affiliate_payouts'].every(t => affiliatePage.includes("from('"+t+"')"))],
  ['Payout request is submitted through server-side function', affiliatePage.includes("functions.invoke('affiliate-request-payout'")],
- ['Payout request does not initiate an automatic transfer', payout.includes('No transfer was initiated')],
+ ['Payout request creates a review-only request without initiating a transfer', payout.includes('request_affiliate_payout') && payoutRpc.includes("'requested'") && payoutRpc.includes('insert into public.affiliate_payouts') && !/transfer|banking provider|payment API/i.test(payout)],
  ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
 ];
