@@ -147,7 +147,7 @@ checks.push(
 
 checks.push(
   ['Secure fulfilment endpoint records shipped and delivered timestamps server-side', adminFulfilment.includes('patch.shipped_at = now') && adminFulfilment.includes('patch.delivered_at = now')],
-  ['Admin fulfilment update detects stale concurrent order changes', app.includes("if(!updatedOrder)setError('This order changed in another session.") && app.includes(".select('id').maybeSingle()")],
+  ['Secure fulfilment endpoint rejects stale concurrent order changes with compare-and-set guards', adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)') && adminFulfilment.includes('.eq("fulfilment_status", order.fulfilment_status)') && adminFulfilment.includes('.select("id,fulfilment_status").maybeSingle()')],
 );
 
 checks.push(
