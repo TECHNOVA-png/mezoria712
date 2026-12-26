@@ -10,6 +10,10 @@ const service = read('src/services/productService.ts');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const app = read('src/App.tsx');
 const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
+const activityMigration = read('../supabase/migrations/20261226110000_admin_activity_log.sql');
+const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
+const activityHelper = read('src/lib/adminActivity.ts');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -57,6 +61,8 @@ const checks = [
   ['admin product catalogue exports escaped UTF-8 CSV', /function exportProductsCsv/.test(app) && /replace\(\/\"\/g,'\"\"'\)/.test(app) && /text\/csv;charset=utf-8/.test(app) && /mezoria-products-export\.csv/.test(app)],
   ['admin CSV import parses quoted rows and validates new draft products', /function parseProductCsv/.test(app) && /quoted&&text\[i\+1\]==='\"'/.test(app) && /duplicate product slug/.test(app) && /status:'draft'/.test(app) && /Import \{csvPreview.length\} draft/.test(app)],
   ['admin product editor and CSV import allow only server-supported USD and PKR currencies', /\['USD','PKR'\]\.includes\(currencyCode\)/.test(app) && !/option>GBP<\/option>/.test(app)],
+  ['admin product and inventory changes write persistent audit events', /recordAdminActivity/.test(app) && /recordAdminActivity/.test(inventory) && /admin_activity_log/.test(activityHelper) && /admin_activity_log/.test(adminFeed)],
+  ['admin activity log is append-only and restricted to verified administrators', /enable row level security/.test(activityMigration) && /private\.is_admin\(\)/.test(activityMigration) && /actor_user_id = auth\.uid\(\)/.test(activityMigration) && /revoke all on table public\.admin_activity_log from anon/.test(activityMigration) && !/grant update|grant delete/.test(activityMigration)],
   ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
 ];
 
