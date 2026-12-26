@@ -87,6 +87,7 @@ const checks = [
  ['Order refund/cancellation automatically reverses unpaid commissions', commissionLedger.includes("new.status not in ('cancelled','refunded')") && commissionLedger.includes("then 'reversed'")],
  ['Paid or payout-reserved commissions are flagged for reconciliation instead of silently reversed', commissionLedger.includes('reversal_required') && commissionLedger.includes("p.status in ('requested','approved','paid')")],
  ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
+ ['Partner dashboard displays append-only commission ledger events', affiliatePage.includes("from('affiliate_commission_events')") && affiliatePage.includes('Audit trail') && affiliatePage.includes('event_type.replaceAll')],
 ];
 let passed=0;
 for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
