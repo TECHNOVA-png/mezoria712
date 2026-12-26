@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
 const app=read('../src/App.tsx');
 const review=read('../../supabase/functions/admin-review-order/index.ts');
+const cod=read('../src/pages/Admin/CodReconciliation.tsx');
 const checks=[
  ['admin order review is invoked through the dedicated server function',app.includes("functions.invoke('admin-review-order'")],
  ['approval requires a human-entered transaction reference',/window\.prompt\('Enter the transaction reference you personally verified/.test(app)],
@@ -18,6 +19,7 @@ const checks=[
  ['Payment notification failure is surfaced without hiding the finalized payment decision',/notification_warning: notificationWarning/.test(review)&&/Your MÉZORIA payment is confirmed/.test(review)&&/Your MÉZORIA payment was not approved/.test(review)],
  ['Customer notifications are sent only after the payment decision succeeds',review.indexOf('const notificationWarning = await notifyCustomer("approve")')>review.indexOf('if(finalizeError||!finalized?.success)')&&review.indexOf('const notificationWarning = await notifyCustomer("reject")')>review.indexOf('if (rejectError || !rejected?.success)')],
 
+ ['COD reconciliation surfaces successful cash collection when customer notification persistence fails',/data\?\.notification_warning/.test(cod)&&/Customer notification needs manual follow-up/.test(cod)&&/role="status"/.test(cod)],
  ['admin fulfilment transitions advance one step at a time',/allowedFulfilment:Record<string,string\[]>/.test(app)&&/allowedFulfilment\[currentFulfilment\]\?\.includes\(value\)/.test(app)],
  ['admin fulfilment selector excludes cancellation and return terminal states',/\['unfulfilled','processing','packed','shipped','delivered'\]\.map/.test(app)&&!/\['unfulfilled','processing','packed','shipped','delivered','cancelled','returned'\]\.map/.test(app)],
  ['admin fulfilment exceptions are routed to dedicated cancellation or return workflows',/dedicated cancellation or return workflow/.test(app)]
