@@ -233,7 +233,7 @@ Deno.serve(withCors(async (req: Request) => {
         if (existingCommission.affiliate_id !== affiliate.id ||
             Number(existingCommission.amount) !== commissionAmount ||
             String(existingCommission.currency) !== currency ||
-            Number(existingCommission.commission_rate) !== rate ||
+            (existingCommission.commission_rate != null && Number(existingCommission.commission_rate) !== rate) ||
             String(existingCommission.campaign_id || "") !== String(order.metadata?.affiliate_campaign_id || "") ||
             !["pending", "approved", "paid"].includes(existingCommission.status)) {
           throw new Error("Existing affiliate commission does not match the verified conversion; manual reconciliation is required.");
