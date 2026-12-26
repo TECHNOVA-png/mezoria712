@@ -20,7 +20,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Add device-local wishlist/favourites persistence on product detail pages.
 - [x] Sync device-local wishlist/favourites with a private owner-scoped account table when signed in.
 - [x] Add recently viewed products using a device-local history (latest 12 IDs; show up to 4 previous items).
-- [x] Confirm code-level image fallback, responsive crop, lazy loading and descriptive alt text for storefront imagery; final catalogue asset QA remains deferred.
+- [x] Add branded fallbacks for missing and broken image URLs; retain responsive crop, lazy loading and descriptive alt text for storefront imagery. Final catalogue asset QA remains deferred.
 - [ ] Visual QA on small Android, tablet and desktop widths.
 
 ## Batch 2 — Cart, checkout and post-purchase
