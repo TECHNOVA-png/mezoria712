@@ -74,6 +74,7 @@ Deno.serve(withCors(async (req: Request) => {
       .select("affiliate_id,first_clicked_at,campaign_id,campaign_code,campaign_rate,campaign_eligible_types")
       .eq("affiliate_id", enquiry.affiliate_id).eq("visitor_hash", visitorHash)
       .lte("first_clicked_at", enquiry.affiliate_attributed_at)
+      .lte("last_clicked_at", enquiry.affiliate_attributed_at)
       .gt("expires_at", enquiry.affiliate_attributed_at).maybeSingle();
     if (clickSessionError) return json({ error: "Service referral click could not be verified." }, 503);
     if (!clickSession) return json({ error: "A verified referral click must exist before the service enquiry is submitted and remain within the 30-day attribution window." }, 409);
