@@ -33,6 +33,10 @@ Deno.serve(withCors(async(req:Request)=>{
   const patch=action==="approve"?{status:"approved",admin_note:note||null}:action==="reject"?{status:"rejected",admin_note:note||null}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:new Date().toISOString()};
   const {data:updated,error:updateError}=await admin.from("affiliate_payouts").update(patch).eq("id",id).eq("status",payout.status).select("id,status,amount,currency,payout_reference,paid_at,admin_note").maybeSingle();
   if(updateError)return json({error:"Payout status could not be updated."},500);if(!updated)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
+  if(action==="reject"){
+    const {error:releaseError}=await admin.from("affiliate_payout_commissions").delete().eq("payout_id",id);
+    if(releaseError)return json({error:"Payout was rejected, but its commission reservations need administrator reconciliation."},500);
+  }
   return json({success:true,payout:updated,message:action==="mark_paid"?"Payout recorded as paid. No transfer was initiated by MÉZORIA.":"Payout request "+(action==="approve"?"approved":"rejected")+". No money was transferred."});
  }catch(error){console.error("Affiliate payout review failed:",error);return json({error:"Payout review could not be completed."},500);}
 }));
