@@ -1,0 +1,72 @@
+# MÉZORIA Affiliate & Partner Ecosystem — A-to-Z Build Plan
+
+Date: 2026-12-26  
+Branch: feature/mezoria-chatbot-panels-20261221
+
+## Product rules
+- MÉZORIA owns the affiliate programme, attribution, commissions, reporting and payout workflow.
+- No Shopify, eBay, Etsy or third-party marketplace account/API is required.
+- Applications require at least 500 genuine followers and public audience proof. Admin verification is mandatory; follower count alone never auto-approves an applicant.
+- Referral clicks are analytics only. Commissions require an eligible, verified order/service conversion and admin review.
+- No guaranteed income, instant approval or automatic payout promises.
+- Physical hoodie referrals are excluded from the eligible commission subtotal unless an explicitly approved campaign policy is implemented. Digital products and eligible courses are currently covered by the order-review flow.
+- Payout requests are review-only. An admin must verify and record an external transaction reference; the app does not transfer money.
+- Never collect passwords, OTPs, card numbers, PINs or bank login credentials.
+
+## Existing branch implementation
+- Authenticated affiliate application with server-side 500+ follower and public-proof validation.
+- Manual admin verification, approve/reject, sequential public partner ID and separate referral code.
+- Referral query capture, session-level click deduplication, UTM source/campaign tracking and server-side approved-partner lookup.
+- Referral attribution through Shop and Academy checkout, self-referral exclusion, duplicate-safe conversion/commission creation and eligible-subtotal calculation.
+- Partner dashboard for clicks, conversions, commission records and payout history.
+- Admin workspace for application review, follower proof, per-partner future commission rate, traffic/conversion analytics and commission review.
+- Atomic payout-request RPC and admin payout approve/reject/mark-paid flow with transaction reference.
+- Existing security/lifecycle audits are included in the release script, including the complete affiliate revenue lifecycle audit.
+
+## Completion batches
+### Batch A — Application and eligibility
+- [x] Authenticated application and server-side input validation.
+- [x] Minimum 500 follower threshold and public proof URL.
+- [x] Manual follower verification before approval.
+- [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
+- [ ] Review application form privacy: minimise payout information collected before a partner is eligible to request payout.
+- [ ] Add clear application review SLA/status guidance without promising a fixed approval date.
+
+### Batch B — Referral tracking and attribution
+- [x] Referral code capture and session-level click deduplication.
+- [x] Attribute clicks only to approved partner codes.
+- [x] Store bounded landing path and UTM source/campaign.
+- [x] Pass saved referral code into Shop and Academy checkout.
+- [x] Exclude self-referrals and hoodie lines from eligible commission subtotal.
+- [x] Duplicate-safe conversion and commission creation.
+- [ ] Add campaign-level eligibility/commission rules with immutable order-time snapshots before supporting special rates or excluded product groups.
+- [ ] Review click abuse controls and analytics retention against real traffic before launch.
+
+### Batch C — Commission ledger and partner dashboard
+- [x] Pending/approved/reversed commission lifecycle and admin review.
+- [x] Partner dashboard shows clicks, conversions, commission and payout records.
+- [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
+- [ ] Add a dedicated, auditable adjustment/reversal reason and actor history if not already represented in the ledger schema.
+- [ ] Add downloadable partner statement/export and date/currency filters.
+
+### Batch D — Payouts and finance controls
+- [x] Atomic payout request from approved payable balance.
+- [x] Block duplicate open payout requests and prevent over-requesting through the database RPC.
+- [x] Admin approve/reject/mark-paid workflow and transaction reference requirement.
+- [x] Clearly state that recording a payout does not initiate a transfer.
+- [ ] Review payout-detail collection and ensure only the minimum verified payout destination data is collected at the appropriate stage.
+- [ ] Reconcile multi-currency payout balances and reversal behaviour in an isolated staging database.
+
+### Batch E — QA and release
+- [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
+- [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures.
+- [ ] Run staging end-to-end tests for application, approval, click, eligible conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
+- [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
+- [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
+
+## Release constraints
+1. Feature-branch code and SQL are not production deployment evidence.
+2. Do not modify production data, payout details, payment settings or secrets without explicit approval.
+3. Do not claim that a click is a sale, a commission is payable before review, or a payout has been transferred merely because it is marked paid.
+4. Keep final partner promotional assets and campaign content deferred to the consolidated content-upload pass.
