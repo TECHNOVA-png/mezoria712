@@ -17,6 +17,7 @@ const checks = [
   ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
   ['physical and digital filters', /physical.*Hoodies/.test(shop) && /digital.*Digital/.test(shop)],
   ['category filter', /category_id === category/.test(shop)],
+  ['in-stock and sold-out filters', /Filter by availability/.test(shop) && /availability === 'in-stock'/.test(shop) && /availability === 'all'/.test(shop)],
   ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
   ['empty search recovery', /Clear filters/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
