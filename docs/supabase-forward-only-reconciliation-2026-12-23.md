@@ -192,3 +192,21 @@ Therefore, the production cancellation RPC currently inspected is not equivalent
 5. Preserve existing order and inventory history; do not rewrite old movement rows to fabricate variant identities.
 
 This is a production schema gap, not a frontend-only issue. No production schema or data was changed during this inspection.
+
+
+## Production Edge Function inventory versus feature branch — 2026-12-26
+
+A read-only comparison of deployed Edge Function names with the current branch found:
+
+- Production: **25** active Edge Functions.
+- Feature branch: **21** Edge Function entrypoints.
+- Present on the branch but not deployed: `admin-activate-seller-store-domain`, `admin-update-fulfilment-status`, `archive-course-certificate`, `lesson-resource-url`, `reapply-course-certificate`, `resolve-seller-store-domain`, `verify-seller-store-domain`.
+- Deployed but absent from the branch: `affiliate-payout-request`, `admin-affiliate-data`, `whop-checkout`, `whop-webhook`, `whop-catalog-sync`, `admin-upload-product-file`, `whop-product-sync`, `admin-review-affiliate-payout`, `printify-admin`, `printify-connection-test`, `affiliate-dashboard`.
+
+The live project therefore has a material Edge Function source/deployment drift. In particular, legacy Whop and Printify endpoints remain deployed even though the current branch is moving to manual payments and manual hoodie fulfilment. Do not delete or disable these functions blindly: first search database references, frontend callers, webhooks, secrets, scheduled jobs and live records; then plan a tested decommission. Do not assume a branch function is live just because its source exists in GitHub.
+
+The deployed function inventory also shows `create-order` v14, `submit-payment-proof` v7 and `admin-review-order` v16. Version numbers alone do not prove source parity with the feature branch. Compare deployed hashes/source where available and deploy matching Edge Functions only after the reconciled database migration sequence passes staging tests.
+
+### Required Edge Function release matrix
+
+For each production-critical function, record branch commit/hash, deployed version/hash, required DB migration versions, JWT mode, secrets, callers and smoke-test result. Include checkout, payment proof, admin review, downloads, course checkout/quiz/certificate resources, affiliate application/click/payout, seller domain and fulfilment. Any missing or mismatched dependency blocks live paid checkout.
