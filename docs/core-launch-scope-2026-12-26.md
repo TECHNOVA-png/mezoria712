@@ -47,7 +47,7 @@ This is a scope decision, not a claim that every item is production-ready. Each 
 - My Learning, lesson/resource access and progress features required for published launch courses.
 - AI Tutor, AI-generated teaching workflows and advanced AI Academy experiences are explicitly post-launch enhancements, not launch blockers.
 
-## P1 — continue after launch without changing the domain
+## P1 — continue after launch without changing the domain\n\n- International Academy checkout is a planned extension, not currently enabled. It requires paired server-side country/currency/price validation, a reviewed atomic checkout RPC, idempotency and manual approval/access tests. Do not represent the current Pakistan-only course checkout as global.
 
 - Full Shopify-style Shop Manager workflow: richer product creation/editing, image uploads/gallery management, bulk editing, SKU/barcode scanning, supplier/purchase workflows, detailed stock analytics, low-stock automation and advanced inventory views.
 - Advanced product variant/inventory operations can be enabled incrementally after production schema/function parity checks.
@@ -75,7 +75,7 @@ Existing admin product and inventory capabilities may remain available where alr
 - [ ] Digital: invalid/missing proof cannot be accepted; no download before admin approval.
 - [ ] Affiliate: application, 500+ threshold, admin approval, referral link and click attribution.
 - [ ] Affiliate: eligible course/digital/hoodie conversion attribution and commission review.
-- [ ] Academy: course catalogue, course detail, normal enrolment and admin-approved access.
+- [ ] Academy: course catalogue, course detail, normal enrolment and admin-approved access.\n- [ ] Current limitation disclosed: Academy checkout is Pakistan-only until its paired international checkout SQL + Edge Function implementation is reviewed and released. Global digital-product checkout remains a separate supported path.
 - [ ] Customer auth, dashboard, orders, downloads and admin permissions.
 - [ ] CI and responsive browser tests green on the exact release SHA.
 - [ ] Production schema and deployed Edge Functions match the release assumptions.
