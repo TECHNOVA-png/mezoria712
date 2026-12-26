@@ -24,6 +24,7 @@ const checks = [
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
+  ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
   ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
   ['sold-out variant cannot be added', /!selectedVariant/.test(detail) && /disabled=\{outOfStock/.test(detail)],
   ['live variant availability updates', /product-variants-live-/.test(detail)],
