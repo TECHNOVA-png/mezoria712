@@ -18,6 +18,9 @@ const checks = [
   ['Customer notification reads are scoped to the authenticated user', /\\.eq\\('user_id', user\\.id\\)/.test(read('../src/pages/Dashboard/CustomerNotifications.tsx'))],
   ['Customer notification page has an explicit manual refresh path', read('../src/pages/Dashboard/CustomerNotifications.tsx').includes('onClick={() => void load()}')),
   ['Customer notifications do not claim email delivery from in-app rows', !/email_sent|mail_delivered|provider_delivery_confirmed/.test(read('../src/pages/Dashboard/CustomerNotifications.tsx'))],
+  ['Customer notification reads are scoped to the authenticated user', read('../src/pages/Dashboard/CustomerNotifications.tsx').includes(".eq('user_id', user.id)")],
+  ['Customer notification page has an explicit manual refresh path', read('../src/pages/Dashboard/CustomerNotifications.tsx').includes('onClick={() => void load()}')],
+  ['Customer notifications do not claim email delivery from in-app rows', !/email_sent|mail_delivered|provider_delivery_confirmed/.test(read('../src/pages/Dashboard/CustomerNotifications.tsx'))],
 ];
 for (const [name, passed] of checks) {
   assert.ok(passed, name);
