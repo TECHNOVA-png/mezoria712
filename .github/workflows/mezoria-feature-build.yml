@@ -33,6 +33,9 @@ jobs:
       - name: Customer checkout journey regression audit
         working-directory: mezoria_project
         run: npm run audit:customer-checkout
+      - name: Checkout guardrails regression audit
+        working-directory: mezoria_project
+        run: npm run audit:checkout-guardrails
       - name: Mobile release polish regression audit
         working-directory: mezoria_project
         run: npm run audit:mobile-polish
