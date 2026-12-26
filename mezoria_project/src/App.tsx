@@ -117,24 +117,34 @@ function useCart(){
   let authRevision=0;
   const hydrate=async(userId:string|null)=>{
    const revision=++authRevision;
-   if(!userId){if(lastOwnerRef.current)setItems([]);lastOwnerRef.current=null;setOwnerId(null);return;}
-   if(lastOwnerRef.current&&lastOwnerRef.current!==userId)setItems([]);
+   if(!userId){
+    let hasSavedOwner=false;
+    try{hasSavedOwner=Boolean(window.localStorage.getItem('mezoria_cart_owner'));window.localStorage.removeItem('mezoria_cart_owner')}catch{/* Local cart remains usable when storage is blocked. */}
+    if(lastOwnerRef.current||hasSavedOwner)setItems([]);
+    lastOwnerRef.current=null;setOwnerId(null);return;
+   }
+   let storedOwner:string|null=null;
+   try{storedOwner=window.localStorage.getItem('mezoria_cart_owner')}catch{/* Treat unavailable owner metadata as a guest cart. */}
+   if((lastOwnerRef.current&&lastOwnerRef.current!==userId)||(storedOwner&&storedOwner!==userId))setItems([]);
+   const sameAccountCache=storedOwner===userId;
    const {data,error}=await client.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
    if(!active||revision!==authRevision)return;
    if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
    const remote=Array.isArray(data?.items)?data.items.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string') as Product[]:[];
    if(remote.length){
     setItems(local=>{
-     const merged=[...local];
+     const merged=[...(storedOwner&&storedOwner!==userId?[]:local)];
      for(const item of remote){
       const key=cartLineKey(item);
       const current=merged.filter(existing=>cartLineKey(existing)===key).length;
       const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
-      for(let count=current;count<Math.min(20,Math.max(current,incoming));count++)merged.push(item);
+      const target=sameAccountCache?Math.max(current,incoming):Math.min(20,current+incoming);
+      for(let count=current;count<target;count++)merged.push(item);
      }
      return merged.slice(0,100);
     });
    }
+   try{window.localStorage.setItem('mezoria_cart_owner',userId)}catch{/* Account cart still syncs to Supabase. */}
    lastOwnerRef.current=userId;
    setOwnerId(userId);
   };
