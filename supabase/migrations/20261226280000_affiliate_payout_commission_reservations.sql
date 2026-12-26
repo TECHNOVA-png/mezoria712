@@ -2,7 +2,7 @@
 -- from unrelated historical payouts in the same currency.
 create table if not exists public.affiliate_payout_commissions (
   payout_id uuid not null references public.affiliate_payouts(id) on delete restrict,
-  commission_id uuid not null unique references public.affiliate_commissions(id) on delete restrict,
+  commission_id uuid not null references public.affiliate_commissions(id) on delete restrict,
   affiliate_id uuid not null references public.affiliates(id) on delete restrict,
   amount numeric(14,2) not null check (amount > 0),
   currency text not null,
@@ -20,6 +20,36 @@ create policy "Partners read own payout commission reservations" on public.affil
   );
 revoke insert, update, delete on public.affiliate_payout_commissions from public, anon, authenticated;
 grant select on public.affiliate_payout_commissions to authenticated;
+
+-- Backfill old payout batches FIFO against the oldest approved commission amounts.
+-- This prevents the new reservation system from paying legacy commissions twice.
+with payout_running as (
+  select p.id,p.affiliate_id,p.currency,p.amount,
+    sum(p.amount) over(partition by p.affiliate_id,p.currency order by p.created_at,p.id) as running_end
+  from public.affiliate_payouts p
+  where p.status in ('requested','approved','paid')
+    and not exists (select 1 from public.affiliate_payout_commissions pc where pc.payout_id=p.id)
+), payout_ranges as (
+  select *, running_end-amount as running_start from payout_running
+), commission_running as (
+  select c.id,c.affiliate_id,c.currency,c.amount,
+    sum(c.amount) over(partition by c.affiliate_id,c.currency order by c.created_at,c.id) as running_end
+  from public.affiliate_commissions c
+  where c.status in ('approved','paid')
+), commission_ranges as (
+  select *, running_end-amount as running_start from commission_running
+), allocations as (
+  select p.id as payout_id,c.id as commission_id,p.affiliate_id,
+    greatest(0,least(p.running_end,c.running_end)-greatest(p.running_start,c.running_start)) as allocated,
+    p.currency
+  from payout_ranges p join commission_ranges c
+    on c.affiliate_id=p.affiliate_id and c.currency=p.currency
+   and c.running_end>p.running_start and p.running_end>c.running_start
+)
+insert into public.affiliate_payout_commissions(payout_id,commission_id,affiliate_id,amount,currency)
+select payout_id,commission_id,affiliate_id,allocated,currency
+from allocations where allocated>0
+on conflict (payout_id,commission_id) do nothing;
 
 create or replace function public.request_affiliate_payout()
 returns table (
@@ -41,6 +71,8 @@ declare
   v_available numeric(14,2);
   v_payout public.affiliate_payouts%rowtype;
   v_commission record;
+  v_commission_ids uuid[] := '{}'::uuid[];
+  v_commission_amounts numeric[] := '{}'::numeric[];
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select * into v_affiliate from public.affiliates where user_id = auth.uid() for update;
@@ -54,21 +86,41 @@ begin
     raise exception 'You already have a payout request awaiting review';
   end if;
 
-  select c.currency, round(sum(c.amount),2)
+  select c.currency,
+    round(sum(greatest(c.amount-coalesce((
+      select sum(pc.amount) from public.affiliate_payout_commissions pc where pc.commission_id=c.id
+    ),0),0)),2)
     into v_currency,v_available
   from public.affiliate_commissions c
-  where c.affiliate_id=v_affiliate.id
-    and c.status='approved'
-    and c.available_at <= now()
-    and c.reversal_required = false
-    and not exists (
-      select 1 from public.affiliate_payout_commissions pc
-      where pc.commission_id=c.id
-    )
+  where c.affiliate_id=v_affiliate.id and c.status='approved'
+    and c.available_at<=now() and c.reversal_required=false
   group by c.currency
-  having round(sum(c.amount),2)>0
-  order by (c.currency='PKR') desc, c.currency
+  having round(sum(greatest(c.amount-coalesce((
+    select sum(pc.amount) from public.affiliate_payout_commissions pc where pc.commission_id=c.id
+  ),0),0)),2)>0
+  order by (c.currency='PKR') desc,c.currency
   limit 1;
+
+  if v_currency is not null then
+    for v_commission in
+      select c.id,
+        greatest(c.amount-coalesce((
+          select sum(pc.amount) from public.affiliate_payout_commissions pc where pc.commission_id=c.id
+        ),0),0) as remaining_amount
+      from public.affiliate_commissions c
+      where c.affiliate_id=v_affiliate.id and c.currency=v_currency
+        and c.status='approved' and c.available_at<=now() and c.reversal_required=false
+        and c.amount>coalesce((select sum(pc.amount) from public.affiliate_payout_commissions pc where pc.commission_id=c.id),0)
+      order by c.created_at,c.id
+      for update of c
+    loop
+      v_commission_ids := array_append(v_commission_ids,v_commission.id);
+      v_commission_amounts := array_append(v_commission_amounts,v_commission.remaining_amount);
+      v_available := coalesce(v_available,0);
+    end loop;
+    select round(coalesce(sum(x.amount),0),2) into v_available
+      from unnest(v_commission_amounts) as x(amount);
+  end if;
 
   if v_currency is null or coalesce(v_available,0)<=0 then
     raise exception 'No commission is currently available. Held or reversal-flagged commissions cannot be requested.';
@@ -91,14 +143,10 @@ begin
   returning * into v_payout;
 
   insert into public.affiliate_payout_commissions(payout_id,commission_id,affiliate_id,amount,currency)
-  select v_payout.id,c.id,c.affiliate_id,c.amount,c.currency
-  from public.affiliate_commissions c
-  where c.affiliate_id=v_affiliate.id and c.currency=v_currency
-    and c.status='approved' and c.available_at<=now()
-    and c.reversal_required=false
-    and not exists (select 1 from public.affiliate_payout_commissions pc where pc.commission_id=c.id);
+  select v_payout.id,x.commission_id,v_affiliate.id,x.amount,v_currency
+  from unnest(v_commission_ids,v_commission_amounts) as x(commission_id,amount);
 
-  if not found then raise exception 'No eligible commission rows remained to reserve'; end if;
+  if coalesce(array_length(v_commission_ids,1),0)=0 then raise exception 'No eligible commission rows remained to reserve'; end if;
   return query select v_payout.id,v_payout.affiliate_id,v_payout.amount,
     v_payout.currency,v_payout.status,v_payout.payout_method,v_payout.created_at;
 end;
