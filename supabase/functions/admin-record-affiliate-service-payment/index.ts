@@ -59,12 +59,22 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: enquiry, error: enquiryError } = await admin.from("contact_messages")
-      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,affiliate_campaign_rate,affiliate_campaign_eligible_types,service_paid_at,service_invoice_reference,service_payment_reference")
+      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,affiliate_campaign_rate,affiliate_campaign_eligible_types,affiliate_visitor_id,affiliate_attributed_at,service_paid_at,service_invoice_reference,service_payment_reference")
       .eq("id", enquiryId).maybeSingle();
     if (enquiryError) return json({ error: "Service enquiry could not be loaded." }, 500);
     if (!enquiry) return json({ error: "Service enquiry not found." }, 404);
     if (enquiry.project_stage !== "accepted") return json({ error: "The service proposal must be accepted before payment can be credited." }, 409);
     if (!enquiry.affiliate_id) return json({ error: "This enquiry has no eligible affiliate referral attribution." }, 409);
+    if (!enquiry.affiliate_visitor_id || !enquiry.affiliate_attributed_at) {
+      return json({ error: "This service enquiry has no verified referral click session." }, 409);
+    }
+    const visitorDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(enquiry.affiliate_visitor_id)));
+    const visitorHash = Array.from(new Uint8Array(visitorDigest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: clickSession, error: clickSessionError } = await admin.from("affiliate_referral_sessions")
+      .select("affiliate_id").eq("affiliate_id", enquiry.affiliate_id).eq("visitor_hash", visitorHash)
+      .gt("expires_at", enquiry.affiliate_attributed_at).maybeSingle();
+    if (clickSessionError) return json({ error: "Service referral click could not be verified." }, 503);
+    if (!clickSession) return json({ error: "The service referral was not submitted within the 30-day attribution window." }, 409);
     if (enquiry.user_id) {
       const { data: affiliateOwner, error: ownerError } = await admin.from("affiliates")
         .select("user_id,status,commission_rate").eq("id", enquiry.affiliate_id).maybeSingle();
