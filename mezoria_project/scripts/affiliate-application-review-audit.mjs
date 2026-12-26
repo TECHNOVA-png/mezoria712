@@ -5,6 +5,7 @@ const apply=read('../../supabase/functions/affiliate-apply/index.ts');
 const review=read('../../supabase/functions/admin-review-affiliate/index.ts');
 const payout=read('../../supabase/functions/admin-review-payout/index.ts');
 const idMigration=read('../../supabase/migrations/20261225587000_affiliate_public_id_generator.sql');
+const usernameMigration=read('../../supabase/migrations/20261226140000_affiliate_official_username_prefix.sql');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
@@ -21,6 +22,7 @@ const checks=[
  ['partners with 1,000+ followers use their verified social account without a custom username',review.includes('Number(affiliate.follower_count)<1000') && review.includes('public_id:publicId') && review.includes('1,000+ use their verified social account')],
  ['partner ID generator uses a database sequence',idMigration.includes('create sequence if not exists public.mezoria_affiliate_id_seq')],
  ['partner ID generator is service-role-only',idMigration.includes('grant execute on function public.next_mezoria_affiliate_id() to service_role')],
+ ['custom promotional usernames use the requested mezoria_official prefix',usernameMigration.includes("select 'mezoria_official'") && usernameMigration.includes('^mezoria_(?:affiliate|official)')],
  ['payout review checks authenticated admin role',payout.includes('role?.role!=="admin"')],
  ['payout marking paid requires a transaction reference',payout.includes('reference.length<4')],
  ['payout state transitions use compare-and-set',payout.includes('.eq("status",payout.status)')],
