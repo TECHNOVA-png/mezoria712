@@ -16,6 +16,7 @@ Deno.serve(withCors(async(req:Request)=>{
   const id=body.payout_id,action=body.action,reference=typeof body.payout_reference==="string"?body.payout_reference.trim():"",note=typeof body.admin_note==="string"?body.admin_note.trim().slice(0,1000):"";
   if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["approve","reject","mark_paid"].includes(String(action)))return json({error:"Valid payout_id and action are required."},400);
   if(action==="mark_paid"&&(reference.length<4||reference.length>120))return json({error:"A payout transaction reference (4–120 characters) is required."},400);
+  if(action==="mark_paid"&&/[\\u0000-\\u001f\\u007f]/.test(reference))return json({error:"Payout transaction reference cannot contain control characters."},400);
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:payout,error:lookupError}=await admin.from("affiliate_payouts").select("id,status,amount,currency").eq("id",id).maybeSingle();if(lookupError)return json({error:"Payout request could not be loaded."},500);if(!payout)return json({error:"Payout request not found."},404);
   if(action==="mark_paid"){
