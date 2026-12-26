@@ -15,6 +15,7 @@ const checks=[
  ['application records a primary social platform and matching profile URL',apply.includes('primary_platform:primaryPlatform') && apply.includes('primaryUrlKey[primaryPlatform]')],
  ['application is unique per authenticated user',apply.includes('.eq("user_id",auth.user.id)')],
  ['application is always pending until manual review',apply.includes('status:"pending"')],
+ ['application defers payout destination collection until later partner setup',apply.includes('payout_method:null,payout_details:null') && !apply.includes('payout_method:body.') && !apply.includes('payout_details:body.')],
  ['application requires acceptance of the promotional rules',apply.includes('body.promotional_rules_accepted!==true') && apply.includes('promotional_rules_accepted_at:new Date().toISOString()')],
  ['application does not trust client-supplied user_id',!apply.includes('user_id:body.')],
  ['admin affiliate review checks authenticated admin role',review.includes('role?.role!=="admin"')],
