@@ -63,6 +63,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Order cancellation/refund automatically reverses pending or approved commissions only when no payout is reserved; paid or payout-reserved commissions are flagged for manual reconciliation instead of being silently reversed. Admin and partner dashboards surface the flag.
 - [x] Payouts reserve exact commission rows with amount/currency snapshots; legacy requested/approved/paid payout batches are backfilled FIFO to prevent double-paying old commissions.
 - [x] Payout cannot be marked paid unless its reserved commission rows reconcile exactly to payout amount/currency and none has a refund/reversal flag; rejecting a payout releases its reservations.
+- [x] Append-only commission ledger also records payout reservation, release and paid events.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
 - [x] Add date/currency filters to the downloadable partner statement.
 
