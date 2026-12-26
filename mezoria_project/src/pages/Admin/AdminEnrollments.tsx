@@ -73,7 +73,7 @@ export function AdminEnrollments() {
   const visible = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   useEffect(() => { setPage(0); }, [query, statusFilter, courseFilter]);
 
-  return <section className="admin-module">
+  return <section className="admin-module admin-enrolment-manager">
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <div><h2>Course enrolments</h2><p>Monitor registered learners and their current enrolment status across MÉZORIA courses.</p></div>
       <button type="button" className="small-button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh enrolments'}</button>
