@@ -40,6 +40,7 @@ const checks = [
   ['first-party admin product manager is mounted', /function ProductManager/.test(app) && /admin-products/.test(app) && /ProductManager/.test(app)],
   ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
   ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
+  ['admin product cover upload validates image type and size', /coverFile/.test(app) && /product-images/.test(app) && /8 MB or smaller/.test(app)],
   ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
 ];
 
