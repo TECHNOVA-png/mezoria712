@@ -127,6 +127,9 @@ checks.push(
 
 checks.push(
   ['Customer order history identifies COD as pay-on-delivery', customerOrders.includes("?'Cash on delivery':active.payment_provider") && customerOrders.includes('Pay the courier in cash when your parcel arrives')],
+  ['Customer delivery progress renders all five fulfilment stages with accessible step semantics', customerOrders.includes('aria-label="Order delivery progress"') && customerOrders.includes("aria-current={index===current?'step':undefined}") && customerOrders.includes("fulfilmentSteps=['unfulfilled','processing','packed','shipped','delivered']")],
+  ['Customer delivery timeline displays server-recorded shipped and delivered timestamps', customerOrders.includes('fulfilmentTime(active,step)') && customerOrders.includes('order.shipped_at') && customerOrders.includes('order.delivered_at')],
+  ['Customer delivery timeline provides a separate terminal state for cancelled and returned orders', customerOrders.includes("['cancelled','returned','return_requested'].includes(active.fulfilment_status||'')")],
   ['Customer COD orders never display an advance payment-proof form', customerOrders.includes("active.payment_provider?.toLowerCase()!=='cod'") && customerOrders.includes("p.provider?.toLowerCase()==='cod'")],
   ['Admin can advance COD fulfilment while payment remains pending', app.includes("o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod'") && app.includes('valid COD orders can enter fulfilment')],
   ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
