@@ -69,3 +69,10 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - A customer-shop static contract audit is included in GitHub Actions as `audit:customer-shop`.\n- Latest verified feature-branch run: `51925524841` — success. TypeScript, customer Shop, checkout journey, checkout guardrails, mobile polish, production build, preview route smoke, responsive/application browser smoke and seller commerce audits all completed successfully.\n- CI evidence is branch-only; it does not deploy migrations, configure payment providers, perform a live money transfer, or validate a real device visually.
 - CI must pass before any item is marked verified by automation.
 - Static source audits do not replace real checkout, payment, inventory concurrency, accessibility or visual browser testing.
+
+
+## Final Shop sign-off boundary — 26 Dec 2026
+
+- The branch includes customer Shop, cart/checkout, admin catalogue/inventory, fulfilment, cancellation/refund contracts and responsive browser smoke audits. CI success is source/build/contract evidence only.
+- Shop is not marked production-complete until isolated staging rehearsals prove payment success/failure, duplicate checkout idempotency, concurrent stock reservation, cancellation/refund and CSV import rollback; backup/restore and real-device visual/accessibility QA are also release gates.
+- Do not enable the new variant/inventory/payment paths in production until the drifted production schema has a reviewed, ordered migration plan and paired Edge Function release.
