@@ -9,6 +9,7 @@ const detail = read('src/pages/Product/ProductDetails.tsx');
 const service = read('src/services/productService.ts');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const app = read('src/App.tsx');
+const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -27,6 +28,7 @@ const checks = [
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
   ['wishlist recovers from malformed saved storage', /Array\.isArray\(stored\)/.test(detail) && /filter\(\(id\): id is string => typeof id === 'string'\)/.test(detail)],
+  ['signed-in customer favourites sync to a private owner-scoped table', /user_product_favorites/.test(detail) && /upsert\(saved\.map/.test(detail) && /user_product_favorites_owner_select/.test(favoritesMigration) && /user_product_favorites_owner_insert/.test(favoritesMigration) && /user_product_favorites_owner_delete/.test(favoritesMigration) && /enable row level security/.test(favoritesMigration)],
   ['customer wishlist route lists, adds and removes saved products', /export function WishlistPage/.test(detail) && /WishlistPage/.test(app) && /path="\/wishlist"/.test(app) && /wishlist-card-actions/.test(detail)],
   ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
   ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
