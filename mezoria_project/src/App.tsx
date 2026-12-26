@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from './config/supabase';
+import { recordAdminActivity } from './lib/adminActivity';
 import heroImage from './assets/mezoria-hoodie-hero.png';
 import Shop from './pages/Shop/Shop';
 import SiteShell from './components/layout/SiteShell';
