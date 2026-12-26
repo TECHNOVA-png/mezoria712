@@ -18,7 +18,7 @@ const checks = [
   ['Idempotency key is persisted against the customer and exact cart composition', /mezoria:checkout:\$\{user\.id\}:\$\{items\.map\(p=>cartLineKey\(p\)\)/.test(checkout) && /checkout_request_id:requestId/.test(checkout)],
   ['Idempotency key is reset when the cart composition changes', /useEffect\(\(\)=>\{checkoutRequestId\.current=null\},\[checkoutStorageKey\]\)/.test(checkout)],
   ['Order creation blocks repeat clicks while an order is being created or already exists', /if\(busy\|\|order\)return/.test(checkout)],
-  ['Failed order attempts retain the same idempotency key for safe retry', /catch\(e:any\)\{setMsg\(e\.message\|\|'Could not create order\.'\)\}/.test(checkout) && checkout.includes('checkoutRequestId.current=requestId')),
+  ['Failed order attempts retain the same idempotency key for safe retry', /catch\(e:any\)\{setMsg\(e\.message\|\|'Could not create order\.'\)\}/.test(checkout) && checkout.includes('checkoutRequestId.current=requestId'),
   ['COD is offered only when every cart item is a physical product', /items\.length>0&&items\.every\(p=>p\.product_type==='physical'\)/.test(checkout)],
   ['COD cannot submit a payment proof', /if\(busy\|\|orderMethod==='cod'\)return/.test(checkout)],
   ['COD confirmation clearly states payment is collected by courier without an advance proof', checkout.includes('Pay the courier in cash when your parcel arrives') && checkout.includes('No advance payment or payment screenshot is required')],
