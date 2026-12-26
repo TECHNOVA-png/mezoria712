@@ -128,6 +128,7 @@ jobs:
         working-directory: mezoria_project
         run: npm run audit:notifications
       - name: Notification recovery boundary audit
+        working-directory: mezoria_project
         run: npm run audit:notification-recovery
       - name: Customer dashboard regression audit
         working-directory: mezoria_project
