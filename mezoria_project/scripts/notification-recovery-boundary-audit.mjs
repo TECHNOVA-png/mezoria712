@@ -14,7 +14,7 @@ const checks = [
   ['Payment approval currently writes an in-app notification directly', payment.includes('admin.from("user_notifications").insert({') && payment.includes('Payment status changed, but the customer notification could not be saved.')],
   ['Fulfilment update reports notification persistence failure', fulfilment.includes('notification_created: !notificationError') && fulfilment.includes('notification recovery is available')],
   ['No generic order/payment outbox migration is falsely assumed', !migrations.some((name) => /generic.*notification|notification.*(order|payment).*outbox/i.test(name))],
-  ['Admin UI exposes payment notification warnings', app.includes('notification_warning') && app.includes('notificationWarning')],
+  ['Admin UI exposes payment notification warnings', app.includes('notification_warning') && app.includes('setShippingNotice') && app.includes('manual follow-up')],
 ];
 for (const [name, passed] of checks) {
   assert.ok(passed, name);
