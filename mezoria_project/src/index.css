@@ -1239,3 +1239,37 @@ html { scroll-behavior: smooth; }
  .learning-dashboard-heading>div:last-child{grid-template-columns:minmax(0,1fr)}
  .learning-dashboard-heading>div:last-child button{grid-column:auto}
 }
+
+
+/* Cart and checkout: simplify purchase completion on narrow screens */
+.cart-page-section,.checkout-page-section{min-width:0}
+.cart-page-panel,.checkout-page-panel{min-width:0}
+.cart-page-panel .cart-row{align-items:center;gap:12px}
+.cart-page-panel .cart-row>div:first-child{min-width:0}
+.cart-page-panel .cart-row strong,.cart-page-panel .cart-row p{overflow-wrap:anywhere}
+.checkout-page-panel{max-width:860px;margin-inline:auto}
+.checkout-page-panel>label{display:grid;gap:7px;margin:16px 0}
+.checkout-page-panel input,.checkout-page-panel select{width:100%;min-height:46px}
+.checkout-page-panel .pill-button{min-height:50px}
+@media(max-width:620px){
+ .cart-page-section,.checkout-page-section{padding:24px 14px 48px}
+ .cart-page-panel,.checkout-page-panel{padding:15px!important;border-radius:14px!important}
+ .cart-page-panel .cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:13px 0}
+ .cart-page-panel .cart-row>div:first-child strong{font-size:13px;line-height:1.35}
+ .cart-page-panel .cart-row>div:first-child p{font-size:10px;line-height:1.6}
+ .cart-page-panel .cart-quantity{gap:8px}
+ .cart-page-panel .cart-quantity button{width:42px;height:42px;min-height:42px}
+ .cart-page-panel .cart-total{align-items:flex-start;flex-direction:column;gap:8px;padding-top:15px}
+ .cart-page-panel .cart-total>div{display:flex;flex-wrap:wrap;gap:9px}
+ .cart-page-panel>.pill-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:15px}
+ .checkout-page-panel h2{font-size:21px;line-height:1.2}
+ .checkout-page-panel .cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:11px 0;font-size:11px}
+ .checkout-page-panel .cart-row strong{white-space:nowrap;font-size:11px}
+ .checkout-page-panel .cart-total{gap:9px;padding:15px 0}
+ .checkout-page-panel>label{font-size:11px;line-height:1.5;margin:14px 0}
+ .checkout-page-panel input,.checkout-page-panel select{min-height:48px;padding:10px 12px;font-size:13px}
+ .checkout-page-panel input[type=file]{height:auto;min-height:50px;padding:10px 4px;font-size:10px}
+ .checkout-page-panel .pill-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:12px}
+ .checkout-page-panel .notice{font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+ .checkout-page-panel .cart-row span{min-width:0;overflow-wrap:anywhere}
+}
