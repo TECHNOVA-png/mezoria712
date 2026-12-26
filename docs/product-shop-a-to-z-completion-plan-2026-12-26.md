@@ -18,7 +18,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Persist filter/search/sort state in shareable URL parameters and restore it on URL navigation.
 - [x] Add explicit availability filter (in stock / sold out) and accessible filter reset.
 - [x] Add device-local wishlist/favourites persistence on product detail pages.
-- [ ] Sync wishlist/favourites to signed-in customer accounts.
+- [x] Sync device-local wishlist/favourites with a private owner-scoped account table when signed in.
 - [x] Add recently viewed products using a device-local history (latest 12 IDs; show up to 4 previous items).
 - [x] Confirm code-level image fallback, responsive crop, lazy loading and descriptive alt text for storefront imagery; final catalogue asset QA remains deferred.
 - [ ] Visual QA on small Android, tablet and desktop widths.
