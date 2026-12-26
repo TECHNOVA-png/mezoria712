@@ -30,7 +30,7 @@ const checks = [
   ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
   ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
   ['checkout idempotency and stock validation request', /checkout_request_id/.test(app) && /crypto.randomUUID/.test(app) && /variant_id/.test(app)],
-  ['COD is restricted to physical products', /items.every\(p=>p.product_type==='physical'\)/.test(app) && /value="cod"/.test(app)],
+  ['COD is restricted to physical products', /items.every\(p=>p.product_type==='physical'\)/.test(app) && /\['cod','Cash on delivery'\]/.test(app)],
   ['empty checkout recovery', /Your cart is empty/.test(app) && /Explore the shop/.test(app)],
 ];
 
