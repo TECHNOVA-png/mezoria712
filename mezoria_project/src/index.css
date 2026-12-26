@@ -1449,3 +1449,33 @@ html { scroll-behavior: smooth; }
  .admin-seller-payment-review article .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  .admin-seller-payment-review article .admin-actions button{width:100%;min-height:46px}
 }
+
+
+/* Mobile-first admin operations: services, inbox, support, activity and talent */
+.admin-learning-services,.admin-contact-inbox,.admin-support-tickets,.admin-activity-feed,.admin-talent-applications{min-width:0;max-width:100%}
+.admin-learning-services .order-card,.admin-contact-inbox .order-card,.admin-support-tickets .order-card,.admin-activity-feed .order-card,.admin-talent-applications .order-card{min-width:0;overflow-wrap:anywhere}
+.admin-learning-services input,.admin-learning-services select,.admin-learning-services textarea,
+.admin-contact-inbox input,.admin-contact-inbox select,.admin-contact-inbox textarea,
+.admin-support-tickets input,.admin-support-tickets select,.admin-support-tickets textarea,
+.admin-talent-applications input,.admin-talent-applications select,.admin-talent-applications textarea{max-width:100%;min-width:0}
+@media(max-width:620px){
+ .admin-learning-services>h2,.admin-contact-inbox>h2,.admin-support-tickets>h2,.admin-activity-feed>h2,.admin-talent-applications>h2{font-size:22px;line-height:1.2}
+ .admin-learning-services>p,.admin-contact-inbox>p,.admin-support-tickets>p,.admin-activity-feed>p,.admin-talent-applications>p{font-size:11px;line-height:1.7}
+ .admin-learning-services .form-panel,.admin-contact-inbox .form-panel,.admin-support-tickets .form-panel,.admin-talent-applications .form-panel{padding:13px!important;border-radius:13px!important}
+ .admin-learning-services .form-grid{grid-template-columns:minmax(0,1fr)!important}
+ .admin-learning-services input,.admin-learning-services select,.admin-learning-services textarea,
+ .admin-contact-inbox input,.admin-contact-inbox select,.admin-contact-inbox textarea,
+ .admin-support-tickets input,.admin-support-tickets select,.admin-support-tickets textarea,
+ .admin-talent-applications input,.admin-talent-applications select,.admin-talent-applications textarea{width:100%;min-height:44px;font-size:12px}
+ .admin-contact-inbox .order-card,.admin-support-tickets .order-card,.admin-talent-applications .order-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px!important}
+ .admin-contact-inbox .order-card>div,.admin-support-tickets .order-card>div,.admin-talent-applications .order-card>div{min-width:0;width:100%}
+ .admin-contact-inbox .admin-actions,.admin-support-tickets .admin-actions,.admin-talent-applications .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+ .admin-contact-inbox .admin-actions button,.admin-support-tickets .admin-actions button,.admin-talent-applications .admin-actions button{width:100%;min-height:44px}
+ .admin-support-tickets>div{min-width:0;max-width:100%}
+ .admin-support-tickets article p,.admin-contact-inbox article p,.admin-talent-applications article p{overflow-wrap:anywhere}
+ .admin-activity-feed article{padding:12px!important;min-width:0;overflow-wrap:anywhere}
+ .admin-activity-feed button{min-height:42px}
+ .admin-activity-feed small{font-size:10px;line-height:1.6}
+ .admin-learning-services .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .admin-learning-services .admin-actions button{width:100%;min-height:44px}
+}
