@@ -60,11 +60,18 @@ export default function CourseCheckout() {
       if (!session?.access_token) throw new Error('Please sign in before enrolling.');
 
       // Referral codes are optional; unavailable browser storage must not block checkout.
-      let referralCode = '';
-      try { referralCode = window.localStorage.getItem('mezoria_referral_code')?.trim() || ''; }
-      catch { /* Private browsing or storage restrictions: continue without referral attribution. */ }
-
-      let campaignCode = ''; try { campaignCode = window.localStorage.getItem('mezoria_affiliate_campaign_code')?.trim() || ''; } catch { /* Optional attribution only. */ }
+      let referralCode = '', campaignCode = '';
+      try {
+        const capturedAt = Number(window.localStorage.getItem('mezoria_referral_captured_at') || 0);
+        if (capturedAt > 0 && Date.now() - capturedAt < 30 * 24 * 60 * 60 * 1000) {
+          referralCode = window.localStorage.getItem('mezoria_referral_code')?.trim() || '';
+          campaignCode = window.localStorage.getItem('mezoria_affiliate_campaign_code')?.trim() || '';
+        } else {
+          window.localStorage.removeItem('mezoria_referral_code');
+          window.localStorage.removeItem('mezoria_affiliate_campaign_code');
+          window.localStorage.removeItem('mezoria_referral_captured_at');
+        }
+      } catch { /* Private browsing or storage restrictions: continue without referral attribution. */ }
       const { data, error } = await supabase.functions.invoke('create-course-order', {
         body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode, campaign_code: campaignCode },
       });
