@@ -101,7 +101,7 @@ Deno.serve(withCors(async (req: Request) => {
         .select("id,campaign_code,commission_rate,eligible_product_types").eq("campaign_code", campaignCode).eq("status", "active")
         .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
       if (campaignError) return json({ error: "Affiliate campaign could not be verified." }, 503);
-      if (campaign?.eligible_product_types?.includes("course")) affiliateCampaign = campaign;
+      if (campaign) affiliateCampaign = campaign;
     }
 
     const [
