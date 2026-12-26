@@ -7,8 +7,6 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const shop = read('src/pages/Shop/Shop.tsx');
 const detail = read('src/pages/Product/ProductDetails.tsx');
 const service = read('src/services/productService.ts');
-const cart = read('src/context/CartContext.tsx');
-const checkout = read('src/pages/Checkout/Checkout.tsx');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const app = read('src/App.tsx');
 
