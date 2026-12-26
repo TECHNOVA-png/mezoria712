@@ -189,8 +189,12 @@ Deno.serve(withCors(async (req: Request) => {
       const { data: eligibleItems, error: eligibleItemsError } = await admin.from("order_items")
         .select("line_total,course_id,products(product_type)").eq("order_id", orderId);
       if (eligibleItemsError) throw new Error("Could not calculate eligible referral items: " + eligibleItemsError.message);
+      // Only paid, admin-verified orders reach this point. Include digital products,
+      // Academy courses and MÉZORIA's physical hoodie products; exclude any
+      // non-merchandise charges because only order-item line totals are summed.
       const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) =>
-        sum + (item.course_id || item.products?.[0]?.product_type === "digital" ? Number(item.line_total || 0) : 0), 0);
+        sum + (item.course_id || ["digital", "physical"].includes(item.products?.[0]?.product_type)
+          ? Number(item.line_total || 0) : 0), 0);
       if (eligibleSubtotal <= 0) return { recorded: false, reason: "no_eligible_items" };
       const currency = String(order.currency || "PKR");
       let { data: conversion, error: conversionLookupError } = await admin.from("affiliate_conversions")
