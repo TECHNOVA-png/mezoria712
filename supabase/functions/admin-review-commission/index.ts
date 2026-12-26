@@ -100,18 +100,13 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Only pending or approved, unpaid commissions can be reversed." }, 409);
     }
     if (action === "reverse" && commission.status === "approved") {
-      // Payout requests reserve aggregate balances rather than individual commission IDs.
-      // Conservatively block a reversal whenever this partner/currency has any open or
-      // completed payout, because the commission cannot be safely unallocated.
-      const { data: payouts, error: payoutLookupError } = await admin.from("affiliate_payouts")
-        .select("id").eq("affiliate_id", commission.affiliate_id)
-        .eq("currency", commission.currency).in("status", ["requested", "approved", "paid"]).limit(1);
-      if (payoutLookupError) return json({ error: "Payout allocation could not be verified; commission reversal is blocked." }, 500);
-      if (payouts?.length) return json({ error: "This commission cannot be reversed automatically because this partner/currency has a payout request or payment. Resolve the payout allocation first." }, 409);
+      const { data: reservations, error: reservationError } = await admin.from("affiliate_payout_commissions")
+        .select("payout_id").eq("commission_id", commissionId).limit(1);
+      if (reservationError) return json({ error: "This commission's exact payout reservation could not be verified; reversal is blocked." }, 503);
+      if (reservations?.length) return json({ error: "This commission is reserved by a payout batch. Reject/reconcile that exact payout before reversing the commission." }, 409);
     }
 
-    // Compare-and-set prevents concurrent reviews. Reversals of approved commissions
-    // are allowed only when no payout has ever been reserved for this partner/currency.
+    // Compare-and-set prevents concurrent reviews. Only this commission's exact reservation blocks reversal.
     const nextStatus = action === "approve" ? "approved" : "reversed";
     const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
       .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: action === "reverse" ? reason : null })
