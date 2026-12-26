@@ -47,7 +47,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Exclude self-referrals.
 - [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
 - [x] Duplicate-safe conversion and commission creation.
-- [x] Add admin-managed campaign codes, active/paused/archived status, category eligibility and commission rates. Referral campaign codes are captured separately from UTM analytics and rates/category rules are snapshotted at checkout or paid-service verification; existing commissions are not recalculated. Duplicate-safe conversion recovery verifies the saved campaign ID and commission-rate snapshot.
+- [x] Add admin-managed campaign codes, active/paused/archived status, category eligibility and commission rates; approved partners can select campaign-specific referral links from their dashboard. Referral campaign codes are captured separately from UTM analytics and rates/category rules are snapshotted at checkout or paid-service verification; existing commissions are not recalculated. Duplicate-safe conversion recovery verifies the saved campaign ID and commission-rate snapshot.
 - [x] Add paid-service referral conversion: service enquiries carry only a referral code; the database resolves it to an approved partner. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
 - [ ] Review click abuse controls and analytics retention against real traffic before launch.
 
