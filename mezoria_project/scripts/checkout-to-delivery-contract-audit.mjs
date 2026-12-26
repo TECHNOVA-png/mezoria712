@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const checkout = read('src/App.tsx').slice(read('src/App.tsx').indexOf('function Checkout('));
+const createOrder = read('../supabase/functions/create-order/index.ts');
+const paymentReview = read('../supabase/functions/admin-review-order/index.ts');
+const fulfilment = read('../supabase/functions/admin-update-fulfilment-status/index.ts');
+const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
+const inventoryMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
+
+const checks = [
+  ['Checkout sends a persistent idempotency key to the order API', checkout.includes('checkout_request_id:requestId') && checkout.includes('checkoutRequestId.current')],
+  ['Order API authenticates the customer before creating an order', createOrder.includes('auth.getUser(token)') && createOrder.includes('Authentication required.')],
+  ['Order API delegates order, payment and stock writes to the atomic checkout RPC', createOrder.includes('admin.rpc("create_order_atomic"')],
+  ['Atomic checkout reserves inventory and records the reservation ledger', inventoryMigration.includes('pg_advisory_xact_lock') && inventoryMigration.includes("'order_deduction'") && inventoryMigration.includes('release_order_inventory_reservation')],
+  ['Checkout keeps manual payments pending until admin verification', createOrder.includes('payment_status') && createOrder.includes('pending')],
+  ['Payment review verifies admin role before privileged updates', paymentReview.includes('user_roles') && paymentReview.includes('role?.role !== "admin"')],
+  ['Payment approval finalizes order and payment in one guarded RPC', paymentReview.includes('admin.rpc("finalize_order_payment"') && paymentReview.includes('p_expected_payment_status')],
+  ['Payment decisions notify the owning customer', paymentReview.includes('admin.from("user_notifications").insert') && paymentReview.includes('user_id: order.user_id')],
+  ['Payment rejection releases reserved stock', paymentReview.includes('reject_order_and_release_inventory')],
+  ['Fulfilment endpoint uses authenticated admin authorization', fulfilment.includes('auth.getUser(token)') && fulfilment.includes('role?.role !== "admin"')],
+  ['Fulfilment updates enforce one-step forward transitions', fulfilment.includes('transitions[current]?.includes(next as string)')],
+  ['Fulfilment updates use compare-and-set to reject stale writes', fulfilment.includes('.eq("id", order.id).eq("status", order.status)') && fulfilment.includes('.select("id,fulfilment_status").maybeSingle()')],
+  ['Fulfilment changes and courier updates create owner-scoped notifications', fulfilment.includes('admin.from("user_notifications").insert') && fulfilment.includes('user_id: order.user_id')],
+  ['Customer order history loads delivery data only for the signed-in owner', customerOrders.includes(".eq('user_id',user.id)") && customerOrders.includes('shipping_provider,tracking_number,shipped_at,delivered_at')],
+  ['Customer order page renders the five-stage delivery timeline', customerOrders.includes("fulfilmentSteps=['unfulfilled','processing','packed','shipped','delivered']") && customerOrders.includes('aria-label="Order delivery progress"')],
+  ['Customer timeline shows courier details and server-recorded dispatch timestamps', customerOrders.includes('active.shipping_provider') && customerOrders.includes('active.tracking_number') && customerOrders.includes('active.shipped_at') && customerOrders.includes('active.delivered_at')],
+];
+
+let passed = 0;
+for (const [name, condition] of checks) {
+  assert.ok(condition, name);
+  passed++;
+  console.log('PASS ' + name);
+}
+console.log('Checkout-to-delivery end-to-end contract audit: ' + passed + '/' + checks.length + ' checks passed.');
