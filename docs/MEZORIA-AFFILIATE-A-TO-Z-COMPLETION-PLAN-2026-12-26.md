@@ -32,6 +32,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Minimum 500 follower threshold and public proof URL.
 - [x] 500–999 vs. 1,000+ promotional identity rule; only the lower tier receives a custom MÉZORIA username.
 - [x] Every promotional video must tag/mention MÉZORIA's official social account (brand must supply exact handles).
+- [x] Applicants must accept the promotional identity, tagging and conduct rules; acceptance timestamp is stored server-side.
 - [x] Manual follower verification before approval.
 - [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
 - [ ] Review application form privacy: minimise payout information collected before a partner is eligible to request payout.
