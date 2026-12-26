@@ -10,6 +10,7 @@ const service = read('src/services/productService.ts');
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const app = read('src/App.tsx');
 const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
+const cartMigration = read('../supabase/migrations/20261226120000_customer_cart_sync.sql');
 const activityMigration = read('../supabase/migrations/20261226110000_admin_activity_log.sql');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
@@ -48,6 +49,8 @@ const checks = [
   ['cart state synchronises across open browser tabs', /function readStoredCart\(\)/.test(app) && /window\.addEventListener\('storage',syncCart\)/.test(app) && /event\.key!==\x27mezoria_cart\x27/.test(app) && /window\.removeEventListener\('storage',syncCart\)/.test(app)],
   ['signed-in cart hydrates from a private account-owned cloud cart and merges local guest items', /customer_carts/.test(app) && /supabase\.auth\.getUser\(\)/.test(app) && /setItems\(local=>/.test(app) && /cartLineKey\(item\)/.test(app)],
   ['account cart writes are debounced, user-scoped and bounded to 100 lines', /from\('customer_carts'\)\.upsert/.test(app) && /onConflict:'user_id'/.test(app) && /old\.length>=100/.test(app) && /window\\.setTimeout/.test(app)],
+  ['cloud cart rows are private, owner-scoped and bounded at database level', /primary key references auth\.users\(id\)/.test(cartMigration) && /jsonb_array_length\(items\) <= 100/.test(cartMigration) && /enable row level security/.test(cartMigration) && /auth\.uid\(\) = user_id/.test(cartMigration) && /revoke all on table public\.customer_carts from anon/.test(cartMigration)],
+  ['cart snapshot remains display-only; checkout validates authoritative prices and stock on the server', /admin\.from\("products"\)\.select/.test(read('../supabase/functions/create-order/index.ts')) && /admin\.rpc\("create_order_atomic"/.test(read('../supabase/functions/create-order/index.ts'))],
   ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
   ['checkout shows separate digital and hoodie subtotals', /physicalSubtotal/.test(app) && /digitalSubtotal/.test(app) && /Digital products subtotal/.test(app) && /Hoodies subtotal/.test(app)],
   ['checkout preview rounds converted unit prices to server currency precision', /Math\.round\(value\*100\)\/100/.test(app)],
