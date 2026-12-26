@@ -941,3 +941,104 @@ html { scroll-behavior: smooth; }
  .related-products-editorial{padding:42px 20px 0}
 }
 @media(prefers-reduced-motion:reduce){.hanger-piece,.hanger-piece img,.product-gallery-main>img{transition:none}}
+
+
+/* Mobile-first storefront pass: touch targets, legibility and compact browsing */
+@media(max-width:620px){
+  .shop-hero{min-height:0;padding:43px 20px 30px;gap:22px}
+  .shop-hero h1{max-width:350px;margin:17px 0 12px;font-size:clamp(43px,12vw,55px);line-height:.98}
+  .shop-hero-copy>p{max-width:330px;font-size:11px;line-height:1.75}
+  .shop-hero-side{padding-top:13px;border-top:1px solid rgba(75,16,36,.15)}
+  .shop-hero-side strong{margin:8px 0 10px;font-size:23px}
+  .shop-catalogue{padding:42px 16px 62px}
+  .shop-catalogue-heading{align-items:flex-end;margin-bottom:20px}
+  .shop-catalogue-heading h2{max-width:270px;margin-top:9px;font-size:clamp(31px,8.5vw,38px);line-height:1}
+  .shop-count{white-space:nowrap;font-size:7px}
+  .shop-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px 0}
+  .shop-search{min-height:42px;padding:7px 0 10px}
+  .shop-search input{min-width:0;font-size:12px}
+  .shop-filter-group{max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .shop-filter-group::-webkit-scrollbar{display:none}
+  .shop-filter{flex:0 0 auto;min-height:38px;padding:9px 11px;font-size:9px}
+  .shop-sort{min-height:38px;gap:4px}
+  .shop-sort select{max-width:104px;font-size:9px}
+  .shop-subfilters{min-height:43px;gap:10px;font-size:7px}
+  .shop-subfilters select{max-width:150px;min-height:36px;font-size:10px}
+  .shop-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:11px;row-gap:25px}
+  .shop-product-image{aspect-ratio: .79}
+  .shop-product-image img{object-fit:cover}
+  .shop-product-image.is-hoodie img{object-fit:contain;padding:5%}
+  .shop-product-label{top:8px;right:8px;padding:6px 7px;font-size:6px}
+  .shop-image-index{top:8px;left:9px;font-size:12px}
+  .shop-product-meta{padding-top:10px}
+  .shop-product-title{min-height:2.25em;font-size:clamp(15px,4.1vw,18px);line-height:1.12}
+  .shop-product-buy{align-items:flex-start;gap:5px;margin-top:9px}
+  .shop-product-buy>strong{font-size:10px}
+  .shop-product-buy button,.shop-product-buy>a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 0;font-size:8px}
+  .shop-product-buy button svg,.shop-product-buy>a svg{width:13px;height:13px}
+  .shop-empty{padding:48px 16px}
+  .shop-empty h3{font-size:29px}
+  .shop-loading{min-height:180px}
+  .related-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Homepage hanger rack becomes a swipeable, thumb-friendly collection on phones */
+@media(max-width:620px){
+  .hanger-showcase{padding:34px 16px 25px}
+  .hanger-showcase-heading h2{font-size:clamp(36px,10vw,47px)}
+  .hanger-rail{display:flex;align-items:stretch;gap:12px;min-height:0;margin:0 -16px;padding:35px 16px 12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(75,16,36,.28) transparent}
+  .hanger-rail-line{left:16px;right:16px}
+  .hanger-piece{flex:0 0 min(43vw,190px);min-height:190px;scroll-snap-align:center}
+  .hanger-piece img{height:155px}
+  .hanger-selection{margin-top:12px}
+  .hanger-selection h3{font-size:26px}
+  .hanger-selection p{font-size:11px;line-height:1.6}
+  .hanger-shop-link{min-height:44px}
+}
+
+/* Product detail mobile layout: image first, readable purchase controls, no squeezed columns */
+@media(max-width:620px){
+  .product-page{padding-bottom:54px}
+  .product-breadcrumb{padding:16px 16px 12px;gap:10px}
+  .product-breadcrumb a{min-height:38px;font-size:10px}
+  .product-breadcrumb>span{font-size:6px;letter-spacing:.8px;text-align:right}
+  .product-detail-editorial{display:grid;grid-template-columns:minmax(0,1fr);padding:4px 16px 42px;gap:18px}
+  .product-gallery{width:100%;min-width:0}
+  .product-gallery-main{aspect-ratio:1/1.04}
+  .product-gallery-thumbs{gap:8px;padding-bottom:3px;scroll-snap-type:x mandatory}
+  .product-gallery-thumbs button{flex:0 0 68px;width:68px;height:76px;min-height:44px;scroll-snap-align:start}
+  .product-detail-copy{padding:2px 0}
+  .product-detail-kicker{font-size:7px}
+  .product-detail-copy h1{margin:11px 0 13px;font-size:clamp(35px,9.5vw,46px);line-height:1}
+  .product-price-line{gap:10px;padding-bottom:14px}
+  .product-price-line strong{font-size:17px}
+  .product-detail-description{margin:15px 0;font-size:12px;line-height:1.8}
+  .product-variant-selectors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0 12px}
+  .product-variant-selectors label{min-width:0;font-size:10px}
+  .product-variant-selectors select{width:100%;min-height:46px;padding:0 10px;font-size:12px}
+  .product-stock-status{font-size:10px;line-height:1.6}
+  .product-detail-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:18px 0}
+  .product-add-button{width:100%;min-height:54px;font-size:11px}
+  .product-bag-link{min-height:40px;justify-content:center;font-size:10px}
+  .product-service-notes{grid-template-columns:1fr;gap:13px;padding:16px 0}
+  .product-service-notes strong{font-size:10px}
+  .product-service-notes small{font-size:9px}
+  .product-tab-buttons{justify-content:space-between;gap:12px}
+  .product-tab-buttons button{min-height:42px;font-size:10px}
+  .product-tab-content p{font-size:11px;line-height:1.8}
+  .related-products-editorial{padding:40px 16px 0}
+  .related-heading{align-items:flex-end;gap:10px;margin-bottom:18px}
+  .related-heading h2{font-size:clamp(31px,8.5vw,38px)}
+  .related-heading>a{min-height:38px;white-space:nowrap}
+  .related-product-grid{gap:18px 11px}
+  .related-product-image{aspect-ratio: .82}
+  .related-product-card>div:last-child{gap:6px;padding-top:9px}
+  .related-product-card>div:last-child a{font-size:16px;line-height:1.15}
+}
+@media(max-width:380px){
+  .shop-toolbar{grid-template-columns:minmax(0,1fr)}
+  .shop-filter-group{grid-row:auto}
+  .shop-sort{justify-self:start}
+  .product-variant-selectors{grid-template-columns:1fr}
+  .product-breadcrumb>span{max-width:115px}
+}
