@@ -84,6 +84,10 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
 - [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, click/session attribution, service conversion, commission ledger, automatic refund reversal, payout-input validation and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, Shop/Academy/paid-Service conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
+- [x] Add verified full-refund workflow for affiliate-attributed paid Services: admin-only Edge Function, unique refund reference/enquiry, atomic service-role RPC, immutable refund record, and exact conversion/commission reversal.
+- [x] Reverse pending/approved service commission only when no payout reservation exists; flag paid or reserved commission for payout reconciliation instead of deleting or silently reversing it.
+- [x] Add service-refund admin action to Service Operations inbox and include endpoint type-check plus refund/recovery assertions in CI.
+- [ ] Exercise service refund RPC, duplicate reference, paid commission, payout-reserved commission and rollback paths in isolated staging; partial refunds are intentionally unsupported until a prorating policy is approved.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
 
@@ -101,3 +105,11 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - Reservation-release ledger events now retain the authenticated admin actor even though the transaction is executed with the service-role client.
 - If any reservation release or ledger trigger fails, PostgreSQL rolls back both the payout rejection and all reservation deletions; there is no partially rejected payout with stranded reservations.
 - Static audit updated. This migration remains branch-only until reviewed and rehearsed against an isolated staging database.
+
+
+## Paid-Service refund hardening — 26 Dec 2026
+
+- Migration `20261226330000_affiliate_service_refund_reconciliation.sql` creates a restricted refund record, adds service refund audit fields, and exposes a service-role-only atomic RPC. The Edge Function authenticates the administrator before calling it.
+- The RPC locks the enquiry/conversion/commission rows, rejects duplicate refunds, snapshots the full quoted amount/currency and verified reference, and updates only the commission belonging to that service conversion.
+- Pending/approved commissions without a payout reservation are reversed. Paid or payout-reserved commissions are flagged for manual reconciliation; they are not erased or silently clawed back.
+- Admin Service Operations exposes the action only after an affiliate-attributed service payment is recorded. This is branch implementation, not proof of a live refund or staging database test.
