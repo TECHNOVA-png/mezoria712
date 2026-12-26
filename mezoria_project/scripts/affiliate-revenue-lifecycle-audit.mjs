@@ -10,6 +10,7 @@ const review = read('../supabase/functions/admin-review-affiliate/index.ts');
 const createOrder = read('../supabase/functions/create-order/index.ts');
 const courseOrder = read('../supabase/functions/create-course-order/index.ts');
 const orderReview = read('../supabase/functions/admin-review-order/index.ts');
+const commissionReview = read('../supabase/functions/admin-review-commission/index.ts');
 const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
 const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
@@ -37,7 +38,7 @@ const checks = [
  ['General checkout resolves referral against approved affiliate server-side', createOrder.includes('.eq("referral_code",referralCode)') && createOrder.includes('.eq("status","approved")')],
  ['Course checkout resolves referral against approved affiliate server-side', courseOrder.includes('.eq("referral_code", referralCode)') && courseOrder.includes('.eq("status", "approved")')],
  ['Self-referral is excluded from conversion attribution', orderReview.includes('affiliate.user_id === order.user_id')],
- ['Affiliate eligible subtotal excludes physical hoodie lines', orderReview.includes('item.course_id || item.products?.[0]?.product_type === "digital"')],
+ ['Affiliate eligible subtotal includes verified digital, course and physical hoodie order lines', orderReview.includes('["digital", "physical"].includes(item.products?.[0]?.product_type)') && orderReview.includes('item.course_id')],
  ['Affiliate conversion is unique per order and duplicate-safe', orderReview.includes('.eq("order_id", orderId).maybeSingle()') && orderReview.includes('conversionInsertError.code !== "23505"')],
  ['Commission is based on saved rate and eligible subtotal', orderReview.includes('order.metadata?.affiliate_commission_rate ?? affiliate.commission_rate ?? 10') && orderReview.includes('Math.round(eligibleSubtotal * rate) / 100')],
  ['Commission insertion is duplicate-safe per conversion', orderReview.includes('.eq("conversion_id", conversion.id).maybeSingle()') && orderReview.includes('commissionInsertError.code !== "23505"')],
@@ -51,6 +52,8 @@ const checks = [
  ['Partner dashboard labels held commissions and excludes them from payout balance', affiliatePage.includes('On 14-day hold') && affiliatePage.includes("['approved','payable'].includes(x.status)&&isPayoutEligible(x)")],
  ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
+ ['Admin commission balances separate pending, held and payout-available amounts', adminPage.includes('available_at') && adminPage.includes('14-day hold') && adminPage.includes('Available')],
+ ['Commission approval message correctly explains the 14-day hold', commissionReview.includes('remains on the 14-day hold')],
 ];
 let passed=0;
 for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
