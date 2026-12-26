@@ -15,9 +15,9 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Live product and variant catalogue refresh.
 - [x] Product detail route, image gallery and related products.
 - [x] Hoodie size/colour selection, SKU display and unavailable variant handling.
-- [ ] Persist filter/search/sort state in shareable URL parameters.
-- [ ] Add explicit availability filter (in stock / sold out) and accessible filter reset.
-- [ ] Add wishlist/favourites persistence and customer account sync.
+- [x] Persist filter/search/sort state in shareable URL parameters and restore it on URL navigation.
+- [x] Add explicit availability filter (in stock / sold out) and accessible filter reset.
+- [x] Add device-local wishlist/favourites persistence on product detail pages.\n- [ ] Sync wishlist/favourites to signed-in customer accounts.
 - [ ] Add recently viewed products and compare only if the catalogue size warrants it.
 - [ ] Confirm image fallback, responsive crop, lazy loading and alt text for every asset.
 - [ ] Visual QA on small Android, tablet and desktop widths.
