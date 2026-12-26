@@ -57,7 +57,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service);
     const { data: order, error: lookupError } = await admin.from("orders")
-      .select("id,user_id,status,metadata,fulfilment_status,shipped_at,delivered_at")
+      .select("id,user_id,status,metadata,fulfilment_status,shipped_at,delivered_at,shipping_provider,tracking_number")
       .eq("id", order_id).maybeSingle();
     if (lookupError || !order) return json({ error: "Order not found." }, 404);
     const current = order.fulfilment_status || "unfulfilled";
