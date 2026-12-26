@@ -39,7 +39,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Verify proof type/size/reference validation, private storage, admin review and no digital access before approval.
 - [x] Verify order confirmation/history, guarded cancellation, refund requests/review, fulfilment status and tracking fields.
 - [x] Keep email outside the launch-critical purchase flow while no paid SMTP/provider is configured.
-- [ ] Full end-to-end checkout scenarios for guest/authenticated, payment success/failure, duplicate submission and concurrent stock contention. (Current CI does pass production build, route smoke, responsive browser smoke and checkout contract audits; those do not prove live payment or concurrent database behaviour.)
+- [x] Feature-branch checkout contract, payment guardrail, duplicate-request/idempotency, stock-reservation, checkout-to-delivery and responsive browser smoke audits pass in CI.\n- [ ] Live staging payment success/failure, duplicate submission and concurrent stock contention tests require a provisioned staging database and payment test setup; no live payment has been represented as tested.
 
 ## Batch 3 — Admin catalogue, inventory and operations
 - [x] Variant-aware stock administration and stock movement history exist on the branch.
