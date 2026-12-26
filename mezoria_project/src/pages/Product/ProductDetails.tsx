@@ -265,7 +265,19 @@ export function WishlistPage({ add }: Props) {
     const load = async () => {
       try {
         const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
-        const ids = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+        let ids = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+        if (supabase) {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data, error: readError } = await supabase.from('user_product_favorites').select('product_id').eq('user_id', user.id);
+            if (!readError) {
+              const accountIds = (data || []).map((row: { product_id: string }) => row.product_id);
+              if (ids.length) await supabase.from('user_product_favorites').upsert(ids.map((id) => ({ user_id: user.id, product_id: id })), { onConflict: 'user_id,product_id', ignoreDuplicates: true });
+              ids = [...new Set([...accountIds, ...ids])];
+              try { window.localStorage.setItem('mezoria_wishlist', JSON.stringify(ids)); } catch { /* Account favourites remain available. */ }
+            }
+          }
+        }
         const result = await getPublishedProducts();
         if (!active) return;
         if (result.error) setMessage(result.error);
@@ -277,11 +289,18 @@ export function WishlistPage({ add }: Props) {
     void load();
     return () => { active = false; };
   }, []);
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     const next = products.filter((product) => product.id !== id);
     setProducts(next);
     try { window.localStorage.setItem('mezoria_wishlist', JSON.stringify(next.map((product) => product.id))); }
     catch { setMessage('Your saved list could not be updated on this device.'); }
+    if (supabase) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { error } = await supabase.from('user_product_favorites').delete().eq('user_id', user.id).eq('product_id', id);
+        if (error) setMessage('Removed on this device. Account sync could not be updated.');
+      }
+    }
   };
   return <div className="product-page"><section className="related-products-editorial"><div className="related-heading"><div><span className="shop-eyebrow">YOUR MÉZORIA EDIT</span><h1>Saved <em>favourites.</em></h1></div><Link to="/shop">Continue shopping <ArrowUpRight size={15}/></Link></div>{message && <div className="notice" role="status">{message}</div>}{loading ? <div className="shop-loading">Loading your saved products…</div> : products.length ? <div className="related-product-grid">{products.map((product) => <article className="related-product-card" key={product.id}><Link to={`/product/${product.slug}`} className="related-product-image">{product.image_url ? <img src={product.image_url} alt={cleanTitle(product.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(product.title)}</strong><small>{product.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link><div><Link to={`/product/${product.slug}`}>{cleanTitle(product.title)}</Link><strong>{money(product.sale_price ?? product.price, product.currency)}</strong></div><div className="wishlist-card-actions"><button type="button" onClick={() => add(product)}><ShoppingBag size={14}/> Add to bag</button><button type="button" onClick={() => remove(product.id)}>Remove</button></div></article>)}</div> : <div className="shop-empty"><span>YOUR SAVED EDIT</span><h2>No favourites saved yet.</h2><p>Save products you love and they’ll be waiting here when you return on this device.</p><Link to="/shop">Explore the collection <ArrowUpRight size={14}/></Link></div>}</section></div>;
 }
