@@ -30,7 +30,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [ ] Verify cart persistence across refresh/login and safe merge after sign-in.
 - [ ] Verify quantity controls, remove/restore, duplicate line consolidation and per-variant line identity.
 - [ ] Verify price/discount/stock revalidation on server at checkout; never trust browser totals.
-- [ ] Verify mixed physical/digital cart rules, separate totals, currency display and shipping eligibility.
+- [x] Display separate digital and hoodie subtotals plus a combined checkout total.\n- [ ] Verify mixed physical/digital cart rules, server-authoritative currency conversion and shipping eligibility.
 - [ ] Verify hoodie orders are Pakistan-only and digital products are available internationally only where supported.
 - [ ] Verify COD/advance rules for eligible Pakistan hoodie orders; manual JazzCash/Easypaisa/bank proof for supported flows.
 - [ ] Verify proof upload validation, private storage, admin approval and no access before approval.
