@@ -8,6 +8,7 @@ const idMigration=read('../../supabase/migrations/20261225587000_affiliate_publi
 const usernameMigration=read('../../supabase/migrations/20261226140000_affiliate_official_username_prefix.sql');
 const rulesMigration=read('../../supabase/migrations/20261226150000_affiliate_promotional_rules_acceptance.sql');
 const platformMigration=read('../../supabase/migrations/20261226160000_affiliate_primary_social_platform.sql');
+const adminPage=read('../../mezoria_project/src/pages/Admin/AffiliateAdmin.tsx');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
@@ -33,7 +34,10 @@ const checks=[
  ['payout review checks authenticated admin role',payout.includes('role?.role!=="admin"')],
  ['payout marking paid requires a transaction reference',payout.includes('reference.length<4')],
  ['payout state transitions use compare-and-set',payout.includes('.eq("status",payout.status)')],
- ['manual payout recording explicitly does not transfer money',payout.includes('No transfer was initiated')]
+ ['manual payout recording explicitly does not transfer money',payout.includes('No transfer was initiated')],
+ ['affiliate admin can search loaded partner records',adminPage.includes('Search affiliate partners') && adminPage.includes('partnerSearch.trim().toLowerCase()')],
+ ['affiliate admin can filter by application status',adminPage.includes('Filter affiliate status') && adminPage.includes('partnerStatusFilter')],
+ ['affiliate admin displays filtered versus loaded counts',adminPage.includes('{filteredPartners.length} of {rows.length} loaded')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Affiliate application and review audit passed: ${checks.length} checks.`);
