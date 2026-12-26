@@ -19,6 +19,7 @@ export function CodReconciliation() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -66,6 +67,7 @@ export function CodReconciliation() {
 
     setBusy(row.id);
     setError('');
+    setMessage('');
     try {
       const { data, error: functionError } = await supabase.functions.invoke('admin-review-order', {
         body: {
@@ -78,6 +80,9 @@ export function CodReconciliation() {
       if (functionError || data?.error) {
         throw new Error(functionError?.message || data?.error || 'COD reconciliation failed.');
       }
+      setMessage(data?.notification_warning
+        ? 'Cash collection was recorded. Customer notification needs manual follow-up: ' + data.notification_warning
+        : 'Cash collection confirmed and order payment recorded.');
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'COD reconciliation failed. Please retry.');
@@ -100,6 +105,7 @@ export function CodReconciliation() {
       </div>
 
       {error && <p role="alert" className="notice">{error}</p>}
+      {message && <p role="status" className="notice">{message}</p>}
       {loading && <p role="status">Loading cash-on-delivery orders…</p>}
       {!loading && !rows.length && <p>No COD orders found.</p>}
 
