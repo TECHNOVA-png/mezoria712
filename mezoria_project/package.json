@@ -139,7 +139,8 @@
     "audit:affiliate-revenue": "node scripts/affiliate-revenue-lifecycle-audit.mjs",
     "audit:academy-normal-course": "node scripts/academy-normal-course-lifecycle-audit.mjs",
     "audit:mobile-polish": "node scripts/mobile-release-polish-audit.mjs",
-    "audit:customer-checkout": "node scripts/customer-checkout-journey-audit.mjs"
+    "audit:customer-checkout": "node scripts/customer-checkout-journey-audit.mjs",
+    "audit:checkout-guardrails": "node scripts/checkout-guardrails-regression-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
