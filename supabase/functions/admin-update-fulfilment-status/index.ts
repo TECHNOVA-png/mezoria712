@@ -39,11 +39,21 @@ Deno.serve(withCors(async (req: Request) => {
     let body: unknown;
     try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON request." }, 400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request." }, 400);
-    const { order_id, fulfilment_status: next } = body as Record<string, unknown>;
+    const { order_id, fulfilment_status: next, shipping_provider, tracking_number } = body as Record<string, unknown>;
+    const hasProvider = Object.prototype.hasOwnProperty.call(body, "shipping_provider");
+    const hasTracking = Object.prototype.hasOwnProperty.call(body, "tracking_number");
+    const hasFulfilment = Object.prototype.hasOwnProperty.call(body, "fulfilment_status");
     if (typeof order_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(order_id) ||
-        typeof next !== "string" || !Object.values(transitions).flat().includes(next)) {
-      return json({ error: "A valid order ID and fulfilment status are required." }, 400);
+        (hasFulfilment && (typeof next !== "string" || !Object.values(transitions).flat().includes(next))) ||
+        (!hasFulfilment && !hasProvider && !hasTracking) ||
+        (hasProvider && shipping_provider !== null && typeof shipping_provider !== "string") ||
+        (hasTracking && tracking_number !== null && typeof tracking_number !== "string")) {
+      return json({ error: "A valid order ID and fulfilment or tracking update are required." }, 400);
     }
+    const provider = hasProvider && typeof shipping_provider === "string" ? shipping_provider.trim() : undefined;
+    const tracking = hasTracking && typeof tracking_number === "string" ? tracking_number.trim() : undefined;
+    if (provider !== undefined && provider.length > 0 && (provider.length < 2 || provider.length > 80)) return json({ error: "Courier name must contain 2 to 80 characters." }, 400);
+    if (tracking !== undefined && tracking.length > 0 && (tracking.length < 3 || tracking.length > 120)) return json({ error: "Tracking number must contain 3 to 120 characters." }, 400);
 
     const admin = createClient(url, service);
     const { data: order, error: lookupError } = await admin.from("orders")
@@ -51,16 +61,27 @@ Deno.serve(withCors(async (req: Request) => {
       .eq("id", order_id).maybeSingle();
     if (lookupError || !order) return json({ error: "Order not found." }, 404);
     const current = order.fulfilment_status || "unfulfilled";
-    if (current === next) return json({ success: true, unchanged: true, fulfilment_status: current });
-    if (!transitions[current]?.includes(next)) return json({ error: "Fulfilment must move forward one step at a time." }, 409);
+    if (hasFulfilment && current !== next && !transitions[current]?.includes(next as string)) return json({ error: "Fulfilment must move forward one step at a time." }, 409);
+    if ((hasProvider || hasTracking) && !["packed", "shipped"].includes(current) && next !== "shipped") {
+      return json({ error: "Courier and tracking details can be saved once the order is packed or shipped." }, 409);
+    }
     const isCod = order.metadata?.payment_method === "cod" || order.metadata?.fulfillment === "cash_on_delivery";
     if (order.status !== "paid" && !isCod) return json({ error: "Only paid orders or COD orders can enter fulfilment." }, 409);
     if (!order.user_id) return json({ error: "Order has no customer account." }, 409);
 
     const now = new Date().toISOString();
-    const patch: Record<string, unknown> = { fulfilment_status: next };
-    if ((next === "shipped" || next === "delivered") && !order.shipped_at) patch.shipped_at = now;
-    if (next === "delivered" && !order.delivered_at) patch.delivered_at = now;
+    const patch: Record<string, unknown> = {};
+    if (hasFulfilment && current !== next) {
+      patch.fulfilment_status = next;
+      if ((next === "shipped" || next === "delivered") && !order.shipped_at) patch.shipped_at = now;
+      if (next === "delivered" && !order.delivered_at) patch.delivered_at = now;
+    }
+    if (hasProvider) patch.shipping_provider = provider || null;
+    if (hasTracking) patch.tracking_number = tracking || null;
+    const nextProvider = hasProvider ? (provider || null) : (order.shipping_provider || null);
+    const nextTracking = hasTracking ? (tracking || null) : (order.tracking_number || null);
+    if (nextTracking && !nextProvider) return json({ error: "Add a courier name before saving a tracking number." }, 400);
+    if (!Object.keys(patch).length) return json({ success: true, unchanged: true, fulfilment_status: current });
     let update = admin.from("orders").update(patch).eq("id", order.id).eq("status", order.status);
     update = order.fulfilment_status
       ? update.eq("fulfilment_status", order.fulfilment_status)
@@ -75,16 +96,23 @@ Deno.serve(withCors(async (req: Request) => {
       shipped: "Your order has been shipped. Check your order page for courier details.",
       delivered: "Your order has been marked as delivered. Thank you for shopping with MÉZORIA!",
     };
+    const statusForMessage = hasFulfilment ? (next as string) : current;
+    const trackingDetails = nextTracking
+      ? " Courier: " + String(nextProvider) + ". Tracking number: " + String(nextTracking) + "."
+      : "";
+    const isTrackingUpdate = hasProvider || hasTracking;
     const { error: notificationError } = await admin.from("user_notifications").insert({
       user_id: order.user_id,
       notification_type: "order_update",
-      title: next === "shipped" ? "Your MÉZORIA order has shipped" : next === "delivered" ? "Your MÉZORIA order was delivered" : "Your MÉZORIA order is progressing",
-      body: labels[next],
-      metadata: { order_id: order.id, fulfilment_status: next },
+      title: isTrackingUpdate ? "Your MÉZORIA courier details were updated" : statusForMessage === "shipped" ? "Your MÉZORIA order has shipped" : statusForMessage === "delivered" ? "Your MÉZORIA order was delivered" : "Your MÉZORIA order is progressing",
+      body: (isTrackingUpdate ? "Your courier information is now available." : labels[statusForMessage] || "Your order was updated.") + trackingDetails,
+      metadata: { order_id: order.id, fulfilment_status: statusForMessage, shipping_provider: nextProvider, tracking_number: nextTracking },
     });
     return json({
       success: true,
-      fulfilment_status: next,
+      fulfilment_status: statusForMessage,
+      shipping_provider: nextProvider,
+      tracking_number: nextTracking,
       notification_created: !notificationError,
       ...(notificationError ? { warning: "Order updated, but its customer notification could not be saved. Please retry notification delivery from the admin queue." } : {}),
     });
