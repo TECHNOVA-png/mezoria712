@@ -154,9 +154,9 @@ checks.push(
   ['Customer order history ignores stale overlapping refresh responses and invalidates pending loads on unmount', customerOrders.includes('const loadSequence=useRef(0)') && customerOrders.includes('requestSequence!==loadSequence.current') && customerOrders.includes('loadSequence.current+=1;')],
   ['Customer order page subscribes to only the signed-in user order changes', customerOrders.includes("customer-orders-live-'+user.id") && customerOrders.includes("filter:'user_id=eq.'+user.id")],
   ['Customer order realtime channel is cleaned up on unmount', customerOrders.includes('removeChannel(channel)')],
-  ['Admin shipping updates validate courier and tracking input', app.includes('Tracking number must contain at least 3 characters.') && app.includes('Add a valid courier name before saving.')],
-  ['Admin shipping updates guard against concurrent order status changes', app.includes(".eq('id',order.id).eq('status',order.status).select('id').maybeSingle()")],
-  ['Admin shipping updates surface success and failure states', app.includes('setShippingNotice') && app.includes('Shipping details could not be saved.')],
+  ['Secure admin fulfilment endpoint validates bounded courier and tracking input', adminFulfilment.includes('tracking.length < 3 || tracking.length > 120') && adminFulfilment.includes('provider.length < 2 || provider.length > 80') && adminFulfilment.includes('Add a courier name before saving a tracking number.')],
+  ['Secure admin fulfilment endpoint guards concurrent order status changes', adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)') && adminFulfilment.includes('.select("id,fulfilment_status").maybeSingle()')],
+  ['Admin shipping UI routes updates through the secure endpoint and surfaces response states', app.includes("functions.invoke('admin-update-fulfilment-status'") && app.includes('setShippingNotice') && app.includes('Shipping details could not be saved.')],
   ['Inventory movements validate positive whole-number quantities', inventoryManager.includes('Number.isSafeInteger(amount)') && inventoryManager.includes('amount < 1')],
   ['Inventory movements use the atomic stock adjustment RPC', inventoryManager.includes("rpc('admin_adjust_product_stock'")],
 );
