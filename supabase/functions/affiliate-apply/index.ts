@@ -27,6 +27,8 @@ Deno.serve(withCors(async(req:Request)=>{
   const urlFields=["instagram_url","tiktok_url","youtube_url","pinterest_url","facebook_url","website_url","blog_url"] as const;
   const cleanUrls:Record<string,string|null>={};
   for(const key of urlFields){const value=typeof body[key]==="string"?String(body[key]).trim():"";if(!value){cleanUrls[key]=null;continue;}try{const parsed=new URL(value);if(!["https:","http:"].includes(parsed.protocol))throw new Error();cleanUrls[key]=parsed.toString().slice(0,1000);}catch{return json({error:`Invalid ${key.replace("_url","")} URL.`},400);}}
+  const primaryUrlKey:Record<string,string>={Instagram:"instagram_url",TikTok:"tiktok_url",YouTube:"youtube_url",Pinterest:"pinterest_url",Facebook:"facebook_url"};
+  if(!cleanUrls[primaryUrlKey[primaryPlatform]])return json({error:"Add the profile URL for your selected primary social account."},400);
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:existing,error:lookupError}=await admin.from("affiliates").select("id,status").eq("user_id",auth.user.id).maybeSingle();
   if(lookupError)return json({error:"Existing application could not be checked."},500);
