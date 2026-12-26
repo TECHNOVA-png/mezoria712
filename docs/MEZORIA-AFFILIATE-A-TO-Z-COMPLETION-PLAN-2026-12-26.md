@@ -37,7 +37,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Manual follower verification before approval.
 - [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
 - [ ] Review application form privacy: minimise payout information collected before a partner is eligible to request payout.
-- [ ] Add clear application review SLA/status guidance without promising a fixed approval date.
+- [x] State that applications are manually reviewed, timing varies and submission does not guarantee approval; status is visible in the partner page.
 
 ### Batch B — Referral tracking and attribution
 - [x] Referral code capture and session-level click deduplication.
