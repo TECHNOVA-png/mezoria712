@@ -1533,3 +1533,10 @@ img,video,canvas,svg{max-width:100%}
 .product-detail-actions .product-wishlist-button{min-width:76px}
 .product-detail-actions .product-bag-link{grid-column:1/-1;justify-content:flex-start}
 @media(max-width:620px){.product-detail-actions{grid-template-columns:auto minmax(0,1fr);gap:9px}.product-detail-actions .product-wishlist-button{width:auto;min-width:74px}.product-detail-actions .product-add-button{min-width:0}.product-detail-actions .product-bag-link{grid-column:1/-1}}
+
+
+/* Saved-product list actions */
+.wishlist-card-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+.wishlist-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 13px;border:1px solid rgba(75,16,36,.2);border-radius:999px;background:transparent;color:var(--burgundy);font:inherit;cursor:pointer}
+.wishlist-card-actions button:first-child{background:var(--burgundy);border-color:var(--burgundy);color:#fff}
+@media(max-width:620px){.wishlist-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.wishlist-card-actions button{min-width:0;padding-inline:8px;font-size:11px}}
