@@ -65,7 +65,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Admin commission availability now subtracts exact active payout reservations (including paid batches), displays reserved totals separately, and the payout-paid ledger retains the reviewing admin actor.
 - [x] Commission reversal is protected by a database trigger against concurrent active/paid payout reservations; the admin endpoint returns a conflict response when the database guard wins the race.
 - [x] Admin reversal now uses a single database RPC that locks the affiliate row before the commission row, matching payout-request lock order and preventing a reversal/request race.
-- [x] Legacy FIFO backfill is time-bounded: a payout can only reserve commissions created on or before that payout, preventing later earnings from being attached to older payout records.
+- [x] Legacy FIFO backfill is time-bounded: a payout can only reserve commissions created on or before that payout, preventing later earnings from being attached to older payout records. The commission's 14-day availability date must also have elapsed by the payout request timestamp.
 - [x] Payout cannot be marked paid unless its reserved commission rows reconcile exactly to payout amount/currency and none has a refund/reversal flag; rejecting a payout releases its reservations.
 - [x] Append-only commission ledger also records payout reservation, release and paid events.
 - [x] Payout review stores the authenticated administrator ID and timestamps; payout paid/released ledger events retain the reviewer attribution.
