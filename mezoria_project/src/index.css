@@ -1519,3 +1519,10 @@ img,video,canvas,svg{max-width:100%}
  .cart-page-panel .cart-quantity{align-items:center;flex-wrap:nowrap}
  .cart-page-panel .cart-quantity button{flex:0 0 42px}
 }
+
+
+/* Product favourite action: clear, compact and touch-friendly. */
+.product-wishlist-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid rgba(75,16,36,.22);border-radius:999px;background:transparent;color:var(--burgundy);font:inherit;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.product-wishlist-button[aria-pressed=true]{background:rgba(75,16,36,.08);border-color:var(--burgundy)}
+.product-wishlist-button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(max-width:620px){.product-wishlist-button{min-width:48px;min-height:48px;padding-inline:12px}}
