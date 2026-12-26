@@ -81,12 +81,13 @@ Deno.serve(withCors(async (req: Request) => {
     if (!Number.isFinite(amount) || amount <= 0 || !["PKR", "USD", "GBP", "EUR"].includes(currency)) {
       return json({ error: "Set a valid accepted service quote and currency before recording payment." }, 409);
     }
-    const campaignRate = enquiry.affiliate_campaign_id && Array.isArray(enquiry.affiliate_campaign_eligible_types) &&
-      enquiry.affiliate_campaign_eligible_types.includes("service")
-      ? Number(enquiry.affiliate_campaign_rate) : null;
-    if (enquiry.affiliate_campaign_id && campaignRate === null) {
+    if (enquiry.affiliate_campaign_id && !Array.isArray(enquiry.affiliate_campaign_eligible_types)) {
       return json({ error: "The service campaign snapshot is incomplete; manual reconciliation is required." }, 409);
     }
+    if (enquiry.affiliate_campaign_id && !enquiry.affiliate_campaign_eligible_types.includes("service")) {
+      return json({ error: "This campaign does not include paid Services referrals." }, 409);
+    }
+    const campaignRate = enquiry.affiliate_campaign_id ? Number(enquiry.affiliate_campaign_rate) : null;
     const rate = Number(campaignRate ?? affiliate.commission_rate ?? 10);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100) return json({ error: "Affiliate commission rate is invalid." }, 409);
 
