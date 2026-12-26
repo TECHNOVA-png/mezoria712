@@ -17,6 +17,8 @@ const checks=[
  ['affiliate review uses pending-state compare-and-set',review.includes('.eq("status","pending")')],
  ['affiliate approval allocates a sequential public partner ID',review.includes('rpc("next_mezoria_affiliate_id")') && review.includes('public_id:publicId')],
  ['affiliate approval preserves the separately generated referral code',!review.includes('referral_code:publicId')],
+ ['partners under 1,000 receive a sequential MÉZORIA promotional username',review.includes('Number(affiliate.follower_count)<1000') && review.includes('public_id:publicId')],
+ ['partners with 1,000+ followers use their verified social account without a custom username',review.includes('Number(affiliate.follower_count)<1000') && review.includes('public_id:publicId') && review.includes('1,000+ use their verified social account')],
  ['partner ID generator uses a database sequence',idMigration.includes('create sequence if not exists public.mezoria_affiliate_id_seq')],
  ['partner ID generator is service-role-only',idMigration.includes('grant execute on function public.next_mezoria_affiliate_id() to service_role')],
  ['payout review checks authenticated admin role',payout.includes('role?.role!=="admin"')],
