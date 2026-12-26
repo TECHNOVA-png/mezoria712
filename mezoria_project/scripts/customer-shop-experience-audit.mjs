@@ -25,6 +25,7 @@ const checks = [
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
   ['physical and digital image placeholders are labelled correctly', /HOODIE EDITION/.test(shop) && /HOODIE EDITION/.test(detail)],
+  ['broken product image URLs fall back to branded placeholders', /function ProductMedia/.test(read('src/components/products/ProductMedia.tsx')) && /onError=\{\(\)=>setFailed\(true\)\}/.test(read('src/components/products/ProductMedia.tsx')) && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
   ['wishlist recovers from malformed saved storage', /Array\.isArray\(stored\)/.test(detail) && /filter\(\(id\): id is string => typeof id === 'string'\)/.test(detail)],
