@@ -129,7 +129,8 @@
     "audit:seller-dispute-support": "node scripts/seller-dispute-support-case-audit.mjs",
     "audit:store-checkout-inputs": "node scripts/store-checkout-input-audit.mjs",
     "audit:admin-order-review": "node scripts/admin-order-review-audit.mjs",
-    "audit:admin-fulfilment-notifications": "node scripts/admin-fulfilment-notification-audit.mjs"
+    "audit:admin-fulfilment-notifications": "node scripts/admin-fulfilment-notification-audit.mjs",
+    "audit:checkout-to-delivery": "node scripts/checkout-to-delivery-contract-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
