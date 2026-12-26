@@ -62,18 +62,16 @@ export default function ProductDetails({ add }: Props) {
       }
       setError(result.error ?? all.error ?? '');
       if (current?.product_type === 'physical' && supabase) {
-        const [{ data: variantRows, error: variantError }, { data: stockSummary, error: summaryError }] = await Promise.all([
-          supabase.from('product_variants')
-            .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-            .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size'),
-          supabase.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
-        ]);
+        const { data: variantRows, error: variantError } = await supabase.from('product_variants')
+          .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+          .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size');
         if (!active) return;
         if (variantError) setError(variantError.message);
-        if (summaryError) setError(summaryError.message);
         const available = (variantRows ?? []) as ProductVariant[];
         setVariants(available);
-        setHasVariantDefinitions(Boolean(summaryError) || !stockSummary?.length || Boolean(stockSummary[0]?.has_variants) || available.length > 0);
+        // Do not depend on the optional public stock-summary RPC for products
+        // that have no variant rows. This keeps simple physical products buyable.
+        setHasVariantDefinitions(available.length > 0);
         const firstAvailable = available.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? available.find((variant) => variant.is_active) ?? available[0];
         setSelectedSize(firstAvailable?.size ?? '');
         setSelectedColor(firstAvailable?.color ?? '');
