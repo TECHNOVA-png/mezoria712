@@ -55,12 +55,14 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [ ] Review click abuse thresholds and analytics retention against real traffic before launch; browser tokens are pseudonymous and not a substitute for CAPTCHA/WAF controls against sophisticated botnets.
 
 ### Batch C — Commission ledger and partner dashboard
-- [x] Pending/approved/reversed commission lifecycle and admin review; approved-but-unpaid commissions can be reversed only when no payout has been requested or paid in that partner/currency.
+- [x] Pending/approved/reversed commission lifecycle and admin review; refund/cancellation handling is tied to the exact commission reservation, not a partner-wide payout flag.
 - [x] Partner dashboard shows clicks, conversions, commission and payout records.
 - [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
 - [x] Commission reversal requires a partner-visible reason and stores the admin actor and review timestamp.
 - [x] Append-only commission event ledger records creation, status changes, reversal flags, amount/currency and actor/reason context.
 - [x] Order cancellation/refund automatically reverses pending or approved commissions only when no payout is reserved; paid or payout-reserved commissions are flagged for manual reconciliation instead of being silently reversed. Admin and partner dashboards surface the flag.
+- [x] Payouts reserve exact commission rows with amount/currency snapshots; legacy requested/approved/paid payout batches are backfilled FIFO to prevent double-paying old commissions.
+- [x] Payout cannot be marked paid unless its reserved commission rows reconcile exactly to payout amount/currency and none has a refund/reversal flag; rejecting a payout releases its reservations.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
 - [x] Add date/currency filters to the downloadable partner statement.
 
