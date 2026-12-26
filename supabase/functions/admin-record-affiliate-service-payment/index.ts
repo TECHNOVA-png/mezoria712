@@ -59,7 +59,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: enquiry, error: enquiryError } = await admin.from("contact_messages")
-      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,service_paid_at,service_invoice_reference,service_payment_reference")
+      .select("id,user_id,project_stage,quoted_amount,quoted_currency,affiliate_id,affiliate_campaign_id,service_paid_at,service_invoice_reference,service_payment_reference")
       .eq("id", enquiryId).maybeSingle();
     if (enquiryError) return json({ error: "Service enquiry could not be loaded." }, 500);
     if (!enquiry) return json({ error: "Service enquiry not found." }, 404);
@@ -81,7 +81,20 @@ Deno.serve(withCors(async (req: Request) => {
     if (!Number.isFinite(amount) || amount <= 0 || !["PKR", "USD", "GBP", "EUR"].includes(currency)) {
       return json({ error: "Set a valid accepted service quote and currency before recording payment." }, 409);
     }
-    const rate = Number(affiliate.commission_rate ?? 10);
+    let campaignRate: number | null = null;
+    if (enquiry.affiliate_campaign_id) {
+      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
+        .select("commission_rate,eligible_product_types,status,starts_at,ends_at")
+        .eq("id", enquiry.affiliate_campaign_id).maybeSingle();
+      if (campaignError || !campaign || campaign.status !== "active" ||
+          !campaign.eligible_product_types?.includes("service") ||
+          new Date(campaign.starts_at).getTime() > Date.now() ||
+          (campaign.ends_at && new Date(campaign.ends_at).getTime() <= Date.now())) {
+        return json({ error: "The attributed service campaign is no longer eligible; manual review is required." }, 409);
+      }
+      campaignRate = Number(campaign.commission_rate);
+    }
+    const rate = Number(campaignRate ?? affiliate.commission_rate ?? 10);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100) return json({ error: "Affiliate commission rate is invalid." }, 409);
 
     if (enquiry.service_paid_at &&
@@ -107,7 +120,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (conversionError) return json({ error: "Service conversion could not be checked." }, 500);
     if (!conversion) {
       const { data: inserted, error: insertError } = await admin.from("affiliate_conversions")
-        .insert({ affiliate_id: affiliate.id, order_id: null, service_enquiry_id: enquiryId, amount, currency, status: "approved" })
+        .insert({ affiliate_id: affiliate.id, order_id: null, service_enquiry_id: enquiryId, amount, currency, campaign_id: enquiry.affiliate_campaign_id || null, status: "approved" })
         .select("id,affiliate_id,amount,currency,status").single();
       if (insertError) {
         if (insertError.code !== "23505") return json({ error: "Service conversion could not be recorded." }, 500);
@@ -118,7 +131,8 @@ Deno.serve(withCors(async (req: Request) => {
       } else conversion = inserted;
     }
     if (conversion.affiliate_id !== affiliate.id || Number(conversion.amount) !== amount ||
-        conversion.currency !== currency || conversion.status !== "approved") {
+        conversion.currency !== currency || conversion.status !== "approved" ||
+        String(conversion.campaign_id || "") !== String(enquiry.affiliate_campaign_id || "")) {
       return json({ error: "Existing service conversion does not match the verified invoice. Manual reconciliation is required." }, 409);
     }
 
@@ -134,7 +148,7 @@ Deno.serve(withCors(async (req: Request) => {
     } else {
       const { error: commissionInsertError } = await admin.from("affiliate_commissions").insert({
         conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
-        currency, commission_rate: rate, status: "pending",
+        currency, commission_rate: rate, campaign_id: enquiry.affiliate_campaign_id || null, status: "pending",
       });
       if (commissionInsertError && commissionInsertError.code !== "23505") {
         return json({ error: "Service commission could not be created." }, 500);
