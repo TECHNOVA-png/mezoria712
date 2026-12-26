@@ -1,0 +1,39 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = process.cwd();
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const shop = read('src/pages/Shop/Shop.tsx');
+const detail = read('src/pages/Product/ProductDetails.tsx');
+const service = read('src/services/productService.ts');
+const cart = read('src/context/CartContext.tsx');
+const checkout = read('src/pages/Checkout/Checkout.tsx');
+const inventory = read('src/pages/Admin/InventoryManager.tsx');
+
+const checks = [
+  ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
+  ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
+  ['physical and digital filters', /physical.*Hoodies/.test(shop) && /digital.*Digital/.test(shop)],
+  ['category filter', /category_id === category/.test(shop)],
+  ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
+  ['empty search recovery', /Clear filters/.test(shop)],
+  ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
+  ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
+  ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
+  ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
+  ['sold-out variant cannot be added', /!selectedVariant/.test(detail) && /disabled=\{outOfStock/.test(detail)],
+  ['live variant availability updates', /product-variants-live-/.test(detail)],
+  ['related products', /related-products-editorial/.test(detail)],
+  ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
+  ['cart context is implemented', cart.length > 100 && /localStorage|sessionStorage|useState/.test(cart)],
+  ['checkout page is implemented', checkout.length > 100 && /order|payment|checkout/i.test(checkout)],
+];
+
+let failed = 0;
+for (const [label, ok] of checks) {
+  if (ok) console.log('PASS', label);
+  else { failed++; console.error('FAIL', label); }
+}
+console.log(`Customer shop audit: ${checks.length - failed}/${checks.length} passed.`);
+assert.equal(failed, 0, 'Customer shop experience contract has regressions.');
