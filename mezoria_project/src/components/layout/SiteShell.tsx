@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowUpRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { ArrowUpRight, Heart, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import CookieConsent from '../privacy/CookieConsent';
 
@@ -9,14 +9,12 @@ type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown
 const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/shop' },
+  { label: 'Catalog', to: '/shop' },
   { label: 'Academy', to: '/academy' },
   { label: 'Services', to: '/services' },
   { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
-  { label: 'Website Studio', to: '/website-builder' },
-  { label: 'Theme Market', to: '/themes' },
-  { label: 'Editor Demo', to: '/studio-editor' },
+  { label: 'Contact', to: '/contact' },
 ];
 
 export default function SiteShell({ children, user }: Props) {
