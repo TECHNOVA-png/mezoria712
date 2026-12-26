@@ -64,7 +64,7 @@ begin
       values
         (v_commission.commission_id,v_commission.affiliate_id,'payout_paid',
          v_commission.status,v_commission.status,v_commission.amount,v_commission.currency,
-         auth.uid(),'Payout recorded as paid. Transaction reference is stored on the payout record.');
+         coalesce(auth.uid(),new.reviewed_by),'Payout recorded as paid. Transaction reference is stored on the payout record.');
     end loop;
   end if;
   return new;
