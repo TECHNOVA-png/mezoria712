@@ -78,6 +78,7 @@ export default function Shop({ add }: Props) {
           <h1>Good things,<br/><em>chosen with care.</em></h1>
           <p>Signature pieces and useful digital essentials for the way you live, learn and create.</p>
           <a href="#shop-products" className="shop-scroll-link">EXPLORE THE EDIT <ArrowRight size={14}/></a>
+          <div className="shop-scroll-link" aria-label="Explore more of MÉZORIA" style={{display:"flex",gap:"18px",flexWrap:"wrap",marginTop:"14px"}}><Link to="/academy">EXPLORE ACADEMY <ArrowUpRight size={14}/></Link><Link to="/affiliate">BECOME A PARTNER <ArrowUpRight size={14}/></Link></div>
         </div>
         <div className="shop-hero-side">
           <span>THE COLLECTION</span>
