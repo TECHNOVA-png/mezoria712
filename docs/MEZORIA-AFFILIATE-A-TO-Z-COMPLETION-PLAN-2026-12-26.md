@@ -53,7 +53,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Pending/approved/reversed commission lifecycle and admin review.
 - [x] Partner dashboard shows clicks, conversions, commission and payout records.
 - [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
-- [ ] Add a dedicated, auditable adjustment/reversal reason and actor history if not already represented in the ledger schema.
+- [x] Commission reversal requires a partner-visible reason and stores the admin actor and review timestamp.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
 - [x] Add date/currency filters to the downloadable partner statement.
 
