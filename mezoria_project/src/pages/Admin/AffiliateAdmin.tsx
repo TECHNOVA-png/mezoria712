@@ -17,21 +17,28 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    setCampaigns(campaignRows||[]);
    const partners=(data||[]) as Partner[];setHasMorePartners(partners.length===50);setRows(previous=>append?[...previous,...partners]:partners);
    const next:Record<string,Metrics>={};const nextErrors:Record<string,boolean>={};const orderRows:Record<string,any[]>={};const nextRates:Record<string,string>={};const nextCommissionRows:Record<string,any[]>={};
-   const results=await Promise.all(partners.map(async p=>{
-    const [clicks,conversions,commissions,reservations,payouts]=await Promise.all([
-     supabase!.from('affiliate_clicks').select('id,utm_source,utm_campaign').eq('affiliate_id',p.id),
-     supabase!.from('affiliate_conversions').select('*').eq('affiliate_id',p.id).order('created_at',{ascending:false}),
-     supabase!.from('affiliate_commissions').select('id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at,reversal_required,reversal_reason,reversal_detected_at').eq('affiliate_id',p.id),
-     supabase!.from('affiliate_payout_commissions').select('commission_id,amount,currency,payout_id').eq('affiliate_id',p.id),
-     supabase!.from('affiliate_payouts').select('id,status').eq('affiliate_id',p.id)
-    ]);
-    const partnerHasError=!!(clicks.error||conversions.error||commissions.error||reservations.error||payouts.error);
-    const list=partnerHasError?[]:(commissions.data||[]);
-    const activePayoutIds=new Set((payouts.data||[]).filter((p:any)=>['requested','approved','paid'].includes(p.status)).map((p:any)=>p.id));const reservedByCommission=(reservations.data||[]).filter((r:any)=>activePayoutIds.has(r.payout_id)).reduce((acc:Record<string,number>,r:any)=>{acc[r.commission_id]=(acc[r.commission_id]||0)+Number(r.amount||0);return acc;},{});const currencyTotals=list.reduce((acc:any,c:any)=>{const currency=String(c.currency||'USD');const bucket=acc[currency]||(acc[currency]={total:0,pending:0,held:0,available:0,reserved:0,reversalRequired:0});const amount=Number(c.amount||0);const reserved=Math.min(amount,Math.max(0,reservedByCommission[c.id]||0));bucket.total+=c.status==='reversed'?-amount:amount;bucket.reserved+=reserved;if(c.reversal_required)bucket.reversalRequired+=amount;if(c.status==='pending')bucket.pending+=amount;if((c.status==='approved'||c.status==='payable')&&!c.reversal_required){if(c.available_at&&new Date(c.available_at).getTime()<=Date.now())bucket.available+=Math.max(0,amount-reserved);else bucket.held+=amount;}return acc;},{});
-    const sourceTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_source||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
-    const campaignTotals=(clicks.data||[]).reduce((acc:any,row:any)=>{const key=String(row.utm_campaign||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
-    return {id:p.id,hasError:partnerHasError,metrics:partnerHasError?null:{clicks:clicks.data?.length||0,conversions:conversions.data?.length||0,currencyTotals,sourceTotals,campaignTotals},orders:partnerHasError?[]:(conversions.data||[]),rate:String(p.commission_rate??''),commissions:list};
-   }));
+   const partnerIds=partners.map(partner=>partner.id);
+   const [clicks,conversions,commissions,reservations,payouts]=partnerIds.length?await Promise.all([
+    supabase.from('affiliate_clicks').select('id,affiliate_id,utm_source,utm_campaign').in('affiliate_id',partnerIds),
+    supabase.from('affiliate_conversions').select('*').in('affiliate_id',partnerIds).order('created_at',{ascending:false}),
+    supabase.from('affiliate_commissions').select('id,affiliate_id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at,reversal_required,reversal_reason,reversal_detected_at').in('affiliate_id',partnerIds),
+    supabase.from('affiliate_payout_commissions').select('commission_id,affiliate_id,amount,currency,payout_id').in('affiliate_id',partnerIds),
+    supabase.from('affiliate_payouts').select('id,affiliate_id,status').in('affiliate_id',partnerIds)
+   ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+   const metricsQueryFailed=!!(clicks.error||conversions.error||commissions.error||reservations.error||payouts.error);
+   const results=partners.map(p=>{
+    const partnerClicks=(clicks.data||[]).filter((row:any)=>row.affiliate_id===p.id);
+    const partnerConversions=(conversions.data||[]).filter((row:any)=>row.affiliate_id===p.id);
+    const partnerCommissions=(commissions.data||[]).filter((row:any)=>row.affiliate_id===p.id);
+    const partnerReservations=(reservations.data||[]).filter((row:any)=>row.affiliate_id===p.id);
+    const partnerPayouts=(payouts.data||[]).filter((row:any)=>row.affiliate_id===p.id);
+    const activePayoutIds=new Set(partnerPayouts.filter((row:any)=>['requested','approved','paid'].includes(row.status)).map((row:any)=>row.id));
+    const reservedByCommission=partnerReservations.filter((row:any)=>activePayoutIds.has(row.payout_id)).reduce((acc:Record<string,number>,row:any)=>{acc[row.commission_id]=(acc[row.commission_id]||0)+Number(row.amount||0);return acc;},{});
+    const currencyTotals=partnerCommissions.reduce((acc:any,c:any)=>{const currency=String(c.currency||'USD');const bucket=acc[currency]||(acc[currency]={total:0,pending:0,held:0,available:0,reserved:0,reversalRequired:0});const amount=Number(c.amount||0);const reserved=Math.min(amount,Math.max(0,reservedByCommission[c.id]||0));bucket.total+=c.status==='reversed'?-amount:amount;bucket.reserved+=reserved;if(c.reversal_required)bucket.reversalRequired+=amount;if(c.status==='pending')bucket.pending+=amount;if((c.status==='approved'||c.status==='payable')&&!c.reversal_required){if(c.available_at&&new Date(c.available_at).getTime()<=Date.now())bucket.available+=Math.max(0,amount-reserved);else bucket.held+=amount;}return acc;},{});
+    const sourceTotals=partnerClicks.reduce((acc:any,row:any)=>{const key=String(row.utm_source||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
+    const campaignTotals=partnerClicks.reduce((acc:any,row:any)=>{const key=String(row.utm_campaign||'Unspecified');acc[key]=(acc[key]||0)+1;return acc;},{});
+    return {id:p.id,hasError:metricsQueryFailed,metrics:metricsQueryFailed?null:{clicks:partnerClicks.length,conversions:partnerConversions.length,currencyTotals,sourceTotals,campaignTotals},orders:metricsQueryFailed?[]:partnerConversions,rate:String(p.commission_rate??''),commissions:metricsQueryFailed?[]:partnerCommissions};
+   });
    for(const result of results){if(result.hasError)nextErrors[result.id]=true;else if(result.metrics)next[result.id]=result.metrics;orderRows[result.id]=result.orders;nextRates[result.id]=result.rate;nextCommissionRows[result.id]=result.commissions;}
    setMetrics(previous=>append?{...previous,...next}:next);setMetricsErrors(previous=>append?{...previous,...nextErrors}:nextErrors);setOrdersByPartner(previous=>append?{...previous,...orderRows}:orderRows);setRates(previous=>append?{...previous,...nextRates}:nextRates);setCommissionRows(previous=>append?{...previous,...nextCommissionRows}:nextCommissionRows);
    if(Object.keys(nextErrors).length)setMessage('Some partner analytics could not be loaded. Affected partner metrics and records are hidden; check table permissions and refresh.');
