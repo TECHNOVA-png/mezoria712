@@ -131,14 +131,34 @@ export default function ProductDetails({ add }: Props) {
 
   useEffect(() => {
     if (!product?.id) return;
-    try {
-      const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
-      const saved = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
-      setIsFavourite(saved.includes(product.id));
-    } catch { setIsFavourite(false); }
+    let active = true;
+    const loadFavourite = async () => {
+      let saved: string[] = [];
+      try {
+        const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
+        saved = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+      } catch { saved = []; }
+      if (supabase) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data, error: readError } = await supabase.from('user_product_favorites').select('product_id').eq('user_id', user.id);
+            if (!readError) {
+              const accountIds = (data || []).map((row: { product_id: string }) => row.product_id);
+              if (saved.length) await supabase.from('user_product_favorites').upsert(saved.map((id) => ({ user_id: user.id, product_id: id })), { onConflict: 'user_id,product_id', ignoreDuplicates: true });
+              saved = [...new Set([...accountIds, ...saved])];
+              try { window.localStorage.setItem('mezoria_wishlist', JSON.stringify(saved)); } catch { /* Account copy remains available. */ }
+            }
+          }
+        } catch { /* Keep the device-local favourites if account sync is unavailable. */ }
+      }
+      if (active) setIsFavourite(saved.includes(product.id));
+    };
+    void loadFavourite();
+    return () => { active = false; };
   }, [product?.id]);
 
-  const toggleFavourite = () => {
+  const toggleFavourite = async () => {
     if (!product?.id) return;
     try {
       const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
@@ -146,6 +166,15 @@ export default function ProductDetails({ add }: Props) {
       const next = saved.includes(product.id) ? saved.filter((id) => id !== product.id) : [...saved, product.id];
       window.localStorage.setItem('mezoria_wishlist', JSON.stringify(next));
       setIsFavourite(next.includes(product.id));
+      if (supabase) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const result = next.includes(product.id)
+            ? await supabase.from('user_product_favorites').upsert({ user_id: user.id, product_id: product.id }, { onConflict: 'user_id,product_id', ignoreDuplicates: true })
+            : await supabase.from('user_product_favorites').delete().eq('user_id', user.id).eq('product_id', product.id);
+          if (result.error) setError('Saved on this device. Account sync will retry when available.');
+        }
+      }
     } catch { setError('Your favourites could not be saved on this device.'); }
   };
 
