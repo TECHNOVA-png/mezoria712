@@ -53,7 +53,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Confirm digital delivery uses private object paths and short-lived signed, buyer-authorized download URLs.
 - [x] Confirm stock adjustments are reason-coded, recorded through admin RPCs and visible in movement history with before/after quantities.
 - [x] Confirm admin order/payment review and fulfilment/refund actions are permission-gated by existing admin contract audits.
-- [ ] Extend persistent admin activity logging to order/payment/refund events (product and inventory changes are now recorded in the admin-only append-only log).
+- [ ] Extend persistent admin activity logging to order status events (product, inventory, payment review and refund decisions are now recorded in the admin-only append-only log).
 - [x] Add admin product CSV export.\n- [x] Add CSV import preview with quoted-field parsing, required-column and field validation, active-category checks, duplicate-slug detection and draft-only bulk import.\n- [ ] Run a staging import/rollback rehearsal before enabling bulk catalogue uploads.
 - [ ] Confirm backups and restore procedure before production migration.
 
