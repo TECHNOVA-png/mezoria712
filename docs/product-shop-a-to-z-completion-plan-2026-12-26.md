@@ -27,7 +27,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Atomic stock reservation and reservation release migrations exist on the feature branch.
 - [x] Variant-aware checkout and stock handling have feature-branch audit coverage.
 - [x] Manual payment review and payment-to-access contract audits exist.
-- [ ] Verify cart persistence across refresh/login and safe merge after sign-in.
+- [x] Persist cart across refresh and ignore malformed local-storage entries during hydration.\n- [ ] Merge guest cart safely with any account-synced cart after sign-in.
 - [ ] Verify quantity controls, remove/restore, duplicate line consolidation and per-variant line identity.
 - [ ] Verify price/discount/stock revalidation on server at checkout; never trust browser totals.
 - [x] Display separate digital and hoodie subtotals plus a combined checkout total.\n- [ ] Verify mixed physical/digital cart rules, server-authoritative currency conversion and shipping eligibility.
