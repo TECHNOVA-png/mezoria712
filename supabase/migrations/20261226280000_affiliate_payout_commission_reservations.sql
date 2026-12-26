@@ -126,14 +126,6 @@ begin
     raise exception 'No commission is currently available. Held or reversal-flagged commissions cannot be requested.';
   end if;
 
-  -- Lock the precise commission rows before reserving them.
-  perform 1 from public.affiliate_commissions c
-    where c.affiliate_id=v_affiliate.id and c.currency=v_currency
-      and c.status='approved' and c.available_at<=now()
-      and c.reversal_required=false
-      and not exists (select 1 from public.affiliate_payout_commissions pc where pc.commission_id=c.id)
-    for update;
-
   insert into public.affiliate_payouts
     (affiliate_id,amount,currency,status,payout_method,payout_details,contact_email,contact_phone)
   values
