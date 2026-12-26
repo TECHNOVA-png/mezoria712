@@ -20,9 +20,14 @@ Deno.serve(withCors(async(req:Request)=>{
   let patch:Record<string,unknown>;
   if(decision==="verify_followers")patch={follower_verified:true,follower_verified_at:new Date().toISOString()};
   else if(decision==="approve"){
-   const {data:nextId,error:sequenceError}=await admin.rpc("next_mezoria_affiliate_id");
-   if(sequenceError||!nextId)return json({error:"Could not allocate the next partner ID."},500);
-   const publicId=String(nextId);
+   // Partners below 1,000 verified followers receive a MÉZORIA promotional
+   // username. Partners with 1,000+ use their verified social account instead.
+   let publicId:string|null=null;
+   if(Number(affiliate.follower_count)<1000){
+    const {data:nextId,error:sequenceError}=await admin.rpc("next_mezoria_affiliate_id");
+    if(sequenceError||!nextId)return json({error:"Could not allocate the next MÉZORIA promotional username."},500);
+    publicId=String(nextId);
+   }
    patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,commission_rate:10,updated_at:new Date().toISOString()};
   }else patch={status:"rejected",updated_at:new Date().toISOString()};
   const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at,commission_rate").maybeSingle();
