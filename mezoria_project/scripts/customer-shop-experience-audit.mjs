@@ -22,6 +22,7 @@ const checks = [
   ['empty search recovery', /Clear filters/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
+  ['physical and digital image placeholders are labelled correctly', /HOODIE EDITION/.test(shop) && /HOODIE EDITION/.test(detail)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
   ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
