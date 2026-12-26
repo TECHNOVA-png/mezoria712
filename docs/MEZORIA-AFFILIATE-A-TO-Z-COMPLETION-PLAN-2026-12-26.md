@@ -48,7 +48,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
 - [x] Duplicate-safe conversion and commission creation.
 - [ ] Add campaign-level eligibility/commission rules with immutable order-time snapshots before supporting special rates or excluded product groups.
-- [ ] Add paid-service referral conversion: the current Services form creates an enquiry only, so a quote/enquiry must never trigger a commission. Build an admin-recorded, invoice-backed paid-service conversion flow before service commissions are enabled.
+- [x] Add paid-service referral conversion: service enquiries carry only a referral code; the database resolves it to an approved partner. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
 - [ ] Review click abuse controls and analytics retention against real traffic before launch.
 
 ### Batch C — Commission ledger and partner dashboard
@@ -74,7 +74,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
 - [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, payout-input validation and held-balance checks.
-- [ ] Run staging end-to-end tests for application, approval, click, eligible conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
+- [ ] Run staging end-to-end tests for application, approval, click, Shop/Academy/paid-Service conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
 
