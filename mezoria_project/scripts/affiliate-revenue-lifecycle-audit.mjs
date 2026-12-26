@@ -23,6 +23,8 @@ const checks = [
  ['Application requires an authenticated user and 500+ audience', apply.includes('auth.getUser(token)') && apply.includes('Number(followers)<500')],
  ['Application is pending and user ID comes only from verified auth', apply.includes('status:"pending"') && apply.includes('user_id:auth.user.id')],
  ['Affiliate admin verifies audience before approval', review.includes('!affiliate.follower_verified') && review.includes('follower_verified')],
+ ['Affiliate programme explains social-account tier and custom username tier', affiliatePage.includes('500–999 verified followers receive a custom MÉZORIA promotional username') && affiliatePage.includes('1,000+ verified followers may promote through their own social media account')],
+ ['Partner available balance excludes commissions still on the 14-day hold', affiliatePage.includes("['approved','payable'].includes(x.status)&&isPayoutEligible(x)")],
  ['Affiliate admin uses pending-state compare-and-set', review.includes('.eq("status","pending")')],
  ['Affiliate page activates referral link only after approval', affiliatePage.includes("application.status==='approved'") && affiliatePage.includes('Your referral link will be available after admin approval.')],
  ['General checkout passes saved referral code to order service', app.includes('referral_code:referralCode')],
