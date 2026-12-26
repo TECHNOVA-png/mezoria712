@@ -63,7 +63,7 @@ Deno.serve(withCors(async (req: Request) => {
     const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\u0000-\u001f]/.test(requestedPath) ? requestedPath : "/";
     const utmSource = clean(body.utm_source, 120);
     const utmCampaign = clean(body.utm_campaign, 160);
-    const campaignCode = clean(body.campaign_code, 32).toUpperCase();
+    const campaignCode = (clean(body.campaign_code, 32) || "").toUpperCase();
     let campaignId: string | null = null;
     if (campaignCode) {
       if (!/^[A-Z0-9_-]{3,32}$/.test(campaignCode)) return json({ error: "Campaign code is invalid." }, 400);
