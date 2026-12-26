@@ -137,7 +137,7 @@ export default function Shop({ add }: Props) {
 
         {error && <div className="notice">{error}</div>}
         {loading ? <div className="shop-loading"><span className="shop-loader"/>Preparing the collection…</div> :
-          filtered.length ? <div className="shop-product-grid">{filtered.map((product, index) => {
+          filtered.length ? <div className="shop-product-grid">{filtered.map((product) => {
             const title = cleanTitle(product.title);
             const isPhysical = product.product_type === 'physical';
             const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
