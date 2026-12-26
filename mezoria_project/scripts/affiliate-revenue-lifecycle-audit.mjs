@@ -25,6 +25,7 @@ const serviceClickSession = read('../supabase/migrations/20261226260000_affiliat
 const commissionLedger = read('../supabase/migrations/20261226250000_affiliate_commission_ledger_and_order_reversals.sql');
 const payoutReversalGuard = read('../supabase/migrations/20261226270000_affiliate_payout_excludes_reversal_flags.sql');
 const payoutReservations = read('../supabase/migrations/20261226280000_affiliate_payout_commission_reservations.sql');
+const payoutLedger = read('../supabase/migrations/20261226290000_affiliate_payout_ledger_events.sql');
 const payoutReview = read('../supabase/functions/admin-review-payout/index.ts');
 const commissionAdminReview = read('../supabase/functions/admin-review-commission/index.ts');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
@@ -97,6 +98,7 @@ const checks = [
  ['Database blocks payout settlement unless exact reservations reconcile and no commission is reversal-flagged', payoutReservations.includes('guard_affiliate_payout_paid') && payoutReservations.includes('before update of status on public.affiliate_payouts') && payoutReservations.includes('v_reserved_total is distinct from round(new.amount,2)')],
  ['Admin commission reversal checks only the exact commission reservation, not unrelated partner payouts', commissionAdminReview.includes('from("affiliate_payout_commissions")') && commissionAdminReview.includes('.eq("commission_id", commissionId)') && !commissionAdminReview.includes('payoutLookupError')],
  ['Rejected payout releases its exact commission reservations', payoutReview.includes('action==="reject"') && payoutReview.includes('from("affiliate_payout_commissions").delete()')],
+ ['Commission ledger records payout reservation, release and paid events', payoutLedger.includes("'payout_reserved'") && payoutLedger.includes("'payout_released'") && payoutLedger.includes("'payout_paid'") && payoutLedger.includes('affiliate_payout_commission_ledger_after_write') && payoutLedger.includes('affiliate_payout_paid_ledger_after_update')],
  ['Admin and partner dashboards surface payout reversal flags', adminPage.includes('reversal_required') && adminPage.includes('Reversal review') && affiliatePage.includes('reversal_required')],
  ['Partner dashboard displays append-only commission ledger events', affiliatePage.includes("from('affiliate_commission_events')") && affiliatePage.includes('Audit trail') && affiliatePage.includes('event_type.replaceAll')],
 ];
