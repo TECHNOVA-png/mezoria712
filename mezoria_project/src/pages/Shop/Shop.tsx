@@ -11,18 +11,30 @@ const money = (n: number | null | undefined, currency = 'USD') =>
 const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
 
 export default function Shop({ add }: Props) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(params.get('q') ?? '');
   const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
-  const [category, setCategory] = useState('all');
-  const [availability, setAvailability] = useState('all');
-  const [sort, setSort] = useState('featured');
+  const [category, setCategory] = useState(params.get('category') ?? 'all');
+  const [availability, setAvailability] = useState(['all', 'in-stock', 'sold-out'].includes(params.get('availability') ?? '') ? (params.get('availability') ?? 'all') : 'all');
+  const [sort, setSort] = useState(['featured', 'newest', 'price-low', 'price-high'].includes(params.get('sort') ?? '') ? (params.get('sort') ?? 'featured') : 'featured');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
   const refreshSequence = useRef(0);
+
+  // Keep catalogue controls shareable and restorable with browser back/forward.
+  useEffect(() => {
+    const next = new URLSearchParams(params);
+    const values: Record<string, string> = { q: search.trim(), type, category, availability, sort };
+    for (const [key, value] of Object.entries(values)) {
+      const defaultValue = key === 'type' || key === 'category' || key === 'availability' ? 'all' : key === 'sort' ? 'featured' : '';
+      if (value === defaultValue) next.delete(key);
+      else next.set(key, value);
+    }
+    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+  }, [search, type, category, availability, sort, params, setParams]);
 
   useEffect(() => {
     let active = true;
