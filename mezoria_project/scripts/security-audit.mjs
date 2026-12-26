@@ -256,6 +256,7 @@ const checks = [
   ["Admin payment monitor selects explicit safe payment columns and never requests raw_event", paymentAudit.includes("payments(id,provider,status,amount,currency,provider_payment_id,created_at)") && !paymentAudit.includes("raw_event")],
   ["Customer order history selects explicit safe payment columns and never requests raw_event", customerOrders.includes("payments(id,status,provider,amount,currency,created_at)") && !customerOrders.includes("raw_event")],
   ["Affiliate dashboard displays net available payout balance", affiliate.includes("Available to request") && affiliate.includes("affiliate_payouts")],
+  ["Affiliate payout destination data is fetched only for approved partners", affiliate.includes(".select('id,status,referral_code,public_id,display_name,commission_rate,follower_count,follower_verified,primary_platform')") && affiliate.includes("if(affiliate.status==='approved'){const {data:payoutDestination") && !affiliate.includes(".select('*')")],
   ["Financial audit panel includes affiliate payout events", paymentAudit.includes("affiliate_payout_id") && paymentAudit.includes("affiliate_payout")],
   ["Admin dashboard exposes payment audit history", app.includes("<PaymentAuditLog/>")],
   ["Store order endpoint bounds request bodies", storeOrder.includes("MAX_BODY_BYTES=16*1024") && storeOrder.includes("readBoundedJson") && storeOrder.includes("413")],
