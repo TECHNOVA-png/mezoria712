@@ -112,3 +112,28 @@ The cancellation RPC is also executable by authenticated users; its function bod
 5. Re-run the payment proof flow and browser CORS tests against a staging project first. Keep the public checkout disabled until the old authenticated three-argument RPC is no longer executable and the new service-role-only path is confirmed.
 
 No production SQL, migration, Edge Function, order, payment, or storage data was changed during this verification.
+
+
+## Production-to-branch migration ledger comparison — 2026-12-26
+
+A fresh read-only comparison was performed against the linked production project's migration ledger and the current feature branch.
+
+- Production migration ledger: **42** recorded versions; latest recorded version is `20261223190003`.
+- Feature branch: **93** SQL migration files.
+- Exact version overlap: **1** (`20261223190003`).
+- Feature-branch migration filenames not recorded in production: **92**.
+- Production ledger versions with no same-version SQL file in this branch: **41**.
+
+This is a migration-history reconciliation issue, not proof that every one of the 92 branch files is independently safe or necessary to apply. Some production migrations may have equivalent or superseding schema changes under different filenames, and some branch migrations depend on earlier schema objects. Do not bulk-apply the 92 files, mark versions applied to silence drift, or rewrite the production ledger.
+
+### Required next action before any live backend rollout
+
+1. Recover or reconstruct the exact SQL source for the 41 production-recorded versions that are absent from this branch, using a trusted repository history/backup—not guessed replacements.
+2. Compare production schema, RLS policies, grants, triggers, indexes, RPC definitions and Edge Function versions against the feature branch.
+3. Create a clean staging Supabase project or disposable branch database from a verified baseline, then replay the reconciled migration sequence there.
+4. Test checkout, proof submission, approval/rejection, stock reservation/release, downloads, course enrolment, affiliate conversion/payout, refunds, fulfilment, support and notification workflows with disposable test users/orders.
+5. Only after the staging replay and tests pass, prepare a reviewed forward-only production rollout plan. Production deployment remains a separate explicit approval.
+
+### Confirmed launch-critical production warning
+
+The production catalog previously showed the legacy three-argument `submit_payment_proof_atomic(uuid,text,text)` executable by authenticated users, while the branch's later lockdown migration is not recorded as applied. Keep public paid checkout disabled until the reconciled rollout removes the browser-callable path and the matching hardened Edge Function is deployed and verified together.
