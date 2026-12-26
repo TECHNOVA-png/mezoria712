@@ -88,6 +88,8 @@ const checks = [
  ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
  ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
  ['Admin commission balances separate pending, held and payout-available amounts', adminPage.includes('available_at') && adminPage.includes('14-day hold') && adminPage.includes('Available')],
+ ['Admin available commission balance subtracts exact active payout reservations, including paid payouts', adminPage.includes("from('affiliate_payout_commissions')") && adminPage.includes('activePayoutIds') && adminPage.includes('amount-reserved') && adminPage.includes('Reserved {(b as any).reserved.toFixed(2)}')],
+ ['Payout-paid ledger event preserves the authenticated admin actor through the service-role update', payoutLedger.includes('coalesce(auth.uid(),new.reviewed_by)')],
  ['Commission approval message correctly explains the 14-day hold', commissionReview.includes('remains on the 14-day hold')],
  ['Service enquiry captures referral code but does not create a commission', serviceForm.includes('affiliate_referral_code:') && !serviceForm.includes('affiliate_commissions')],
  ['Service referral is resolved server-side to approved affiliates and excludes self-referrals', serviceAttribution.includes("status = 'approved'") && serviceAttribution.includes('new.affiliate_id := v_affiliate.id') && serviceAttribution.includes('v_affiliate.user_id <> auth.uid()') && serviceAttribution.includes('new.email')],
