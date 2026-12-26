@@ -32,6 +32,10 @@ const checks = [
   ['checkout idempotency and stock validation request', /checkout_request_id/.test(app) && /crypto.randomUUID/.test(app) && /variant_id/.test(app)],
   ['COD is restricted to physical products', /items.every\(p=>p.product_type==='physical'\)/.test(app) && /\['cod','Cash on delivery'\]/.test(app)],
   ['empty checkout recovery', /Your cart is empty/.test(app) && /Explore the shop/.test(app)],
+  ['first-party admin product manager is mounted', /function ProductManager/.test(app) && /admin-products/.test(app) && /ProductManager/.test(app)],
+  ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
+  ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
+  ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
 ];
 
 let failed = 0;
