@@ -69,6 +69,8 @@ Deno.serve(withCors(async (req: Request) => {
     const courseId = typeof body.course_id === "string" ? body.course_id : "";
     const method = typeof body.payment_method === "string" ? body.payment_method : "jazzcash";
     const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim() : "";
+    const campaignCode = typeof body.campaign_code === "string" ? body.campaign_code.trim().toUpperCase() : "";
+    if (campaignCode && !/^[A-Z0-9_-]{3,32}$/.test(campaignCode)) return json({ error: "Affiliate campaign code is invalid." }, 400);
     const country = typeof body.country_code === "string" ? body.country_code.toUpperCase() : "PK";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(courseId)) {
       return json({ error: "Choose a valid course first." }, 400);
@@ -91,6 +93,15 @@ Deno.serve(withCors(async (req: Request) => {
         .maybeSingle();
       if (affiliateError) return json({ error: "Could not verify referral code. Please retry." }, 503);
       if (found && found.user_id !== user.id) affiliate = found;
+    }
+
+    let affiliateCampaign: any = null;
+    if (affiliate && campaignCode) {
+      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
+        .select("id,campaign_code,commission_rate,eligible_product_types").eq("campaign_code", campaignCode).eq("status", "active")
+        .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
+      if (campaignError) return json({ error: "Affiliate campaign could not be verified." }, 503);
+      if (campaign?.eligible_product_types?.includes("course")) affiliateCampaign = campaign;
     }
 
     const [
@@ -152,7 +163,8 @@ Deno.serve(withCors(async (req: Request) => {
         ...(affiliate ? {
           affiliate_id: affiliate.id,
           affiliate_referral_code: affiliate.referral_code,
-          affiliate_commission_rate: Number(affiliate.commission_rate ?? 10),
+          affiliate_commission_rate: Number(affiliateCampaign?.commission_rate ?? affiliate.commission_rate ?? 10),
+          ...(affiliateCampaign ? { affiliate_campaign_id: affiliateCampaign.id, affiliate_campaign_code: affiliateCampaign.campaign_code, affiliate_campaign_eligible_types: affiliateCampaign.eligible_product_types } : {}),
         } : {}),
         payment_instructions: requestedInstructions,
       },
