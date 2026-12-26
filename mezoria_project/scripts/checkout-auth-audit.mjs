@@ -5,7 +5,7 @@ const app = readFileSync("src/App.tsx", "utf8");
 const academy = readFileSync("src/pages/Academy/CourseCheckout.tsx", "utf8");
 
 const checks = [
-  ["main checkout tolerates blocked browser storage", app.includes("try{visitorId=window.localStorage.getItem('mezoria_affiliate_visitor_id')") && app.includes("catch{/* Checkout remains available when browser storage is blocked. */}")],
+  ["main checkout tolerates blocked browser storage", app.includes("let referralCode='',campaignCode='',visitorId='';try{visitorId=window.localStorage.getItem('mezoria_affiliate_visitor_id')") && app.includes("catch{/* Checkout remains available when browser storage is blocked. */}")],
   ["currency settings request handles rejected queries safely", app.includes("void (async()=>{try{const {data,error}=await supabase.from('site_settings').select('value').eq('key','currency_settings')") && app.includes("catch{/* Keep the safe default exchange rate when settings are unavailable. */}")],
   ["main checkout rejects empty and oversized payment proofs", /file\.size<=0\|\|file\.size>10\*1024\*1024/.test(app)],
   ["main checkout limits transaction references", /maxLength=\{120\} autoComplete="off"/.test(app)],
