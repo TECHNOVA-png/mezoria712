@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
 import type { Product, ProductVariant } from '../../types';
@@ -222,4 +222,35 @@ export default function ProductDetails({ add }: Props) {
       </article>)}</div>
     </section>}
   </div>;
+}
+
+
+export function WishlistPage({ add }: Props) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]');
+        const ids = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+        const result = await getPublishedProducts();
+        if (!active) return;
+        if (result.error) setMessage(result.error);
+        setProducts(ids.map((id) => result.products.find((product) => product.id === id)).filter((product): product is Product => Boolean(product)));
+      } catch (error) {
+        if (active) setMessage(error instanceof Error ? error.message : 'Saved products could not be loaded.');
+      } finally { if (active) setLoading(false); }
+    };
+    void load();
+    return () => { active = false; };
+  }, []);
+  const remove = (id: string) => {
+    const next = products.filter((product) => product.id !== id);
+    setProducts(next);
+    try { window.localStorage.setItem('mezoria_wishlist', JSON.stringify(next.map((product) => product.id))); }
+    catch { setMessage('Your saved list could not be updated on this device.'); }
+  };
+  return <div className="product-page"><section className="related-products-editorial"><div className="related-heading"><div><span className="shop-eyebrow">YOUR MÉZORIA EDIT</span><h1>Saved <em>favourites.</em></h1></div><Link to="/shop">Continue shopping <ArrowUpRight size={15}/></Link></div>{message && <div className="notice" role="status">{message}</div>}{loading ? <div className="shop-loading">Loading your saved products…</div> : products.length ? <div className="related-product-grid">{products.map((product) => <article className="related-product-card" key={product.id}><Link to={`/product/${product.slug}`} className="related-product-image">{product.image_url ? <img src={product.image_url} alt={cleanTitle(product.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(product.title)}</strong><small>{product.product_type === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}</Link><div><Link to={`/product/${product.slug}`}>{cleanTitle(product.title)}</Link><strong>{money(product.sale_price ?? product.price, product.currency)}</strong></div><div className="wishlist-card-actions"><button type="button" onClick={() => add(product)}><ShoppingBag size={14}/> Add to bag</button><button type="button" onClick={() => remove(product.id)}>Remove</button></div></article>)}</div> : <div className="shop-empty"><span>YOUR SAVED EDIT</span><h2>No favourites saved yet.</h2><p>Save products you love and they’ll be waiting here when you return on this device.</p><Link to="/shop">Explore the collection <ArrowUpRight size={14}/></Link></div>}</section></div>;
 }
