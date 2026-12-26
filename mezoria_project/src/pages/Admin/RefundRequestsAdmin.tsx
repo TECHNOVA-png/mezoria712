@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {supabase} from '../../config/supabase';
+import {recordAdminActivity} from '../../lib/adminActivity';
 type Refund={id:string;order_id:string;user_id:string;reason:string;status:string;admin_note:string|null;refund_reference:string|null;processed_at:string|null;created_at:string;orders?:{total:number;currency:string;customer_name:string|null;customer_email:string|null}[]};
 export function RefundRequestsAdmin(){const [rows,setRows]=useState<Refund[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState('');
  async function load(){if(!supabase)return;const {data,error}=await supabase.from('refund_requests').select('id,order_id,user_id,reason,status,admin_note,refund_reference,processed_at,created_at,orders(total,currency,customer_name,customer_email)').order('created_at',{ascending:false});if(error)setError(error.message);else setRows((data||[]) as Refund[]);}
