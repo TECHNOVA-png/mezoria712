@@ -14,7 +14,7 @@ const checks = [
   ['Order API authenticates the customer before creating an order', createOrder.includes('auth.getUser(token)') && createOrder.includes('auth.getUser(token)') && createOrder.includes('Invalid session')],
   ['Order API delegates order, payment and stock writes to the atomic checkout RPC', createOrder.includes('admin.rpc("create_order_atomic"')],
   ['Atomic checkout reserves inventory and records the reservation ledger', inventoryMigration.includes('release_order_inventory_reservation') && inventoryMigration.includes("'order_deduction'")],
-  ['Checkout keeps manual payments pending until admin verification', createOrder.includes('payment_status') && createOrder.includes('pending')],
+  ['Checkout creates orders as pending and admin review requires a submitted proof before approval', createOrder.includes('status:"pending"') && paymentReview.includes('payment.status !== "proof_submitted"') && paymentReview.includes('Confirm that the money has actually arrived before approving.')],
   ['Payment review verifies admin role before privileged updates', paymentReview.includes('from("user_roles").select("role")') && paymentReview.includes('role?.role !== "admin"')],
   ['Payment approval finalizes order and payment in one guarded RPC', paymentReview.includes('admin.rpc("finalize_order_payment"') && paymentReview.includes('p_expected_payment_status')],
   ['Payment decisions notify the owning customer', paymentReview.includes('admin.from("user_notifications").insert') && paymentReview.includes('user_id: order.user_id')],
