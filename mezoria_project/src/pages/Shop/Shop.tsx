@@ -144,7 +144,7 @@ export default function Shop({ add }: Props) {
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> :
-                  <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>DIGITAL EDITION</small></div>}
+                  <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{title}</strong><small>{isPhysical ? 'HOODIE EDITION' : 'DIGITAL EDITION'}</small></div>}
                 <span className="shop-image-index">0{index + 1}</span>
                 {product.is_new && <span className="shop-product-label">NEW EDITION</span>}{outOfStock && <span className="shop-product-label">SOLD OUT</span>}
               </Link>
