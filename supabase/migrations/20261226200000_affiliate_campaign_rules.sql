@@ -80,7 +80,6 @@ begin
     select * into v_campaign from public.affiliate_campaigns
     where campaign_code = v_campaign_code and status = 'active'
       and starts_at <= now() and (ends_at is null or ends_at > now())
-      and 'service' = any(eligible_product_types)
     limit 1;
     if found then
       new.affiliate_campaign_id := v_campaign.id;
