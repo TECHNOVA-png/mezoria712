@@ -42,7 +42,7 @@ export default function AffiliatePage(){const [user,setUser]=useState<any>(null)
     }
     setApplication(affiliate as Affiliate);setPayoutForm({payout_method:affiliate.payout_method||'Payoneer',payout_details:affiliate.payout_details||''});const {data:campaignRows}=await client.from('affiliate_campaigns').select('name,campaign_code,commission_rate,eligible_product_types').eq('status','active').order('name');if(!cancelled)setActiveCampaigns(campaignRows||[]);
     const [commissions, conversions, payouts, clicks] = await Promise.all([
-      client.from('affiliate_commissions').select('id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
+      client.from('affiliate_commissions').select('id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at,reversal_required,reversal_reason,reversal_detected_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_conversions').select('id,order_id,amount,currency,status,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_payouts').select('id,amount,currency,status,payout_method,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_clicks').select('id,created_at,landing_path,utm_source,utm_campaign').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false })
