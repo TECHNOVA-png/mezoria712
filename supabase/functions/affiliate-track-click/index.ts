@@ -93,13 +93,23 @@ Deno.serve(withCors(async (req: Request) => {
     let sessionError: any = null;
     const sessionExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     if (campaignSnapshot) {
-      const { error } = await admin.from("affiliate_referral_sessions").upsert({
+      // First verified click owns attribution for the full 30-day window.
+      // A later campaign click may refresh the window, but must never replace
+      // the original campaign/rate snapshot for this visitor and affiliate.
+      const { error: insertSessionError } = await admin.from("affiliate_referral_sessions").upsert({
         affiliate_id: partner.id, visitor_hash: visitorHash, campaign_id: campaignId,
         campaign_code: campaignCode, campaign_rate: Number(campaignSnapshot.commission_rate),
         campaign_eligible_types: campaignSnapshot.eligible_product_types,
+        first_clicked_at: new Date().toISOString(),
         last_clicked_at: new Date().toISOString(), expires_at: sessionExpiry,
-      }, { onConflict: "affiliate_id,visitor_hash" });
-      sessionError = error;
+      }, { onConflict: "affiliate_id,visitor_hash", ignoreDuplicates: true });
+      sessionError = insertSessionError;
+      if (!sessionError) {
+        const { error: refreshError } = await admin.from("affiliate_referral_sessions").update({
+          last_clicked_at: new Date().toISOString(), expires_at: sessionExpiry,
+        }).eq("affiliate_id", partner.id).eq("visitor_hash", visitorHash);
+        sessionError = refreshError;
+      }
     } else {
       const { data: existingSession, error: lookupSessionError } = await admin.from("affiliate_referral_sessions")
         .select("affiliate_id").eq("affiliate_id", partner.id).eq("visitor_hash", visitorHash).maybeSingle();
