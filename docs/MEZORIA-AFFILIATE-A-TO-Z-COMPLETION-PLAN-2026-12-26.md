@@ -7,9 +7,12 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - MÉZORIA owns the affiliate programme, attribution, commissions, reporting and payout workflow.
 - No Shopify, eBay, Etsy or third-party marketplace account/API is required.
 - Applications require at least 500 genuine followers and public audience proof. Admin verification is mandatory; follower count alone never auto-approves an applicant.
+- Partners with 500–999 verified followers receive a sequential MÉZORIA promotional username (for example, `mezoria_official00001`). Partners with 1,000+ verified followers may promote through their own verified social media account; this is a social-account rule, not a payout-account rule.
+- Every promotional video must tag MÉZORIA's official social account and mention the brand in its caption or description. Exact official handles must be configured by the brand before campaign launch.
 - Referral clicks are analytics only. Commissions require an eligible, verified order/service conversion and admin review.
 - No guaranteed income, instant approval or automatic payout promises.
 - Physical hoodie referrals are excluded from the eligible commission subtotal unless an explicitly approved campaign policy is implemented. Digital products and eligible courses are currently covered by the order-review flow.
+- Each approved commission is held for 14 full days from its commission-recorded timestamp before payout eligibility. The database payout RPC enforces `available_at`; held commissions must not appear in available-to-request balances.
 - Payout requests are review-only. An admin must verify and record an external transaction reference; the app does not transfer money.
 - Never collect passwords, OTPs, card numbers, PINs or bank login credentials.
 
@@ -27,6 +30,8 @@ Branch: feature/mezoria-chatbot-panels-20261221
 ### Batch A — Application and eligibility
 - [x] Authenticated application and server-side input validation.
 - [x] Minimum 500 follower threshold and public proof URL.
+- [x] 500–999 vs. 1,000+ promotional identity rule; only the lower tier receives a custom MÉZORIA username.
+- [x] Every promotional video must tag/mention MÉZORIA's official social account (brand must supply exact handles).
 - [x] Manual follower verification before approval.
 - [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
 - [ ] Review application form privacy: minimise payout information collected before a partner is eligible to request payout.
@@ -51,6 +56,8 @@ Branch: feature/mezoria-chatbot-panels-20261221
 
 ### Batch D — Payouts and finance controls
 - [x] Atomic payout request from approved payable balance.
+- [x] Database-enforced 14-day hold per commission; payout RPC only reserves rows with `available_at <= now()`.
+- [x] Partner available-balance display excludes commissions still on hold.
 - [x] Block duplicate open payout requests and prevent over-requesting through the database RPC.
 - [x] Admin approve/reject/mark-paid workflow and transaction reference requirement.
 - [x] Clearly state that recording a payout does not initiate a transfer.
@@ -60,7 +67,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 ### Batch E — QA and release
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
-- [ ] Run the complete release audit on the latest branch commit and fix any failures.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including the new social-tier and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, eligible conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
