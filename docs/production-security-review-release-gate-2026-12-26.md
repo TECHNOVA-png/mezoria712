@@ -24,6 +24,17 @@ The advisor reported 55 unused-index findings. These are informational, not proo
 ### Health
 No health advisor lints were returned in this snapshot.
 
+## Live database verification — 2026-12-26
+
+A read-only query against the linked production database confirmed the release blocker is still live:
+
+- The only live function is `submit_payment_proof_atomic(uuid,text,text)`.
+- It remains `SECURITY DEFINER` with `search_path = public, pg_temp`.
+- Its ACL includes `authenticated` execution (`postgres=X/postgres,authenticated=X/postgres`).
+- The branch's hardened four-argument function and service-role-only grant are **not yet present in production**.
+
+This confirms the branch migration is staged code, not a live security fix. Do not describe the payment-proof RPC as hardened in production until the coordinated migration and Edge Function release is applied and verified. The migration-history drift remains a separate deployment blocker.
+
 ## Release gates
 
 - [ ] Inspect exact live function definitions and grants for all four SECURITY DEFINER findings.
@@ -37,4 +48,4 @@ No health advisor lints were returned in this snapshot.
 
 ## Production safety
 
-No live writes were made during this review. Do not apply migrations or deploy Edge Functions until the migration-history drift is reconciled and the paired changes have been tested in an isolated staging environment. The current repository branch and production migration history are not in parity; never blindly replay all branch migrations.
+No live writes were made during this review. The production verification queries were read-only. Do not apply migrations or deploy Edge Functions until the migration-history drift is reconciled and the paired changes have been tested in an isolated staging environment. The current repository branch and production migration history are not in parity; never blindly replay all branch migrations.
