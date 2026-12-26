@@ -45,6 +45,7 @@ const checks = [
   ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
   ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
   ['admin product cover upload validates image type and size', /coverFile/.test(app) && /product-images/.test(app) && /8 MB or smaller/.test(app)],
+  ['admin gallery upload validates image type, size and cleans failed uploads', /galleryFiles/.test(app) && /product_images/.test(app) && /pendingGalleryPaths/.test(app) && /up to four additional gallery images/.test(app)],
   ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
 ];
 
