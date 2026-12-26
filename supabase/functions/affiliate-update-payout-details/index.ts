@@ -16,7 +16,7 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
-    const token = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "Sign in before updating payout details." }, 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
@@ -48,7 +48,7 @@ Deno.serve(withCors(async (req: Request) => {
     const details = typeof body.payout_details === "string" ? body.payout_details.trim() : "";
     if (!METHODS.has(method)) return json({ error: "Choose a supported payout method." }, 400);
     if (details.length < 4 || details.length > 500) return json({ error: "Enter payout destination details between 4 and 500 characters." }, 400);
-    if (/\\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\\b/i.test(details)) {
+    if (/\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\b/i.test(details)) {
       return json({ error: "Never enter passwords, OTPs, PINs, card security codes or bank login credentials." }, 400);
     }
 
