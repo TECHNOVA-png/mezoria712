@@ -30,3 +30,18 @@ create policy customer_carts_owner_update
 
 revoke all on table public.customer_carts from anon;
 grant select, insert, update on table public.customer_carts to authenticated;
+
+-- Enable account-cart change events when the standard Supabase Realtime publication exists.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'customer_carts'
+     ) then
+    alter publication supabase_realtime add table public.customer_carts;
+  end if;
+end
+$$;
