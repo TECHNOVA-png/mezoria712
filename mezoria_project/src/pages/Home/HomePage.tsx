@@ -56,6 +56,24 @@ export default function HomePage({ heroImage }: Props) {
         <div className="hero-bottomline"><span>THOUGHTFULLY MADE. OPEN TO THE WORLD.</span><a href="#virtualfit">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
       </section>
 
+      <section className="hanger-showcase" aria-labelledby="hanger-showcase-title">
+        <div className="hanger-showcase-top"><span>THE MÉZORIA HOODIE EDIT · 01—03</span><Link to="/shop?type=physical">VIEW THE COLLECTION <ArrowUpRight size={14}/></Link></div>
+        <div className="hanger-showcase-heading"><p>THE PIECES WE KEEP COMING BACK TO</p><h2 id="hanger-showcase-title">A little room for<br/><em>your kind of style.</em></h2></div>
+        <div className="hanger-rail" role="group" aria-label="Choose a hoodie from the collection">
+          <span className="hanger-rail-line" aria-hidden="true"/>
+          {looks.map((item, i) => <button key={item.name} type="button" className={activeLook === i ? 'hanger-piece is-active' : 'hanger-piece'} aria-pressed={activeLook === i} onClick={() => setActiveLook(i)}>
+            <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
+            <img src={item.image} alt={item.name.toLowerCase()} loading="lazy"/>
+            <span className="hanger-piece-index">0{i + 1}</span>
+          </button>)}
+        </div>
+        <div className="hanger-selection" aria-live="polite">
+          <div><span>NOW IN FOCUS · 0{activeLook + 1}</span><h3>{look.name}</h3><p>{look.note}</p></div>
+          <Link to="/shop?type=physical" className="hanger-shop-link">DISCOVER THIS EDIT <ArrowUpRight size={15}/></Link>
+        </div>
+        <p className="hanger-showcase-foot">PHYSICAL HOODIE ORDERS · PAKISTAN ONLY</p>
+      </section>
+
       <motion.section className="manifesto-strip" initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.65 }} transition={{ duration: 0.55, ease: "easeOut" }}><span>01 — THE MÉZORIA WORLD</span><p>Good ideas deserve <em>room to grow.</em></p><span>LEARN · CREATE · GROW</span></motion.section>
 
       <section className="virtualfit-section" id="virtualfit">
