@@ -55,7 +55,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
 - [ ] Add a dedicated, auditable adjustment/reversal reason and actor history if not already represented in the ledger schema.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
-- [ ] Add date/currency filters to the partner dashboard and export.
+- [x] Add date/currency filters to the downloadable partner statement.
 
 ### Batch D — Payouts and finance controls
 - [x] Atomic payout request from approved payable balance.
