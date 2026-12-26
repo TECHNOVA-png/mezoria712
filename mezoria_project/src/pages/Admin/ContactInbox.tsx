@@ -6,7 +6,7 @@ type Message = {
   id: string; name: string; email: string; subject: string | null; message: string;
   status: string; project_stage: string; assigned_to: string | null;
   quoted_amount: number | null; quoted_currency: string; target_delivery_date: string | null;
-  internal_notes: string | null; created_at: string; affiliate_id?: string | null; service_paid_at?: string | null; service_invoice_reference?: string | null;
+  internal_notes: string | null; created_at: string; affiliate_id?: string | null; service_paid_at?: string | null; service_invoice_reference?: string | null; service_refunded_at?: string | null; service_refund_reference?: string | null;
 };
 type InboxFilter = 'all' | 'new' | 'read' | 'replied' | 'archived';
 type ProjectStage = 'new' | 'reviewing' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
@@ -100,6 +100,25 @@ export function ContactInbox() {
     } finally { setBusy(''); }
   };
 
+  const recordAffiliateServiceRefund = async (row: Message) => {
+    if (!supabase || !row.affiliate_id || !row.service_paid_at || row.service_refunded_at || busy) return;
+    const refundReference = window.prompt('Enter the verified full-refund transaction reference:')?.trim() || '';
+    if (refundReference.length < 4 || refundReference.length > 120) { setError('Enter a valid refund reference (4–120 characters).'); return; }
+    const reason = window.prompt('Why was the full service payment refunded? (10–500 characters)')?.trim() || '';
+    if (reason.length < 10 || reason.length > 500) { setError('Enter a refund reason (10–500 characters).'); return; }
+    if (!window.confirm('Confirm the FULL customer refund has already been sent and received/verified? This records the refund and reverses or flags its affiliate commission.')) return;
+    setBusy(row.id); setError('');
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-record-affiliate-service-refund', {
+        body: { enquiry_id: row.id, refund_reference: refundReference, reason, refund_confirmed: true },
+      });
+      if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || 'Service refund could not be recorded.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Service refund could not be recorded.');
+    } finally { setBusy(''); }
+  };
+
   return <section className="admin-module service-inquiry-manager admin-contact-inbox">
     <div className="admin-section-heading">
       <div><span className="blog-kicker">STUDIO OPERATIONS</span><h2>Service operations</h2>
@@ -165,6 +184,8 @@ export function ContactInbox() {
           {row.affiliate_id && <div className="notice" role="status">
             <strong>Affiliate referral attached.</strong> {row.service_paid_at ? 'Paid service conversion recorded on ' + new Date(row.service_paid_at).toLocaleDateString() + '.' : stage === 'accepted' ? 'After confirming the invoice is fully paid, record the service conversion here.' : 'Commission remains disabled until the proposal is accepted and payment is verified.'}
             {!row.service_paid_at && stage === 'accepted' && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServicePayment(row)}>Verify paid service & create commission</button>}
+            {row.service_paid_at && !row.service_refunded_at && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServiceRefund(row)}>Record verified full refund</button>}
+            {row.service_refunded_at && <strong>Full refund recorded · {row.service_refund_reference || 'Reference saved'} · {new Date(row.service_refunded_at).toLocaleDateString()}</strong>}
           </div>}
           <small>Received {new Date(row.created_at).toLocaleString()}</small>
         </div>
