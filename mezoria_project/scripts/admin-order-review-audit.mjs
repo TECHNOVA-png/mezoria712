@@ -14,6 +14,10 @@ const checks=[
  ['server requires a verified payment confirmation for approval',/payment_confirmed/.test(review)&&/decision === "approve"/.test(review)],
  ['server rejects finalized orders from being reviewed again',/\["paid", "fulfilled", "cancelled", "refunded"\]\.includes\(order\.status\)/.test(review)],
  ['customer order status is updated only from the server response',/setOrders\(old=>old\.map\(o=>o\.id===id\?\{\.\.\.o,status:data\.status\}:o\)\)/.test(app)],
+ ['Verified approval and rejection write customer-scoped notifications',/notifyCustomer = async \(decision: "approve" \| "reject"\)/.test(review)&&/\.from\("user_notifications"\)\.insert/.test(review)&&/\.eq\("user_id", order\.user_id\)/.test(review)===false],
+ ['Payment notification failure is surfaced without hiding the finalized payment decision',/notification_warning: notificationWarning/.test(review)&&/Your MÉZORIA payment is confirmed/.test(review)&&/Your MÉZORIA payment was not approved/.test(review)],
+ ['Customer notifications are sent only after the payment decision succeeds',review.indexOf('const notificationWarning = await notifyCustomer("approve")')>review.indexOf('if(finalizeError||!finalized?.success)')&&review.indexOf('const notificationWarning = await notifyCustomer("reject")')>review.indexOf('if (rejectError || !rejected?.success)')],
+
  ['admin fulfilment transitions advance one step at a time',/allowedFulfilment:Record<string,string\[]>/.test(app)&&/allowedFulfilment\[currentFulfilment\]\?\.includes\(value\)/.test(app)],
  ['admin fulfilment selector excludes cancellation and return terminal states',/\['unfulfilled','processing','packed','shipped','delivered'\]\.map/.test(app)&&!/\['unfulfilled','processing','packed','shipped','delivered','cancelled','returned'\]\.map/.test(app)],
  ['admin fulfilment exceptions are routed to dedicated cancellation or return workflows',/dedicated cancellation or return workflow/.test(app)]
