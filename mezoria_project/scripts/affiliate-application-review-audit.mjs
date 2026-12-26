@@ -7,10 +7,12 @@ const payout=read('../../supabase/functions/admin-review-payout/index.ts');
 const idMigration=read('../../supabase/migrations/20261225587000_affiliate_public_id_generator.sql');
 const usernameMigration=read('../../supabase/migrations/20261226140000_affiliate_official_username_prefix.sql');
 const rulesMigration=read('../../supabase/migrations/20261226150000_affiliate_promotional_rules_acceptance.sql');
+const platformMigration=read('../../supabase/migrations/20261226160000_affiliate_primary_social_platform.sql');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
  ['application requires a public proof URL',apply.includes('follower_proof_url')],
+ ['application records a primary social platform and matching profile URL',apply.includes('primary_platform:primaryPlatform') && apply.includes('primaryUrlKey[primaryPlatform]')],
  ['application is unique per authenticated user',apply.includes('.eq("user_id",auth.user.id)')],
  ['application is always pending until manual review',apply.includes('status:"pending"')],
  ['application requires acceptance of the promotional rules',apply.includes('body.promotional_rules_accepted!==true') && apply.includes('promotional_rules_accepted_at:new Date().toISOString()')],
@@ -26,6 +28,7 @@ const checks=[
  ['partner ID generator is service-role-only',idMigration.includes('grant execute on function public.next_mezoria_affiliate_id() to service_role')],
  ['custom promotional usernames use the requested mezoria_official prefix',usernameMigration.includes("select 'mezoria_official'") && usernameMigration.includes('^mezoria_(?:affiliate|official)')],
  ['promotional rule acceptance is persisted in the affiliate record',rulesMigration.includes('promotional_rules_accepted_at timestamptz')],
+ ['primary social platform is constrained to supported social networks',platformMigration.includes('affiliates_primary_platform_check') && platformMigration.includes("'Instagram','TikTok','YouTube','Pinterest','Facebook'")],
  ['payout review checks authenticated admin role',payout.includes('role?.role!=="admin"')],
  ['payout marking paid requires a transaction reference',payout.includes('reference.length<4')],
  ['payout state transitions use compare-and-set',payout.includes('.eq("status",payout.status)')],
