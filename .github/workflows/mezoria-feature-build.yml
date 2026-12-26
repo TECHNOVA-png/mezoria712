@@ -76,6 +76,10 @@ jobs:
         run: deno check supabase/functions/reapply-course-certificate/index.ts
       - name: Type-check private lesson resource Edge Function
         run: deno check supabase/functions/lesson-resource-url/index.ts
+      - name: Type-check affiliate application and tracking Edge Functions
+        run: deno check supabase/functions/affiliate-apply/index.ts && deno check supabase/functions/affiliate-track-click/index.ts
+      - name: Type-check affiliate admin and payout Edge Functions
+        run: deno check supabase/functions/admin-review-affiliate/index.ts && deno check supabase/functions/admin-review-commission/index.ts && deno check supabase/functions/affiliate-request-payout/index.ts && deno check supabase/functions/admin-review-payout/index.ts
       - name: Critical payment, access and admin-domain contract audits
         working-directory: mezoria_project
         run: npm run audit:payment-proof-rpc && npm run audit:payment-to-access && npm run audit:store-checkout-inputs && npm run audit:atomic-course-checkout && npm run audit:academy-international-checkout && npm run audit:lesson-resource && npm run audit:admin-seller-domains && npm run audit:affiliate-application-review && npm run audit:affiliate-payout-request && npm run audit:affiliate-payout-review && npm run audit:affiliate-commission-review
