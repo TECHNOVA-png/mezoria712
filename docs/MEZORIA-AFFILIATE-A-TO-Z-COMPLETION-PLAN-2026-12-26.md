@@ -30,6 +30,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 ### Batch A — Application and eligibility
 - [x] Authenticated application and server-side input validation.
 - [x] Minimum 500 follower threshold and public proof URL.
+- [x] Applicant selects one primary social platform and supplies its matching profile URL for manual follower verification.
 - [x] 500–999 vs. 1,000+ promotional identity rule; only the lower tier receives a custom MÉZORIA username.
 - [x] Every promotional video must tag/mention MÉZORIA's official social account (brand must supply exact handles).
 - [x] Applicants must accept the promotional identity, tagging and conduct rules; acceptance timestamp is stored server-side.
