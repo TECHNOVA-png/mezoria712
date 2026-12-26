@@ -69,7 +69,7 @@ const checks = [
   ['Contact form enforces a minimum message length and maximum payload', /minLength=\{10\} maxLength=\{5000\}/.test(app)],
   ['Contact form disables submission while a request is pending', /disabled=\{busy\}/.test(app) && /Sending…/.test(app)],
   ['Cart persistence handles blocked browser storage', /try\{window\.localStorage\.setItem\('mezoria_cart'/.test(app) && /catch\(error\)\{console\.warn/.test(app)],
-  ['Cart restore handles invalid local storage JSON', /try\{return JSON\.parse\(window\.localStorage\.getItem\('mezoria_cart'/.test(app) && /catch\{return \[\]\}/.test(app)],
+  ['Cart restore handles invalid local storage JSON', /try\{const stored=JSON\.parse\(window\.localStorage\.getItem\('mezoria_cart'/.test(app) && /catch\{return \[\]\}/.test(app)],
 ];
 
 checks.push(
