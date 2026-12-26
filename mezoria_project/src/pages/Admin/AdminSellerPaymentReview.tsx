@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useState } from 'react';
 import { supabase } from '../../config/supabase';
+import { recordAdminActivity } from '../../lib/adminActivity';
 type Proof={id:string;store_id:string;store_name:string;order_id:string;order_number:string;buyer_email:string;object_path:string;transaction_reference:string;sender_name:string|null;amount:number;currency:string;status:string;created_at:string};
 const money=(n:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
 export function AdminSellerPaymentReview(){
@@ -33,7 +34,7 @@ export function AdminSellerPaymentReview(){
   try{
    const {data,error:rpcError}=await supabase.rpc('review_seller_store_payment_proof',{p_proof_id:proofId,p_decision:decision,p_note:message});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Payment review was not saved.');
-   setNotice(decision==='verify'?'Payment marked verified. Reserved stock is now committed.':'Payment proof rejected. The order is returned to awaiting payment.');
+   await recordAdminActivity({action:'payment_reviewed',entityType:'payment',entityId:proofId,summary:decision==='verify'?'Verified seller payment proof':'Rejected seller payment proof',details:{decision,note:message.trim()||null}});setNotice(decision==='verify'?'Payment marked verified. Reserved stock is now committed.':'Payment proof rejected. The order is returned to awaiting payment.');
    await refresh();
   }catch(cause){setError(cause instanceof Error?cause.message:'Payment review failed.');}
   finally{setBusy(null);}
