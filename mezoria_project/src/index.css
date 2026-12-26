@@ -1381,3 +1381,50 @@ html { scroll-behavior: smooth; }
 @media(max-width:360px){
  .admin-overview-stats,.admin-stock-manager .admin-stats-grid{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Admin operational forms: affiliate, course publishing, lessons and journal */
+.admin-affiliate-workspace,.admin-course-catalog,.admin-course-lessons,.admin-blog-manager,.admin-enrolment-manager{min-width:0}
+.admin-affiliate-workspace .order-card,.admin-course-catalog .order-card,.admin-course-lessons .order-card,.admin-blog-manager .order-card{min-width:0;overflow-wrap:anywhere}
+.admin-affiliate-workspace input,.admin-affiliate-workspace select,.admin-affiliate-workspace textarea,
+.admin-course-catalog input,.admin-course-catalog select,.admin-course-catalog textarea,
+.admin-course-lessons input,.admin-course-lessons select,.admin-course-lessons textarea,
+.admin-blog-manager input,.admin-blog-manager select,.admin-blog-manager textarea,
+.admin-enrolment-manager input,.admin-enrolment-manager select{max-width:100%;min-width:0}
+.admin-course-form,.admin-lesson-form,.admin-blog-form{min-width:0}
+.admin-course-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-blog-manager .admin-blog-list{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.admin-blog-manager .admin-blog-list button{max-width:100%;overflow-wrap:anywhere}
+.admin-enrolment-manager .admin-filter-row{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){
+ .admin-course-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .admin-affiliate-workspace>h2,.admin-course-catalog>h2,.admin-course-lessons>h2,.admin-blog-manager>h2,.admin-enrolment-manager>h2{font-size:22px;line-height:1.2}
+ .admin-affiliate-workspace>p,.admin-course-catalog>p,.admin-course-lessons>p,.admin-blog-manager>p,.admin-enrolment-manager>p{font-size:11px;line-height:1.7}
+ .admin-affiliate-workspace .order-card,.admin-course-catalog .order-card,.admin-course-lessons .order-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px!important}
+ .admin-affiliate-workspace .order-card>div,.admin-course-catalog .order-card>div,.admin-course-lessons .order-card>div{min-width:0;width:100%}
+ .admin-affiliate-workspace .admin-actions,.admin-course-catalog .admin-actions,.admin-course-lessons .admin-actions,.admin-blog-manager .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:8px}
+ .admin-affiliate-workspace .admin-actions button,.admin-course-catalog .admin-actions button,.admin-course-lessons .admin-actions button,.admin-blog-manager .admin-actions button{width:100%;min-height:45px}
+ .admin-affiliate-workspace input,.admin-affiliate-workspace select,.admin-affiliate-workspace textarea,
+ .admin-course-form input,.admin-course-form select,.admin-course-form textarea,
+ .admin-lesson-form input,.admin-lesson-form select,.admin-lesson-form textarea,
+ .admin-blog-form input,.admin-blog-form select,.admin-blog-form textarea{width:100%;min-height:46px;font-size:12px}
+ .admin-course-form,.admin-lesson-form,.admin-blog-form{padding:13px!important;border-radius:13px!important}
+ .admin-course-form .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ .admin-course-form label,.admin-lesson-form label,.admin-blog-form label{display:grid;gap:7px;font-size:11px;line-height:1.5}
+ .admin-lesson-form textarea,.admin-blog-form textarea{min-height:100px}
+ .admin-lesson-form textarea[maxlength="50000"]{min-height:190px}
+ .admin-blog-manager .admin-blog-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ .admin-blog-manager .admin-blog-list button{width:100%;min-height:44px;text-align:left;padding:10px 12px}
+ .admin-enrolment-manager .admin-filter-row{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .admin-enrolment-manager .admin-filter-row label{width:100%!important}
+ .admin-enrolment-manager .admin-filter-row input,.admin-enrolment-manager .admin-filter-row select{width:100%;min-height:46px}
+ .admin-enrolment-manager .order-card{display:grid;grid-template-columns:minmax(0,1fr);padding:13px!important}
+ .admin-enrolment-manager .admin-actions{display:flex;flex-wrap:wrap;width:100%}
+ .admin-enrolment-manager .admin-actions button{flex:1 1 105px;min-height:44px}
+}
+@media(max-width:360px){
+ .admin-course-form .form-grid{grid-template-columns:minmax(0,1fr)!important}
+ .admin-enrolment-manager .admin-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+}
