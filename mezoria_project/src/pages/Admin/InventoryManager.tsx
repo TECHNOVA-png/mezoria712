@@ -174,7 +174,7 @@ export function InventoryManager() {
   const outOfStockVariants = variants.filter((item) => item.stock_quantity <= 0);
 
   return (
-    <section className="admin-module">
+    <section className="admin-module admin-stock-manager">
       <div className="admin-section-heading">
         <div>
           <span className="blog-kicker">PHYSICAL PRODUCTS</span>
