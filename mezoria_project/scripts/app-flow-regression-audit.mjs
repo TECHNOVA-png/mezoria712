@@ -186,7 +186,7 @@ checks.push(
 );
 
 checks.push(
-  ['Admin shipping fields remain disabled for unpaid non-COD orders', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
+  ['Admin courier and tracking fields are restricted to paid/COD orders at packed or shipped stages', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||!['packed','shipped'].includes(o.fulfilment_status||'unfulfilled')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
 );
 
 checks.push(
