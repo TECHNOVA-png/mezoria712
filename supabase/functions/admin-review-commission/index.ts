@@ -114,7 +114,7 @@ Deno.serve(withCors(async (req: Request) => {
       .eq("status", commission.status)
       .select("id,status,amount,currency")
       .maybeSingle();
-    if (updateError) return json({ error: "Commission status could not be updated." }, 500);
+    if (updateError) { if (updateError.code === "P0001") return json({ error: "This commission was reserved by a payout while the review was in progress. Reconcile that payout before reversing the commission." }, 409); return json({ error: "Commission status could not be updated." }, 500); }
     if (!updated) return json({ error: "Commission was already reviewed. Refresh the records." }, 409);
 
     return json({
