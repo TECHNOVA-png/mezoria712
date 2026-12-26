@@ -60,8 +60,9 @@ export default function CourseCheckout() {
       if (!session?.access_token) throw new Error('Please sign in before enrolling.');
 
       // Referral codes are optional; unavailable browser storage must not block checkout.
-      let referralCode = '', campaignCode = '';
+      let referralCode = '', campaignCode = '', visitorId = '';
       try {
+        visitorId = window.localStorage.getItem('mezoria_affiliate_visitor_id') || '';
         const capturedAt = Number(window.localStorage.getItem('mezoria_referral_captured_at') || 0);
         if (capturedAt > 0 && Date.now() - capturedAt < 30 * 24 * 60 * 60 * 1000) {
           referralCode = window.localStorage.getItem('mezoria_referral_code')?.trim() || '';
@@ -73,7 +74,7 @@ export default function CourseCheckout() {
         }
       } catch { /* Private browsing or storage restrictions: continue without referral attribution. */ }
       const { data, error } = await supabase.functions.invoke('create-course-order', {
-        body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode, campaign_code: campaignCode, visitor_id: window.localStorage.getItem('mezoria_affiliate_visitor_id') || '' },
+        body: { course_id: course.id, payment_method: method, country_code: 'PK', referral_code: referralCode, campaign_code: campaignCode, visitor_id: visitorId },
       });
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not create course order.');
       if (!data?.order_id) throw new Error('The order service returned no order ID. Please contact MÉZORIA support before retrying.');
