@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, Truck } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
 import type { Product, ProductVariant } from '../../types';
@@ -21,6 +21,7 @@ export default function ProductDetails({ add }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
+  const [isFavourite, setIsFavourite] = useState(false);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [hasVariantDefinitions, setHasVariantDefinitions] = useState(false);
   const [selectedSize, setSelectedSize] = useState('');
@@ -119,6 +120,24 @@ export default function ProductDetails({ add }: Props) {
     return () => { active = false; if (channel) void supabase?.removeChannel(channel); if (variantChannel) void supabase?.removeChannel(variantChannel); };
   }, [slug]);
 
+  useEffect(() => {
+    if (!product?.id) return;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]') as string[];
+      setIsFavourite(saved.includes(product.id));
+    } catch { setIsFavourite(false); }
+  }, [product?.id]);
+
+  const toggleFavourite = () => {
+    if (!product?.id) return;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('mezoria_wishlist') || '[]') as string[];
+      const next = saved.includes(product.id) ? saved.filter((id) => id !== product.id) : [...saved, product.id];
+      window.localStorage.setItem('mezoria_wishlist', JSON.stringify(next));
+      setIsFavourite(next.includes(product.id));
+    } catch { setError('Your favourites could not be saved on this device.'); }
+  };
+
   const isPhysical = product?.product_type === 'physical';
   const hasVariants = isPhysical && (hasVariantDefinitions || variants.length > 0);
   const availableSizes = [...new Set(variants.map((variant) => variant.size))];
@@ -158,7 +177,7 @@ export default function ProductDetails({ add }: Props) {
           {selectedVariant && <small className="product-variant-meta">{selectedVariant.is_active && selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
         </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':selectedStock<=selectedLowStockThreshold?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
-        <div className="product-detail-actions"><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant)} onClick={() => { add(selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
+        <div className="product-detail-actions"><button type="button" className="product-wishlist-button" onClick={toggleFavourite} aria-pressed={isFavourite} aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}><Heart size={18} fill={isFavourite ? "currentColor" : "none"}/><span>{isFavourite ? "Saved" : "Save"}</span></button><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant)} onClick={() => { add(selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product); setAdded(true); window.setTimeout(() => setAdded(false), 1800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add to bag <ArrowUpRight size={16}/></>}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link></div>
         <div className="product-service-notes">
           {isPhysical ? <><div><Truck size={17}/><span><strong>Pakistan delivery</strong><small>Physical hoodie orders within Pakistan.</small></span></div><div><ShieldCheck size={17}/><span><strong>Carefully packed</strong><small>Includes a little thank-you from MÉZORIA.</small></span></div></> :
             <><div><ShieldCheck size={17}/><span><strong>Secure checkout</strong><small>Manual payment verification before access.</small></span></div><div><Check size={17}/><span><strong>Digital access</strong><small>Available in your account after approval.</small></span></div></>}
