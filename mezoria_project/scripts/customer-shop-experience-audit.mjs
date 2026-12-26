@@ -24,7 +24,7 @@ const checks = [
   ['empty search recovery and full filter/sort reset', /Clear filters/.test(shop) && /setSort\('featured'\)/.test(shop) && /sort !== 'featured'/.test(shop)],
   ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
-  ['physical and digital image placeholders are labelled correctly', /HOODIE EDITION/.test(shop) && /HOODIE EDITION/.test(detail)],
+  ['physical and digital image placeholders are labelled correctly', read('src/components/products/ProductMedia.tsx').includes("productType === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'") && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['broken product image URLs fall back to branded placeholders', /function ProductMedia/.test(read('src/components/products/ProductMedia.tsx')) && read('src/components/products/ProductMedia.tsx').includes('onError={() => setFailed(true)}') && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
