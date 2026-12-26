@@ -90,16 +90,34 @@ Deno.serve(withCors(async (req: Request) => {
       campaignSnapshot = campaign || null;
       campaignId = campaign?.id || null;
     }
-    const { error: sessionError } = await admin.from("affiliate_referral_sessions").upsert({
-      affiliate_id: partner.id,
-      visitor_hash: visitorHash,
-      campaign_id: campaignId,
-      campaign_code: campaignId ? campaignCode : null,
-      campaign_rate: campaignSnapshot ? Number(campaignSnapshot.commission_rate) : null,
-      campaign_eligible_types: campaignSnapshot?.eligible_product_types || null,
-      last_clicked_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    }, { onConflict: "affiliate_id,visitor_hash" });
+    let sessionError: any = null;
+    const sessionExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    if (campaignSnapshot) {
+      const { error } = await admin.from("affiliate_referral_sessions").upsert({
+        affiliate_id: partner.id, visitor_hash: visitorHash, campaign_id: campaignId,
+        campaign_code: campaignCode, campaign_rate: Number(campaignSnapshot.commission_rate),
+        campaign_eligible_types: campaignSnapshot.eligible_product_types,
+        last_clicked_at: new Date().toISOString(), expires_at: sessionExpiry,
+      }, { onConflict: "affiliate_id,visitor_hash" });
+      sessionError = error;
+    } else {
+      const { data: existingSession, error: lookupSessionError } = await admin.from("affiliate_referral_sessions")
+        .select("affiliate_id").eq("affiliate_id", partner.id).eq("visitor_hash", visitorHash).maybeSingle();
+      if (lookupSessionError) sessionError = lookupSessionError;
+      else if (existingSession) {
+        const { error } = await admin.from("affiliate_referral_sessions").update({
+          last_clicked_at: new Date().toISOString(), expires_at: sessionExpiry,
+        }).eq("affiliate_id", partner.id).eq("visitor_hash", visitorHash);
+        sessionError = error;
+      } else {
+        const { error } = await admin.from("affiliate_referral_sessions").insert({
+          affiliate_id: partner.id, visitor_hash: visitorHash, campaign_id: null,
+          campaign_code: null, campaign_rate: null, campaign_eligible_types: null,
+          last_clicked_at: new Date().toISOString(), expires_at: sessionExpiry,
+        });
+        sessionError = error;
+      }
+    }
     if (sessionError) {
       console.error("Affiliate attribution session failed:", sessionError.message);
       return json({ error: "Referral attribution could not be saved." }, 503);
