@@ -90,20 +90,33 @@ Deno.serve(withCors(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: commission, error: lookupError } = await admin.from("affiliate_commissions")
-      .select("id,status,amount,currency,available_at").eq("id", commissionId).maybeSingle();
+      .select("id,affiliate_id,status,amount,currency,available_at").eq("id", commissionId).maybeSingle();
     if (lookupError) return json({ error: "Commission could not be loaded." }, 500);
     if (!commission) return json({ error: "Commission not found." }, 404);
-    if (commission.status !== "pending") {
-      return json({ error: "Only pending commissions can be reviewed. Refresh to see the latest status." }, 409);
+    if (action === "approve" && commission.status !== "pending") {
+      return json({ error: "Only pending commissions can be approved." }, 409);
+    }
+    if (action === "reverse" && !["pending", "approved"].includes(commission.status)) {
+      return json({ error: "Only pending or approved, unpaid commissions can be reversed." }, 409);
+    }
+    if (action === "reverse" && commission.status === "approved") {
+      // Payout requests reserve aggregate balances rather than individual commission IDs.
+      // Conservatively block a reversal whenever this partner/currency has any open or
+      // completed payout, because the commission cannot be safely unallocated.
+      const { data: payouts, error: payoutLookupError } = await admin.from("affiliate_payouts")
+        .select("id").eq("affiliate_id", commission.affiliate_id)
+        .eq("currency", commission.currency).in("status", ["requested", "approved", "paid"]).limit(1);
+      if (payoutLookupError) return json({ error: "Payout allocation could not be verified; commission reversal is blocked." }, 500);
+      if (payouts?.length) return json({ error: "This commission cannot be reversed automatically because this partner/currency has a payout request or payment. Resolve the payout allocation first." }, 409);
     }
 
-    // Compare-and-set prevents two administrators from approving/reversing the same
-    // pending commission concurrently. This operation never initiates a payout.
+    // Compare-and-set prevents concurrent reviews. Reversals of approved commissions
+    // are allowed only when no payout has ever been reserved for this partner/currency.
     const nextStatus = action === "approve" ? "approved" : "reversed";
     const { data: updated, error: updateError } = await admin.from("affiliate_commissions")
       .update({ status: nextStatus, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), partner_visible_reason: action === "reverse" ? reason : null })
       .eq("id", commissionId)
-      .eq("status", "pending")
+      .eq("status", commission.status)
       .select("id,status,amount,currency")
       .maybeSingle();
     if (updateError) return json({ error: "Commission status could not be updated." }, 500);
