@@ -202,16 +202,16 @@ Deno.serve(withCors(async (req: Request) => {
       if (eligibleSubtotal <= 0) return { recorded: false, reason: "no_eligible_items" };
       const currency = String(order.currency || "PKR");
       let { data: conversion, error: conversionLookupError } = await admin.from("affiliate_conversions")
-        .select("id,affiliate_id,amount,currency,status").eq("order_id", orderId).maybeSingle();
+        .select("id,affiliate_id,amount,currency,status,campaign_id").eq("order_id", orderId).maybeSingle();
       if (conversionLookupError) throw new Error("Could not check affiliate conversion: " + conversionLookupError.message);
       if (!conversion) {
         const { data: inserted, error: conversionInsertError } = await admin.from("affiliate_conversions")
           .insert({ affiliate_id: affiliate.id, order_id: orderId, amount: eligibleSubtotal,
-            currency, campaign_id: order.metadata?.affiliate_campaign_id || null, status: "approved" }).select("id,affiliate_id,amount,currency,status").single();
+            currency, campaign_id: order.metadata?.affiliate_campaign_id || null, status: "approved" }).select("id,affiliate_id,amount,currency,status,campaign_id").single();
         if (conversionInsertError) {
           if (conversionInsertError.code !== "23505") throw new Error("Could not record affiliate conversion: " + conversionInsertError.message);
           const { data: existing, error: retryError } = await admin.from("affiliate_conversions")
-            .select("id,affiliate_id,amount,currency,status").eq("order_id", orderId).maybeSingle();
+            .select("id,affiliate_id,amount,currency,status,campaign_id").eq("order_id", orderId).maybeSingle();
           if (retryError || !existing) throw new Error("Could not recover duplicate affiliate conversion.");
           conversion = existing;
         } else conversion = inserted;
@@ -227,12 +227,14 @@ Deno.serve(withCors(async (req: Request) => {
       if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw new Error("Affiliate commission rate is invalid.");
       const commissionAmount = Math.round(eligibleSubtotal * rate) / 100;
       const { data: existingCommission, error: commissionLookupError } = await admin.from("affiliate_commissions")
-        .select("id,affiliate_id,amount,currency,status").eq("conversion_id", conversion.id).maybeSingle();
+        .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id").eq("conversion_id", conversion.id).maybeSingle();
       if (commissionLookupError) throw new Error("Could not check affiliate commission: " + commissionLookupError.message);
       if (existingCommission) {
         if (existingCommission.affiliate_id !== affiliate.id ||
             Number(existingCommission.amount) !== commissionAmount ||
             String(existingCommission.currency) !== currency ||
+            Number(existingCommission.commission_rate) !== rate ||
+            String(existingCommission.campaign_id || "") !== String(order.metadata?.affiliate_campaign_id || "") ||
             !["pending", "approved", "paid"].includes(existingCommission.status)) {
           throw new Error("Existing affiliate commission does not match the verified conversion; manual reconciliation is required.");
         }
