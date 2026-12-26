@@ -46,6 +46,8 @@ with payout_running as (
   from payout_ranges p join commission_ranges c
     on c.affiliate_id=p.affiliate_id and c.currency=p.currency
    and c.running_end>p.running_start and p.running_end>c.running_start
+   -- Never assign a payout to commission earned after that payout was created.
+   and c.created_at<=p.created_at
 )
 insert into public.affiliate_payout_commissions(payout_id,commission_id,affiliate_id,amount,currency)
 select payout_id,commission_id,affiliate_id,allocated,currency
