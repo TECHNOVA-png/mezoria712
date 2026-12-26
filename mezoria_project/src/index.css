@@ -1338,3 +1338,46 @@ html { scroll-behavior: smooth; }
  .admin-sidebar>div:first-child strong{font-size:9px}
  .admin-sidebar>a{font-size:10px!important;padding:9px!important}
 }
+
+
+/* Admin analytics and inventory: responsive data views */
+.admin-overview-module{min-width:0}
+.admin-overview-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.admin-overview-chart,.admin-overview-finance,.admin-overview-revenue{min-width:0;overflow:hidden}
+.admin-stock-manager{min-width:0}
+.admin-stock-manager .admin-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-stock-manager .order-card{align-items:center}
+.admin-stock-manager .order-card>div{min-width:0}
+.admin-stock-manager .form-panel{min-width:0}
+.admin-stock-manager .form-panel label{min-width:0}
+.admin-stock-manager .form-panel input,.admin-stock-manager .form-panel select,.admin-stock-manager .form-panel textarea{width:100%;max-width:100%;min-width:0}
+@media(max-width:900px){
+ .admin-overview-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .admin-stock-manager .admin-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:620px){
+ .admin-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .admin-overview-stats .glass-card{padding:11px!important}
+ .admin-overview-stats .glass-card span{font-size:9px!important;letter-spacing:.5px!important}
+ .admin-overview-stats .glass-card strong{font-size:23px!important}
+ .admin-overview-chart,.admin-overview-finance,.admin-overview-revenue{padding:13px!important;border-radius:13px!important}
+ .admin-overview-chart h3,.admin-overview-finance h3,.admin-overview-revenue h3{font-size:16px}
+ .admin-overview-chart>div[style*="grid-template-columns: repeat(7"]{gap:4px!important;min-height:145px!important}
+ .admin-overview-chart>div[style*="grid-template-columns: repeat(7"]>div>div{height:100px!important}
+ .admin-overview-chart>div:last-child{gap:9px!important;font-size:9px!important}
+ .admin-overview-finance>div{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .admin-overview-finance strong{font-size:17px!important;overflow-wrap:anywhere}
+ .admin-overview-revenue>div{gap:8px!important}
+ .admin-overview-revenue>div strong{font-size:17px!important}
+ .admin-stock-manager .admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .admin-stock-manager .admin-stat-card{padding:11px!important}
+ .admin-stock-manager .admin-stat-card span{font-size:9px}
+ .admin-stock-manager .admin-stat-card strong{font-size:22px}
+ .admin-stock-manager .form-panel{padding:13px!important}
+ .admin-stock-manager .form-panel>button{width:100%;min-height:48px}
+ .admin-stock-manager .order-card{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .admin-stock-manager .order-card>strong{justify-self:start;font-size:10px}
+}
+@media(max-width:360px){
+ .admin-overview-stats,.admin-stock-manager .admin-stats-grid{grid-template-columns:minmax(0,1fr)!important}
+}
