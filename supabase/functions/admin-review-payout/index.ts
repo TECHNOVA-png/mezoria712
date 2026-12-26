@@ -18,6 +18,16 @@ Deno.serve(withCors(async(req:Request)=>{
   if(action==="mark_paid"&&(reference.length<4||reference.length>120))return json({error:"A payout transaction reference (4–120 characters) is required."},400);
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:payout,error:lookupError}=await admin.from("affiliate_payouts").select("id,status,amount,currency").eq("id",id).maybeSingle();if(lookupError)return json({error:"Payout request could not be loaded."},500);if(!payout)return json({error:"Payout request not found."},404);
+  if(action==="mark_paid"){
+    const {data:reserved,error:reservationError}=await admin.from("affiliate_payout_commissions")
+      .select("commission_id").eq("payout_id",id);
+    if(reservationError)return json({error:"Reserved commission rows could not be verified."},503);
+    if(!reserved?.length)return json({error:"This payout has no auditable commission reservation. Reconcile it before marking paid."},409);
+    const {data:flagged,error:flagError}=await admin.from("affiliate_commissions")
+      .select("id").in("id",reserved.map((row:any)=>row.commission_id)).eq("reversal_required",true).limit(1);
+    if(flagError)return json({error:"Commission reversal status could not be verified."},503);
+    if(flagged?.length)return json({error:"This payout contains a refunded/cancelled commission. Resolve the reversal or reject this payout before recording payment."},409);
+  }
   const allowed=action==="approve"?["requested"]:action==="reject"?["requested","approved"]:["approved"];
   if(!allowed.includes(payout.status))return json({error:"This payout is not in a reviewable state."},409);
   const patch=action==="approve"?{status:"approved",admin_note:note||null}:action==="reject"?{status:"rejected",admin_note:note||null}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:new Date().toISOString()};
