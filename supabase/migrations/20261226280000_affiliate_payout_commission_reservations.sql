@@ -20,6 +20,7 @@ create policy "Partners read own payout commission reservations" on public.affil
   );
 revoke insert, update, delete on public.affiliate_payout_commissions from public, anon, authenticated;
 grant select on public.affiliate_payout_commissions to authenticated;
+grant all on public.affiliate_payout_commissions to service_role;
 
 -- Backfill old payout batches FIFO against the oldest approved commission amounts.
 -- This prevents the new reservation system from paying legacy commissions twice.
