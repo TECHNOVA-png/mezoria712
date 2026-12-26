@@ -266,8 +266,8 @@ function ProductGalleryManager({productId}:{productId:string}){
 }
 
 function parseProductCsv(source:string):Record<string,string>[] {
- const text=source.replace(/^\\uFEFF/,'');const rows:string[][]=[];let row:string[]=[];let cell='';let quoted=false;
- for(let i=0;i<text.length;i++){const char=text[i];if(char==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(char===','&&!quoted){row.push(cell);cell='';}else if((char==='\\n'||char==='\\r')&&!quoted){if(char==='\\r'&&text[i+1]==='\\n')i++;row.push(cell);if(row.some(value=>value.trim()))rows.push(row);row=[];cell='';}else cell+=char;}
+ const text=source.charCodeAt(0)===0xFEFF?source.slice(1):source;const rows:string[][]=[];let row:string[]=[];let cell='';let quoted=false;
+ for(let i=0;i<text.length;i++){const char=text[i];const code=text.charCodeAt(i);if(char==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(char===','&&!quoted){row.push(cell);cell='';}else if((code===10||code===13)&&!quoted){if(code===13&&text.charCodeAt(i+1)===10)i++;row.push(cell);if(row.some(value=>value.trim()))rows.push(row);row=[];cell='';}else cell+=char;}
  row.push(cell);if(row.some(value=>value.trim()))rows.push(row);if(!rows.length)return [];
  const headers=rows[0].map(value=>value.trim().toLowerCase());return rows.slice(1).map(values=>Object.fromEntries(headers.map((header,index)=>[header,String(values[index]??'').trim()])));
 }
