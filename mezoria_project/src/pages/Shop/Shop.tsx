@@ -131,7 +131,7 @@ export default function Shop({ add }: Props) {
           <span>SHOWING {filtered.length} ITEMS</span>
           <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           <select aria-label="Filter by availability" value={availability} onChange={(e) => setAvailability(e.target.value)}><option value="all">All availability</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select>
-          {(search || type !== 'all' || category !== 'all' || availability !== 'all') && <button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); }}>Clear all filters</button>}
+          {(search || type !== 'all' || category !== 'all' || availability !== 'all' || sort !== 'featured') && <button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear all filters</button>}
         </div>
 
         {error && <div className="notice">{error}</div>}
@@ -153,7 +153,7 @@ export default function Shop({ add }: Props) {
                 <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}</strong>{product.product_type === 'physical' ? <Link to={`/product/${product.slug}`} aria-label={`Choose size and colour for ${title}`}>Choose options <ArrowUpRight size={14}/></Link> : <button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button>}</div>
               </div>
             </article>;
-          })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
+          })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
       </section>
     </div>
   );
