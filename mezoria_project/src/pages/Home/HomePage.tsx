@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, MoveUpRight, Sparkles } from 'lucide-react';
 
 type Props = { heroImage: string };
@@ -24,13 +24,19 @@ function TopographicMark() {
 }
 
 export default function HomePage({ heroImage }: Props) {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const heroArtY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, -34]);
+  const heroArtScale = useTransform(scrollYProgress, [0, 1], reduceMotion ? [1, 1] : [1, 0.96]);
+  const heroArtRotateX = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 3]);
   const [activeLook, setActiveLook] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const look = looks[activeLook];
 
   return (
     <div className="home-editorial">
-      <section className="norden-hero">
+      <section className="norden-hero" ref={heroRef}>
         <TopographicMark/>
         <div className="hero-kicker"><span>AN INDEPENDENT CREATIVE ECOSYSTEM</span><span>EST. 2026 · ONLINE WORLDWIDE</span></div>
         <div className="norden-hero-grid">
@@ -41,16 +47,34 @@ export default function HomePage({ heroImage }: Props) {
             <div className="norden-actions"><Link to="/shop" className="button-burgundy">Explore MÉZORIA <ArrowUpRight size={16}/></Link><Link to="/academy" className="text-arrow-link">Discover the Academy <ArrowRight size={15}/></Link></div>
             <div className="hero-index"><span>01 / 04</span><span>LEARN · CREATE · GROW</span></div>
           </div>
-          <div className="norden-art">
+          <motion.div className="norden-art" style={{ y: heroArtY, scale: heroArtScale, rotateX: heroArtRotateX }}>
             <div className="hero-image-frame"><img src={heroImage} alt="MÉZORIA signature hoodie collection" /></div>
             <div className="hero-image-caption"><span>THE MÉZORIA EDIT</span><span>DESIGNED FOR YOUR EVERYDAY ↗</span></div>
             <div className="hero-seal"><span>MAKE</span><b>ROOM</b><span>FOR MORE</span></div>
-          </div>
+          </motion.div>
         </div>
         <div className="hero-bottomline"><span>THOUGHTFULLY MADE. OPEN TO THE WORLD.</span><a href="#virtualfit">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
       </section>
 
-      <section className="manifesto-strip"><span>01 — THE MÉZORIA WORLD</span><p>Good ideas deserve <em>room to grow.</em></p><span>LEARN · CREATE · GROW</span></section>
+      <section className="hanger-showcase" aria-labelledby="hanger-showcase-title">
+        <div className="hanger-showcase-top"><span>THE MÉZORIA HOODIE EDIT · 01—03</span><Link to="/shop?type=physical">VIEW THE COLLECTION <ArrowUpRight size={14}/></Link></div>
+        <div className="hanger-showcase-heading"><p>THE PIECES WE KEEP COMING BACK TO</p><h2 id="hanger-showcase-title">A little room for<br/><em>your kind of style.</em></h2></div>
+        <div className="hanger-rail" role="group" aria-label="Choose a hoodie from the collection">
+          <span className="hanger-rail-line" aria-hidden="true"/>
+          {looks.map((item, i) => <button key={item.name} type="button" className={activeLook === i ? 'hanger-piece is-active' : 'hanger-piece'} aria-pressed={activeLook === i} onClick={() => setActiveLook(i)}>
+            <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
+            <img src={item.image} alt={item.name.toLowerCase()} loading="lazy"/>
+            <span className="hanger-piece-index">0{i + 1}</span>
+          </button>)}
+        </div>
+        <div className="hanger-selection" aria-live="polite">
+          <div><span>NOW IN FOCUS · 0{activeLook + 1}</span><h3>{look.name}</h3><p>{look.note}</p></div>
+          <Link to="/shop?type=physical" className="hanger-shop-link">DISCOVER THIS EDIT <ArrowUpRight size={15}/></Link>
+        </div>
+        <p className="hanger-showcase-foot">PHYSICAL HOODIE ORDERS · PAKISTAN ONLY</p>
+      </section>
+
+      <motion.section className="manifesto-strip" initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.65 }} transition={{ duration: 0.55, ease: "easeOut" }}><span>01 — THE MÉZORIA WORLD</span><p>Good ideas deserve <em>room to grow.</em></p><span>LEARN · CREATE · GROW</span></motion.section>
 
       <section className="virtualfit-section" id="virtualfit">
         <div className="section-intro"><span className="section-eyebrow">02 / VIRTUALFIT STUDIO</span><h2>Find your fit.<br/><em>Find your feeling.</em></h2><p>A closer look at the MÉZORIA hoodie edit. Switch between curated looks and discover the details that make each piece yours.</p></div>
@@ -70,7 +94,7 @@ export default function HomePage({ heroImage }: Props) {
         <p className="virtualfit-disclaimer">VirtualFit is a curated style preview. It does not currently generate a live body-accurate try-on.</p>
       </section>
 
-      <section className="home-pillars">
+      <motion.section className="home-pillars" initial={reduceMotion ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.18 }} transition={{ duration: 0.6, ease: "easeOut" }}>
         <div className="pillars-heading"><span className="section-eyebrow">03 / EXPLORE THE ECOSYSTEM</span><h2>Different paths.<br/><em>One place to begin.</em></h2></div>
         <div className="pillar-list">
           <Link to="/shop" className="pillar-row"><span>01</span><div><h3>The Shop</h3><p>Digital essentials and signature pieces.</p></div><MoveUpRight size={21}/></Link>
@@ -78,14 +102,14 @@ export default function HomePage({ heroImage }: Props) {
           <Link to="/services" className="pillar-row"><span>03</span><div><h3>Creative Services</h3><p>Thoughtful digital work for growing ideas.</p></div><MoveUpRight size={21}/></Link>
           <Link to="/affiliate" className="pillar-row"><span>04</span><div><h3>Affiliate Programme</h3><p>Share what you love and earn on eligible referrals.</p></div><MoveUpRight size={21}/></Link>
         </div>
-      </section>
+      </motion.section>
 
       <section className="faq-section">
         <div className="faq-heading"><span className="section-eyebrow">04 / GOOD TO KNOW</span><h2>A few things,<br/><em>answered.</em></h2><p>Everything you need to know before you explore.</p><Link to="/contact" className="text-arrow-link">Still have a question? Contact us <ArrowUpRight size={15}/></Link></div>
         <div className="faq-list">{questions.map((item, i) => <div className={openFaq === i ? 'faq-item is-open' : 'faq-item'} key={item.q}><button type="button" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? null : i)}><span className="faq-number">0{i + 1}</span><span>{item.q}</span><span className="faq-toggle">{openFaq === i ? '−' : '+'}</span></button><AnimatePresence initial={false}>{openFaq === i && <motion.div className="faq-answer" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .25 }}><p>{item.a}</p></motion.div>}</AnimatePresence></div>)}</div>
       </section>
 
-      <section className="home-final-cta"><span className="section-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>Start with an idea.<br/><em>See where it takes you.</em></h2><Link to="/shop" className="button-cream">Explore MÉZORIA <ArrowUpRight size={16}/></Link><span className="cta-side-note">A GLOBAL COMMUNITY<br/>OF LEARNERS & CREATORS</span></section>
+      <motion.section className="home-final-cta" initial={reduceMotion ? false : { opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }} transition={{ duration: 0.6, ease: "easeOut" }}><span className="section-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>Start with an idea.<br/><em>See where it takes you.</em></h2><Link to="/shop" className="button-cream">Explore MÉZORIA <ArrowUpRight size={16}/></Link><span className="cta-side-note">A GLOBAL COMMUNITY<br/>OF LEARNERS & CREATORS</span></motion.section>
     </div>
   );
 }

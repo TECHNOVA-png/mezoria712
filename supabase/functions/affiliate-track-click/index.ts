@@ -1,0 +1,93 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors.ts";
+
+const cors = {
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
+const clean = (value: unknown, max: number): string | null => {
+  if (typeof value !== "string") return null;
+  const result = value.trim().slice(0, max);
+  return result || null;
+};
+
+Deno.serve(withCors(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    return json({ error: "Content-Type must be application/json." }, 415);
+  }
+
+  try {
+    // Enforce the limit on the actual body, not only the optional Content-Length header.
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) return json({ error: "Tracking request is too large." }, 413);
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return json({ error: "Affiliate tracking is not configured." }, 503);
+
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "A JSON object is required." }, 400);
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "A valid JSON object is required." }, 400);
+    }
+    const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim() : "";
+    if (referralCode.length < 3 || referralCode.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(referralCode)) {
+      return json({ error: "A valid referral code is required." }, 400);
+    }
+
+    const admin = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: partner, error: partnerError } = await admin
+      .from("affiliates")
+      .select("id")
+      .eq("referral_code", referralCode)
+      .eq("status", "approved")
+      .maybeSingle();
+
+    if (partnerError) {
+      console.error("Affiliate lookup failed:", partnerError.message);
+      return json({ error: "Referral tracking is temporarily unavailable." }, 500);
+    }
+    // Unknown, pending and rejected codes are deliberately not attributed.
+    if (!partner) return json({ tracked: false });
+
+    const requestedPath = clean(body.landing_path, 500) || "/";
+    const landingPath = requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !/[\u0000-\u001f]/.test(requestedPath) ? requestedPath : "/";
+    const utmSource = clean(body.utm_source, 120);
+    const utmCampaign = clean(body.utm_campaign, 160);
+    const campaignCode = (clean(body.campaign_code, 32) || "").toUpperCase();
+    let campaignId: string | null = null;
+    if (campaignCode) {
+      if (!/^[A-Z0-9_-]{3,32}$/.test(campaignCode)) return json({ error: "Campaign code is invalid." }, 400);
+      const { data: campaign, error: campaignError } = await admin.from("affiliate_campaigns")
+        .select("id").eq("campaign_code", campaignCode).eq("status", "active")
+        .lte("starts_at", new Date().toISOString()).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).maybeSingle();
+      if (campaignError) return json({ error: "Campaign could not be verified." }, 503);
+      campaignId = campaign?.id || null;
+    }
+    const { error: insertError } = await admin.from("affiliate_clicks").insert({
+      affiliate_id: partner.id,
+      campaign_id: campaignId,
+      landing_path: landingPath.startsWith("/") ? landingPath : "/",
+      utm_source: utmSource,
+      utm_campaign: utmCampaign,
+    });
+
+    if (insertError) {
+      console.error("Affiliate click insert failed:", insertError.message);
+      return json({ error: "Referral click could not be recorded." }, 500);
+    }
+    return json({ tracked: true });
+  } catch (error) {
+    console.error("Affiliate tracking request failed:", error);
+    return json({ error: "Invalid affiliate tracking request." }, 400);
+  }
+}));

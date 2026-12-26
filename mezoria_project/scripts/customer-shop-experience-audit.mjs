@@ -1,0 +1,90 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = process.cwd();
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const shop = read('src/pages/Shop/Shop.tsx');
+const detail = read('src/pages/Product/ProductDetails.tsx');
+const service = read('src/services/productService.ts');
+const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
+const app = read('src/App.tsx');
+const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
+const cartMigration = read('../supabase/migrations/20261226120000_customer_cart_sync.sql');
+const activityMigration = read('../supabase/migrations/20261226110000_admin_activity_log.sql');
+const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
+const activityHelper = read('src/lib/adminActivity.ts');
+const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
+const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
+
+const checks = [
+  ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
+  ['shop catalogue loads bestseller, new and product label merchandising fields', /is_bestseller,is_new,label/.test(service)],
+  ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
+  ['physical and digital filters', /physical.*Hoodies/.test(shop) && /digital.*Digital/.test(shop)],
+  ['category filter', /category_id === category/.test(shop)],
+  ['in-stock and sold-out filters', /Filter by availability/.test(shop) && /availability === 'in-stock'/.test(shop) && /availability === 'all'/.test(shop)],
+  ['shop search, filters and sort are shareable URL state', /useSearchParams\(\)/.test(shop) && /setParams\(next, \{ replace: true \}\)/.test(shop) && /params\.get\('q'\)/.test(shop)],
+  ['shop restores filter values when URL navigation changes', /Restore control values/.test(shop) && /\[params\]/.test(shop)],
+  ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
+  ['mixed-currency price sorting converts USD into PKR using the configured store rate', /exchangeRate/.test(shop) && /usd_to_pkr_rate/.test(shop) && /value \* exchangeRate/.test(shop) && /comparablePrice\(a\) - comparablePrice\(b\)/.test(shop) && /comparablePrice\(b\) - comparablePrice\(a\)/.test(shop)],
+  ['empty search recovery and full filter/sort reset', /Clear filters/.test(shop) && /setSort\('featured'\)/.test(shop) && /sort !== 'featured'/.test(shop)],
+  ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
+  ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
+  ['physical and digital image placeholders are labelled correctly', read('src/components/products/ProductMedia.tsx').includes("productType === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'") && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
+  ['broken product image URLs fall back to branded placeholders', /function ProductMedia/.test(read('src/components/products/ProductMedia.tsx')) && read('src/components/products/ProductMedia.tsx').includes('onError={() => setFailed(true)}') && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
+  ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
+  ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
+  ['wishlist recovers from malformed saved storage', /Array\.isArray\(stored\)/.test(detail) && /filter\(\(id\): id is string => typeof id === 'string'\)/.test(detail)],
+  ['signed-in customer favourites sync to a private owner-scoped table', /user_product_favorites/.test(detail) && /upsert\(saved\.map/.test(detail) && /user_product_favorites_owner_select/.test(favoritesMigration) && /user_product_favorites_owner_insert/.test(favoritesMigration) && /user_product_favorites_owner_delete/.test(favoritesMigration) && /enable row level security/.test(favoritesMigration)],
+  ['customer wishlist route lists, adds and removes saved products', /export function WishlistPage/.test(detail) && /WishlistPage/.test(app) && /path="\/wishlist"/.test(app) && /wishlist-card-actions/.test(detail)],
+  ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
+  ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
+  ['sold-out variant cannot be added', /!selectedVariant/.test(detail) && /disabled=\{outOfStock/.test(detail)],
+  ['live variant availability updates', /product-variants-live-/.test(detail)],
+  ['related products', /related-products-editorial/.test(detail)],
+  ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
+  ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
+  ['cart hydration ignores malformed local storage entries', /Array\.isArray\(stored\)/.test(app) && /typeof item\.id===\x27string\x27/.test(app)],
+  ['cart state synchronises across open browser tabs', /function readStoredCart\(\)/.test(app) && /window\.addEventListener\('storage',syncCart\)/.test(app) && /event\.key!==\x27mezoria_cart\x27/.test(app) && /window\.removeEventListener\('storage',syncCart\)/.test(app)],
+  ['signed-in cart hydrates from a private account-owned cloud cart and merges local guest items', /customer_carts/.test(app) && /supabase\.auth\.getUser\(\)/.test(app) && /setItems\(local=>/.test(app) && /cartLineKey\(item\)/.test(app)],
+  ['account cart hydration ignores stale auth responses and clears previous account items on sign-out', /authRevision/.test(app) && /revision!==authRevision/.test(app) && /lastOwnerRef\.current\|\|hasSavedOwner\)setItems\(\[\]\)/.test(app)],
+  ['guest cart quantities merge with account cart quantities while same-account cache avoids duplicate replay', /sameAccountCache\?Math\.max\(current,incoming\):Math\.min\(20,current\+incoming\)/.test(app)],
+  ['local cart records its account owner and clears that marker on sign-out', /mezoria_cart_owner/.test(app) && /setItem\('mezoria_cart_owner',userId\)/.test(app) && /removeItem\('mezoria_cart_owner'\)/.test(app)],
+  ['switching signed-in accounts does not merge the previous account cart', /lastOwnerRef\.current!==userId/.test(app) && /storedOwner&&storedOwner!==userId/.test(app) && /setItems\(\[\]\)/.test(app)],
+  ['account cart writes are debounced, user-scoped and bounded to 100 lines', /from\('customer_carts'\)\.upsert/.test(app) && /onConflict:'user_id'/.test(app) && /old\.length>=100/.test(app) && /window\.setTimeout/.test(app)],
+  ['cloud cart rows are private, owner-scoped and bounded at database level', /primary key references auth\.users\(id\)/.test(cartMigration) && /jsonb_array_length\(items\) <= 100/.test(cartMigration) && /enable row level security/.test(cartMigration) && /auth\.uid\(\) = user_id/.test(cartMigration) && /revoke all on table public\.customer_carts from anon/.test(cartMigration)],
+  ['active signed-in devices receive user-filtered cart changes through Supabase Realtime', /customer-cart-live-/.test(app) && /postgres_changes/.test(app) && /filter:'user_id=eq.'\+ownerId/.test(app) && /client\.removeChannel\(channel\)/.test(app)],
+  ['cart migration adds the private table to the Realtime publication when available', /alter publication supabase_realtime add table public\.customer_carts/.test(cartMigration) && /pg_publication_tables/.test(cartMigration)],
+  ['cart snapshot remains display-only; checkout validates authoritative prices and stock on the server', /admin\.from\("products"\)\.select/.test(read('../supabase/functions/create-order/index.ts')) && /admin\.rpc\("create_order_atomic"/.test(read('../supabase/functions/create-order/index.ts'))],
+  ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
+  ['checkout shows separate digital and hoodie subtotals', /physicalSubtotal/.test(app) && /digitalSubtotal/.test(app) && /Digital products subtotal/.test(app) && /Hoodies subtotal/.test(app)],
+  ['checkout preview rounds converted unit prices to server currency precision', /Math\.round\(value\*100\)\/100/.test(app)],
+  ['checkout idempotency and stock validation request', /checkout_request_id/.test(app) && /crypto.randomUUID/.test(app) && /variant_id/.test(app)],
+  ['COD is restricted to physical products', /items.every\(p=>p.product_type==='physical'\)/.test(app) && /\['cod','Cash on delivery'\]/.test(app)],
+  ['empty checkout recovery', /Your cart is empty/.test(app) && /Explore the shop/.test(app)],
+  ['first-party admin product manager is mounted', /function ProductManager/.test(app) && /admin-products/.test(app) && /ProductManager/.test(app)],
+  ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
+  ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
+  ['admin product editor rejects sale prices at or above regular price', /salePrice!==''&&\(!Number\.isFinite\(Number\(salePrice\)\)\|\|Number\(salePrice\)<0\|\|Number\(salePrice\)>=Number\(price\)\)/.test(app)],
+  ['physical products can publish without a digital download file', /status==='published'&&productType==='digital'&&!file&&!existingObjectPath/.test(app)],
+  ['private download assets are attached only to digital products', /download_object_path:productType==='digital'\?objectPath:null/.test(app)],
+  ['admin product cover upload validates image type and size', /coverFile/.test(app) && /product-images/.test(app) && /8 MB or smaller/.test(app)],
+  ['admin gallery upload validates image type, size and cleans failed uploads', /galleryFiles/.test(app) && /product_images/.test(app) && /pendingGalleryPaths/.test(app) && /up to four additional gallery images/.test(app)],
+  ['admin product gallery supports reorder, per-image alt text and removal', /function ProductGalleryManager/.test(app) && /Move up/.test(app) && /Move down/.test(app) && /Save alt text/.test(app) && /Remove this gallery image/.test(app)],
+  ['admin product catalogue exports escaped UTF-8 CSV', /function exportProductsCsv/.test(app) && /replace\(\/\"\/g,'\"\"'\)/.test(app) && /text\/csv;charset=utf-8/.test(app) && /mezoria-products-export\.csv/.test(app)],
+  ['admin CSV import parses quoted rows and validates new draft products', /function parseProductCsv/.test(app) && /quoted&&text\[i\+1\]==='\"'/.test(app) && /duplicate product slug/.test(app) && /status:'draft'/.test(app) && /Import \{csvPreview.length\} draft/.test(app)],
+  ['admin product editor and CSV import allow only server-supported USD and PKR currencies', /\['USD','PKR'\]\.includes\(currencyCode\)/.test(app) && !/option>GBP<\/option>/.test(app)],
+  ['admin product, inventory, payment, refund, order fulfilment and shipping changes write persistent audit events', /recordAdminActivity/.test(app) && /recordAdminActivity/.test(inventoryManager) && /recordAdminActivity/.test(paymentReview) && /recordAdminActivity/.test(refundAdmin) && /entityType:'order'/.test(app) && /Advanced order fulfilment status/.test(app) && /Updated order tracking number/.test(app) && /entityType:'payment'/.test(app) && /admin_activity_log/.test(activityHelper) && /admin_activity_log/.test(adminFeed)],
+  ['admin activity log is append-only and restricted to verified administrators', /enable row level security/.test(activityMigration) && /private\.is_admin\(\)/.test(activityMigration) && /actor_user_id = auth\.uid\(\)/.test(activityMigration) && /revoke all on table public\.admin_activity_log from anon/.test(activityMigration) && !/grant update|grant delete/.test(activityMigration)],
+  ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
+];
+
+let failed = 0;
+for (const [label, ok] of checks) {
+  if (ok) console.log('PASS', label);
+  else { failed++; console.error('FAIL', label); }
+}
+console.log(`Customer shop audit: ${checks.length - failed}/${checks.length} passed.`);
+assert.equal(failed, 0, 'Customer shop experience contract has regressions.');

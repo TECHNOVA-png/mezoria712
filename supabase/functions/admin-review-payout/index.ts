@@ -1,0 +1,28 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors.ts";
+const headers={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
+Deno.serve(withCors(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers});
+ if(req.method!=="POST")return json({error:"Method not allowed."},405);
+ try{
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return json({error:"Authentication required."},401);
+  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!anon||!service)return json({error:"Payout review is not configured."},503);
+  const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{autoRefreshToken:false,persistSession:false}});
+  const {data:auth,error:authError}=await userClient.auth.getUser(token);if(authError||!auth.user)return json({error:"Session is invalid or expired."},401);
+  const {data:role,error:roleError}=await userClient.from("user_roles").select("role").eq("user_id",auth.user.id).maybeSingle();if(roleError)return json({error:"Administrator permissions could not be checked."},500);if(role?.role!=="admin")return json({error:"Administrator access required."},403);
+  const raw=await req.text();if(new TextEncoder().encode(raw).byteLength>4096)return json({error:"Request is too large."},413);
+  let body:Record<string,unknown>;try{const p=JSON.parse(raw);if(!p||typeof p!=="object"||Array.isArray(p))throw new Error();body=p;}catch{return json({error:"A valid JSON object is required."},400);}
+  const id=body.payout_id,action=body.action,reference=typeof body.payout_reference==="string"?body.payout_reference.trim():"",note=typeof body.admin_note==="string"?body.admin_note.trim().slice(0,1000):"";
+  if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["approve","reject","mark_paid"].includes(String(action)))return json({error:"Valid payout_id and action are required."},400);
+  if(action==="mark_paid"&&(reference.length<4||reference.length>120))return json({error:"A payout transaction reference (4–120 characters) is required."},400);
+  const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
+  const {data:payout,error:lookupError}=await admin.from("affiliate_payouts").select("id,status,amount,currency").eq("id",id).maybeSingle();if(lookupError)return json({error:"Payout request could not be loaded."},500);if(!payout)return json({error:"Payout request not found."},404);
+  const allowed=action==="approve"?["requested"]:action==="reject"?["requested","approved"]:["approved"];
+  if(!allowed.includes(payout.status))return json({error:"This payout is not in a reviewable state."},409);
+  const patch=action==="approve"?{status:"approved",admin_note:note||null}:action==="reject"?{status:"rejected",admin_note:note||null}:{status:"paid",payout_reference:reference,admin_note:note||null,paid_at:new Date().toISOString()};
+  const {data:updated,error:updateError}=await admin.from("affiliate_payouts").update(patch).eq("id",id).eq("status",payout.status).select("id,status,amount,currency,payout_reference,paid_at,admin_note").maybeSingle();
+  if(updateError)return json({error:"Payout status could not be updated."},500);if(!updated)return json({error:"Payout was updated by another administrator. Refresh and retry."},409);
+  return json({success:true,payout:updated,message:action==="mark_paid"?"Payout recorded as paid. No transfer was initiated by MÉZORIA.":"Payout request "+(action==="approve"?"approved":"rejected")+". No money was transferred."});
+ }catch(error){console.error("Affiliate payout review failed:",error);return json({error:"Payout review could not be completed."},500);}
+}));

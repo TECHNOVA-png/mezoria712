@@ -1,0 +1,261 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const migrationFiles = readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((name) => name.endsWith('.sql'));
+const malformedMigrationFiles = migrationFiles.filter((name) => {
+  const sql = readFileSync(new URL('../../supabase/migrations/' + name, import.meta.url), 'utf8');
+  if (/^as \$$|^\$;$/m.test(sql)) return true;
+  const delimiters = sql.match(/\$[A-Za-z_0-9]*\$/g) || [];
+  const counts = new Map();
+  for (const delimiter of delimiters) counts.set(delimiter, (counts.get(delimiter) || 0) + 1);
+  return [...counts.values()].some((count) => count % 2 !== 0);
+});
+
+const app = read('src/App.tsx');
+const shell = read('src/components/layout/SiteShell.tsx');
+const authStart = app.indexOf('function AuthPage(');
+const authEnd = app.indexOf('\nfunction Cart(', authStart);
+const auth = app.slice(authStart, authEnd);
+const adminStart = app.indexOf('function Admin(){');
+const adminEnd = app.indexOf('\nfunction AppInner', adminStart);
+const admin = app.slice(adminStart, adminEnd > adminStart ? adminEnd : undefined);
+const dashboardStart = app.indexOf('function Dashboard(');
+const dashboardEnd = app.indexOf('\nfunction Admin(', dashboardStart);
+const dashboard = app.slice(dashboardStart, dashboardEnd > dashboardStart ? dashboardEnd : undefined);
+const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const affiliateAdmin = read('src/pages/Admin/AffiliateAdmin.tsx');
+const codReconciliation = read('src/pages/Admin/CodReconciliation.tsx');
+const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
+const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
+const shop = read('src/pages/Shop/Shop.tsx');
+const productDetails = read('src/pages/Product/ProductDetails.tsx');
+const productService = read('src/services/productService.ts');
+const productTypes = read('src/types/index.ts');
+const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
+const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
+const adminFulfilment = read('../supabase/functions/admin-update-fulfilment-status/index.ts');
+const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
+const createOrderFunction = read('../supabase/functions/create-order/index.ts');
+const atomicCheckoutMigration = read('../supabase/migrations/20261224220000_atomic_checkout_inventory_reservation.sql');
+const atomicMigrationHasBalancedDollarQuotes = (atomicCheckoutMigration.match(/\$\$/g) || []).length > 0 && (atomicCheckoutMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^as \$$/m.test(atomicCheckoutMigration) && !/^\$;$/m.test(atomicCheckoutMigration);
+const hoodieVariantMigration = read('../supabase/migrations/20261224230000_hoodie_product_variants.sql');
+const variantHistoryMigration = read('../supabase/migrations/20261224250000_preserve_variant_inventory_history.sql');
+const completedVariantHistoryMigration = read('../supabase/migrations/20261224260000_preserve_completed_variant_order_history.sql');
+const contactEnquiryMigration = read('../supabase/migrations/20261223150000_customer_service_enquiry_tracking.sql');
+const checkoutStart = app.indexOf('function Checkout(');
+const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
+const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
+
+const checks = [
+  ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
+  ['Registration route renders the registration form', /<Route path="\/register" element={<AuthPage mode="register"\/>}/.test(app)],
+  ['Password recovery route renders the reset form', /<Route path="\/forgot-password" element={<AuthPage mode="forgot"\/>}/.test(app)],
+  ['Customer dashboard has an authenticated session check', /if\(!user\)/.test(dashboard) && /Sign in to view your account/.test(dashboard)],
+  ['Customer dashboard only loads personal data for an authenticated user', /if\(!supabase\|\|!user\)return/.test(dashboard) && /\.eq\('user_id',user\.id\)/.test(dashboard)],
+  ['Admin page waits for auth restoration before role lookup', /if\(loading\)return/.test(admin)],
+  ['Admin page denies unauthenticated access', /if\(!user\).*administrator account/.test(admin)],
+  ['Admin page verifies the role from user_roles', /from\('user_roles'\)\.select\('role'\)\.eq\('user_id',user\.id\)/.test(admin)],
+  ['Admin data is loaded only after the admin role is confirmed', /if\(data\?\.role==='admin'\)supabase/.test(admin)],
+  ['Admin orders listener is installed only for a verified admin', /if\(!supabase\|\|!user\|\|!ok\)return/.test(admin)],
+  ['Auth forms expose email autocomplete and native validation', /type="email" autoComplete="email" required/.test(auth)],
+  ['Password input has minimum length and suitable autocomplete', /minLength=\{8\} required/.test(auth) && /current-password/.test(auth)],
+  ['Auth submit button prevents duplicate submissions', /disabled=\{busy\}/.test(auth)],
+  ['Registration confirmation copy is present', /Check your email to confirm your account/.test(auth)],
+  ['Password reset response avoids account enumeration', /If this email is registered/.test(auth)],
+  ['Desktop and mobile navigation have accessible names', /aria-label="Main navigation"/.test(shell) && /aria-label="Mobile navigation"/.test(shell)],
+  ['Closed mobile drawer is inert', /aria-hidden=\{!open\} inert=\{!open\}/.test(shell)],
+  ['Contact form requires a valid email address', /type="email" maxLength=\{254\}/.test(app) && /Email address<input required/.test(app)],
+  ['Contact form enforces a minimum message length and maximum payload', /minLength=\{10\} maxLength=\{5000\}/.test(app)],
+  ['Contact form disables submission while a request is pending', /disabled=\{busy\}/.test(app) && /Sending…/.test(app)],
+  ['Cart persistence handles blocked browser storage', /try\{window\.localStorage\.setItem\('mezoria_cart'/.test(app) && /catch\(error\)\{console\.warn/.test(app)],
+  ['Cart restore handles invalid local storage JSON', /try\{const stored=JSON\.parse\(window\.localStorage\.getItem\('mezoria_cart'/.test(app) && /catch\{return \[\]\}/.test(app)],
+];
+
+checks.push(
+  ['Inventory page reports missing Supabase configuration', inventory.includes('Supabase is not configured.')],
+  ['Inventory loader catches failures and clears loading state', inventory.includes('catch (cause)') && inventory.includes('finally {') && inventory.includes('setBusy(false)')],
+  ['Inventory refresh preserves a still-eligible product selection and selects a valid fallback otherwise', inventory.includes('setProduct((current) => eligibleProducts.some((item) => item.id === current) ? current : eligibleProducts[0]?.id || \'\')')],
+  ['Inventory updates reject missing product selection and invalid quantities', inventory.includes('if (!product)') && inventory.includes('Number.isSafeInteger(amount)')],
+  ['Inventory update prevents duplicate submissions and surfaces RPC errors', inventory.includes('if (!supabase || busy) return;') && inventory.includes('if (movementError) throw movementError;')],
+  ['Inventory form has an explicit empty-stock state', inventory.includes('No tracked physical products available') && inventory.includes('!products.length')],
+);
+
+checks.push(
+  ['Affiliate admin loader handles rejected queries and always exits loading state', affiliateAdmin.includes('catch(cause)') && affiliateAdmin.includes('finally{setPartnersLoading(false);}')],
+  ['Affiliate analytics failures are isolated per partner', affiliateAdmin.includes('const partnerHasError=!!(clicks.error||conversions.error||commissions.error)') && affiliateAdmin.includes('setMetricsErrors(nextErrors)')],
+  ['Affiliate payout loader reports errors instead of leaving stale loading UI', affiliateAdmin.includes('Payout requests could not be loaded')],
+  ['Affiliate payout actions validate paid references and prevent concurrent actions', affiliateAdmin.includes('reference.length<4') && affiliateAdmin.includes('if(!supabase||busy)return;')],
+  ['Affiliate review actions always release the busy state after failures', (affiliateAdmin.match(/finally\{setBusy\(''\);\}/g)||[]).length >= 4],
+  ['Affiliate commission rates are validated within the supported percentage range', affiliateAdmin.includes('value<0||value>100')],
+);
+
+checks.push(
+  ['COD reconciliation reports missing database configuration and query failures', codReconciliation.includes('Database connection is not configured.') && codReconciliation.includes('COD orders could not be loaded')],
+  ['COD reconciliation has explicit loading and empty states', codReconciliation.includes('Loading cash-on-delivery orders…') && codReconciliation.includes('No COD orders found.')],
+  ['COD cash collection requires a courier reference and explicit confirmation', codReconciliation.includes('reference.length < 4') && codReconciliation.includes('window.confirm(')],
+  ['COD collection is available only after delivery and while unpaid', codReconciliation.includes("row.fulfilment_status === 'delivered'") && codReconciliation.includes("row.status !== 'paid'")],
+  ['COD collection handles failures and always clears the busy state', codReconciliation.includes('finally {') && codReconciliation.includes("setBusy('')")],
+);
+
+checks.push(
+  ['Affiliate payout requests block duplicate clicks and always clear pending state', affiliatePage.includes('if(!client||!application||payoutBusy)return') && affiliatePage.includes('finally{setPayoutBusy(false);}'),],
+  ['Affiliate payout request errors are surfaced to the partner', affiliatePage.includes('Payout request failed. Please try again.')],
+  ['Affiliate payout history is refreshed with an explicit error path after submission', affiliatePage.includes('refreshError') && affiliatePage.includes('payout request was submitted')],
+);
+
+checks.push(
+  ['Admin overview analytics fail visibly rather than replacing failed counts with zeros', adminOverview.includes('if (failed?.error) throw failed.error;') && adminOverview.includes('Business overview could not be refreshed')],
+  ['Admin overview refresh always clears its loading state', adminOverview.includes('finally {') && adminOverview.includes('setBusy(false);')],
+  ['Admin overview preserves currency-separated paid revenue totals', adminOverview.includes('revenueByCurrency[currency]') && adminOverview.includes("const currency = o.currency || 'PKR'")],
+);
+
+checks.push(
+  ['COD checkout confirms the order without requesting advance payment proof', checkout.includes("orderMethod==='cod'") && checkout.includes('No advance payment or payment screenshot is required')],
+  ['COD checkout clears the cart after successful order creation', checkout.includes("if((json.payment_method||method)==='cod')") && checkout.includes('clear();setFile(null);setReference(\'\')')],
+  ['COD orders show a tracking link and bypass manual payment-proof submission', checkout.includes('to="/orders"') && checkout.includes("orderMethod==='cod'") && checkout.includes('if(busy||orderMethod===\'cod\')return')],
+  ['Checkout prevents duplicate order creation and duplicate proof submissions', checkout.includes('if(busy||order)return') && checkout.includes('if(busy||orderMethod===\'cod\')return')],
+  ['Payment proof upload is removed when submission never starts', checkout.includes('uploadedPath&&!requestStarted') && checkout.includes(".remove([uploadedPath])" )],
+  ['Uncertain payment proof submissions retain the private file for reconciliation', checkout.includes('uploadedPath&&requestStarted') && checkout.includes('retaining the private upload')],
+  ['Published product catalogue fetches stock availability fields', productService.includes('track_inventory,stock_quantity,low_stock_threshold')],
+  ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
+  ['Shop marks tracked physical products sold out using variant stock totals when variant definitions exist', productService.includes('has_variant_definitions:true,variant_stock_available:') && shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)') && shop.includes('SOLD OUT')],
+  ['Shop disables add-to-cart for sold-out tracked physical products while leaving digital products on their normal purchase path', shop.includes('const outOfStock = isPhysical && product.track_inventory === true && availableStock < 1;') && shop.includes('disabled={outOfStock}') && shop.includes("product.product_type === 'physical' ? <Link")],
+  ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour')],
+  ['Product detail page blocks sold-out hoodie variants and requires a valid selection before add-to-cart', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock || (hasVariants && !selectedVariant)}')],
+);
+
+checks.push(
+  ['Customer order history identifies COD as pay-on-delivery', customerOrders.includes("?'Cash on delivery':active.payment_provider") && customerOrders.includes('Pay the courier in cash when your parcel arrives')],
+  ['Customer delivery progress renders all five fulfilment stages with accessible step semantics', customerOrders.includes('aria-label="Order delivery progress"') && customerOrders.includes("aria-current={index===current?'step':undefined}") && customerOrders.includes("fulfilmentSteps=['unfulfilled','processing','packed','shipped','delivered']")],
+  ['Customer delivery timeline displays server-recorded shipped and delivered timestamps', customerOrders.includes('fulfilmentTime(active,step)') && customerOrders.includes('order.shipped_at') && customerOrders.includes('order.delivered_at')],
+  ['Customer delivery timeline provides a separate terminal state for cancelled and returned orders', customerOrders.includes("['cancelled','returned','return_requested'].includes(active.fulfilment_status||'')")],
+  ['Customer COD orders never display an advance payment-proof form', customerOrders.includes("active.payment_provider?.toLowerCase()!=='cod'") && customerOrders.includes("p.provider?.toLowerCase()==='cod'")],
+  ['Admin can advance COD fulfilment while payment remains pending', app.includes("o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod'") && app.includes('valid COD orders can enter fulfilment')],
+  ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
+  ['COD fulfilment updates use the secure endpoint and server compare-and-set guard', app.includes("functions.invoke('admin-update-fulfilment-status'") && adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)')],
+);
+
+checks.push(
+  ['COD server review rejects cash collection before delivery', adminOrderReview.includes('fulfilment_status !== "delivered"') && adminOrderReview.includes('payment can only be reconciled after the order is marked delivered.')],
+  ['COD checkout backend limits orders to physical-only Pakistan orders', createOrderFunction.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
+  ['Store order backend validates and reserves tracked stock atomically', atomicCheckoutMigration.includes('v_product.stock_quantity < v_quantity') && createOrderFunction.includes('admin.rpc("create_order_atomic"')],
+);
+
+checks.push(
+  ['Product catalogue sorts featured items using merchandising flags', shop.includes("if (sort === 'featured') list.sort") && shop.includes('is_bestseller') && shop.includes('is_new')],
+  ['Newest product sort uses the actual creation timestamp', shop.includes("if (sort === 'newest') list.sort") && shop.includes("Date.parse(b.created_at || '')")],
+  ['Published product query selects creation timestamps', productService.includes('low_stock_threshold,created_at')],
+);
+
+checks.push(
+  ['Secure fulfilment endpoint records shipped and delivered timestamps server-side', adminFulfilment.includes('patch.shipped_at = now') && adminFulfilment.includes('patch.delivered_at = now')],
+  ['Secure fulfilment endpoint rejects stale concurrent order changes with compare-and-set guards', adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)') && adminFulfilment.includes('.eq("fulfilment_status", order.fulfilment_status)') && adminFulfilment.includes('.select("id,fulfilment_status").maybeSingle()')],
+);
+
+checks.push(
+  ['Customer order history ignores stale overlapping refresh responses and invalidates pending loads on unmount', customerOrders.includes('const loadSequence=useRef(0)') && customerOrders.includes('requestSequence!==loadSequence.current') && customerOrders.includes('loadSequence.current+=1;')],
+  ['Customer order page subscribes to only the signed-in user order changes', customerOrders.includes("customer-orders-live-'+user.id") && customerOrders.includes("filter:'user_id=eq.'+user.id")],
+  ['Customer order realtime channel is cleaned up on unmount', customerOrders.includes('removeChannel(channel)')],
+  ['Secure admin fulfilment endpoint validates bounded courier and tracking input', adminFulfilment.includes('tracking.length < 3 || tracking.length > 120') && adminFulfilment.includes('provider.length < 2 || provider.length > 80') && adminFulfilment.includes('Add a courier name before saving a tracking number.')],
+  ['Secure admin fulfilment endpoint guards concurrent order status changes', adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)') && adminFulfilment.includes('.select("id,fulfilment_status").maybeSingle()')],
+  ['Admin shipping UI routes updates through the secure endpoint and surfaces response states', app.includes("functions.invoke('admin-update-fulfilment-status'") && app.includes('setShippingNotice') && app.includes('Shipping details could not be saved.')],
+  ['Inventory movements validate positive whole-number quantities', inventoryManager.includes('Number.isSafeInteger(amount)') && inventoryManager.includes('amount < 1')],
+  ['Inventory movements use the atomic stock adjustment RPC', inventoryManager.includes("rpc('admin_adjust_product_stock'")],
+);
+
+checks.push(
+  ['Admin order refresh prevents duplicate queue loads', app.includes('if(!supabase||ordersLoadingRef.current)return') && app.includes('ordersLoadingRef.current=true') && app.includes('setOrdersLoading(true)')],
+  ['Admin order refresh always clears loading state', app.includes('finally{ordersLoadingRef.current=false;setOrdersLoading(false);}')],
+  ['Admin payment proof links are signed independently without failing the order queue', app.includes('Promise.all(list.map(async o=>') && app.includes('Could not create temporary payment proof link.')],
+  ['Admin order queue has a clear empty state', app.includes('No customer orders yet. New purchases will appear here.')],
+);
+
+checks.push(
+  ['Inventory dashboard separates low-stock and sold-out product counts', inventoryManager.includes('const outOfStockProducts = products.filter') && inventoryManager.includes('<strong>{outOfStockProducts.length}</strong>') && inventoryManager.includes('<strong>{lowStockProducts.length}</strong>')],
+  ['Inventory dashboard lists products requiring restock', inventoryManager.includes('Restock attention') && inventoryManager.includes('lowStockProducts.map')],
+  ['Inventory dashboard keeps variant-managed products out of base-product stock controls', inventoryManager.includes('const allVariants =') && inventoryManager.includes('const nextVariantProductIds = [...new Set(allVariants.map((item) => item.product_id))]') && inventoryManager.includes('nextProducts.filter((item) => !nextVariantProductIds.includes(item.id))') && inventoryManager.includes('allVariants.filter((item) => item.is_active)')],
+  ['Inventory product selector never keeps a stale or variant-managed product selected', inventoryManager.includes('const eligibleProducts = nextProducts.filter((item) => !nextVariantProductIds.includes(item.id))') && inventoryManager.includes('eligibleProducts.some((item) => item.id === current)') && inventoryManager.includes("eligibleProducts[0]?.id || ''")],
+);
+
+checks.push(
+  ['Product detail stock label uses the selected hoodie variant stock and threshold', productDetails.includes('selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0)') && productDetails.includes('selectedStock<=selectedLowStockThreshold')],
+  ['Product detail resets previous hoodie variant state when navigating between products', productDetails.includes('setVariants([]); setHasVariantDefinitions(false); setSelectedSize(\'\'); setSelectedColor(\'\');')],
+  ['Product detail page distinguishes sold-out, limited and available stock', productDetails.includes('Currently sold out') && productDetails.includes('Limited stock available') && productDetails.includes('In stock and ready to ship within Pakistan')],
+  ['Product stock status is only shown for tracked physical products', productDetails.includes('isPhysical&&product.track_inventory&&')],
+);
+
+checks.push(
+  ['Admin courier and tracking fields are restricted to paid/COD orders at packed or shipped stages', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||!['packed','shipped'].includes(o.fulfilment_status||'unfulfilled')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
+);
+
+checks.push(
+  ['Admin inventory refreshes when products or stock movements change', inventoryManager.includes("supabase.channel('admin-inventory-live')") && inventoryManager.includes("table: 'products'") && inventoryManager.includes("table: 'inventory_movements'")],
+  ['Admin inventory realtime listener is removed on unmount', inventoryManager.includes('removeChannel(channel)')],
+);
+
+checks.push(
+  ['Public shop uses variant-definition summary to prevent inactive-variant stock fallback', shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)')],
+  ['Public shop refreshes stock when hoodie variants change and cleans up both realtime channels', shop.includes("supabase?.channel('shop-variants-live')") && shop.includes("table: 'product_variants'") && shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
+  ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
+  ['Public shop removes both realtime channels on unmount', shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public shop ignores stale overlapping catalogue refresh responses and invalidates pending work on unmount', shop.includes('const refreshSequence = useRef(0)') && shop.includes('requestSequence !== refreshSequence.current') && shop.includes('refreshSequence.current += 1;')],
+);
+
+checks.push(
+  ['Product detail page refreshes availability after a matching product update', productDetails.includes("product-stock-live-' + slug") && productDetails.includes("filter: 'slug=eq.' + slug") && productDetails.includes('setProduct(result.product)')],
+  ['Product detail realtime subscription is cleaned up on route change', productDetails.includes('removeChannel(channel)')],
+);
+
+
+checks.push(
+  ['Checkout consolidates repeated cart entries into one quantity per product variant', checkout.includes('const checkoutItems=Array.from(new Map(items.map(p=>[cartLineKey(p),p])).values())') && checkout.includes('quantity:items.filter(item=>cartLineKey(item)===cartLineKey(p)).length') && checkout.includes('items:checkoutItems')],
+  ['Checkout persists a UUID idempotency key across page reloads and retries', checkout.includes('checkoutRequestId=useRef<string|null>(null)') && checkout.includes('localStorage.getItem(checkoutStorageKey)') && checkout.includes('checkout_request_id:requestId') && checkout.includes('localStorage.removeItem(checkoutStorageKey)') && checkout.includes('checkoutRequestId.current=null') ],
+  ['Create-order validates the idempotency key before replay lookup', createOrderFunction.indexOf('const checkoutRequestId=String(body.checkout_request_id||"")') < createOrderFunction.indexOf('const {data:existingOrder,error:existingOrderError}') && createOrderFunction.includes('checkout_request_id",checkoutRequestId')],
+  ['Create-order delegates order, payment and stock writes to one atomic RPC', createOrderFunction.includes('admin.rpc("create_order_atomic"') && !createOrderFunction.includes('admin.from("orders").insert(') && !createOrderFunction.includes('admin.from("payments").insert(')],
+  ['Customer enquiry tracking migration uses a closed PostgreSQL dollar-quoted trigger function', (contactEnquiryMigration.match(/\$\$/g) || []).length === 2 && !/^\$;$/m.test(contactEnquiryMigration)],
+  ['All Supabase SQL migrations use balanced dollar quotes and valid function delimiters', migrationFiles.length > 0 && malformedMigrationFiles.length === 0],
+  ['Atomic checkout migration uses valid balanced PostgreSQL dollar-quoted blocks', atomicMigrationHasBalancedDollarQuotes],
+  ['Atomic checkout serializes idempotent requests and locks products', atomicCheckoutMigration.includes('pg_advisory_xact_lock') && atomicCheckoutMigration.includes('for update of p')],
+  ['Atomic checkout verifies the live product price and order-item total under lock', atomicCheckoutMigration.includes('v_expected_price') && atomicCheckoutMigration.includes('A product price changed during checkout') && atomicCheckoutMigration.includes('Order total does not match checkout items')],
+  ['Atomic checkout records stock deductions in the inventory ledger', atomicCheckoutMigration.includes("'order_deduction'") && atomicCheckoutMigration.includes("'Stock reserved by checkout'")],
+  ['Checkout reservations use separate manual-payment and COD hold windows', atomicCheckoutMigration.includes("interval '30 minutes'") && atomicCheckoutMigration.includes("interval '72 hours'")],
+  ['Expired checkout reservations restore stock and mark payment expired', atomicCheckoutMigration.includes('expire_checkout_inventory_reservations') && atomicCheckoutMigration.includes("set status = 'expired'") && atomicCheckoutMigration.includes('release_order_inventory_reservation')],
+  ['Submitted payment proofs are protected from automatic reservation expiry', atomicCheckoutMigration.includes("p.status = 'proof_submitted'")],
+  ['Admin rejection atomically rejects payment and releases reserved inventory', adminOrderReview.includes('reject_order_and_release_inventory') && adminOrderReview.includes('inventory_released')],
+  ['Checkout RPC and inventory release functions are restricted to service role', atomicCheckoutMigration.includes('to service_role') && atomicCheckoutMigration.includes('from public, anon, authenticated')],
+);
+
+
+checks.push(
+  ['Hoodie variant schema stores size, colour, SKU, price and independent stock', hoodieVariantMigration.includes('create table if not exists public.product_variants') && hoodieVariantMigration.includes('stock_quantity integer not null') && hoodieVariantMigration.includes('sku text not null') && hoodieVariantMigration.includes('price numeric')],
+  ['Hoodie variants expose only active options for published products and keep writes admin-only', hoodieVariantMigration.includes('public read active variants for published products') && hoodieVariantMigration.includes('(is_active and exists (') && hoodieVariantMigration.includes('admin insert product variants') && hoodieVariantMigration.includes('admin update product variants') && hoodieVariantMigration.includes('admin delete product variants')],
+  ['Variant and product stock rows are locked in stable order during checkout', hoodieVariantMigration.includes('for update of p') && hoodieVariantMigration.includes('for update of pv')],
+  ['Checkout allows separate size and colour variants of the same product', hoodieVariantMigration.includes("count(distinct ((value->>'product_id') || ':' || coalesce(value->>'variant_id', '')))")],
+  ['Atomic checkout validates variant ownership, active status and variant-specific price', hoodieVariantMigration.includes('pv.product_id = v_product.id') && hoodieVariantMigration.includes('pv.is_active = true') && hoodieVariantMigration.includes('v_variant_price')],
+  ['Variant stock deductions and reservation releases update the matching SKU ledger', hoodieVariantMigration.includes('update public.product_variants') && hoodieVariantMigration.includes('v_movement.variant_id') && hoodieVariantMigration.includes('variant_id, quantity_change')],
+  ['Admin variant stock changes use an audited admin-only RPC', hoodieVariantMigration.includes('admin_adjust_product_variant_stock') && hoodieVariantMigration.includes('private.is_admin()') && inventoryManager.includes("rpc('admin_adjust_product_variant_stock'")],
+  ['Admin product editor validates and persists hoodie size/colour/SKU definitions', app.includes('Hoodie variants (JSON)') && app.includes('Variant SKUs and size/colour combinations must be unique.') && app.includes("upsert(rows,{onConflict:'product_id,size,color'})")],
+  ['Variant stock refresh preserves the shopper selection and derives sold-out state from refreshed rows', productDetails.includes('Keep the shopper\'s current choice stable') && productDetails.includes('setVariants(refreshed)') && productDetails.includes('selectedStock < 1') && !productDetails.includes('refreshed.some((variant) => variant.size === selectedSize')],
+  ['Public variant stock summary detects products even when every variant is inactive', productService.includes("rpc('get_public_product_variant_stock'") && productService.includes('has_variant_definitions:true') && productDetails.includes('setHasVariantDefinitions(Boolean(summaryError) || !stockSummary?.length || Boolean(stockSummary[0]?.has_variants)') && productDetails.includes('hasVariantDefinitions || variants.length > 0')],
+  ['Public variant stock summary exposes aggregate availability without exposing inactive SKU rows', hoodieVariantMigration.includes('public read active variants for published products') && read('../supabase/migrations/20261224240000_public_variant_stock_summary.sql').includes('exists (') && read('../supabase/migrations/20261224240000_public_variant_stock_summary.sql').includes('filter (where pv.is_active)') && read('../supabase/migrations/20261224240000_public_variant_stock_summary.sql').includes('to anon, authenticated')],
+  ['Public product detail offers size and colour selectors with live variant stock', productDetails.includes('Hoodie size') && productDetails.includes('Colour') && productDetails.includes('product-variants-live-') && productDetails.includes('selectedVariant.stock_quantity')],
+  ['Cart keeps distinct hoodie variants separate and includes variant price', app.includes("const cartLineKey=(p:Product)=>p.id+'::'+(p.selected_variant_id||'base')") && app.includes('selected_variant_price??p.sale_price')],
+  ['Cart enforces the same 20-unit per-variant limit as checkout', app.includes('cartLineKey(item)===cartLineKey(p)).length>=20||old.length>=100?old:[...old,p]') && app.includes('disabled={qty>=20}')],
+  ['Checkout submits selected variant IDs and displays the selected variant label', checkout.includes('variant_id:p.selected_variant_id||null') && checkout.includes('p.selected_variant_label')],
+  ['Create-order validates variant IDs and calculates prices from the trusted variant record', createOrderFunction.includes('admin.from("product_variants")') && createOrderFunction.includes('variant?.price??p.sale_price')],
+  ['Customer order details preserve the hoodie SKU snapshot', customerOrders.includes('variant_sku') && customerOrders.includes("SKU '+i.variant_sku")],
+  ['Hoodie variants with inventory or any historical order reference cannot be deleted and must be deactivated', variantHistoryMigration.includes('before delete on public.product_variants') && variantHistoryMigration.includes('movement.variant_id = old.id') && completedVariantHistoryMigration.includes('where item.variant_id = old.id') && !completedVariantHistoryMigration.includes('ord.status') && app.includes('update({is_active:false})')],
+  ['Variant reservation release processes SKU movements in deterministic product and variant order', hoodieVariantMigration.includes('order by product_id, variant_id')],
+  ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
+  ['Hoodie variants migration uses balanced PostgreSQL dollar-quoted blocks', (hoodieVariantMigration.match(/\$\$/g) || []).length > 0 && (hoodieVariantMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^\$;$/m.test(hoodieVariantMigration) && !/^(?:do|as) \$(?!\$)/m.test(hoodieVariantMigration)],
+);
+
+let passed=0;
+for (const [name, condition] of checks) {
+  assert.ok(condition, name);
+  passed++;
+  console.log('PASS ' + name);
+}
+console.log('Application flow regression audit: ' + passed + '/' + checks.length + ' checks passed.');

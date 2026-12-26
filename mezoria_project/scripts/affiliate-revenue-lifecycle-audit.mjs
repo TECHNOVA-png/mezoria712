@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const app = read('src/App.tsx');
+const affiliatePage = read('src/pages/Affiliate/Affiliate.tsx');
+const adminPage = read('src/pages/Admin/AffiliateAdmin.tsx');
+const click = read('../supabase/functions/affiliate-track-click/index.ts');
+const apply = read('../supabase/functions/affiliate-apply/index.ts');
+const review = read('../supabase/functions/admin-review-affiliate/index.ts');
+const createOrder = read('../supabase/functions/create-order/index.ts');
+const courseOrder = read('../supabase/functions/create-course-order/index.ts');
+const orderReview = read('../supabase/functions/admin-review-order/index.ts');
+const commissionReview = read('../supabase/functions/admin-review-commission/index.ts');
+const servicePayment = read('../supabase/functions/admin-record-affiliate-service-payment/index.ts');
+const serviceForm = read('src/pages/Services/Services.tsx');
+const contactInbox = read('src/pages/Admin/ContactInbox.tsx');
+const serviceAttribution = read('../supabase/migrations/20261226190000_affiliate_paid_service_conversions.sql');
+const payoutDetails = read('../supabase/functions/affiliate-update-payout-details/index.ts');
+const payout = read('../supabase/functions/affiliate-request-payout/index.ts');
+const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_payout_request.sql');
+const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
+const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign_rules.sql');
+const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
+const checks = [
+ ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
+ ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
+ ['Click tracking is deduplicated per session and landing context', /sessionStorage.getItem\(clickKey\)/.test(app) && /sessionStorage.setItem\(clickKey,'1'\)/.test(app)],
+ ['Landing captures campaign code separately from UTM campaign analytics', app.includes("params.get('campaign')") && app.includes('mezoria_affiliate_campaign_code') && app.includes('campaign_code:campaignCode')],
+ ['Admin-managed campaign rules enforce valid rates, dates and product categories', campaigns.includes('commission_rate > 0 and commission_rate <= 100') && campaigns.includes("array['digital','course','physical','service']") && campaigns.includes("status in ('active','paused','archived')")],
+ ['Campaign rules and attribution are snapshotted on Shop, Academy and paid Service conversions', createOrder.includes('affiliate_campaign_id') && createOrder.includes('affiliate_campaign_eligible_types') && courseOrder.includes('affiliate_campaign_id') && orderReview.includes('campaign_id: order.metadata?.affiliate_campaign_id') && servicePayment.includes('campaign_id: enquiry.affiliate_campaign_id')],
+ ['Admin can create, pause, activate and archive campaigns', adminPage.includes('createCampaign') && adminPage.includes("setCampaignStatus(c.id,'paused')") && adminPage.includes("setCampaignStatus(c.id,'archived')")],
+ ['Partner dashboard can select and share a campaign-specific referral link', affiliatePage.includes('activeCampaigns.map') && affiliatePage.includes("'&campaign='+encodeURIComponent(selectedCampaign)")],
+ ['A new standard referral link clears a previously selected campaign code', app.includes("else localStorage.removeItem('mezoria_affiliate_campaign_code')")],
+ ['Campaign commission snapshots are not retroactively recalculated', orderReview.includes('affiliate_campaign_eligible_types') && orderReview.includes('commission_rate: rate') && servicePayment.includes('commission_rate: rate') && servicePayment.includes('enquiry.affiliate_campaign_rate') && serviceCampaignSnapshot.includes('new.affiliate_campaign_rate := v_campaign.commission_rate') && orderReview.includes('existingCommission.commission_rate') && servicePayment.includes('existingCommission.commission_rate')],
+ ['Click tracker accepts POST only and bounds actual request bytes', click.includes('req.method !== "POST"') && click.includes('new TextEncoder().encode(rawBody).byteLength > 4096')],
+ ['Click tracker attributes only approved referral codes', click.includes('.eq("status", "approved")') && click.includes('if (!partner) return json({ tracked: false })')],
+ ['Click tracker does not trust caller-supplied affiliate IDs', click.includes('.eq("referral_code", referralCode)') && !click.includes('body.affiliate_id')],
+ ['Application requires an authenticated user and 500+ audience', apply.includes('auth.getUser(token)') && apply.includes('Number(followers)<500')],
+ ['Application is pending and user ID comes only from verified auth', apply.includes('status:"pending"') && apply.includes('user_id:auth.user.id')],
+ ['Affiliate admin verifies audience before approval', review.includes('!affiliate.follower_verified') && review.includes('follower_verified')],
+ ['Affiliate programme explains social-account tier and custom username tier', affiliatePage.includes('500–999 verified followers receive a custom MÉZORIA promotional username') && affiliatePage.includes('1,000+ verified followers may promote through their own social media account')],
+ ['Approved partners below 1,000 followers receive a sequential custom username; 1,000+ partners use their own social account', /Number\(affiliate\.follower_count\)\s*<\s*1000/.test(review) && review.includes('next_mezoria_affiliate_id') && /publicId\s*:\s*string\s*\|\s*null\s*=\s*null/.test(review) && review.includes('public_id:publicId')],
+ ['Affiliate applications do not collect payout destinations before eligibility', apply.includes('payout_method:null') && apply.includes('payout_details:null') && !/body\.payout_(method|details)/.test(apply)],
+ ['Affiliate application form explains both promotional identity tiers and the mandatory brand tag', affiliatePage.includes('1,000+ verified followers may promote through their own social media account') && affiliatePage.includes('tag/mention MÉZORIA in every promotional video')],
+ ['Partner terms disclose advertising, authenticity, fraud, content, privacy and payout conduct rules', ['Clearly disclose that links or codes are affiliate promotions','Do not buy fake followers','No self-referrals','paid ads or brand-keyword campaigns without written approval','Never request or share a customer\'s password'].every(term=>affiliatePage.includes(term))],
+ ['Partner available balance excludes commissions still on the 14-day hold', affiliatePage.includes("['approved','payable'].includes(x.status)&&isPayoutEligible(x)")],
+ ['Affiliate admin uses pending-state compare-and-set', review.includes('.eq("status","pending")')],
+ ['Affiliate page activates referral link only after approval', affiliatePage.includes("application.status==='approved'") && affiliatePage.includes('Your referral link will be available after admin approval.')],
+ ['General checkout passes saved referral code to order service', app.includes('referral_code:referralCode')],
+ ['Course checkout passes saved referral code to course order service', read('src/pages/Academy/CourseCheckout.tsx').includes('referral_code: referralCode')],
+ ['General checkout resolves referral against approved affiliate server-side', createOrder.includes('.eq("referral_code",referralCode)') && createOrder.includes('.eq("status","approved")')],
+ ['Course checkout resolves referral against approved affiliate server-side', courseOrder.includes('.eq("referral_code", referralCode)') && courseOrder.includes('.eq("status", "approved")')],
+ ['Self-referral is excluded from conversion attribution', orderReview.includes('affiliate.user_id === order.user_id')],
+ ['Affiliate eligible subtotal includes verified digital, course and physical hoodie order lines', orderReview.includes('["digital", "physical"].includes(item.products?.[0]?.product_type)') && orderReview.includes('item.course_id')],
+ ['Affiliate conversion is unique per order and duplicate-safe', orderReview.includes('.eq("order_id", orderId).maybeSingle()') && orderReview.includes('conversionInsertError.code !== "23505"')],
+ ['Commission is based on saved rate and eligible subtotal', orderReview.includes('order.metadata?.affiliate_commission_rate ?? affiliate.commission_rate ?? 10') && orderReview.includes('Math.round(eligibleSubtotal * rate) / 100')],
+ ['Commission insertion is duplicate-safe per conversion', orderReview.includes('.eq("conversion_id", conversion.id).maybeSingle()') && orderReview.includes('commissionInsertError.code !== "23505"')],
+ ['Partner dashboard displays clicks, conversions, commission and payouts', ['affiliate_clicks','affiliate_conversions','affiliate_commissions','affiliate_payouts'].every(t => affiliatePage.includes("from('"+t+"')"))],
+ ['Partner can export a CSV statement covering commissions, conversions, payouts and clicks with date/currency filters', affiliatePage.includes('downloadStatement') && ['commissions','conversions','payouts','clicks'].every(k => affiliatePage.includes("stats.find(x=>x.kind==='"+k+"')")) && affiliatePage.includes('mezoria-affiliate-statement.csv') && ['statementFrom','statementTo','statementCurrency','filterRows'].every(k=>affiliatePage.includes(k))],
+ ['Affiliate CSV export neutralizes spreadsheet formula prefixes', affiliatePage.includes('protectedValue=/^\\s*[=+@-]/.test(raw)')],
+ ['Payout request is submitted through server-side function', affiliatePage.includes("functions.invoke('affiliate-request-payout'")],
+ ['Payout request creates a review-only request without initiating a transfer', payout.includes('request_affiliate_payout') && payoutRpc.includes("'requested'") && payoutRpc.includes('insert into public.affiliate_payouts') && !/transfer|banking provider|payment API/i.test(payout)],
+ ['Database records a 14-day commission availability timestamp', payoutHold.includes("now() + interval '14 days'") && payoutHold.includes('available_at set not null')],
+ ['Atomic payout RPC excludes commissions whose 14-day hold has not elapsed', payoutHold.includes('and c.available_at <= now()')],
+ ['Partner dashboard labels held commissions and excludes them from payout balance', affiliatePage.includes('On 14-day hold') && affiliatePage.includes("['approved','payable'].includes(x.status)&&isPayoutEligible(x)")],
+ ['Admin payout review requires transaction reference before marking paid', read('../supabase/functions/admin-review-payout/index.ts').includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
+ ['Admin UI provides application verification and approval/rejection', adminPage.includes("decide(p.id,'verify_followers')") && adminPage.includes("decide(p.id,'approved')") && adminPage.includes("decide(p.id,'rejected')")],
+ ['Admin commission balances separate pending, held and payout-available amounts', adminPage.includes('available_at') && adminPage.includes('14-day hold') && adminPage.includes('Available')],
+ ['Commission approval message correctly explains the 14-day hold', commissionReview.includes('remains on the 14-day hold')],
+ ['Service enquiry captures referral code but does not create a commission', serviceForm.includes('affiliate_referral_code:') && !serviceForm.includes('affiliate_commissions')],
+ ['Service referral is resolved server-side to approved affiliates and excludes self-referrals', serviceAttribution.includes("status = 'approved'") && serviceAttribution.includes('new.affiliate_id := v_affiliate.id') && serviceAttribution.includes('v_affiliate.user_id <> auth.uid()') && serviceAttribution.includes('new.email')],
+ ['Paid service conversion requires accepted proposal and verified payment references', servicePayment.includes('enquiry.project_stage !== "accepted"') && servicePayment.includes('body.payment_confirmed !== true') && servicePayment.includes('invoiceReference.length < 3') && servicePayment.includes('paymentReference.length < 4')],
+ ['Admin inbox only offers service commission recording after acceptance and before paid status', contactInbox.includes("stage === 'accepted'") && contactInbox.includes('!row.service_paid_at') && contactInbox.includes('admin-record-affiliate-service-payment')],
+ ['Service conversion is duplicate-safe and creates pending commission with a saved rate snapshot', servicePayment.includes('.eq("service_enquiry_id", enquiryId).maybeSingle()') && servicePayment.includes('commission_rate: rate, status: "pending"')],
+ ['Payout destination endpoint parses Bearer tokens and blocks credential secrets', payoutDetails.includes('.replace(/^Bearer\\s+/i') && payoutDetails.includes('/\\b(password|passcode|otp|one.?time.?password|pin|cvv|cvc|security.?code|bank.?login)\\b/i')],
+ ['Approved commissions can be reversed only before any payout is reserved for that partner/currency', commissionReview.includes('Only pending or approved, unpaid commissions can be reversed') && commissionReview.includes('payouts') && commissionReview.includes('No money was transferred.')],
+ ['Admin can initiate reversal for pending and approved commission records', adminPage.includes("['pending','approved'].includes(c.status)") && adminPage.includes("reviewCommission(c.id,'reverse')")],
+];
+let passed=0;
+for (const [label,ok] of checks) { try { assert.ok(ok,label); passed++; console.log('PASS '+label); } catch { console.error('FAIL '+label); process.exitCode=1; } }
+console.log('Affiliate revenue lifecycle audit: '+passed+'/'+checks.length+' checks passed.');

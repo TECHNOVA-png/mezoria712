@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+const migration=readFileSync(new URL('../../supabase/migrations/20261225220000_seller_business_types.sql',import.meta.url),'utf8');
+const ui=readFileSync(new URL('../src/pages/Studio/SellerBusinessManager.tsx',import.meta.url),'utf8');
+assert.ok(migration.includes('business_type text not null default'));
+assert.ok(migration.includes('clothing_apparel'));
+assert.ok(migration.includes('digital_products'));
+assert.ok(migration.includes('education_courses'));
+assert.ok(migration.includes('save_seller_store_business_type'));
+assert.ok(ui.includes('Business profile')&&ui.includes('save_seller_store_business_type'));
+assert.ok(ui.includes('Custom apparel orders'));
+console.log('Seller business type audit passed.');

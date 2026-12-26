@@ -1,0 +1,224 @@
+name: MÉZORIA build verification
+# Variant checkout regression verification refresh
+
+on:
+  push:
+    branches:
+      - feature/mezoria-chatbot-panels-20261221
+  pull_request:
+    paths:
+      - "mezoria_project/**"
+      - ".github/workflows/mezoria-feature-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mezoria_project/package-lock.json
+      - name: Install dependencies
+        working-directory: mezoria_project
+        run: npm ci
+      - name: TypeScript checks
+        working-directory: mezoria_project
+        run: npm run typecheck
+      - name: Customer shop and product experience regression audit
+        working-directory: mezoria_project
+        run: npm run audit:customer-shop
+      - name: Customer checkout journey regression audit
+        working-directory: mezoria_project
+        run: npm run audit:customer-checkout
+      - name: Checkout guardrails regression audit
+        working-directory: mezoria_project
+        run: npm run audit:checkout-guardrails
+      - name: Mobile release polish regression audit
+        working-directory: mezoria_project
+        run: npm run audit:mobile-polish
+      - name: ESLint baseline report (non-blocking while legacy debt is remediated)
+        working-directory: mezoria_project
+        continue-on-error: true
+        run: npm run lint
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test Edge Function CORS allowlist
+        run: deno test --allow-env supabase/functions/_shared/cors_test.ts
+      - name: Type-check quiz Edge Function
+        run: deno check supabase/functions/submit-course-quiz/index.ts
+      - name: Type-check payment proof Edge Function
+        run: deno check supabase/functions/submit-payment-proof/index.ts
+      - name: Type-check seller domain verification Edge Function
+        run: deno check supabase/functions/verify-seller-store-domain/index.ts
+      - name: Type-check seller domain resolver Edge Function
+        run: deno check supabase/functions/resolve-seller-store-domain/index.ts
+      - name: Type-check admin order review Edge Function
+        run: deno check supabase/functions/admin-review-order/index.ts
+      - name: Type-check atomic store order Edge Function
+        run: deno check supabase/functions/create-order/index.ts
+      - name: Type-check course order Edge Function
+        run: deno check supabase/functions/create-course-order/index.ts
+      - name: Type-check private downloads Edge Function
+        run: deno check supabase/functions/get-my-downloads/index.ts
+      - name: Type-check certificate archive Edge Function
+        run: deno check supabase/functions/archive-course-certificate/index.ts
+      - name: Type-check certificate verification Edge Function
+        run: deno check supabase/functions/verify-course-certificate/index.ts
+      - name: Type-check certificate reapplication Edge Function
+        run: deno check supabase/functions/reapply-course-certificate/index.ts
+      - name: Type-check private lesson resource Edge Function
+        run: deno check supabase/functions/lesson-resource-url/index.ts
+      - name: Type-check affiliate application and tracking Edge Functions
+        run: deno check supabase/functions/affiliate-apply/index.ts && deno check supabase/functions/affiliate-track-click/index.ts
+      - name: Type-check affiliate admin and payout Edge Functions
+        run: deno check supabase/functions/admin-review-affiliate/index.ts && deno check supabase/functions/admin-review-commission/index.ts && deno check supabase/functions/affiliate-request-payout/index.ts && deno check supabase/functions/admin-review-payout/index.ts && deno check supabase/functions/admin-record-affiliate-service-payment/index.ts
+      - name: Critical payment, access and admin-domain contract audits
+        working-directory: mezoria_project
+        run: npm run audit:payment-proof-rpc && npm run audit:payment-to-access && npm run audit:store-checkout-inputs && npm run audit:atomic-course-checkout && npm run audit:academy-international-checkout && npm run audit:lesson-resource && npm run audit:admin-seller-domains && npm run audit:affiliate-application-review && npm run audit:affiliate-payout-request && npm run audit:affiliate-payout-review && npm run audit:affiliate-commission-review
+      - name: Affiliate referral-to-commission lifecycle audit
+        working-directory: mezoria_project
+        run: npm run audit:affiliate-revenue
+      - name: Academy normal-course enrolment and access lifecycle audit
+        working-directory: mezoria_project
+        run: npm run audit:academy-normal-course
+      - name: MÉZORIA core launch scope contract audit
+        working-directory: mezoria_project
+        run: npm run audit:core-launch
+      - name: Admin order review and manual payment authorization audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-order-review
+      - name: Admin fulfilment customer notification audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-fulfilment-notifications
+      - name: Checkout-to-delivery contract audit
+        working-directory: mezoria_project
+        run: npm run audit:checkout-to-delivery
+      - name: Academy certificate and quiz eligibility regression audit
+        working-directory: mezoria_project
+        run: npm run audit:academy-certificates
+      - name: PWA installability and offline shell audit
+        working-directory: mezoria_project
+        run: npm run audit:pwa
+      - name: Free tier and ad placement policy audit
+        working-directory: mezoria_project
+        run: npm run audit:monetization
+      - name: Route and import integrity audit
+        working-directory: mezoria_project
+        run: npm run audit:routes
+      - name: Seller onboarding regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-onboarding
+      - name: Seller shipping and checkout regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-shipping-settings
+      - name: Seller business manager regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-business-manager
+      - name: Seller supplier purchasing regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-purchasing
+      - name: Seller custom work-order regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-custom-work-orders
+      - name: Seller business type regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-business-type
+      - name: Route-specific SEO metadata regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seo
+      - name: Commerce security smoke checks
+        working-directory: mezoria_project
+        run: node scripts/security-audit.mjs
+      - name: Payment least-privilege regression audit
+        working-directory: mezoria_project
+        run: node scripts/payments-access-regression-audit.mjs
+      - name: Privacy regression audit
+        working-directory: mezoria_project
+        run: npm run audit:privacy
+      - name: Checkout and auth regression audit
+        working-directory: mezoria_project
+        run: npm run audit:checkout
+      - name: Authentication regression audit
+        working-directory: mezoria_project
+        run: npm run audit:auth
+      - name: Admin notification regression audit
+        working-directory: mezoria_project
+        run: npm run audit:notifications
+      - name: Notification recovery boundary audit
+        working-directory: mezoria_project
+        run: npm run audit:notification-recovery
+      - name: Customer dashboard regression audit
+        working-directory: mezoria_project
+        run: npm run audit:dashboard
+      - name: Launch readiness and accessibility baseline audit
+        working-directory: mezoria_project
+        run: npm run audit:launch
+      - name: Application flow and access regression audit
+        working-directory: mezoria_project
+        run: npm run audit:flows
+      - name: Keyboard and accessibility regression audit
+        working-directory: mezoria_project
+        run: npm run audit:a11y
+      - name: External link safety audit
+        working-directory: mezoria_project
+        run: npm run audit:links
+      - name: Seller storefront security and editor audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-storefront
+      - name: Seller custom-domain and host-routing audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-custom-domains
+      - name: Seller storefront version history audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-storefront-history
+      - name: Seller catalogue UI and database audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-catalogue
+      - name: Public seller storefront rendering audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-public-storefront
+      - name: Seller customer CRM and private profiles audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-customer-crm
+      - name: Seller coupon engine and verified analytics audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-coupons
+      - name: Seller SKU variant checkout and stock reservation audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-variant-checkout
+      - name: Seller return request and refund workflow audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-returns
+      - name: Seller order notifications audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-notifications
+      - name: Production build
+        working-directory: mezoria_project
+        run: npm run build
+      - name: Production bundle credential exposure audit
+        working-directory: mezoria_project
+        run: npm run audit:bundle
+      - name: Production preview route smoke test
+        working-directory: mezoria_project
+        run: npm run test:preview
+      - name: Install pinned Playwright browser test runner
+        working-directory: mezoria_project
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Install Chromium for browser smoke tests
+        working-directory: mezoria_project
+        run: npx playwright install --with-deps chromium
+      - name: Responsive and application browser smoke tests
+        working-directory: mezoria_project
+        run: npm run test:browser
+
+      - name: Seller storefront navigation audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-storefront-navigation

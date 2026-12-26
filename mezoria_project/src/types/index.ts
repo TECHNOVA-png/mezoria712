@@ -1,3 +1,15 @@
+export type ProductVariant = {
+  id: string;
+  product_id: string;
+  size: string;
+  color: string;
+  sku: string;
+  price: number | null;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+  sort_order: number;
+};
 export type Product = {
   id: string;
   title: string;
@@ -16,5 +28,17 @@ export type Product = {
   is_bestseller?: boolean;
   is_new?: boolean;
   label?: string | null;
+  track_inventory?: boolean;
+  stock_quantity?: number;
+  low_stock_threshold?: number;
+  created_at?: string;
+  selected_variant_id?: string;
+  selected_variant_label?: string;
+  selected_variant_sku?: string;
+  selected_variant_price?: number | null;
+  selected_variant_stock?: number;
+  has_active_variants?: boolean;
+  has_variant_definitions?: boolean;
+  variant_stock_available?: number;
 };
 export type ProductCategory = { id: string; name: string };

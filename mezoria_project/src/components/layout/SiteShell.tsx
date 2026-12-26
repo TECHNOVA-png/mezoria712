@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowUpRight, ShoppingBag, X } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { supabase } from '../../config/supabase';
+import CookieConsent from '../privacy/CookieConsent';
 
 type Props = { children: React.ReactNode; user: { id: string } | null };
+type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown; announcement_audience?: unknown; announcement_starts_at?: unknown; announcement_ends_at?: unknown };
+const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
@@ -10,16 +14,60 @@ const links = [
   { label: 'Services', to: '/services' },
   { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
+  { label: 'Website Studio', to: '/website-builder' },
+  { label: 'Theme Market', to: '/themes' },
+  { label: 'Editor Demo', to: '/studio-editor' },
 ];
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState(defaultAnnouncement);
+  const [announcementEnabled, setAnnouncementEnabled] = useState(true);
+  const [announcementAudience, setAnnouncementAudience] = useState('all');
+  const [announcementStarts, setAnnouncementStarts] = useState('');
+  const [announcementEnds, setAnnouncementEnds] = useState('');
+  const [now, setNow] = useState(Date.now());
   const accountPath = user ? '/dashboard' : '/login';
   const close = () => setOpen(false);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+  const audienceMatches = announcementAudience === 'all' || (announcementAudience === 'members' && !!user) || (announcementAudience === 'guests' && !user);
+  const startsInTime = !announcementStarts || new Date(announcementStarts).getTime() <= now;
+  const endsInTime = !announcementEnds || new Date(announcementEnds).getTime() >= now;
+  const announcementVisible = announcementEnabled && audienceMatches && startsInTime && endsInTime;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return () => { active = false; };
+    supabase.from('site_settings').select('value').eq('key', 'homepage_settings').maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const settings = (data.value || {}) as HomepageSettings;
+        if (typeof settings.announcement === 'string') setAnnouncement(settings.announcement);
+        if (typeof settings.announcement_enabled === 'boolean') setAnnouncementEnabled(settings.announcement_enabled);
+        if (typeof settings.announcement_audience === 'string') setAnnouncementAudience(settings.announcement_audience);
+        if (typeof settings.announcement_starts_at === 'string') setAnnouncementStarts(settings.announcement_starts_at);
+        if (typeof settings.announcement_ends_at === 'string') setAnnouncementEnds(settings.announcement_ends_at);
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="mezoria-site">
-      <div className="announcement-bar">A WORLD OF IDEAS, MADE TANGIBLE <span>—</span> WELCOME TO MÉZORIA</div>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      {announcementVisible && announcement.trim() && <div className="announcement-bar">{announcement}</div>}
       <header className="site-header">
         <Link to="/" className="brand-lockup" aria-label="MÉZORIA home" onClick={close}>
           <span className="brand-wordmark">MÉZORIA</span>
@@ -41,20 +89,21 @@ export default function SiteShell({ children, user }: Props) {
         </div>
       </header>
 
-      <div className={open ? 'mobile-drawer is-open' : 'mobile-drawer'} aria-hidden={!open}>
+      <div className={open ? 'mobile-drawer is-open' : 'mobile-drawer'} aria-hidden={!open} inert={!open}>
         <div className="drawer-topline"><span>EXPLORE MÉZORIA</span><button type="button" onClick={close} aria-label="Close navigation"><X size={19}/></button></div>
         <nav className="drawer-nav" aria-label="Mobile navigation">
           {links.map((link, index) => <NavLink key={link.to} to={link.to} end={link.to === '/'} onClick={close}><small>0{index + 1}</small>{link.label}<ArrowUpRight size={17}/></NavLink>)}
         </nav>
         <div className="drawer-account-actions">
-          <Link to={user ? '/dashboard' : '/login'} onClick={close}>Sign in <ArrowUpRight size={15}/></Link>
+          <Link to={user ? '/dashboard' : '/login'} onClick={close}>{user ? 'My account' : 'Sign in'} <ArrowUpRight size={15}/></Link>
+          {user && <Link to="/my-services" onClick={close}>My service enquiries <ArrowUpRight size={15}/></Link>}
           {!user && <Link to="/register" onClick={close}>Create account <ArrowUpRight size={15}/></Link>}
         </div>
         <p className="drawer-note">A global community for learning, creating and growing.</p>
       </div>
       {open && <button className="drawer-backdrop" aria-label="Close menu" onClick={close}/>}
 
-      <main>{children}</main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
 
       <footer className="site-footer editorial-footer">
         <div className="footer-main">
@@ -63,12 +112,14 @@ export default function SiteShell({ children, user }: Props) {
             <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
             <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
-          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link></div>
-          <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link><Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
-          <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/website-builder">Website Studio</Link><Link to="/themes">Theme Market</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link><Link to="/privacy-request">Privacy requests</Link></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
       </footer>
+      <CookieConsent/>
+      <a className="mezoria-whatsapp-float" href="https://wa.me/923042228767?text=Assalam-o-alaikum%20M%C3%89ZORIA%2C%20I%20need%20help." target="_blank" rel="noreferrer" aria-label="Chat with MÉZORIA on WhatsApp" style={{ position: 'fixed', right: '22px', bottom: '22px', zIndex: 1000, display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '13px 18px', borderRadius: '999px', background: '#1f9d60', color: '#fff', textDecoration: 'none', boxShadow: '0 8px 28px rgba(0,0,0,.24)', fontWeight: 600 }}><MessageCircle size={20}/> Chat with us</a>
     </div>
   );
 }

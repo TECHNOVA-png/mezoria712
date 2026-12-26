@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const root=new URL('../',import.meta.url);
+const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225490000_seller_dispute_support_case_history.sql',root),'utf8');
+const ui=fs.readFileSync(new URL('src/pages/Admin/AdminSellerDisputeCases.tsx',root),'utf8');
+const app=fs.readFileSync(new URL('src/App.tsx',root),'utf8');
+for(const token of ['seller_return_dispute_support_links','seller_return_dispute_case_history','private.is_admin()','admin_list_seller_dispute_cases','admin_escalate_seller_return_dispute','support_escalated','for update','support_ticket_id']) assert.ok(sql.includes(token),`Missing SQL contract: ${token}`);
+assert.match(sql,/unique\s*\(dispute_id\)/i);
+assert.match(sql,/unique\s*\(support_ticket_id\)/i);
+assert.match(sql,/revoke all on function public\.admin_escalate_seller_return_dispute/i);
+assert.match(sql,/grant execute on function public\.admin_escalate_seller_return_dispute\(uuid\) to authenticated/i);
+assert.match(sql,/seller_dispute_case_history_capture[\s\S]*?after insert or update of status/i);
+assert.match(ui,/admin_escalate_seller_return_dispute/);
+assert.match(ui,/admin_list_seller_dispute_cases/);
+assert.match(ui,/Escalate to support/);
+assert.match(ui,/append-only activity history/);
+assert.match(app,/AdminSellerDisputeCases/);
+assert.match(app,/admin-dispute-cases/);
+console.log('Seller dispute support escalation and case-history audit passed.');
+
+const supportUi=fs.readFileSync(new URL('src/pages/Admin/SupportTicketsAdmin.tsx',root),'utf8');
+assert.match(ui,/Overdue · 48h\+/);
+assert.match(ui,/first resolution\/update within 48h/);
+assert.match(supportUi,/ticketAgeHours/);
+assert.match(supportUi,/sla_due_at/);
+assert.match(supportUi,/SLA BREACHED/);
+assert.match(supportUi,/responseOverdue/);
+
+assert.match(supportUi,/Avg\. first response/);
+assert.match(supportUi,/Avg\. resolution time/);
+assert.match(supportUi,/first_admin_response_at/);
+assert.match(supportUi,/resolved_at/);

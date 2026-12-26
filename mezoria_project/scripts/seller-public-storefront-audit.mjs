@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const ui=readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const checks=[
+['section image URLs are typed and rendered with alt text',/imageUrl\?:string/.test(ui)&&/alt=\{section\.title\|\|'Storefront section image'\}/.test(ui)],
+['public section images are HTTPS-only and credential-free',/url\.protocol==='https:'/.test(ui)&&/!url\.username&&!url\.password/.test(ui)],
+['public images are lazy-loaded without referrer leakage',/loading="lazy"/.test(ui)&&/referrerPolicy="no-referrer"/.test(ui)],
+
+['public storefront route exists',/path="\/store\/:slug"/.test(app)],
+['only published stores are fetched',/eq\('status','published'\)/.test(ui)],
+['published storefront snapshot is required',/published_config/.test(ui)],
+['products are queried from seller catalogue only',/from\('seller_store_products'\)/.test(ui)],
+['public products are restricted to published snapshots',/eq\('status','published'\)/.test(ui)&&/published_data/.test(ui)],
+['empty and unavailable states are rendered',/Store unavailable/.test(ui)&&/Products will be added/.test(ui)],
+['MÉZORIA attribution is present',/Powered by MÉZORIA/.test(ui)],
+['store-specific page title is applied',/document\.title=title/.test(ui)&&/store\.name\+' \| MÉZORIA'/.test(ui)],
+['store-specific description and social metadata are applied',/meta\[name="description"\]/.test(ui)&&/og:description/.test(ui)],
+['canonical URL is set for each public store',/link\[rel="canonical"\]/.test(ui)&&/window\.location\.pathname/.test(ui)],
+];
+for(const [name,ok] of checks)assert.equal(ok,true,'Public storefront audit failed: '+name);
+console.log('Public seller storefront audit passed ('+checks.length+' assertions).');

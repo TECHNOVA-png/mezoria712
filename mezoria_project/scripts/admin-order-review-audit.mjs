@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
+const app=read('../src/App.tsx');
+const review=read('../../supabase/functions/admin-review-order/index.ts');
+const cod=read('../src/pages/Admin/CodReconciliation.tsx');
+const checks=[
+ ['admin order review is invoked through the dedicated server function',app.includes("functions.invoke('admin-review-order'")],
+ ['approval requires a human-entered transaction reference',/window\.prompt\('Enter the transaction reference you personally verified/.test(app)],
+ ['approval requires explicit human confirmation of received funds',/window\.confirm\('Confirm the payment has actually arrived/.test(app)],
+ ['review request distinguishes approve and reject decisions',/decision:'approve'\|'reject'/.test(app)&&/payment_confirmed:decision==='approve'/.test(app)],
+ ['server validates the caller session before reviewing orders',/auth\.getUser\(token\)/.test(review)],
+ ['server enforces admin role before using service privileges',/role\?\.role !== "admin"/.test(review)&&review.indexOf('role?.role !== "admin"')<review.indexOf('createClient(url, service)')],
+ ['server validates order UUID and decision allowlist',/!\["approve", "reject"\]\.includes\(decision\)/.test(review)&&/orderId\)/.test(review)],
+ ['server requires a verified payment confirmation for approval',/payment_confirmed/.test(review)&&/decision === "approve"/.test(review)],
+ ['server rejects finalized orders from being reviewed again',/\["paid", "fulfilled", "cancelled", "refunded"\]\.includes\(order\.status\)/.test(review)],
+ ['admin review refreshes the order queue from server-confirmed state',/functions\.invoke\('admin-review-order',\{body:\{order_id:id,decision,payment_confirmed:decision==='approve',transaction_reference\}\}\)/.test(app)&&/await refreshOrders\(\)/.test(app)],
+ ['Verified approval and rejection write customer-scoped notifications',/notifyCustomer = async \(decision: "approve" \| "reject"\)/.test(review)&&/\.from\("user_notifications"\)\.insert/.test(review)&&/user_id: order\.user_id/.test(review)],
+ ['Admin payment review displays notification persistence failures as manual follow-up warnings',/setShippingNotice\(data\?\.notification_warning/.test(app)&&/customer notification needs manual follow-up/.test(app)],
+ ['Payment notification failure is surfaced without hiding the finalized payment decision',/notification_warning: notificationWarning/.test(review)&&/Your MÉZORIA payment is confirmed/.test(review)&&/Your MÉZORIA payment was not approved/.test(review)],
+ ['Customer notifications are sent only after the payment decision succeeds',review.indexOf('const notificationWarning = await notifyCustomer("approve")')>review.indexOf('if(finalizeError||!finalized?.success)')&&review.indexOf('const notificationWarning = await notifyCustomer("reject")')>review.indexOf('if (rejectError || !rejected?.success)')],
+
+ ['COD reconciliation surfaces successful cash collection when customer notification persistence fails',/data\?\.notification_warning/.test(cod)&&/Customer notification needs manual follow-up/.test(cod)&&/role="status"/.test(cod)],
+ ['admin fulfilment transitions advance one step at a time',/allowedFulfilment:Record<string,string\[]>/.test(app)&&/allowedFulfilment\[currentFulfilment\]\?\.includes\(value\)/.test(app)],
+ ['admin fulfilment selector excludes cancellation and return terminal states',/\['unfulfilled','processing','packed','shipped','delivered'\]\.map/.test(app)&&!/\['unfulfilled','processing','packed','shipped','delivered','cancelled','returned'\]\.map/.test(app)],
+ ['admin fulfilment exceptions are routed to dedicated cancellation or return workflows',/dedicated cancellation or return workflow/.test(app)]
+];
+for(const [name,ok] of checks)assert.equal(ok,true,'Admin order review audit failed: '+name);
+console.log('Admin order review and manual-payment authorization audit passed ('+checks.length+' assertions).');

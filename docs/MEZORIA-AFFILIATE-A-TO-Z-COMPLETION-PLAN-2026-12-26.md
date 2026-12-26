@@ -1,0 +1,85 @@
+# MÉZORIA Affiliate & Partner Ecosystem — A-to-Z Build Plan
+
+Date: 2026-12-26  
+Branch: feature/mezoria-chatbot-panels-20261221
+
+## Product rules
+- MÉZORIA owns the affiliate programme, attribution, commissions, reporting and payout workflow.
+- No Shopify, eBay, Etsy or third-party marketplace account/API is required.
+- Applications require at least 500 genuine followers and public audience proof. Admin verification is mandatory; follower count alone never auto-approves an applicant.
+- Partners with 500–999 verified followers receive a sequential MÉZORIA promotional username (for example, `mezoria_official00001`). Partners with 1,000+ verified followers may promote through their own verified social media account; this is a social-account rule, not a payout-account rule.
+- Every promotional video must tag MÉZORIA's official social account and mention the brand in its caption or description. Exact official handles must be configured by the brand before campaign launch.
+- Referral clicks are analytics only. Commissions require an eligible, verified order/service conversion and admin review.
+- No guaranteed income, instant approval or automatic payout promises.
+- Verified paid MÉZORIA hoodie orders are included alongside digital products and eligible courses in the order-review commission subtotal. COD hoodie commissions are created only after delivery and confirmed cash collection.
+- Each approved commission is held for 14 full days from its commission-recorded timestamp before payout eligibility. The database payout RPC enforces `available_at`; held commissions must not appear in available-to-request balances.
+- Payout requests are review-only. An admin must verify and record an external transaction reference; the app does not transfer money.
+- Never collect passwords, OTPs, card numbers, PINs or bank login credentials.
+
+## Existing branch implementation
+- Authenticated affiliate application with server-side 500+ follower and public-proof validation.
+- Manual admin verification, approve/reject, sequential public partner ID and separate referral code.
+- Referral query capture, session-level click deduplication, UTM source/campaign tracking and server-side approved-partner lookup.
+- Referral attribution through Shop and Academy checkout, self-referral exclusion, duplicate-safe conversion/commission creation and eligible-subtotal calculation.
+- Partner dashboard for clicks, conversions, commission records and payout history.
+- Admin workspace for application review, follower proof, per-partner future commission rate, traffic/conversion analytics and commission review.
+- Atomic payout-request RPC and admin payout approve/reject/mark-paid flow with transaction reference.
+- Existing security/lifecycle audits are included in the release script, including the complete affiliate revenue lifecycle audit.
+
+## Completion batches
+### Batch A — Application and eligibility
+- [x] Authenticated application and server-side input validation.
+- [x] Minimum 500 follower threshold and public proof URL.
+- [x] Applicant selects one primary social platform and supplies its matching profile URL for manual follower verification.
+- [x] 500–999 vs. 1,000+ promotional identity rule; only the lower tier receives a custom MÉZORIA username.
+- [x] Every promotional video must tag/mention MÉZORIA's official social account (brand must supply exact handles).
+- [x] Applicants must accept the promotional identity, tagging and conduct rules; acceptance timestamp is stored server-side.
+- [x] Manual follower verification before approval.
+- [x] Prevent duplicate applications and keep pending applicants' referral codes inactive.
+- [x] Application form stores no payout method or destination before approval; approved partners add a payout destination only when they are ready to request payment.
+- [x] State that applications are manually reviewed, timing varies and submission does not guarantee approval; status is visible in the partner page.
+
+### Batch B — Referral tracking and attribution
+- [x] Referral code capture and session-level click deduplication.
+- [x] Attribute clicks only to approved partner codes.
+- [x] Store bounded landing path and UTM source/campaign.
+- [x] Pass saved referral code into Shop and Academy checkout.
+- [x] Exclude self-referrals.
+- [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
+- [x] Duplicate-safe conversion and commission creation.
+- [x] Add admin-managed campaign codes, active/paused/archived status, category eligibility and commission rates; approved partners can select campaign-specific referral links from their dashboard. Referral campaign codes are captured separately from UTM analytics and rates/category rules are snapshotted at checkout or paid-service verification; existing commissions are not recalculated. Duplicate-safe conversion recovery verifies the saved campaign ID and commission-rate snapshot.
+- [x] Add paid-service referral conversion: service enquiries carry only a referral code; the database resolves it to an approved partner. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
+- [ ] Review click abuse controls and analytics retention against real traffic before launch.
+
+### Batch C — Commission ledger and partner dashboard
+- [x] Pending/approved/reversed commission lifecycle and admin review; approved-but-unpaid commissions can be reversed only when no payout has been requested or paid in that partner/currency.
+- [x] Partner dashboard shows clicks, conversions, commission and payout records.
+- [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
+- [x] Commission reversal requires a partner-visible reason and stores the admin actor and review timestamp.
+- [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
+- [x] Add date/currency filters to the downloadable partner statement.
+
+### Batch D — Payouts and finance controls
+- [x] Atomic payout request from approved payable balance.
+- [x] Database-enforced 14-day hold per commission; payout RPC only reserves rows with `available_at <= now()`.
+- [x] Partner available-balance display excludes commissions still on hold.
+- [x] Block duplicate open payout requests and prevent over-requesting through the database RPC.
+- [x] Admin approve/reject/mark-paid workflow and transaction reference requirement.
+- [x] Clearly state that recording a payout does not initiate a transfer.
+- [x] Payout destinations are collected only from approved partners; the application does not collect payout credentials. Sensitive login secrets, OTPs, PINs and card security codes are rejected.
+- [ ] Reconcile multi-currency payout balances and reversal behaviour in an isolated staging database.
+- [x] Show pending, 14-day-held and payout-available commission balances separately in the admin workspace.
+
+### Batch E — QA and release
+- [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
+- [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, campaign attribution, payout-input validation and held-balance checks.
+- [ ] Run staging end-to-end tests for application, approval, click, Shop/Academy/paid-Service conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
+- [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
+- [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
+
+## Release constraints
+1. Feature-branch code and SQL are not production deployment evidence.
+2. Do not modify production data, payout details, payment settings or secrets without explicit approval.
+3. Do not claim that a click is a sale, a commission is payable before review, or a payout has been transferred merely because it is marked paid.
+4. Keep final partner promotional assets and campaign content deferred to the consolidated content-upload pass.
