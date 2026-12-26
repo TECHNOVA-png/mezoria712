@@ -110,11 +110,12 @@ function useCart(){
  const [ownerId,setOwnerId]=useState<string|null>(null);
  useEffect(()=>{try{window.localStorage.setItem('mezoria_cart',JSON.stringify(items))}catch(error){console.warn('Could not persist the MÉZORIA cart in this browser:',error)}},[items]);
  useEffect(()=>{
-  if(!supabase)return;
+  const client=supabase;
+  if(!client)return;
   let active=true;
   const hydrate=async(userId:string|null)=>{
    if(!userId){setOwnerId(null);return;}
-   const {data,error}=await supabase.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
+   const {data,error}=await client.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
    if(!active)return;
    if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
    const remote=Array.isArray(data?.items)?data.items.filter((item:any)=>item&&typeof item.id==='string'&&typeof item.product_type==='string'&&typeof item.title==='string') as Product[]:[];
@@ -132,14 +133,15 @@ function useCart(){
    }
    setOwnerId(userId);
   };
-  void supabase.auth.getUser().then(({data})=>hydrate(data.user?.id||null));
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{void hydrate(session?.user?.id||null)});
+  void client.auth.getUser().then(({data})=>hydrate(data.user?.id||null));
+  const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{void hydrate(session?.user?.id||null)});
   return()=>{active=false;subscription.unsubscribe()};
  },[]);
  useEffect(()=>{
-  if(!supabase||!ownerId)return;
+  const client=supabase;
+  if(!client||!ownerId)return;
   const timer=window.setTimeout(()=>{
-   void supabase.from('customer_carts').upsert({user_id:ownerId,items,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
+   void client.from('customer_carts').upsert({user_id:ownerId,items,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
     if(error)console.warn('Could not sync the MÉZORIA cart to this account.',error);
    });
   },450);
