@@ -221,7 +221,7 @@ export function AdminActivityFeed() {
   const unreadCount = notifications.filter(notification => !notification.read_at).length;
 
   return (
-    <section className="admin-module">
+    <section className="admin-module admin-activity-feed">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div><h2>Operations &amp; notifications</h2><p>Live operational queues and private notifications for the signed-in administrator.</p></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
