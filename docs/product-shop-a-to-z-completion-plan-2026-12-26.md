@@ -21,7 +21,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Sync device-local wishlist/favourites with a private owner-scoped account table when signed in.
 - [x] Add recently viewed products using a device-local history (latest 12 IDs; show up to 4 previous items).
 - [x] Add branded fallbacks for missing and broken image URLs; retain responsive crop, lazy loading and descriptive alt text for storefront imagery. Final catalogue asset QA remains deferred.
-- [ ] Visual QA on small Android, tablet and desktop widths.
+- [ ] Human visual QA on a real small Android phone, tablet and desktop. (CI responsive browser smoke tests pass, but this is not a substitute for checking actual devices.)
 
 ## Batch 2 — Cart, checkout and post-purchase
 - [x] Existing cart, checkout and order journey have dedicated regression coverage.
@@ -29,7 +29,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Variant-aware checkout and stock handling have feature-branch audit coverage.
 - [x] Manual payment review and payment-to-access contract audits exist.
 - [x] Persist cart across refresh and ignore malformed local-storage entries during hydration.
-- [ ] Merge guest cart safely with any account-synced cart after sign-in.
+- [x] Merge guest cart safely with an account-synced cart after sign-in; protect account switching, stale auth responses and same-account cache replay (covered by customer-shop regression audit).
 - [x] Verify cart quantity controls, one-unit removal, grouped duplicate lines and per-variant line identity.
 - [x] Verify server-side product status, current price, variant ownership/availability, download readiness and stock reservation at checkout.
 - [x] Display separate digital and hoodie subtotals plus a combined checkout total.
@@ -39,7 +39,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Verify proof type/size/reference validation, private storage, admin review and no digital access before approval.
 - [x] Verify order confirmation/history, guarded cancellation, refund requests/review, fulfilment status and tracking fields.
 - [x] Keep email outside the launch-critical purchase flow while no paid SMTP/provider is configured.
-- [ ] End-to-end browser tests for guest/authenticated, success/failure, duplicate and concurrent checkout paths.
+- [ ] Full end-to-end checkout scenarios for guest/authenticated, payment success/failure, duplicate submission and concurrent stock contention. (Current CI does pass production build, route smoke, responsive browser smoke and checkout contract audits; those do not prove live payment or concurrent database behaviour.)
 
 ## Batch 3 — Admin catalogue, inventory and operations
 - [x] Variant-aware stock administration and stock movement history exist on the branch.
@@ -53,7 +53,7 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 - [x] Confirm digital delivery uses private object paths and short-lived signed, buyer-authorized download URLs.
 - [x] Confirm stock adjustments are reason-coded, recorded through admin RPCs and visible in movement history with before/after quantities.
 - [x] Confirm admin order/payment review and fulfilment/refund actions are permission-gated by existing admin contract audits.
-- [ ] Extend persistent admin activity logging to order status events (product, inventory, payment review and refund decisions are now recorded in the admin-only append-only log).
+- [x] Extend persistent admin activity logging to order status, fulfilment and tracking events (product, inventory, payment review and refund decisions are also recorded in the admin-only append-only log).
 - [x] Add admin product CSV export.\n- [x] Add CSV import preview with quoted-field parsing, required-column and field validation, active-category checks, duplicate-slug detection and draft-only bulk import.\n- [ ] Run a staging import/rollback rehearsal before enabling bulk catalogue uploads.
 - [ ] Confirm backups and restore procedure before production migration.
 
@@ -66,6 +66,6 @@ This is the single completion checklist for the MÉZORIA customer-facing Shop, p
 6. No live-preview URL should be advertised until a preview deployment exists and its URL is verified.
 
 ## Current verification
-- A customer-shop static contract audit was added to GitHub Actions as `audit:customer-shop`.
+- A customer-shop static contract audit is included in GitHub Actions as `audit:customer-shop`.\n- Latest verified feature-branch run: `51925524841` — success. TypeScript, customer Shop, checkout journey, checkout guardrails, mobile polish, production build, preview route smoke, responsive/application browser smoke and seller commerce audits all completed successfully.\n- CI evidence is branch-only; it does not deploy migrations, configure payment providers, perform a live money transfer, or validate a real device visually.
 - CI must pass before any item is marked verified by automation.
 - Static source audits do not replace real checkout, payment, inventory concurrency, accessibility or visual browser testing.
