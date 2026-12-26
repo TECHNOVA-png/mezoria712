@@ -41,6 +41,9 @@ Branch: feature/mezoria-chatbot-panels-20261221
 
 ### Batch B — Referral tracking and attribution
 - [x] Referral code capture and session-level click deduplication.
+- [x] Server-side click abuse guard: random browser UUID is SHA-256 hashed, no raw IP or visitor token is stored, per-partner visitor clicks are deduplicated for 30 minutes and limited to 10 per rolling hour.
+- [x] Server-verifiable first-party referral sessions expire after 30 days; Shop and Academy checkout must present the same anonymous visitor token and approved referral code. Campaign rates/category eligibility are snapshotted on the click session.
+- [x] Service enquiry stores the anonymous visitor token only with an approved referral; paid-Service conversion verifies that the enquiry was submitted inside the 30-day click window.
 - [x] Attribute clicks only to approved partner codes.
 - [x] Store bounded landing path and UTM source/campaign.
 - [x] Pass saved referral code into Shop and Academy checkout.
@@ -48,14 +51,16 @@ Branch: feature/mezoria-chatbot-panels-20261221
 - [x] Include physical hoodie line totals in verified paid-order commission calculations; merchandise is credited only after admin payment approval and remains subject to the 14-day hold.
 - [x] Duplicate-safe conversion and commission creation.
 - [x] Add admin-managed campaign codes, active/paused/archived status, category eligibility and commission rates; approved partners can select campaign-specific referral links from their dashboard. Referral campaign codes are captured separately from UTM analytics and rates/category rules are snapshotted at checkout or service-enquiry attribution; excluded categories earn no commission under that campaign, and existing commissions are not recalculated. Duplicate-safe conversion recovery verifies the saved campaign ID and commission-rate snapshot.
-- [x] Add paid-service referral conversion: service enquiries carry only a referral code; the database resolves it to an approved partner. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
-- [ ] Review click abuse controls and analytics retention against real traffic before launch.
+- [x] Add paid-service referral conversion: service enquiries carry a referral code and anonymous visitor token; the database resolves it to an approved partner and records the attribution timestamp. An admin can record a conversion only after the proposal is accepted and the full invoice payment is verified with invoice and transaction references. Enquiries and quotes never create commissions.
+- [ ] Review click abuse thresholds and analytics retention against real traffic before launch; browser tokens are pseudonymous and not a substitute for CAPTCHA/WAF controls against sophisticated botnets.
 
 ### Batch C — Commission ledger and partner dashboard
 - [x] Pending/approved/reversed commission lifecycle and admin review; approved-but-unpaid commissions can be reversed only when no payout has been requested or paid in that partner/currency.
 - [x] Partner dashboard shows clicks, conversions, commission and payout records.
 - [x] Per-partner commission rates apply to future eligible conversions; existing records are not recalculated.
 - [x] Commission reversal requires a partner-visible reason and stores the admin actor and review timestamp.
+- [x] Append-only commission event ledger records creation, status changes, reversal flags, amount/currency and actor/reason context.
+- [x] Order cancellation/refund automatically reverses pending or approved commissions only when no payout is reserved; paid or payout-reserved commissions are flagged for manual reconciliation instead of being silently reversed. Admin and partner dashboards surface the flag.
 - [x] Add downloadable CSV partner statement covering clicks, conversions, commissions and payouts, with spreadsheet-formula injection protection.
 - [x] Add date/currency filters to the downloadable partner statement.
 
@@ -73,7 +78,7 @@ Branch: feature/mezoria-chatbot-panels-20261221
 ### Batch E — QA and release
 - [x] Application/review, click security, commission review, payout request, payout review and revenue lifecycle contract audits exist.
 - [x] Complete revenue lifecycle audit is now part of `npm run audit:release`.
-- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, campaign attribution, payout-input validation and held-balance checks.
+- [ ] Run the complete release audit on the latest branch commit and fix any failures, including hoodie commission, social-tier, click/session attribution, service conversion, commission ledger, automatic refund reversal, payout-input validation and held-balance checks.
 - [ ] Run staging end-to-end tests for application, approval, click, Shop/Academy/paid-Service conversion, commission reversal, payout request, duplicate requests and payout reconciliation.
 - [ ] Confirm production migration compatibility and backup/restore before deployment; do not blindly apply branch migrations to the existing production schema.
 - [ ] Verify responsive partner/admin dashboards on actual Android, tablet and desktop devices.
