@@ -71,10 +71,24 @@ Deno.serve(withCors(async (req: Request) => {
     const visitorDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(enquiry.affiliate_visitor_id)));
     const visitorHash = Array.from(new Uint8Array(visitorDigest), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const { data: clickSession, error: clickSessionError } = await admin.from("affiliate_referral_sessions")
-      .select("affiliate_id").eq("affiliate_id", enquiry.affiliate_id).eq("visitor_hash", visitorHash)
+      .select("affiliate_id,first_clicked_at,campaign_id,campaign_code,campaign_rate,campaign_eligible_types")
+      .eq("affiliate_id", enquiry.affiliate_id).eq("visitor_hash", visitorHash)
+      .lte("first_clicked_at", enquiry.affiliate_attributed_at)
       .gt("expires_at", enquiry.affiliate_attributed_at).maybeSingle();
     if (clickSessionError) return json({ error: "Service referral click could not be verified." }, 503);
-    if (!clickSession) return json({ error: "The service referral was not submitted within the 30-day attribution window." }, 409);
+    if (!clickSession) return json({ error: "A verified referral click must exist before the service enquiry is submitted and remain within the 30-day attribution window." }, 409);
+    const enquiryCampaignId = String(enquiry.affiliate_campaign_id || "");
+    const sessionCampaignId = String(clickSession.campaign_id || "");
+    if (sessionCampaignId !== enquiryCampaignId) {
+      return json({ error: "The service enquiry campaign does not match the verified referral click. Manual reconciliation is required." }, 409);
+    }
+    if (sessionCampaignId && (
+      String(clickSession.campaign_code || "") !== String(enquiry.affiliate_campaign_code || "") ||
+      Number(clickSession.campaign_rate) !== Number(enquiry.affiliate_campaign_rate) ||
+      JSON.stringify(clickSession.campaign_eligible_types || []) !== JSON.stringify(enquiry.affiliate_campaign_eligible_types || [])
+    )) {
+      return json({ error: "The service campaign snapshot does not match the original referral click. Manual reconciliation is required." }, 409);
+    }
     if (enquiry.user_id) {
       const { data: affiliateOwner, error: ownerError } = await admin.from("affiliates")
         .select("user_id,status,commission_rate").eq("id", enquiry.affiliate_id).maybeSingle();
