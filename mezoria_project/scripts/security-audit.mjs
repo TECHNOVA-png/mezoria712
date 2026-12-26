@@ -232,7 +232,7 @@ const checks = [
   ["Affiliate click tracker requires JSON object payloads", read("../supabase/functions/affiliate-track-click/index.ts").includes('includes("application/json")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("JSON.parse(rawBody)") && read("../supabase/functions/affiliate-track-click/index.ts").includes("Array.isArray(parsed)")],
   ["Affiliate click tracker rejects unsafe landing paths", read("../supabase/functions/affiliate-track-click/index.ts").includes('!requestedPath.startsWith("//")') && read("../supabase/functions/affiliate-track-click/index.ts").includes("requestedPath")],
   ["Affiliate click tracking clears session dedupe after function errors", read("src/App.tsx").includes("if(error){releaseClickKey();") && read("src/App.tsx").includes(".catch(error=>{releaseClickKey();")],
-  ["Affiliate click tracking does not mark clicks complete without Supabase", read("src/App.tsx").includes("if(!supabase)return;const releaseClickKey=")],
+  ["Affiliate click tracking does not mark clicks complete without Supabase", read("src/App.tsx").includes("if(!supabase)return;let visitorId=") && read("src/App.tsx").includes("const releaseClickKey=")],
   ["Affiliate click dedupe separates UTM sources", read("src/App.tsx").includes("(params.get('utm_source')||'')")],
   ["Affiliate click dedupe separates UTM mediums", read("src/App.tsx").includes("(params.get('utm_medium')||'')")],
   ["Affiliate click dedupe retains campaign separation", read("src/App.tsx").includes("(params.get('utm_campaign')||'')")],
