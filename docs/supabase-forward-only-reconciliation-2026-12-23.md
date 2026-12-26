@@ -155,3 +155,17 @@ The `private.is_admin()` helper is executable by anon and authenticated because 
 The four authenticated-executable SECURITY DEFINER functions require individual source/grant review. In particular, confirm the function body checks the caller's identity and ownership/admin role internally, not only in the UI. Do not blanket-revoke privileges: cancellation/refund/customer flows may depend on these signatures. The payment-proof RPC is separately launch-blocking until the hardened service-role-only replacement and matching Edge Function are deployed together.
 
 The public catalog query returned **50 RLS-enabled tables and 0 RLS-disabled tables**. Policy review must still inspect command type, role targets, `USING`, and `WITH CHECK` expressions, especially for sensitive order/payment/profile/affiliate data.
+
+
+## Live RPC and trigger body review — 2026-12-26
+
+Read-only `pg_get_functiondef` inspection was completed for the four authenticated-executable SECURITY DEFINER functions.
+
+- `admin_adjust_product_stock` checks `auth.uid()` and `private.is_admin()` inside the function, restricts changes to tracked physical products, locks the product row, prevents negative stock, and writes an inventory movement. Its authenticated grant is intentional only if this exact body remains in force.
+- `cancel_unpaid_customer_order` checks the caller's own order, requires pending order + unfulfilled/pending fulfilment + pending payment, then updates order and payment. The inspected function body does not itself restore reserved stock. Production has an `AFTER UPDATE OF status` inventory deduction trigger, but no cancellation/release trigger was present in the inspected order trigger list. Verify whether production checkout actually reserves stock and whether cancellation releases it before accepting physical orders.
+- `request_order_refund` checks ownership, paid/processing/fulfilled status and reason length, then creates a refund request and notifies admins. Its current function body is owner-scoped; notification delivery is a separate concern.
+- `submit_payment_proof_atomic(uuid,text,text)` checks auth identity and order ownership, but because authenticated users can execute it directly, it cannot prove that the referenced storage object exists or has a valid MIME/signature. A caller can bypass the Edge Function's storage-object validation by calling the RPC directly. This is a confirmed reason to keep paid checkout disabled until the service-role-only replacement is installed and the matching Edge Function is deployed.
+
+Read-only trigger inventory on production showed order triggers for fulfilment transition guard, order/payment audit, paid-order inventory deduction, affiliate commission and order notifications. It did not show a cancellation stock-release trigger. Do not assume the cancellation migration's behavior exists in production merely because the feature branch contains that migration.
+
+No production data, grants, functions, triggers, migrations or Edge Functions were modified.
