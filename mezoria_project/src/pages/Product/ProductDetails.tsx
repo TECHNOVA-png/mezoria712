@@ -205,7 +205,7 @@ export default function ProductDetails({ add }: Props) {
           {product.is_new && <span className="gallery-edition-label">NEW EDITION</span>}
         </div>
         {gallery.length > 1 && <div className="product-gallery-thumbs" aria-label="Product images">{gallery.map((image, index) =>
-          <button key={image.src} type="button" className={activeImage === index ? 'is-active' : ''} onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`}><img src={image.src} alt=""/></button>
+          <button key={image.src} type="button" className={activeImage === index ? 'is-active' : ''} onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`}><ProductMedia src={image.src} alt={image.alt} title={title} productType={product?.product_type || 'digital'} fallbackClass="product-gallery-thumb-fallback" loading="lazy"/></button>
         )}</div>}
       </div>
       <div className="product-detail-copy">
