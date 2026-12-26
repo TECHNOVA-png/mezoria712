@@ -15,6 +15,7 @@ export default function ProductDetails({ add }: Props) {
   const { slug } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [activeImage, setActiveImage] = useState(0);
   const [tab, setTab] = useState<'details' | 'delivery' | 'access'>('details');
@@ -50,6 +51,14 @@ export default function ProductDetails({ add }: Props) {
       setProduct(current);
       setRelated((all.products ?? []).filter((item) => item.slug !== slug &&
         (current?.category_id ? item.category_id === current.category_id : item.product_type === current?.product_type)).slice(0, 4));
+      if (current) {
+        try {
+          const stored = JSON.parse(window.localStorage.getItem('mezoria_recently_viewed') || '[]');
+          const ids = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+          setRecentlyViewed(ids.filter((id) => id !== current.id).map((id) => all.products.find((item) => item.id === id)).filter((item): item is Product => Boolean(item)).slice(0, 4));
+          window.localStorage.setItem('mezoria_recently_viewed', JSON.stringify([current.id, ...ids.filter((id) => id !== current.id)].slice(0, 12)));
+        } catch { setRecentlyViewed([]); }
+      }
       setError(result.error ?? all.error ?? '');
       if (current?.product_type === 'physical' && supabase) {
         const [{ data: variantRows, error: variantError }, { data: stockSummary, error: summaryError }] = await Promise.all([
@@ -196,6 +205,14 @@ export default function ProductDetails({ add }: Props) {
         </div>
       </div>
     </section>
+
+    {recentlyViewed.length > 0 && <section className="related-products-editorial recently-viewed-products">
+      <div className="related-heading"><div><span className="shop-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Recently <em>viewed.</em></h2></div></div>
+      <div className="related-product-grid">{recentlyViewed.map((item) => <article className="related-product-card" key={item.id}>
+        <Link to={`/product/${item.slug}`} className="related-product-image">{item.image_url ? <img src={item.image_url} alt={cleanTitle(item.title)} loading="lazy"/> : <div className="shop-digital-placeholder"><span>MÉZORIA</span><strong>{cleanTitle(item.title)}</strong><small>DIGITAL EDITION</small></div>}</Link>
+        <div><Link to={`/product/${item.slug}`}>{cleanTitle(item.title)}</Link><strong>{money(item.sale_price ?? item.price, item.currency)}</strong></div>
+      </article>)}</div>
+    </section>}
 
     {related.length > 0 && <section className="related-products-editorial">
       <div className="related-heading"><div><span className="shop-eyebrow">MORE TO DISCOVER</span><h2>You may also <em>love.</em></h2></div><Link to="/shop">View all <ArrowUpRight size={15}/></Link></div>
