@@ -92,3 +92,12 @@ Branch: feature/mezoria-chatbot-panels-20261221
 2. Do not modify production data, payout details, payment settings or secrets without explicit approval.
 3. Do not claim that a click is a sale, a commission is payable before review, or a payout has been transferred merely because it is marked paid.
 4. Keep final partner promotional assets and campaign content deferred to the consolidated content-upload pass.
+
+
+## Payout rejection atomicity hardening — 26 Dec 2026
+
+- Added `reject_affiliate_payout(p_payout_id, p_admin_user_id, p_admin_note)`, a service-role-only database RPC. The Edge Function verifies the signed-in admin before invoking it.
+- The RPC locks the payout row, checks that it is still requested/approved, writes the rejected status and reviewer metadata, and deletes only that payout's exact commission reservations in the same database transaction.
+- Reservation-release ledger events now retain the authenticated admin actor even though the transaction is executed with the service-role client.
+- If any reservation release or ledger trigger fails, PostgreSQL rolls back both the payout rejection and all reservation deletions; there is no partially rejected payout with stranded reservations.
+- Static audit updated. This migration remains branch-only until reviewed and rehearsed against an isolated staging database.
