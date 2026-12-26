@@ -114,7 +114,7 @@ Deno.serve(withCors(async (req: Request) => {
       shipping_provider: nextProvider,
       tracking_number: nextTracking,
       notification_created: !notificationError,
-      ...(notificationError ? { warning: "Order updated, but its customer notification could not be saved. Please retry notification delivery from the admin queue." } : {}),
+      ...(notificationError ? { warning: "Order updated, but the customer notification could not be saved. Contact the customer manually until notification recovery is available." } : {}),
     });
   } catch (error) {
     console.error("Admin fulfilment update failed", error);
