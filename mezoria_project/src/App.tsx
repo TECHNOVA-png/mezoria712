@@ -203,11 +203,10 @@ function Admin(){
   if(value===current)return;
   setShippingBusy(order.id+':'+field);setError('');setShippingNotice('');
   try{
-   const {data,error}=await supabase.from('orders').update({[field]:value||null}).eq('id',order.id).eq('status',order.status).select('id').maybeSingle();
-   if(error)throw error;
-   if(!data)throw new Error('This order changed in another session. Refresh the order queue and try again.');
+   const {data,error}=await supabase.functions.invoke('admin-update-fulfilment-status',{body:{order_id:order.id,[field]:value||null}});
+   if(error||data?.error)throw new Error(error?.message||data?.error||'Shipping details could not be saved.');
    setOrders(old=>old.map(row=>row.id===order.id?{...row,[field]:value||null}:row));
-   setShippingNotice(field==='tracking_number'?'Tracking number saved.':'Courier details saved.');
+   setShippingNotice(data?.warning|| (field==='tracking_number'?'Tracking number saved and customer notified.':'Courier details saved and customer notified.'));
   }catch(cause){setError(cause instanceof Error?cause.message:'Shipping details could not be saved.');}
   finally{setShippingBusy('');}
  }
