@@ -1131,3 +1131,111 @@ html { scroll-behavior: smooth; }
   .header-cart{min-width:38px}
   .mobile-menu-toggle{width:41px;height:41px}
 }
+
+
+/* Student workspace and account dashboards: phone-first learning flow */
+.customer-orders-heading{align-items:flex-start!important}
+.customer-orders-heading h1{font-size:clamp(34px,4vw,48px);line-height:1}
+.customer-orders-layout{grid-template-columns:minmax(245px,.72fr) minmax(0,1.6fr)!important}
+.customer-order-history,.customer-order-detail{min-width:0}
+.customer-order-history .order-card{padding:13px;margin:9px 0}
+.customer-order-detail .order-card{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.customer-order-detail .order-card>*{min-width:0;overflow-wrap:anywhere}
+.learning-dashboard{min-width:0}
+.learning-dashboard-heading{align-items:flex-start;gap:16px}
+.learning-dashboard-heading h2{font-size:clamp(30px,4vw,43px);line-height:1}
+.learning-course-card{min-width:0;overflow:hidden}
+.learning-course-heading{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:14px}
+.learning-course-heading img{width:88px;height:88px;object-fit:cover;border-radius:10px}
+.learning-lesson-top{align-items:flex-start;gap:12px}
+.learning-lesson-top>div{min-width:0}
+.learning-lesson-top strong,.learning-lesson-card p{overflow-wrap:anywhere}
+.learning-lesson-card button,.learning-lesson-card a{max-width:100%}
+.learning-video-wrap video,.learning-video-wrap iframe{width:100%;max-width:100%;aspect-ratio:16/9}
+.academy-page .blog-hero,.academy-page .blog-listing{min-width:0}
+.academy-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.academy-course-card{min-width:0}
+.academy-course-image{aspect-ratio:4/3;overflow:hidden}
+.academy-course-image img{width:100%;height:100%;object-fit:cover}
+.academy-course-copy{min-width:0}
+.academy-course-copy h3{overflow-wrap:anywhere}
+.academy-course-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){
+ .customer-orders-layout{grid-template-columns:minmax(0,1fr)!important}
+ .academy-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .customer-orders-heading{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px!important;margin-bottom:16px!important}
+ .customer-orders-heading h1{font-size:36px}
+ .customer-orders-heading p{font-size:11px;line-height:1.7}
+ .customer-orders-heading>button{width:100%;min-height:44px}
+ .customer-orders-layout{gap:12px!important}
+ .customer-order-history,.customer-order-detail{padding:14px!important;border-radius:13px!important}
+ .customer-order-history h2{font-size:22px!important}
+ .customer-order-history .order-card{padding:12px;margin:8px 0;border-radius:10px}
+ .customer-order-history .order-card>div{align-items:flex-start}
+ .customer-order-history .order-card strong{font-size:11px}
+ .customer-order-detail h2{font-size:21px!important;overflow-wrap:anywhere}
+ .customer-order-detail h3{font-size:17px;margin:19px 0 9px}
+ .customer-order-detail>p{font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+ .customer-order-detail .order-card{padding:11px;gap:8px}
+ .customer-order-detail .order-card strong{font-size:11px}
+ .customer-order-detail .order-card small{font-size:9px;line-height:1.6}
+ .customer-order-detail input,.customer-order-detail button,.customer-order-detail select{max-width:100%;min-height:44px}
+ .customer-order-detail input[type=file]{width:100%;font-size:10px}
+ .customer-order-detail ol[aria-label="Order delivery progress"]{grid-template-columns:1fr!important;gap:9px!important}
+ .customer-order-detail ol[aria-label="Order delivery progress"] li{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:9px;text-align:left!important;font-size:10px!important}
+ .customer-order-detail ol[aria-label="Order delivery progress"] li>span{height:7px!important;margin:0!important}
+ .customer-order-detail ol[aria-label="Order delivery progress"] li strong{font-size:10px}
+ .learning-dashboard{padding:14px!important}
+ .learning-dashboard-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .learning-dashboard-heading>div:last-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+ .learning-dashboard-heading>div:last-child button{grid-column:1/-1;min-height:44px}
+ .learning-dashboard-heading h2{font-size:34px}
+ .learning-dashboard-heading p{font-size:11px;line-height:1.7}
+ .learning-course-card{padding:13px!important;border-radius:13px}
+ .learning-course-heading{grid-template-columns:68px minmax(0,1fr);gap:11px}
+ .learning-course-heading img{width:68px;height:68px}
+ .learning-course-heading strong{font-size:15px;line-height:1.2}
+ .learning-course-heading p{font-size:9px;line-height:1.6}
+ .learning-module{margin-top:18px}
+ .learning-module-heading{align-items:flex-start;gap:8px}
+ .learning-module-heading h3{font-size:17px;line-height:1.2}
+ .learning-module-heading small{font-size:9px;text-align:right}
+ .learning-lesson-card{padding:12px!important;margin:10px 0!important;border-radius:11px!important}
+ .learning-lesson-top{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .learning-lesson-top button{width:100%;min-height:44px}
+ .learning-lesson-top strong{font-size:13px;line-height:1.4}
+ .learning-lesson-card p,.learning-lesson-card label{font-size:11px;line-height:1.7}
+ .learning-lesson-card textarea,.learning-lesson-card input{width:100%;min-height:44px;font-size:12px}
+ .learning-lesson-tools{padding:10px!important}
+ .learning-lesson-tools button{width:100%;min-height:44px}
+ .learning-progress-head{align-items:flex-start;gap:7px;flex-wrap:wrap}
+ .learning-progress-head strong{font-size:11px}
+ .learning-certificate-cta{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .learning-certificate-cta button,.learning-certificate-cta a{display:flex;justify-content:center;align-items:center;min-height:44px}
+ .learning-video-wrap{min-width:0}
+ .learning-video-wrap iframe,.learning-video-wrap video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+ .academy-page .blog-hero{padding:38px 18px 25px}
+ .academy-page .blog-hero h1{font-size:clamp(39px,11vw,52px);line-height:.98}
+ .academy-page .blog-hero p{font-size:11px;line-height:1.8}
+ .academy-page .blog-listing{padding:38px 16px}
+ .academy-page .blog-section-head{align-items:flex-end;gap:10px}
+ .academy-page .blog-section-head h2{font-size:34px}
+ .academy-page .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ .academy-page .form-grid input,.academy-page .form-grid select{min-height:46px;font-size:12px}
+ .academy-course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px}
+ .academy-course-image{aspect-ratio: .82}
+ .academy-course-copy{padding:11px!important}
+ .academy-course-copy h3{font-size:16px;line-height:1.2}
+ .academy-course-copy p{font-size:10px;line-height:1.65}
+ .academy-course-foot{align-items:flex-start;flex-direction:column;gap:8px}
+ .academy-course-foot strong{font-size:11px}
+ .academy-course-foot a{display:flex;align-items:center;min-height:40px;font-size:10px}
+}
+@media(max-width:380px){
+ .academy-course-grid{grid-template-columns:minmax(0,1fr)}
+ .academy-course-image{aspect-ratio:1.3}
+ .learning-dashboard-heading>div:last-child{grid-template-columns:minmax(0,1fr)}
+ .learning-dashboard-heading>div:last-child button{grid-column:auto}
+}
