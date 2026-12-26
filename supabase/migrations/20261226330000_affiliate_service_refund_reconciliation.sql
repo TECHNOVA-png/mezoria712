@@ -13,6 +13,9 @@ create table if not exists public.affiliate_service_refunds (
   unique(service_enquiry_id),
   unique(refund_reference)
 );
+create unique index if not exists affiliate_service_refunds_reference_ci_uidx
+  on public.affiliate_service_refunds(lower(refund_reference));
+
 alter table public.affiliate_service_refunds enable row level security;
 drop policy if exists "Admins read affiliate service refunds" on public.affiliate_service_refunds;
 create policy "Admins read affiliate service refunds" on public.affiliate_service_refunds
