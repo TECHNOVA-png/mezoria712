@@ -47,6 +47,7 @@ const checks = [
   ['first-party admin product manager is mounted', /function ProductManager/.test(app) && /admin-products/.test(app) && /ProductManager/.test(app)],
   ['editing products updates by stable id', /selected\?await supabase\.from\('products'\)\.update\(payload\)\.eq\('id',selected\)/.test(app) && /\.insert\(payload\)/.test(app)],
   ['admin product editor validates publishable digital file', /Upload the matching customer download before publishing/.test(app)],
+  ['admin product editor rejects sale prices at or above regular price', /salePrice!==''&&\(!Number\.isFinite\(Number\(salePrice\)\)\|\|Number\(salePrice\)<0\|\|Number\(salePrice\)>=Number\(price\)\)/.test(app)],
   ['physical products can publish without a digital download file', /status==='published'&&productType==='digital'&&!file&&!existingObjectPath/.test(app)],
   ['private download assets are attached only to digital products', /download_object_path:productType==='digital'\?objectPath:null/.test(app)],
   ['admin product cover upload validates image type and size', /coverFile/.test(app) && /product-images/.test(app) && /8 MB or smaller/.test(app)],
