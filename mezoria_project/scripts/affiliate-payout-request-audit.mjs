@@ -5,7 +5,8 @@ const endpoint=fs.readFileSync(new URL('../../supabase/functions/affiliate-reque
 const checks=[
  ['payout RPC requires an authenticated user',migration.includes('auth.uid() is null')],
  ['payout RPC locks the affiliate row',migration.includes('for update')],
- ['payout RPC derives payable balance from approved commissions',migration.includes("c.status='approved'")],\n ['commission records receive a 14-day availability timestamp',migration.includes("now() + interval '14 days'") && migration.includes('available_at set not null')],\n ['payout RPC excludes commissions still inside the 14-day hold',migration.includes('c.available_at <= now()')],
+ ['payout RPC derives payable balance from approved commissions',migration.includes("c.status='approved'")],
+ ['commission records receive a 14-day availability timestamp',migration.includes("now() + interval '14 days'") && migration.includes('available_at set not null')],\n ['payout RPC excludes commissions still inside the 14-day hold',migration.includes('c.available_at <= now()')],
  ['payout RPC subtracts requested, approved and paid reservations',migration.includes("p.status in ('requested','approved','paid')")],
  ['payout amount is computed server-side',migration.includes('v_available')],
  ['payout method and details must exist',migration.includes('v_affiliate.payout_method')],
