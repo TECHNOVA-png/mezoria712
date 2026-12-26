@@ -15,6 +15,9 @@ const checks = [
   ['Fulfilment update reports notification persistence failure', fulfilment.includes('notification_created: !notificationError') && fulfilment.includes('notification recovery is available')],
   ['No generic order/payment outbox migration is falsely assumed', !migrations.some((name) => /generic.*notification|notification.*(order|payment).*outbox/i.test(name))],
   ['Admin UI exposes payment notification warnings', app.includes('notification_warning') && app.includes('setShippingNotice') && app.includes('manual follow-up')],
+  ['Customer notification reads are scoped to the authenticated user', /\\.eq\\('user_id', user\\.id\\)/.test(read('../src/pages/Dashboard/CustomerNotifications.tsx'))],
+  ['Customer notification page has an explicit manual refresh path', read('../src/pages/Dashboard/CustomerNotifications.tsx').includes('onClick={() => void load()}')),
+  ['Customer notifications do not claim email delivery from in-app rows', !/email_sent|mail_delivered|provider_delivery_confirmed/.test(read('../src/pages/Dashboard/CustomerNotifications.tsx'))],
 ];
 for (const [name, passed] of checks) {
   assert.ok(passed, name);
