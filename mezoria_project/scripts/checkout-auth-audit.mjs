@@ -9,7 +9,7 @@ const checks = [
   ["currency settings request handles rejected queries safely", app.includes("void (async()=>{try{const {data,error}=await supabase.from('site_settings').select('value').eq('key','currency_settings')") && app.includes("catch{/* Keep the safe default exchange rate when settings are unavailable. */}")],
   ["main checkout rejects empty and oversized payment proofs", /file\.size<=0\|\|file\.size>10\*1024\*1024/.test(app)],
   ["main checkout limits transaction references", /maxLength=\{120\} autoComplete="off"/.test(app)],
-  ["academy checkout tolerates blocked browser storage", /try \{ referralCode = window\.localStorage\.getItem\('mezoria_referral_code'\)/.test(academy)],
+  ["academy checkout tolerates blocked browser storage", academy.includes("let referralCode = '', campaignCode = '', visitorId = '';") && academy.includes("try {\n        visitorId = window.localStorage.getItem('mezoria_affiliate_visitor_id')") && academy.includes("Private browsing or storage restrictions: continue without referral attribution.")],
   ["academy checkout rejects empty and oversized payment proofs", /file\.size <= 0 \|\| file\.size > maxProofBytes/.test(academy)],
   ["academy checkout restricts payment proof MIME types", /const allowedProofTypes = \['image\/png', 'image\/jpeg', 'image\/webp', 'application\/pdf'\]/.test(academy)],
   ["academy proof file input resets after capturing the selected File", academy.includes("const selected = e.target.files?.[0] || null;") && academy.includes("e.target.value = '';")],
