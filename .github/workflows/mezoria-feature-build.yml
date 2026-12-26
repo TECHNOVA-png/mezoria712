@@ -30,6 +30,9 @@ jobs:
       - name: TypeScript checks
         working-directory: mezoria_project
         run: npm run typecheck
+      - name: Mobile release polish regression audit
+        working-directory: mezoria_project
+        run: npm run audit:mobile-polish
       - name: ESLint baseline report (non-blocking while legacy debt is remediated)
         working-directory: mezoria_project
         continue-on-error: true
