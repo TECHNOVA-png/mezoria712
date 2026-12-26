@@ -109,7 +109,7 @@ export function SupportTicketsAdmin(){
  const avgResponse=avgHours(responseHours),avgResolution=avgHours(resolutionHours);
  const selectedTicket=tickets.find(t=>t.id===selected);
 
- return <section className="admin-module" id="support-tickets-admin">
+ return <section className="admin-module admin-support-tickets" id="support-tickets-admin">
   <div className="admin-section-heading"><div><span className="blog-kicker">CUSTOMER CARE</span><h2>Support centre</h2><p>Manage ticket priority, customer conversations and resolution status from one queue.</p></div><button className="small-button" type="button" onClick={()=>void load()}>Refresh tickets</button></div>
   {error&&<p role="alert" className="notice">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
   <div className="admin-stats-grid">
