@@ -6,6 +6,9 @@ const headers = readFileSync(headersPath, 'utf8');
 const hostingDoc = readFileSync(new URL('../../docs/MEZORIA-HOSTING-COST-PLAN.md', import.meta.url), 'utf8');
 const amplify = readFileSync(new URL('../../amplify.yml', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+const workflow = readFileSync(new URL('../../.github/workflows/mezoria-feature-build.yml', import.meta.url), 'utf8');
+const releaseDoc = readFileSync(new URL('../../docs/MEZORIA-PROGRESSIVE-LIVE-RELEASE-WORKFLOW.md', import.meta.url), 'utf8');
 assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
 assert.ok(headers.includes('Referrer-Policy: strict-origin-when-cross-origin'));
 assert.ok(headers.includes('X-Frame-Options: DENY'));
@@ -16,4 +19,8 @@ assert.ok(hostingDoc.includes('service-role') && hostingDoc.includes('No Cloudfl
 assert.ok(amplify.includes('appRoot: mezoria_project') && amplify.includes('baseDirectory: dist'));
 assert.equal(pkg.scripts.build, 'tsc -b && vite build');
 assert.ok(existsSync(new URL('../vite.config.ts', import.meta.url)));
+assert.ok(vercel.rewrites?.some((rule) => rule.source === '/(.*)' && rule.destination === '/index.html'), 'Vercel must serve SPA deep links');
+assert.ok(workflow.includes('feature/mezoria-chatbot-panels-20261221') && !/vercel\\s+deploy|wrangler\\s+pages\\s+deploy|amplify\\s+publish/i.test(workflow), 'feature verification workflow must not deploy production');
+assert.ok(releaseDoc.includes('main') && releaseDoc.includes('feature/mezoria-chatbot-panels-20261221') && releaseDoc.includes('frontend rollback does not reverse a database migration'));
+assert.ok(releaseDoc.includes('No production domain, hosting account, DNS or live deployment is verified'));
 console.log('Hosting configuration and security-header audit passed.');
