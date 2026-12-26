@@ -21,6 +21,7 @@ const payoutRpc = read('../supabase/migrations/20261225550000_affiliate_atomic_p
 const payoutHold = read('../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql');
 const campaigns = read('../supabase/migrations/20261226200000_affiliate_campaign_rules.sql');
 const serviceCampaignSnapshot = read('../supabase/migrations/20261226210000_affiliate_service_campaign_snapshot.sql');
+const serviceClickSession = read('../supabase/migrations/20261226260000_affiliate_service_click_session_verification.sql');
 const commissionLedger = read('../supabase/migrations/20261226250000_affiliate_commission_ledger_and_order_reversals.sql');
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const attributionSessions = read('../supabase/migrations/20261226240000_affiliate_click_attribution_sessions.sql');
@@ -31,6 +32,7 @@ const checks = [
  ['Landing captures campaign code separately from UTM campaign analytics', app.includes("params.get('campaign')") && app.includes('mezoria_affiliate_campaign_code') && app.includes('campaign_code:campaignCode')],
  ['Admin-managed campaign rules enforce valid rates, dates and product categories', campaigns.includes('commission_rate > 0 and commission_rate <= 100') && campaigns.includes("array['digital','course','physical','service']") && campaigns.includes("status in ('active','paused','archived')")],
  ['Campaign rules and attribution are snapshotted on Shop, Academy and paid Service conversions', createOrder.includes('affiliate_campaign_id') && createOrder.includes('affiliate_campaign_eligible_types') && courseOrder.includes('affiliate_campaign_id') && orderReview.includes('campaign_id: order.metadata?.affiliate_campaign_id') && servicePayment.includes('campaign_id: enquiry.affiliate_campaign_id') && servicePayment.includes('This campaign does not include paid Services referrals.')],
+ ['Paid service conversion verifies the original 30-day click session before creating commission', serviceForm.includes('affiliate_visitor_id:') && servicePayment.includes('affiliate_attributed_at') && servicePayment.includes('affiliate_referral_sessions') && serviceClickSession.includes('new.affiliate_attributed_at := now()')],
  ['Admin can create, pause, activate and archive campaigns', adminPage.includes('createCampaign') && adminPage.includes("setCampaignStatus(c.id,'paused')") && adminPage.includes("setCampaignStatus(c.id,'archived')")],
  ['Partner dashboard can select and share a campaign-specific referral link', affiliatePage.includes('activeCampaigns.map') && affiliatePage.includes("'&campaign='+encodeURIComponent(selectedCampaign)")],
  ['A new standard referral link clears a previously selected campaign code', app.includes("else localStorage.removeItem('mezoria_affiliate_campaign_code')")],
