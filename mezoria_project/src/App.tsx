@@ -187,13 +187,13 @@ function useCart(){
     const incoming=(payload.new as any)?.items;
     if(!Array.isArray(incoming))return;
     const safe=normalizeCartItems(incoming);
-    setItems(current=>JSON.stringify(current)===JSON.stringify(safe)?current:safe);
+    const current=normalizeCartItems(itemsRef.current);if(JSON.stringify(current)!==JSON.stringify(safe)){itemsRef.current=safe;setItems(safe);}
    })
    .subscribe();
   return()=>{void client.removeChannel(channel)};
  },[ownerId]);
  useEffect(()=>{
-  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;setItems(readStoredCart());};
+  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;const next=readStoredCart();itemsRef.current=next;setItems(next);};
   window.addEventListener('storage',syncCart);
   return()=>window.removeEventListener('storage',syncCart);
  },[]);
