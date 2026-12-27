@@ -122,7 +122,9 @@ function normalizeCartItems(value:unknown):Product[]{
 function readStoredCart():Product[]{try{return normalizeCartItems(JSON.parse(window.localStorage.getItem('mezoria_cart')||'[]'))}catch{return []}}
 function useCart(){
  const [items,setItems]=useState<Product[]>(readStoredCart);
+ const itemsRef=useRef(items);
  const [ownerId,setOwnerId]=useState<string|null>(null);
+ useEffect(()=>{itemsRef.current=items},[items]);
  const lastOwnerRef=useRef<string|null>(null);
  useEffect(()=>{try{window.localStorage.setItem('mezoria_cart',JSON.stringify(items))}catch(error){console.warn('Could not persist the MÉZORIA cart in this browser:',error)}},[items]);
  useEffect(()=>{
@@ -197,7 +199,7 @@ function useCart(){
  },[]);
  return {
   items,
-  add:(p:Product,requestedQuantity=1):number=>{const safe=normalizeCartItems(items);const key=cartLineKey(p);const lineCount=safe.filter(item=>cartLineKey(item)===key).length;const lineExists=lineCount>0;const uniqueLines=new Set(safe.map(cartLineKey)).size;const available=Math.min(20-lineCount,100-safe.length,lineExists?20:uniqueLines<30?20:0);const quantity=Math.max(0,Math.min(available,Math.floor(Number(requestedQuantity)||0)));if(quantity>0)setItems(old=>{const current=normalizeCartItems(old);const count=current.filter(item=>cartLineKey(item)===key).length;const hasLine=count>0;const lineTotal=new Set(current.map(cartLineKey)).size;const limit=Math.min(20-count,100-current.length,hasLine?20:lineTotal<30?20:0);return normalizeCartItems([...current,...Array.from({length:Math.max(0,Math.min(quantity,limit))},()=>p)]);});return quantity;},
+  add:(p:Product,requestedQuantity=1):number=>{const current=normalizeCartItems(itemsRef.current);const key=cartLineKey(p);const lineCount=current.filter(item=>cartLineKey(item)===key).length;const uniqueLines=new Set(current.map(cartLineKey)).size;const limit=Math.min(20-lineCount,100-current.length,lineCount>0?20:uniqueLines<30?20:0);const quantity=Math.max(0,Math.min(limit,Math.floor(Number(requestedQuantity)||0)));if(quantity>0){const next=normalizeCartItems([...current,...Array.from({length:quantity},()=>p)]);itemsRef.current=next;setItems(next);}return quantity;},
   remove:(id:string)=>setItems(old=>{const index=old.findIndex(x=>cartLineKey(x)===id||x.id===id);return index<0?old:old.filter((_,i)=>i!==index)}),
   clear:()=>setItems([])
  };
