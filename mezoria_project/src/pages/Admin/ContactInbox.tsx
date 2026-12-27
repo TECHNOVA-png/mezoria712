@@ -104,6 +104,7 @@ export function ContactInbox() {
       if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || 'Service payment could not be verified.');
       await load();
     } catch (cause) {
+      await load();
       setError(cause instanceof Error ? cause.message : 'Service payment could not be verified.');
     } finally { setBusy(''); }
   };
