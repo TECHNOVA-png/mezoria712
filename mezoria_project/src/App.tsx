@@ -200,8 +200,8 @@ function useCart(){
  return {
   items,
   add:(p:Product,requestedQuantity=1):number=>{const current=normalizeCartItems(itemsRef.current);const key=cartLineKey(p);const lineCount=current.filter(item=>cartLineKey(item)===key).length;const uniqueLines=new Set(current.map(cartLineKey)).size;const limit=Math.min(20-lineCount,100-current.length,lineCount>0?20:uniqueLines<30?20:0);const quantity=Math.max(0,Math.min(limit,Math.floor(Number(requestedQuantity)||0)));if(quantity>0){const next=normalizeCartItems([...current,...Array.from({length:quantity},()=>p)]);itemsRef.current=next;setItems(next);}return quantity;},
-  remove:(id:string)=>setItems(old=>{const index=old.findIndex(x=>cartLineKey(x)===id||x.id===id);return index<0?old:old.filter((_,i)=>i!==index)}),
-  clear:()=>setItems([])
+  remove:(id:string)=>{const current=normalizeCartItems(itemsRef.current);const index=current.findIndex(x=>cartLineKey(x)===id||x.id===id);if(index<0)return;const updated=current.filter((_,i)=>i!==index);itemsRef.current=updated;setItems(updated);},
+  clear:()=>{itemsRef.current=[];setItems([])}
  };
 }
 function AuthPage({mode}:{mode:'login'|'register'|'forgot'}) {
