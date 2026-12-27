@@ -30,6 +30,14 @@ declare
   v_added integer;
   v_after integer;
   v_variant_after integer;
+  v_order_total numeric;
+  v_shipping_amount numeric := 0;
+  v_delivery_fee numeric;
+  v_free_delivery_limit integer := 500;
+  v_qualifying_orders bigint := 0;
+  v_has_physical boolean := false;
+  v_shipping_settings jsonb := '{}'::jsonb;
+  v_order_metadata jsonb;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role access required';
@@ -239,6 +247,53 @@ begin
     end if;
   end loop;
 
+  -- Determine whether this order needs physical delivery. Hoodie promotion
+  -- claims are serialized so two simultaneous checkouts cannot both take slot 500.
+  select exists (
+    select 1 from public.products p
+    join (select distinct (value->>'product_id')::uuid as product_id
+          from jsonb_array_elements(p_order_items)) requested on requested.product_id = p.id
+    where p.product_type = 'physical'
+  ) into v_has_physical;
+
+  if v_has_physical then
+    if p_currency <> 'PKR' then
+      raise exception 'Physical hoodie orders must be charged in PKR';
+    end if;
+    perform pg_advisory_xact_lock(hashtextextended('mezoria:hoodie-delivery-promotion', 0));
+    select coalesce(value, '{}'::jsonb) into v_shipping_settings
+      from public.site_settings where key = 'shipping_settings';
+    v_free_delivery_limit := coalesce(nullif(v_shipping_settings->>'free_delivery_order_limit','')::integer, 500);
+    v_delivery_fee := nullif(v_shipping_settings->>'delivery_fee_pkr','')::numeric;
+    if v_free_delivery_limit < 0 or (v_delivery_fee is not null and v_delivery_fee < 0) then
+      raise exception 'Shipping settings are invalid';
+    end if;
+    select count(*) into v_qualifying_orders
+      from public.orders o
+      where o.metadata->'customer_details' is not null
+        and o.status not in ('cancelled', 'failed', 'rejected');
+    if v_qualifying_orders >= v_free_delivery_limit then
+      if v_delivery_fee is null then
+        raise exception 'Please contact MÉZORIA: standard delivery pricing is being configured.';
+      end if;
+      v_shipping_amount := round(v_delivery_fee, 2);
+    end if;
+  end if;
+
+  v_order_total := round(p_total + v_shipping_amount, 2);
+  v_order_metadata := coalesce(p_metadata, '{}'::jsonb);
+  if v_has_physical then
+    v_order_metadata := v_order_metadata
+      || jsonb_build_object(
+        'customer_details',
+        coalesce(v_order_metadata->'customer_details', '{}'::jsonb)
+          || jsonb_build_object('shipping_method', 'standard', 'shipping_amount', v_shipping_amount),
+        'shipping_amount', v_shipping_amount,
+        'shipping_promotion_applied', v_shipping_amount = 0,
+        'shipping_promotion_order_limit', v_free_delivery_limit
+      );
+  end if;
+
   insert into public.orders (
     checkout_request_id, user_id, customer_email, customer_name, status,
     currency, subtotal, discount_total, total, payment_provider, metadata,
@@ -246,8 +301,8 @@ begin
   ) values (
     p_checkout_request_id, p_user_id, left(p_customer_email, 254),
     nullif(left(btrim(p_customer_name), 120), ''), 'pending',
-    p_currency, p_total, 0, p_total, p_payment_provider,
-    coalesce(p_metadata, '{}'::jsonb),
+    p_currency, p_total, 0, v_order_total, p_payment_provider,
+    v_order_metadata,
     case when p_payment_provider = 'cod' then now() + interval '72 hours' else now() + interval '30 minutes' end
   ) returning * into v_order;
 
@@ -312,7 +367,7 @@ begin
   insert into public.payments (
     order_id, provider, status, amount, currency, event_type
   ) values (
-    v_order.id, p_payment_provider, 'pending', p_total, p_currency, p_payment_event_type
+    v_order.id, p_payment_provider, 'pending', v_order_total, p_currency, p_payment_event_type
   );
 
   return jsonb_build_object(
@@ -320,6 +375,7 @@ begin
     'replayed', false,
     'order_id', v_order.id,
     'total', v_order.total,
+    'shipping_amount', v_shipping_amount,
     'currency', v_order.currency,
     'payment_method', v_order.payment_provider
   );
