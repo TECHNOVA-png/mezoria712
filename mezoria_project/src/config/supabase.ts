@@ -8,6 +8,7 @@ const url = 'https://fwnhmhxwraxaitsiehtf.supabase.co';
 const key = 'sb_publishable_yh5--X8b9N6NSJX7yDDJ3w_kaOWD9yc';
 
 export const isSupabaseConfigured = true;
+export const supabaseProjectUrl = url;
 export const supabase = createClient(url, key, {
   auth: {
     persistSession: true,
