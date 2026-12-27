@@ -48,7 +48,7 @@ const checks = [
   ['admin inventory supports separate variant-level stock adjustments',
     inventory.includes('admin_adjust_product_variant_stock') && inventory.includes('product_variants')],
   ['first 500 hoodie deliveries are free and later orders use admin-configured PKR fee',
-    migration.includes('free_delivery_order_limit') && migration.includes('delivery_fee_pkr') && migration.includes('mezoria:hoodie-delivery-promotion') && migration.includes('v_qualifying_orders >= v_free_delivery_limit')],
+    migration.includes('free_delivery_order_limit') && migration.includes('delivery_fee_pkr') && migration.includes('mezoria:hoodie-delivery-promotion') && migration.includes('v_qualifying_orders >= v_free_delivery_limit') && migration.includes("jsonb_typeof(o.metadata->'customer_details') = 'object')],
   ['delivery fee is added to order total and payment amount atomically',
     migration.includes('v_order_total := round(p_total + v_shipping_amount, 2)') && migration.includes("'pending', v_order_total, p_currency") && migration.includes('p_currency, p_total, 0, v_order_total')],
   ['delivery policy is configurable in admin settings without a hardcoded courier price',
