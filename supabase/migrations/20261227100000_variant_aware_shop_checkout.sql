@@ -253,10 +253,19 @@ begin
   for v_item in select value from jsonb_array_elements(p_order_items)
   loop
     v_product_id := (v_item->>'product_id')::uuid;
+    v_variant_id := nullif(v_item->>'variant_id','')::uuid;
     v_quantity := (v_item->>'quantity')::integer;
     v_unit_price := (v_item->>'unit_price')::numeric;
     v_line_total := (v_item->>'line_total')::numeric;
     select * into v_product from public.products where id = v_product_id;
+    if v_variant_id is not null then
+      select * into v_variant from public.product_variants where id = v_variant_id and product_id = v_product.id;
+      if not found or v_product.product_type <> 'physical' or v_variant.is_active is not true then
+        raise exception 'The selected hoodie size or colour is no longer available';
+      end if;
+    else
+      v_variant := null;
+    end if;
 
     insert into public.order_items (
       order_id, product_id, variant_id, variant_size, variant_color, variant_sku,
