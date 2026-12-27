@@ -40,6 +40,7 @@ const commissionAdminReview = read('../supabase/functions/admin-review-commissio
 const clickGuard = read('../supabase/migrations/20261226230000_affiliate_click_abuse_guard.sql');
 const attributionSessions = read('../supabase/migrations/20261226240000_affiliate_click_attribution_sessions.sql');
 const checks = [
+ ['Partner payout balance matches the server payout RPC: approved commissions after the 14-day hold, less exact commission reservations', affiliatePage.includes("client.from('affiliate_payout_commissions').select('commission_id,amount,currency,payout_id')") && affiliatePage.includes("row.status==='approved'") && affiliatePage.includes('payoutReservations.filter((reservation:any)=>reservation.commission_id===x.id') && !affiliatePage.includes("['approved','payable'].includes(x.status)")],
  ['Payout destination validation rejects control characters and never echoes the secret destination in its save response', payoutDetails.includes('/[\\u0000-\\u001f\\u007f]/') && payoutDetails.includes('.select("id,status,payout_method")') && !payoutDetails.includes('.select("id,status,payout_method,payout_details")')],
  ['Referral landing captures a valid ref query parameter', /params.get\('ref'\)/.test(app) && /\^\[a-zA-Z0-9_-\]\{3,64\}\$/.test(app)],
  ['Referral code is persisted when browser storage is available', /localStorage.setItem\('mezoria_referral_code',code\)/.test(app)],
