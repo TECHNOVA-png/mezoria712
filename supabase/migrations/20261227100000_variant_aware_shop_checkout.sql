@@ -64,7 +64,7 @@ begin
       product_id, variant_id, quantity_change, previous_quantity, new_quantity,
       reason, note, order_id
     ) values (
-      v_movement.product_id, v_movement.variant_id, v_added, v_after - v_added,
+      v_movement.product_id, v_movement.variant_id, v_added, v_after - v_added, v_after,
       'return_restock', left('Released checkout stock: ' || coalesce(p_reason, 'admin_action'), 1000), p_order_id
     );
   end loop;
