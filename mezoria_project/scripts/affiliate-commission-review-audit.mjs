@@ -34,6 +34,9 @@ const checks = [
     orderReview.includes("String(existingCommission.currency) !== currency") &&
     orderReview.includes('!["pending", "approved", "paid"].includes(existingCommission.status)')],
   ["a concurrent commission insert conflict reloads and validates the winning ledger row", source.includes("racedCommission") && source.includes("racedLookupError") && source.includes("racedCommission.reversal_required === true")],
+  ["paid-order retry can reconcile an affiliate commission after payment finalization", orderReview.indexOf("const recordAffiliateConversion") < orderReview.indexOf("if (order.status === \"paid\" && currentPayment.status === \"approved\"") && orderReview.includes("affiliate_reconciliation_required") && orderReview.includes("affiliate_warning")],
+  ["admin order queue exposes a retry action for already-paid orders", adminPage.includes("Reconcile paid order") && adminPage.includes("o.status==='paid'")],
+
   ["admin affiliate available balance matches the approved-only payout RPC", adminPage.includes("if(c.status==='approved'&&!c.reversal_required)") && !adminPage.includes("c.status==='payable'")],
   ["does not initiate money transfer", /No money was transferred/.test(source)],
 ];
