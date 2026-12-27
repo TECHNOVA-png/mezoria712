@@ -4,8 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 // are intentionally public (publishable key only), so a missing or mistyped
 // Netlify environment variable cannot silently point the live site elsewhere.
 // Never place a service_role or Supabase secret key in this file.
-const url = 'https://fwnhmhxwraxaitsiehtf.supabase.co';
-const key = 'sb_publishable_yh5--X8b9N6NSJX7yDDJ3w_kaOWD9yc';
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://fwnhmhxwraxaitsiehtf.supabase.co';
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_yh5--X8b9N6NSJX7yDDJ3w_kaOWD9yc';
 
 export const isSupabaseConfigured = true;
 export const supabaseProjectUrl = url;
