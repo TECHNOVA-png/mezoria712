@@ -96,7 +96,7 @@ export default function Shop({ add }: Props) {
       const matchesSearch = title.includes(search.trim().toLowerCase()) ||
         (product.short_description ?? '').toLowerCase().includes(search.trim().toLowerCase());
       const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
-      const isAvailable = product.product_type !== 'physical' || product.track_inventory !== true || availableStock > 0;
+      const isAvailable = product.product_type !== 'physical' || (product.has_variant_definitions ? availableStock > 0 : product.track_inventory !== true || availableStock > 0);
       return matchesSearch && (type === 'all' || product.product_type === type) &&
         (category === 'all' || product.category_id === category) &&
         (availability === 'all' || (availability === 'in-stock' ? isAvailable : !isAvailable));
@@ -154,7 +154,7 @@ export default function Shop({ add }: Props) {
             const title = cleanTitle(product.title);
             const isPhysical = product.product_type === 'physical';
             const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
-            const outOfStock = isPhysical && product.track_inventory === true && availableStock < 1;
+            const outOfStock = isPhysical && (product.has_variant_definitions ? availableStock < 1 : product.track_inventory === true && availableStock < 1);
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 <ProductMedia src={product.image_url} alt={title} title={title} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/>
