@@ -5,7 +5,8 @@ alter table public.order_items
   add column if not exists variant_id uuid references public.product_variants(id) on delete set null,
   add column if not exists variant_size text,
   add column if not exists variant_color text,
-  add column if not exists variant_sku text;
+  add column if not exists variant_sku text,
+  add column if not exists variant_label text;
 
 alter table public.inventory_movements
   add column if not exists variant_id uuid references public.product_variants(id) on delete set null;
@@ -268,13 +269,14 @@ begin
     end if;
 
     insert into public.order_items (
-      order_id, product_id, variant_id, variant_size, variant_color, variant_sku,
+      order_id, product_id, variant_id, variant_size, variant_color, variant_sku, variant_label,
       product_title, quantity, unit_price, line_total
     ) values (
       v_order.id, v_product.id, v_variant_id,
       case when v_variant_id is not null then v_variant.size else null end,
       case when v_variant_id is not null then v_variant.color else null end,
       case when v_variant_id is not null then v_variant.sku else null end,
+      case when v_variant_id is not null then concat_ws(' / ', v_variant.size, v_variant.color) else null end,
       v_product.title, v_quantity, v_unit_price, v_line_total
     );
 
