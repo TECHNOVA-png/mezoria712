@@ -115,7 +115,7 @@ checks.push(
   ['COD checkout clears the cart after successful order creation', checkout.includes("if((json.payment_method||method)==='cod')") && checkout.includes('clear();setFile(null);setReference(\'\')')],
   ['COD orders show a tracking link and bypass manual payment-proof submission', checkout.includes('to="/orders"') && checkout.includes("orderMethod==='cod'") && checkout.includes('if(busy||orderMethod===\'cod\')return')],
   ['Checkout prevents duplicate order creation and duplicate proof submissions', checkout.includes('if(busy||order)return') && checkout.includes('if(busy||orderMethod===\'cod\')return')],
-  ['Payment proof upload is removed when submission never starts', checkout.includes('uploadedPath&&!requestStarted') && checkout.includes(".remove([uploadedPath])" )],
+  ['Payment proof upload is removed when submission never starts', checkout.includes('uploadedPath&&!submissionRequestStarted') && checkout.includes(".remove([uploadedPath])" )],
   ['Uncertain payment proof submissions retain the private file for reconciliation', checkout.includes('uploadedPath&&requestStarted') && checkout.includes('retaining the private upload')],
   ['Published product catalogue fetches stock availability fields', productService.includes('track_inventory,stock_quantity,low_stock_threshold')],
   ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
