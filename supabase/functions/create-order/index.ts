@@ -98,7 +98,13 @@ Deno.serve(withCors(async (req: Request) => {
    return json({error:stockConflict?message:"Could not create your order safely. Please try again or contact MÉZORIA support."},stockConflict?409:500);
   }
   const effectiveMethod=String(createdOrder.payment_method||method);
-  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),shipping_amount:Number(createdOrder.shipping_amount||0),currency:createdOrder.currency,status:"pending",country_code:country,payment_method:effectiveMethod,payment_instructions:paymentInstructions(effectiveMethod),exchange_rate:rate,replayed:createdOrder.replayed===true});
+  let confirmedShippingAmount=Number(createdOrder.shipping_amount||0);
+  if(createdOrder.replayed===true){
+   const {data:replayedOrder,error:replayReadError}=await admin.from("orders").select("metadata").eq("id",createdOrder.order_id).maybeSingle();
+   if(replayReadError||!replayedOrder)return json({error:"Your order was created, but its saved delivery total could not be reloaded. Open your orders or contact MÉZORIA support."},503);
+   confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0);
+  }
+  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),shipping_amount:confirmedShippingAmount,currency:createdOrder.currency,status:"pending",country_code:country,payment_method:effectiveMethod,payment_instructions:paymentInstructions(effectiveMethod),exchange_rate:rate,replayed:createdOrder.replayed===true});
  }catch(e){
   if(e instanceof PayloadTooLarge)return json({error:"Checkout request is too large."},413);
   if(e instanceof UnsupportedMediaType)return json({error:"Send checkout details as JSON."},415);
