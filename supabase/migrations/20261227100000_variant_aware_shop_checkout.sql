@@ -271,7 +271,7 @@ begin
     end if;
     select count(*) into v_qualifying_orders
       from public.orders o
-      where o.metadata->'customer_details' is not null
+      where jsonb_typeof(o.metadata->'customer_details') = 'object'
         and o.status not in ('cancelled', 'failed', 'rejected');
     if v_qualifying_orders >= v_free_delivery_limit then
       if v_delivery_fee is null then
