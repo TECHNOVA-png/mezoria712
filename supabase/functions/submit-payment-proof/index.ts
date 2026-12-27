@@ -134,6 +134,24 @@ Deno.serve(withCors(async (req: Request) => {
       p_user_id: user.id,
     });
     if (error) {
+      // A retry may arrive after the first request committed but its HTTP response was lost.
+      // The RPC row lock serializes concurrent submissions; re-read committed state before
+      // returning a conflict so the customer sees success rather than a false failure.
+      if (error.code === "55000") {
+        const [{ data: savedOrder }, { data: savedPayment }] = await Promise.all([
+          admin.from("orders").select("id,status,metadata").eq("id", orderId).eq("user_id", user.id).maybeSingle(),
+          admin.from("payments").select("status").eq("order_id", orderId).maybeSingle(),
+        ]);
+        const savedProofPath = typeof savedOrder?.metadata?.payment_proof_path === "string"
+          ? savedOrder.metadata.payment_proof_path : "";
+        if (savedOrder?.status === "pending" && savedPayment?.status === "proof_submitted" && savedProofPath) {
+          if (savedProofPath !== proofPath) {
+            const { error: cleanupError } = await admin.storage.from("payment-proofs").remove([proofPath]);
+            if (cleanupError) console.warn("Could not remove duplicate retry proof upload.", cleanupError);
+          }
+          return json({ success: true, already_submitted: true, order_id: orderId, status: "proof_submitted" });
+        }
+      }
       const status = error.code === "28000" ? 401 :
         error.code === "P0002" ? 404 :
         error.code === "22023" ? 400 :
