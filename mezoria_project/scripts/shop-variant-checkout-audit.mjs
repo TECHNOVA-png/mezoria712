@@ -7,6 +7,7 @@ const checkout = read('../supabase/functions/create-order/index.ts');
 const detail = read('src/pages/Product/ProductDetails.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
+const shop = read('src/pages/Shop/Shop.tsx');
 
 const createStart = migration.indexOf('create or replace function public.create_order_atomic');
 const createEnd = migration.indexOf('revoke all on function public.create_order_atomic', createStart);
@@ -34,6 +35,8 @@ const checks = [
     checkout.includes('product_id:id,variant_id:variantId') && checkout.includes('id+"::"+(variantId||"base")')],
   ['hoodie UI hides the colour picker when only one colour exists',
     detail.includes('availableColors.length > 1') && detail.includes('product-variant-single-colour')],
+  ['variant inventory remains authoritative even if base product tracking is disabled',
+    detail.includes('hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1') && detail.includes('(hasVariants || product?.track_inventory === true)') && shop.includes('product.has_variant_definitions ? availableStock > 0')],
   ['hoodie size options show and disable sold-out sizes',
     detail.includes('sizeRows.some((variant) => variant.is_active && variant.stock_quantity > 0)') && detail.includes('disabled={soldOut}')],
   ['product detail quantity is stock-aware and adds each requested unit to the matching variant',
