@@ -5,7 +5,7 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const orders = readFileSync(new URL('../src/pages/Dashboard/CustomerOrders.tsx', import.meta.url), 'utf8');
 const checks = [
-  ['Empty checkout has a clear recovery path to the shop', /if\(!items\.length\)return[\s\S]*?Your cart is empty\.[\s\S]*?to="\/shop"/.test(app)],
+  ['Empty checkout has a clear recovery path to the shop', /if\(!items\.length&&!order\)return[\s\S]*?Your cart is empty\.[\s\S]*?to="\/shop"/.test(app) && app.indexOf("const {user}=useAuth()") < app.indexOf("if(!items.length&&!order)return")],
   ['Checkout requires a signed-in customer before order creation', /if\(!user\)return setMsg\('Please sign in before checkout\.'\)/.test(app)],
   ['Checkout order creation uses a persistent idempotency request key', /checkoutRequestId\.current=requestId/.test(app) && /checkout_request_id:requestId/.test(app)],
   ['Physical products are restricted to Pakistan delivery', /physical\&\&\(country!=='PK'/.test(app)],
