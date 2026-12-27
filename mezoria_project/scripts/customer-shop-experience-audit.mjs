@@ -17,6 +17,7 @@ const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
 const activityHelper = read('src/lib/adminActivity.ts');
 const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
 const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
+const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -62,6 +63,9 @@ const checks = [
   ['cart migration adds the private table to the Realtime publication when available', /alter publication supabase_realtime add table public\.customer_carts/.test(cartMigration) && /pg_publication_tables/.test(cartMigration)],
   ['cart snapshot remains display-only; checkout validates authoritative prices and stock on the server', /admin\.from\("products"\)\.select/.test(read('../supabase/functions/create-order/index.ts')) && /admin\.rpc\("create_order_atomic"/.test(read('../supabase/functions/create-order/index.ts'))],
   ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
+  ['customer payment-proof retry reconciles uncertain responses against persisted payment and order state', customerOrders.includes("paymentState?.status==='proof_submitted'") && customerOrders.includes("orderState?.metadata?.payment_proof_path!==uploadedPath") && customerOrders.includes("Payment proof received. MÉZORIA will review it before confirming your order.")],
+  ['duplicate proof retry uploads are removed only after persisted order metadata confirms they are not the accepted proof', customerOrders.includes("supabase.storage.from('payment-proofs').remove([uploadedPath])") && customerOrders.includes("!orderStateError&&orderState?.metadata?.payment_proof_path!==uploadedPath")],
+
   ['checkout shows separate digital and hoodie subtotals', /physicalSubtotal/.test(app) && /digitalSubtotal/.test(app) && /Digital products subtotal/.test(app) && /Hoodies subtotal/.test(app)],
   ['checkout preview rounds converted unit prices to server currency precision', /Math\.round\(value\*100\)\/100/.test(app)],
   ['checkout idempotency and stock validation request', /checkout_request_id/.test(app) && /crypto.randomUUID/.test(app) && /variant_id/.test(app)],
