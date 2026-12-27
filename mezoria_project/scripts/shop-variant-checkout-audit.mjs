@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const migration = read('../supabase/migrations/20261227100000_variant_aware_shop_checkout.sql');
+const deliveryMigration = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
 const checkout = read('../supabase/functions/create-order/index.ts');
 const detail = read('src/pages/Product/ProductDetails.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
@@ -14,6 +15,7 @@ const shop = read('src/pages/Shop/Shop.tsx');
 const createStart = migration.indexOf('create or replace function public.create_order_atomic');
 const createEnd = migration.indexOf('revoke all on function public.create_order_atomic', createStart);
 const create = migration.slice(createStart, createEnd);
+const createDeclarations = create.slice(create.indexOf('declare'), create.indexOf('begin'));
 const releaseStart = migration.indexOf('create or replace function public.release_order_inventory_reservation');
 const releaseEnd = migration.indexOf('revoke all on function public.release_order_inventory_reservation', releaseStart);
 const release = migration.slice(releaseStart, releaseEnd);
@@ -48,7 +50,7 @@ const checks = [
   ['admin inventory supports separate variant-level stock adjustments',
     inventory.includes('admin_adjust_product_variant_stock') && inventory.includes('product_variants')],
   ['first 500 hoodie deliveries are free and later orders use admin-configured PKR fee',
-    migration.includes('free_delivery_order_limit') && migration.includes('delivery_fee_pkr') && migration.includes('mezoria:hoodie-delivery-promotion') && migration.includes('v_qualifying_orders >= v_free_delivery_limit') && migration.includes("jsonb_typeof(o.metadata->'customer_details') = 'object')],
+    migration.includes('free_delivery_order_limit') && migration.includes('delivery_fee_pkr') && migration.includes('mezoria:hoodie-delivery-promotion') && migration.includes('v_qualifying_orders >= v_free_delivery_limit') && migration.includes("jsonb_typeof(o.metadata->'customer_details') = 'object') && createDeclarations.includes('v_order_total numeric') && createDeclarations.includes('v_shipping_amount numeric')],
   ['delivery fee is added to order total and payment amount atomically',
     migration.includes('v_order_total := round(p_total + v_shipping_amount, 2)') && migration.includes("'pending', v_order_total, p_currency") && migration.includes('p_currency, p_total, 0, v_order_total')],
   ['delivery policy is configurable in admin settings without a hardcoded courier price',
@@ -56,7 +58,7 @@ const checks = [
   ['checkout shows estimated delivery before order and server-confirmed total afterwards',
     app.includes('Calculated at order confirmation') && app.includes('setConfirmedTotal(Number(json.total))')],
   ['create-order returns shipping amount on new orders and checkout retries',
-    checkout.includes('shipping_amount:Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)') && checkout.includes('confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0)') && checkout.includes('shippingConfiguration?503:500')],
+    checkout.includes('let confirmedShippingAmount=Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)') && checkout.includes('confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0)') && checkout.includes('shippingConfiguration?503:500') && deliveryMigration.includes('v_order_total := round(p_total + v_shipping_amount, 2)')],
 ];
 
 for (const [name, condition] of checks) {
