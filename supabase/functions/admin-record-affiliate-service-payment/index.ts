@@ -157,13 +157,14 @@ Deno.serve(withCors(async (req: Request) => {
 
     const commissionAmount = Math.round(amount * rate) / 100;
     const { data: existingCommission, error: commissionLookupError } = await admin.from("affiliate_commissions")
-      .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id").eq("conversion_id", conversion.id).maybeSingle();
+      .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id,reversal_required").eq("conversion_id", conversion.id).maybeSingle();
     if (commissionLookupError) return json({ error: "Service commission could not be checked." }, 500);
     if (existingCommission) {
       if (existingCommission.affiliate_id !== affiliate.id || Number(existingCommission.amount) !== commissionAmount ||
           existingCommission.currency !== currency || (existingCommission.commission_rate != null && Number(existingCommission.commission_rate) !== rate) ||
           String(existingCommission.campaign_id || "") !== String(enquiry.affiliate_campaign_id || "") ||
-          !["pending", "approved", "paid"].includes(existingCommission.status)) {
+          !["pending", "approved", "paid"].includes(existingCommission.status) ||
+          existingCommission.reversal_required === true) {
         return json({ error: "Existing service commission needs manual reconciliation." }, 409);
       }
     } else {
@@ -171,8 +172,25 @@ Deno.serve(withCors(async (req: Request) => {
         conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
         currency, commission_rate: rate, campaign_id: enquiry.affiliate_campaign_id || null, status: "pending",
       });
-      if (commissionInsertError && commissionInsertError.code !== "23505") {
-        return json({ error: "Service commission could not be created." }, 500);
+      if (commissionInsertError) {
+        if (commissionInsertError.code !== "23505") {
+          return json({ error: "Service commission could not be created." }, 500);
+        }
+        // Another administrator may have won the unique conversion_id insert.
+        // Verify that exact winning row before reporting the service commission as recorded.
+        const { data: racedCommission, error: racedLookupError } = await admin.from("affiliate_commissions")
+          .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id,reversal_required")
+          .eq("conversion_id", conversion.id).maybeSingle();
+        if (racedLookupError || !racedCommission ||
+            racedCommission.affiliate_id !== affiliate.id ||
+            Number(racedCommission.amount) !== commissionAmount ||
+            racedCommission.currency !== currency ||
+            (racedCommission.commission_rate != null && Number(racedCommission.commission_rate) !== rate) ||
+            String(racedCommission.campaign_id || "") !== String(enquiry.affiliate_campaign_id || "") ||
+            !["pending", "approved", "paid"].includes(racedCommission.status) ||
+            racedCommission.reversal_required === true) {
+          return json({ error: "A concurrent service commission insert could not be reconciled safely." }, 409);
+        }
       }
     }
     return json({
