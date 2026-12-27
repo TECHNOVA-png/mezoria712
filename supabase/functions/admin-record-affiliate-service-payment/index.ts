@@ -63,7 +63,7 @@ Deno.serve(withCors(async (req: Request) => {
       .eq("id", enquiryId).maybeSingle();
     if (enquiryError) return json({ error: "Service enquiry could not be loaded." }, 500);
     if (!enquiry) return json({ error: "Service enquiry not found." }, 404);
-    if (enquiry.project_stage !== "accepted") return json({ error: "The service proposal must be accepted before payment can be credited." }, 409);
+    if (enquiry.project_stage !== "accepted" && !enquiry.service_paid_at) return json({ error: "The service proposal must be accepted before payment can be credited." }, 409);
     if (!enquiry.affiliate_id) return json({ error: "This enquiry has no eligible affiliate referral attribution." }, 409);
     if (!enquiry.affiliate_visitor_id || !enquiry.affiliate_attributed_at) {
       return json({ error: "This service enquiry has no verified referral click session." }, 409);
