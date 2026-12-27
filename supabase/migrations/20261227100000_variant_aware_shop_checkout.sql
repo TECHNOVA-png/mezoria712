@@ -177,6 +177,7 @@ begin
       'replayed', true,
       'order_id', v_existing.id,
       'total', v_existing.total,
+      'shipping_amount', coalesce(nullif(v_existing.metadata->>'shipping_amount','')::numeric, 0),
       'currency', v_existing.currency,
       'payment_method', v_existing.payment_provider
     );
