@@ -227,7 +227,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw new Error("Affiliate commission rate is invalid.");
       const commissionAmount = Math.round(eligibleSubtotal * rate) / 100;
       const { data: existingCommission, error: commissionLookupError } = await admin.from("affiliate_commissions")
-        .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id").eq("conversion_id", conversion.id).maybeSingle();
+        .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id,reversal_required").eq("conversion_id", conversion.id).maybeSingle();
       if (commissionLookupError) throw new Error("Could not check affiliate commission: " + commissionLookupError.message);
       if (existingCommission) {
         if (existingCommission.affiliate_id !== affiliate.id ||
@@ -243,8 +243,25 @@ Deno.serve(withCors(async (req: Request) => {
           conversion_id: conversion.id, affiliate_id: affiliate.id, amount: commissionAmount,
           currency, commission_rate: rate, campaign_id: order.metadata?.affiliate_campaign_id || null, status: "pending"
         });
-        if (commissionInsertError && commissionInsertError.code !== "23505")
-          throw new Error("Could not create affiliate commission: " + commissionInsertError.message);
+        if (commissionInsertError) {
+          if (commissionInsertError.code !== "23505")
+            throw new Error("Could not create affiliate commission: " + commissionInsertError.message);
+          // A concurrent admin retry may win the unique conversion_id insert.
+          // Read and validate that winning row before reporting success.
+          const { data: racedCommission, error: racedLookupError } = await admin.from("affiliate_commissions")
+            .select("id,affiliate_id,amount,currency,status,commission_rate,campaign_id,reversal_required")
+            .eq("conversion_id", conversion.id).maybeSingle();
+          if (racedLookupError || !racedCommission ||
+              racedCommission.affiliate_id !== affiliate.id ||
+              Number(racedCommission.amount) !== commissionAmount ||
+              String(racedCommission.currency) !== currency ||
+              (racedCommission.commission_rate != null && Number(racedCommission.commission_rate) !== rate) ||
+              String(racedCommission.campaign_id || "") !== String(order.metadata?.affiliate_campaign_id || "") ||
+              !["pending", "approved", "paid"].includes(racedCommission.status) ||
+              racedCommission.reversal_required === true) {
+            throw new Error("A concurrent affiliate commission insert could not be reconciled safely.");
+          }
+        }
       }
       return { recorded: true, commission_amount: commissionAmount, currency: String(order.currency || "PKR"), commission_rate: rate };
     };
