@@ -1570,3 +1570,29 @@ img,video,canvas,svg{max-width:100%}
 .product-gallery-thumb-fallback{min-height:100%;padding:4px;gap:3px}
 .product-gallery-thumb-fallback span,.product-gallery-thumb-fallback small{display:none}
 .product-gallery-thumb-fallback strong{font-size:8px;line-height:1.2}
+
+
+/* Compact, quiet presentation for hoodies with only one available colour. */
+.product-variant-single-colour {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid rgba(75,16,36,.14);
+  border-radius: 12px;
+  background: rgba(255,255,255,.42);
+}
+.product-variant-single-colour span {
+  color: #8b7479;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.product-variant-single-colour strong {
+  color: var(--burgundy);
+  font-size: 12px;
+  font-weight: 700;
+}
