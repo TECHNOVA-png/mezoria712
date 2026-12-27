@@ -65,7 +65,7 @@ Deno.serve(withCors(async (req: Request) => {
    if(existingOrder.inventory_reservation_released_at||existingOrder.status==="failed")return json({error:"This checkout reservation has expired. Start a new checkout."},409);
    if(existingOrder.status!=="pending")return json({error:`This order is already ${existingOrder.status}. Open your orders to continue.`},409);
    const existingMethod=String(existingOrder.payment_provider||method);
-   return json({order_id:existingOrder.id,total:Number(existingOrder.total),currency:existingOrder.currency,status:existingOrder.status,country_code:existingOrder.metadata?.country_code||country,payment_method:existingMethod,payment_instructions:paymentInstructions(existingMethod),exchange_rate:Number(existingOrder.metadata?.exchange_rate||rate),replayed:true});
+   return json({order_id:existingOrder.id,total:Number(existingOrder.total),shipping_amount:Number(existingOrder.metadata?.shipping_amount||0),currency:existingOrder.currency,status:existingOrder.status,country_code:existingOrder.metadata?.country_code||country,payment_method:existingMethod,payment_instructions:paymentInstructions(existingMethod),exchange_rate:Number(existingOrder.metadata?.exchange_rate||rate),replayed:true});
   }
   const allowed=country==="PK"?[
    ...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),
