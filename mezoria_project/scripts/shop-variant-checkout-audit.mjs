@@ -56,7 +56,7 @@ const checks = [
   ['checkout shows estimated delivery before order and server-confirmed total afterwards',
     app.includes('Calculated at order confirmation') && app.includes('setConfirmedTotal(Number(json.total))')],
   ['create-order returns shipping amount on new orders and checkout retries',
-    checkout.includes('shipping_amount:Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)')],
+    checkout.includes('shipping_amount:Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)') && checkout.includes('confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0)') && checkout.includes('shippingConfiguration?503:500')],
 ];
 
 for (const [name, condition] of checks) {
