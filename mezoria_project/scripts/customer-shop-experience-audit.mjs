@@ -46,7 +46,7 @@ const checks = [
   ['related products', /related-products-editorial/.test(detail)],
   ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
   ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
-  ['cart hydration validates product identity and applies the shared cart normalizer', /function normalizeCartItems\(value:unknown\):Product\[\]/.test(app) && /typeof item\.id===\x27string\x27/.test(app) && /normalizeCartItems\(JSON\.parse/.test(app)],
+  ['cart hydration validates product identity and applies the shared cart normalizer', /function normalizeCartItems\(value:unknown\):Product\[\]/.test(app) && /typeof item\.id!==\x27string\x27/.test(app) && /normalizeCartItems\(JSON\.parse/.test(app)],
   ['cart normalizer enforces 20 units per variant, 30 distinct product lines and 100 total units', /if\(count>=20\)continue/.test(app) && /lineKeys\.size>=30/.test(app) && /result\.length>=100/.test(app)],
   ['cart normalizer is reused for remote hydration, guest merge and realtime snapshots', /normalizeCartItems\(data\?\.items\)/.test(app) && /return normalizeCartItems\(merged\)/.test(app) && /normalizeCartItems\(incoming\)/.test(app)],
   ['product detail adds selected quantity in one cart operation and does not claim success for a zero-add result', /add\(cartProduct, quantity\)/.test(detail) && /setAdded\(addedCount > 0\)/.test(detail) && !/for \(let index = 0; index < quantity/.test(detail)],
