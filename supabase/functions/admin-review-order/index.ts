@@ -122,62 +122,6 @@ Deno.serve(withCors(async (req: Request) => {
       return error ? "Payment status changed, but the customer notification could not be saved." : null;
     };
 
-    // Payment is finalized before any access grants. An admin retry can safely
-    // reconcile missing digital downloads/course enrolments without re-opening payment.
-    if (order.status === "paid" && currentPayment.status === "approved" && decision === "approve") {
-      if (!order.user_id) return json({ error: "Paid order has no customer account for access reconciliation." }, 409);
-      const { data: paidItems, error: paidItemsError } = await admin.from("order_items")
-        .select("id,product_id,course_id,product_title,products(download_object_path,product_type)")
-        .eq("order_id", orderId);
-      if (paidItemsError) return json({ error: "Could not inspect paid order items: " + paidItemsError.message }, 500);
-      const paidDigitalItems = (paidItems || []).filter((item: any) => !item.course_id && item.products?.[0]?.product_type !== "physical");
-      const missingPaidFiles: string[] = [];
-      const paidDownloadRows = [];
-      for (const item of paidDigitalItems) {
-        const objectPath = String(item.products?.[0]?.download_object_path || "");
-        if (!objectPath) { missingPaidFiles.push(item.product_title); continue; }
-        const parts = objectPath.split("/");
-        const objectName = parts.pop() || "";
-        const folder = parts.join("/");
-        const { data: storedFiles, error: storageCheckError } = await admin.storage.from("product-files")
-          .list(folder, { limit: 100, search: objectName });
-        if (storageCheckError || !storedFiles?.some((file: any) => file.name === objectName)) {
-          missingPaidFiles.push(item.product_title);
-          continue;
-        }
-        const { data: existing, error: existingError } = await admin.from("downloads")
-          .select("id").eq("order_item_id", item.id).maybeSingle();
-        if (existingError) return json({ error: "Could not inspect existing download access: " + existingError.message }, 500);
-        if (!existing) paidDownloadRows.push({
-          user_id: order.user_id, order_item_id: item.id, product_id: item.product_id, object_path: objectPath
-        });
-      }
-      if (missingPaidFiles.length) return json({
-        error: "Payment is confirmed, but these digital files need admin attention before access can be granted.",
-        status: "paid", missing_products: missingPaidFiles
-      }, 409);
-      const downloadRepair = await insertDownloadGrantsSafely(admin, paidDownloadRows);
-      if (downloadRepair.error) return json({ error: "Payment is confirmed, but download access needs admin attention: " + downloadRepair.error.message }, 500);
-      const courseIds = [...new Set((paidItems || []).map((item: any) => item.course_id).filter(Boolean))];
-      if (courseIds.length) {
-        const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
-          courseIds.map((courseId) => ({ user_id: order.user_id, course_id: courseId, status: "active" })),
-          { onConflict: "user_id,course_id", ignoreDuplicates: true }
-        );
-        if (enrolmentRepairError) return json({ error: "Payment is confirmed, but course access still needs admin attention: " + enrolmentRepairError.message }, 500);
-      }
-      return json({
-        success: true, status: "paid", downloads_reconciled: paidDownloadRows.length,
-        course_enrolments_reconciled: courseIds.length,
-        message: "Missing digital access was reconciled without changing payment status."
-      });
-    }
-    const rejectedProofResubmitted = order.status === "pending" && currentPayment.status === "proof_submitted" && order.metadata?.payment_proof_path;
-    if (["paid", "fulfilled", "cancelled", "refunded"].includes(order.status) || (order.status === "failed" && !rejectedProofResubmitted)) {
-      return json({ error: `Order is already finalized (${order.status}).` }, 409);
-    }
-
-
     const recordAffiliateConversion = async () => {
       const affiliateId = String(order.metadata?.affiliate_id || "");
       if (!affiliateId || !order.user_id) return { recorded: false, reason: "no_referral" };
@@ -265,6 +209,71 @@ Deno.serve(withCors(async (req: Request) => {
       }
       return { recorded: true, commission_amount: commissionAmount, currency: String(order.currency || "PKR"), commission_rate: rate };
     };
+
+
+    // Payment is finalized before any access grants. An admin retry can safely
+    // reconcile missing digital downloads/course enrolments without re-opening payment.
+    if (order.status === "paid" && currentPayment.status === "approved" && decision === "approve") {
+      if (!order.user_id) return json({ error: "Paid order has no customer account for access reconciliation." }, 409);
+      const { data: paidItems, error: paidItemsError } = await admin.from("order_items")
+        .select("id,product_id,course_id,product_title,products(download_object_path,product_type)")
+        .eq("order_id", orderId);
+      if (paidItemsError) return json({ error: "Could not inspect paid order items: " + paidItemsError.message }, 500);
+      const paidDigitalItems = (paidItems || []).filter((item: any) => !item.course_id && item.products?.[0]?.product_type !== "physical");
+      const missingPaidFiles: string[] = [];
+      const paidDownloadRows = [];
+      for (const item of paidDigitalItems) {
+        const objectPath = String(item.products?.[0]?.download_object_path || "");
+        if (!objectPath) { missingPaidFiles.push(item.product_title); continue; }
+        const parts = objectPath.split("/");
+        const objectName = parts.pop() || "";
+        const folder = parts.join("/");
+        const { data: storedFiles, error: storageCheckError } = await admin.storage.from("product-files")
+          .list(folder, { limit: 100, search: objectName });
+        if (storageCheckError || !storedFiles?.some((file: any) => file.name === objectName)) {
+          missingPaidFiles.push(item.product_title);
+          continue;
+        }
+        const { data: existing, error: existingError } = await admin.from("downloads")
+          .select("id").eq("order_item_id", item.id).maybeSingle();
+        if (existingError) return json({ error: "Could not inspect existing download access: " + existingError.message }, 500);
+        if (!existing) paidDownloadRows.push({
+          user_id: order.user_id, order_item_id: item.id, product_id: item.product_id, object_path: objectPath
+        });
+      }
+      if (missingPaidFiles.length) return json({
+        error: "Payment is confirmed, but these digital files need admin attention before access can be granted.",
+        status: "paid", missing_products: missingPaidFiles
+      }, 409);
+      const downloadRepair = await insertDownloadGrantsSafely(admin, paidDownloadRows);
+      if (downloadRepair.error) return json({ error: "Payment is confirmed, but download access needs admin attention: " + downloadRepair.error.message }, 500);
+      const courseIds = [...new Set((paidItems || []).map((item: any) => item.course_id).filter(Boolean))];
+      if (courseIds.length) {
+        const { error: enrolmentRepairError } = await admin.from("enrollments").upsert(
+          courseIds.map((courseId) => ({ user_id: order.user_id, course_id: courseId, status: "active" })),
+          { onConflict: "user_id,course_id", ignoreDuplicates: true }
+        );
+        if (enrolmentRepairError) return json({ error: "Payment is confirmed, but course access still needs admin attention: " + enrolmentRepairError.message }, 500);
+      }
+      let affiliateCommission:any=null;
+      let affiliateWarning:string|null=null;
+      try { affiliateCommission=await recordAffiliateConversion(); }
+      catch(error) { affiliateWarning=error instanceof Error?error.message:"Affiliate commission reconciliation needs admin attention"; }
+      return json({
+        success: true, status: "paid", downloads_reconciled: paidDownloadRows.length,
+        course_enrolments_reconciled: courseIds.length,
+        affiliate_commission:affiliateCommission,
+        ...(affiliateWarning?{affiliate_warning:affiliateWarning,affiliate_reconciliation_required:true}:{}),
+        message: affiliateWarning
+          ? "Paid order access was reconciled. Affiliate commission still needs administrator attention: "+affiliateWarning
+          : "Paid order access and any eligible affiliate commission were reconciled without changing payment status."
+      });
+    }
+    const rejectedProofResubmitted = order.status === "pending" && currentPayment.status === "proof_submitted" && order.metadata?.payment_proof_path;
+    if (["paid", "fulfilled", "cancelled", "refunded"].includes(order.status) || (order.status === "failed" && !rejectedProofResubmitted)) {
+      return json({ error: `Order is already finalized (${order.status}).` }, 409);
+    }
+
 
     const { data: orderItemsForReview, error: orderItemsForReviewError } = await admin.from("order_items").select("id,product_id,course_id,product_title,products(download_object_path,product_type),courses(id,status)").eq("order_id", orderId);
     if (orderItemsForReviewError) return json({ error: orderItemsForReviewError.message }, 500);
