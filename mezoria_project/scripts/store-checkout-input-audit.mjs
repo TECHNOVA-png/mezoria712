@@ -37,7 +37,7 @@ const checks=[
  ['payment proof copy clearly states admin verification is required',/Payment proof submitted\. Your order will unlock only after admin verifies the payment\./.test(checkoutUi)],
  ['cart persists between page visits using guarded local storage',checkoutUi.includes("function readStoredCart():Product[]{try{return normalizeCartItems(JSON.parse(window.localStorage.getItem('mezoria_cart')||'[]'))}catch{return []}}")&&checkoutUi.includes("window.localStorage.setItem('mezoria_cart',JSON.stringify(items))")],
  ['cart keeps product variants as separate line items',/cartLineKey=\(p:Product\)=>p\.id\+'::'\+\(p\.selected_variant_id\|\|'base'\)/.test(checkoutUi)],
- ['cart quantity controls cap each line at 20 items',checkoutUi.includes("Math.min(20-lineCount,100-safe.length")&&checkoutUi.includes("disabled={qty>=20||items.length>=100}")],
+ ['cart quantity controls cap each line at 20 items',checkoutUi.includes("Math.min(20-lineCount,100-current.length")&&checkoutUi.includes("lineCount>0?20:uniqueLines<30?20:0")&&checkoutUi.includes("disabled={qty>=20||items.length>=100}")],
  ['cart displays grouped quantities and supports removing one item',/const qty=items\.filter\(x=>cartLineKey\(x\)===key\)\.length/.test(checkoutUi)&&/Remove one \$\{p\.title\}/.test(checkoutUi)],
  ['cart total includes each selected unit price and quantity',/items\.reduce\(\(s,p\)=>s\+Number\(p\.selected_variant_price\?\?p\.sale_price\?\?p\.price\?\?0\),0\)/.test(checkoutUi)],
  ['empty cart does not expose a checkout action',/Your cart is empty\. Explore the store to add products\./.test(checkoutUi)&&/items\.length>0&&<Link className="pill-button" to="\/checkout"/.test(checkoutUi)],
