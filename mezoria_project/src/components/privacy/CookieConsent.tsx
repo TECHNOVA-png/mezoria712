@@ -87,7 +87,7 @@ export default function CookieConsent() {
   }
 
   return <>
-    <button ref={triggerRef} type="button" className="cookie-settings-footer" style={{ position: "static", display: "inline-flex", margin: "12px 0 0", padding: 0, border: 0, background: "transparent", color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }} onClick={reopen}>Cookie settings</button>
+    <button ref={triggerRef} type="button" className="cookie-settings-footer cookie-settings-trigger" style={{ position: "static", display: "inline-flex", margin: "12px 0 0", padding: 0, border: 0, background: "transparent", color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }} onClick={reopen}>Cookie settings</button>
     {visible && <div className="cookie-consent-backdrop" role="presentation">
       <section ref={dialogRef} className="cookie-consent-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-consent-title" aria-describedby="cookie-consent-description">
         <div className="cookie-consent-heading"><span className="eyebrow">YOUR PRIVACY · MÉZORIA</span><h2 id="cookie-consent-title">{showHistory ? 'Your consent history.' : customizing ? 'Your preferences.' : 'A little choice goes a long way.'}</h2></div>
