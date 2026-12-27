@@ -86,6 +86,11 @@ export function CustomerOrders(){
     try{
      const {data:paymentState,error:stateError}=await supabase.from('payments').select('status').eq('order_id',o.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
      if(!stateError&&paymentState?.status==='proof_submitted'){
+      const {data:orderState,error:orderStateError}=await supabase.from('orders').select('metadata').eq('id',o.id).maybeSingle();
+      if(!orderStateError&&orderState?.metadata?.payment_proof_path!==uploadedPath){
+       const cleanup=await supabase.storage.from('payment-proofs').remove([uploadedPath]);
+       if(cleanup.error)console.warn('Could not remove the duplicate retry upload.',cleanup.error);
+      }
       uploadedPath=null;setProofFile(null);setReference('');await load();
       setError('Payment proof received. MÉZORIA will review it before confirming your order.');
       return;
