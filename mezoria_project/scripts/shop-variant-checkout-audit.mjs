@@ -36,6 +36,8 @@ const checks = [
     detail.includes('availableColors.length > 1') && detail.includes('product-variant-single-colour')],
   ['hoodie size options show and disable sold-out sizes',
     detail.includes('sizeRows.some((variant) => variant.is_active && variant.stock_quantity > 0)') && detail.includes('disabled={soldOut}')],
+  ['product detail quantity is stock-aware and adds each requested unit to the matching variant',
+    detail.includes('maxQuantity = isPhysical') && detail.includes('quantity > maxQuantity') && detail.includes('for (let index = 0; index < quantity; index += 1) add(cartProduct)')],
   ['customer order history displays the selected option and SKU',
     customerOrders.includes('variant_label,variant_sku') && customerOrders.includes('variant_label?:string')],
   ['admin inventory supports separate variant-level stock adjustments',
