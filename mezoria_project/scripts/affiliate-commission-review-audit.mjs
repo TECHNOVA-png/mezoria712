@@ -7,6 +7,7 @@ const source = fs.readFileSync(path.join(root, "../supabase/functions/admin-revi
 const orderReview = fs.readFileSync(path.join(root, "../supabase/functions/admin-review-order/index.ts"), "utf8");
 const reviewMigration = fs.readFileSync(path.join(root, "../supabase/migrations/20261226170000_affiliate_commission_review_audit.sql"), "utf8");
 const adminPage = fs.readFileSync(path.join(root, "src/pages/Admin/AffiliateAdmin.tsx"), "utf8");
+const adminOrdersUi = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
 const partnerPage = fs.readFileSync(path.join(root, "src/pages/Affiliate/Affiliate.tsx"), "utf8");
 const checks = [
   ["POST-only commission endpoint", /req\.method !== "POST"/.test(source)],
@@ -35,7 +36,7 @@ const checks = [
     orderReview.includes('!["pending", "approved", "paid"].includes(existingCommission.status)')],
   ["a concurrent commission insert conflict reloads and validates the winning ledger row", source.includes("racedCommission") && source.includes("racedLookupError") && source.includes("racedCommission.reversal_required === true")],
   ["paid-order retry can reconcile an affiliate commission after payment finalization", orderReview.indexOf("const recordAffiliateConversion") < orderReview.indexOf("if (order.status === \"paid\" && currentPayment.status === \"approved\"") && orderReview.includes("affiliate_reconciliation_required") && orderReview.includes("affiliate_warning")],
-  ["admin order queue exposes a retry action for already-paid orders", adminPage.includes("Reconcile paid order") && adminPage.includes("o.status==='paid'")],
+  ["admin order queue exposes a retry action for already-paid orders", adminOrdersUi.includes("Reconcile paid order") && adminOrdersUi.includes("o.status==='paid'")],
 
   ["admin affiliate available balance matches the approved-only payout RPC", adminPage.includes("if(c.status==='approved'&&!c.reversal_required)") && !adminPage.includes("c.status==='payable'")],
   ["does not initiate money transfer", /No money was transferred/.test(source)],
