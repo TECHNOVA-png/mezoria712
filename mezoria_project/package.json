@@ -142,7 +142,8 @@
     "audit:customer-checkout": "node scripts/customer-checkout-journey-audit.mjs",
     "audit:checkout-guardrails": "node scripts/checkout-guardrails-regression-audit.mjs",
     "audit:customer-shop": "node scripts/customer-shop-experience-audit.mjs",
-    "audit:affiliate-unique-application": "node scripts/affiliate-unique-application-audit.mjs"
+    "audit:affiliate-unique-application": "node scripts/affiliate-unique-application-audit.mjs",
+    "audit:shop-variants": "node scripts/shop-variant-checkout-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
