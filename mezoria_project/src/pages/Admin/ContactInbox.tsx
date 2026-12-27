@@ -6,7 +6,7 @@ type Message = {
   id: string; name: string; email: string; subject: string | null; message: string;
   status: string; project_stage: string; assigned_to: string | null;
   quoted_amount: number | null; quoted_currency: string; target_delivery_date: string | null;
-  internal_notes: string | null; created_at: string; affiliate_id?: string | null; service_paid_at?: string | null; service_invoice_reference?: string | null; service_refunded_at?: string | null; service_refund_reference?: string | null;
+  internal_notes: string | null; created_at: string; affiliate_id?: string | null; service_paid_at?: string | null; service_invoice_reference?: string | null; service_payment_reference?: string | null; service_refunded_at?: string | null; service_refund_reference?: string | null;
 };
 type InboxFilter = 'all' | 'new' | 'read' | 'replied' | 'archived';
 type ProjectStage = 'new' | 'reviewing' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'rejected';
@@ -83,11 +83,19 @@ export function ContactInbox() {
 
   const recordAffiliateServicePayment = async (row: Message) => {
     if (!supabase || !row.affiliate_id || busy) return;
-    const invoiceReference = window.prompt('Enter the approved service invoice reference:')?.trim() || '';
-    if (invoiceReference.length < 3 || invoiceReference.length > 120) { setError('Enter a valid invoice reference (3–120 characters).'); return; }
-    const paymentReference = window.prompt('Enter the verified received-payment transaction reference:')?.trim() || '';
-    if (paymentReference.length < 4 || paymentReference.length > 120) { setError('Enter the verified payment reference (4–120 characters).'); return; }
-    if (!window.confirm('Confirm that the accepted service invoice has been fully paid and the funds have actually arrived? This will create a pending affiliate commission.')) return;
+    const reconcile = Boolean(row.service_paid_at);
+    const invoiceReference = reconcile
+      ? String(row.service_invoice_reference || '').trim()
+      : (window.prompt('Enter the approved service invoice reference:')?.trim() || '');
+    const paymentReference = reconcile
+      ? String(row.service_payment_reference || '').trim()
+      : (window.prompt('Enter the verified received-payment transaction reference:')?.trim() || '');
+    if (invoiceReference.length < 3 || invoiceReference.length > 120) { setError('A saved valid invoice reference is required before service commission reconciliation.'); return; }
+    if (paymentReference.length < 4 || paymentReference.length > 120) { setError('A saved verified payment reference is required before service commission reconciliation.'); return; }
+    const confirmation = reconcile
+      ? 'Retry reconciliation of the already-verified paid service referral and any missing commission? No new payment will be recorded.'
+      : 'Confirm that the accepted service invoice has been fully paid and the funds have actually arrived? This will create a pending affiliate commission.';
+    if (!window.confirm(confirmation)) return;
     setBusy(row.id); setError('');
     try {
       const { data, error: invokeError } = await supabase.functions.invoke('admin-record-affiliate-service-payment', {
@@ -99,7 +107,6 @@ export function ContactInbox() {
       setError(cause instanceof Error ? cause.message : 'Service payment could not be verified.');
     } finally { setBusy(''); }
   };
-
   const recordAffiliateServiceRefund = async (row: Message) => {
     if (!supabase || !row.affiliate_id || !row.service_paid_at || row.service_refunded_at || busy) return;
     const refundReference = window.prompt('Enter the verified full-refund transaction reference:')?.trim() || '';
@@ -182,8 +189,9 @@ export function ContactInbox() {
             </label>
           </div>
           {row.affiliate_id && <div className="notice" role="status">
-            <strong>Affiliate referral attached.</strong> {row.service_paid_at ? 'Paid service conversion recorded on ' + new Date(row.service_paid_at).toLocaleDateString() + '.' : stage === 'accepted' ? 'After confirming the invoice is fully paid, record the service conversion here.' : 'Commission remains disabled until the proposal is accepted and payment is verified.'}
+            <strong>Affiliate referral attached.</strong> {row.service_paid_at ? 'Payment verified on ' + new Date(row.service_paid_at).toLocaleDateString() + '. You can retry commission reconciliation if needed.' : stage === 'accepted' ? 'After confirming the invoice is fully paid, record the service conversion here.' : 'Commission remains disabled until the proposal is accepted and payment is verified.'}
             {!row.service_paid_at && stage === 'accepted' && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServicePayment(row)}>Verify paid service & create commission</button>}
+            {row.service_paid_at && !row.service_refunded_at && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServicePayment(row)}>Reconcile paid service commission</button>}
             {row.service_paid_at && !row.service_refunded_at && <button type="button" className="small-button" disabled={busy === row.id} onClick={() => void recordAffiliateServiceRefund(row)}>Record verified full refund</button>}
             {row.service_refunded_at && <strong>Full refund recorded · {row.service_refund_reference || 'Reference saved'} · {new Date(row.service_refunded_at).toLocaleDateString()}</strong>}
           </div>}
