@@ -123,7 +123,7 @@ checks.push(
   ['Shop marks tracked physical products sold out using variant stock totals when variant definitions exist', productService.includes('has_variant_definitions:true,variant_stock_available:') && shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)') && shop.includes('SOLD OUT')],
   ['Shop disables add-to-cart for sold-out tracked physical products while leaving digital products on their normal purchase path', shop.includes('const outOfStock = isPhysical && (product.has_variant_definitions ? availableStock < 1 : product.track_inventory === true && availableStock < 1);') && shop.includes('disabled={outOfStock}') && shop.includes("product.product_type === 'physical' ? <Link")],
   ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour')],
-  ['Product detail page blocks sold-out hoodie variants and requires a valid selection before add-to-cart', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock || (hasVariants && !selectedVariant)}')],
+  ['Product detail page blocks sold-out hoodie variants and requires a valid selection before add-to-cart', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock || (hasVariants && !selectedVariant) || quantity > maxQuantity}')],
 );
 
 checks.push(
