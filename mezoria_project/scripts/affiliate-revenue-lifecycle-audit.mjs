@@ -71,7 +71,7 @@ const checks = [
  ['Affiliate applications do not collect payout destinations before eligibility', apply.includes('payout_method:null') && apply.includes('payout_details:null') && !/body\.payout_(method|details)/.test(apply)],
  ['Affiliate application form explains both promotional identity tiers and the mandatory brand tag', affiliatePage.includes('1,000+ verified followers may promote through their own social media account') && affiliatePage.includes('tag/mention MÉZORIA in every promotional video')],
  ['Partner terms disclose advertising, authenticity, fraud, content, privacy and payout conduct rules', ['Clearly disclose that links or codes are affiliate promotions','Do not buy fake followers','No self-referrals','paid ads or brand-keyword campaigns without written approval','Never request or share a customer\'s password'].every(term=>affiliatePage.includes(term))],
- ['Partner available balance excludes commissions still on the 14-day hold', affiliatePage.includes("x.status==='approved'&&isPayoutEligible(x)")],
+ ['Partner available balance excludes commissions still on the 14-day hold', affiliatePage.includes("function isPayoutEligible(row:any){return row.status==='approved'&&!row.reversal_required") && affiliatePage.includes('isPayoutEligible(x)')],
  ['Affiliate admin uses pending-state compare-and-set', review.includes('.eq("status","pending")')],
  ['Affiliate page activates referral link only after approval', affiliatePage.includes("application.status==='approved'") && affiliatePage.includes('Your referral link will be available after admin approval.')],
  ['General checkout passes saved referral code to order service', app.includes('referral_code:referralCode')],
