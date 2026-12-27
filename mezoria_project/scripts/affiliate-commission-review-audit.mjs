@@ -33,6 +33,8 @@ const checks = [
     orderReview.includes("Number(existingCommission.amount) !== commissionAmount") &&
     orderReview.includes("String(existingCommission.currency) !== currency") &&
     orderReview.includes('!["pending", "approved", "paid"].includes(existingCommission.status)')],
+  ["a concurrent commission insert conflict reloads and validates the winning ledger row", source.includes("racedCommission") && source.includes("racedLookupError") && source.includes("racedCommission.reversal_required === true")],
+  ["admin affiliate available balance matches the approved-only payout RPC", adminPage.includes("if(c.status==='approved'&&!c.reversal_required)") && !adminPage.includes("c.status==='payable'")],
   ["does not initiate money transfer", /No money was transferred/.test(source)],
 ];
 for (const [label, passed] of checks) {
