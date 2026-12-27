@@ -56,7 +56,7 @@ const checks = [
   ['delivery policy is configurable in admin settings without a hardcoded courier price',
     adminSettings.includes('Hoodie delivery policy') && adminSettings.includes('delivery_fee_pkr') && adminSettings.includes('setDeliveryFee')],
   ['checkout shows estimated delivery before order and server-confirmed total afterwards',
-    app.includes('Calculated at order confirmation') && app.includes('setConfirmedTotal(Number(json.total))')],
+    app.includes('Delivery fees are calculated at checkout; eligible early hoodie orders may qualify for the launch delivery offer.') && app.includes('setConfirmedTotal(serverTotal)') && app.includes('setShippingAmount(serverShipping)')],
   ['customer order details show the saved delivery amount',
     customerOrders.includes('metadata,created_at') && customerOrders.includes('Standard delivery') && customerOrders.includes('active.metadata.shipping_amount')],
   ['create-order returns shipping amount on new orders and checkout retries',
