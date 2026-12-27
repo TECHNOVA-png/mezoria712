@@ -1,5 +1,5 @@
 -- Server-authoritative standard delivery promotion for MÉZORIA hoodie orders.
--- Existing checkout RPC is replaced in a forward migration; no live deployment is performed here.
+-- Forward migration: preserves existing checkout RPC permissions and behaviour.
 
 create or replace function public.create_order_atomic(
   p_checkout_request_id uuid,
