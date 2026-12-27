@@ -83,6 +83,14 @@ export function CustomerOrders(){
      if(cleanup.error)console.warn('Could not clean up an unsubmitted payment proof upload.',cleanup.error);
     }catch(cleanupError){console.warn('Could not clean up an unsubmitted payment proof upload.',cleanupError);}
    }else if(uploadedPath&&submissionRequestStarted){
+    try{
+     const {data:paymentState,error:stateError}=await supabase.from('payments').select('status').eq('order_id',o.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+     if(!stateError&&paymentState?.status==='proof_submitted'){
+      uploadedPath=null;setProofFile(null);setReference('');await load();
+      setError('Payment proof received. MÉZORIA will review it before confirming your order.');
+      return;
+     }
+    }catch(reconciliationError){console.warn('Could not reconcile the payment proof response.',reconciliationError);}
     console.warn('Payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
    }
    setError(e?.message||'Could not submit payment proof.');
