@@ -98,7 +98,7 @@ Deno.serve(withCors(async (req: Request) => {
    return json({error:stockConflict?message:"Could not create your order safely. Please try again or contact MÉZORIA support."},stockConflict?409:500);
   }
   const effectiveMethod=String(createdOrder.payment_method||method);
-  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),currency:createdOrder.currency,status:"pending",country_code:country,payment_method:effectiveMethod,payment_instructions:paymentInstructions(effectiveMethod),exchange_rate:rate,replayed:createdOrder.replayed===true});
+  return json({order_id:createdOrder.order_id,total:Number(createdOrder.total),shipping_amount:Number(createdOrder.shipping_amount||0),currency:createdOrder.currency,status:"pending",country_code:country,payment_method:effectiveMethod,payment_instructions:paymentInstructions(effectiveMethod),exchange_rate:rate,replayed:createdOrder.replayed===true});
  }catch(e){
   if(e instanceof PayloadTooLarge)return json({error:"Checkout request is too large."},413);
   if(e instanceof UnsupportedMediaType)return json({error:"Send checkout details as JSON."},415);
