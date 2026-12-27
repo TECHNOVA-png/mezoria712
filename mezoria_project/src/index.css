@@ -1596,3 +1596,30 @@ img,video,canvas,svg{max-width:100%}
   font-size: 12px;
   font-weight: 700;
 }
+
+
+/* Product-page quantity control: compact and consistent with the editorial shop UI. */
+.product-quantity-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6f5961;
+  font-size: 11px;
+  font-weight: 700;
+}
+.product-quantity-control input {
+  width: 68px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid rgba(75,16,36,.2);
+  border-radius: 10px;
+  background: #fffaf6;
+  color: #10090D;
+  font: inherit;
+}
+@media (max-width: 520px) {
+  .product-detail-actions .product-quantity-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
