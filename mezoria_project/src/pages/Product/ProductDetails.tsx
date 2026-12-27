@@ -186,8 +186,8 @@ export default function ProductDetails({ add }: Props) {
   const selectedVariant = variants.find((variant) => variant.size === selectedSize && variant.color === selectedColor) ?? null;
   const selectedStock = hasVariants ? Number(selectedVariant?.stock_quantity ?? 0) : Number(product?.stock_quantity ?? 0);
   const selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0) : Number(product?.low_stock_threshold ?? 0);
-  const maxQuantity = isPhysical && product?.track_inventory === true ? Math.max(0, selectedStock) : 20;
-  const outOfStock = isPhysical && product?.track_inventory === true && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : selectedStock < 1);
+  const maxQuantity = isPhysical && (hasVariants || product?.track_inventory === true) ? Math.max(0, selectedStock) : 20;
+  const outOfStock = isPhysical && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : product?.track_inventory === true && selectedStock < 1);
   const title = product ? cleanTitle(product.title) : '';
   const price = product ? money(selectedVariant?.price ?? product.sale_price ?? product.price, product.currency) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
