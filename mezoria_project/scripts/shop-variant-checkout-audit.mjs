@@ -57,6 +57,8 @@ const checks = [
     adminSettings.includes('Hoodie delivery policy') && adminSettings.includes('delivery_fee_pkr') && adminSettings.includes('setDeliveryFee')],
   ['checkout shows estimated delivery before order and server-confirmed total afterwards',
     app.includes('Calculated at order confirmation') && app.includes('setConfirmedTotal(Number(json.total))')],
+  ['customer order details show the saved delivery amount',
+    customerOrders.includes('metadata,created_at') && customerOrders.includes('Standard delivery') && customerOrders.includes('active.metadata.shipping_amount')],
   ['create-order returns shipping amount on new orders and checkout retries',
     checkout.includes('let confirmedShippingAmount=Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)') && checkout.includes('confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0)') && checkout.includes('shippingConfiguration?503:500') && deliveryMigration.includes('v_order_total := round(p_total + v_shipping_amount, 2)')],
 ];
