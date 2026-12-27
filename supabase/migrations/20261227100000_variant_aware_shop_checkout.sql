@@ -30,14 +30,6 @@ declare
   v_added integer;
   v_after integer;
   v_variant_after integer;
-  v_order_total numeric;
-  v_shipping_amount numeric := 0;
-  v_delivery_fee numeric;
-  v_free_delivery_limit integer := 500;
-  v_qualifying_orders bigint := 0;
-  v_has_physical boolean := false;
-  v_shipping_settings jsonb := '{}'::jsonb;
-  v_order_metadata jsonb;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role access required';
@@ -125,6 +117,14 @@ declare
   v_item_count integer;
   v_distinct_count integer;
   v_variant_after integer;
+  v_order_total numeric;
+  v_shipping_amount numeric := 0;
+  v_delivery_fee numeric;
+  v_free_delivery_limit integer := 500;
+  v_qualifying_orders bigint := 0;
+  v_has_physical boolean := false;
+  v_shipping_settings jsonb := '{}'::jsonb;
+  v_order_metadata jsonb;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role access required';
