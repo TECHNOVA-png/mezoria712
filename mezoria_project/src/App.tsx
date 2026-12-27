@@ -171,7 +171,7 @@ function useCart(){
   const client=supabase;
   if(!client||!ownerId)return;
   const timer=window.setTimeout(()=>{
-   void client.from('customer_carts').upsert({user_id:ownerId,items,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
+   void client.from('customer_carts').upsert({user_id:ownerId,items:normalizeCartItems(items),updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
     if(error)console.warn('Could not sync the MÉZORIA cart to this account.',error);
    });
   },450);
