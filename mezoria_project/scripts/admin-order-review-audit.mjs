@@ -23,7 +23,11 @@ const checks=[
  ['COD reconciliation surfaces successful cash collection when customer notification persistence fails',/data\?\.notification_warning/.test(cod)&&/Customer notification needs manual follow-up/.test(cod)&&/role="status"/.test(cod)],
  ['admin fulfilment transitions advance one step at a time',/allowedFulfilment:Record<string,string\[]>/.test(app)&&/allowedFulfilment\[currentFulfilment\]\?\.includes\(value\)/.test(app)],
  ['admin fulfilment selector excludes cancellation and return terminal states',/\['unfulfilled','processing','packed','shipped','delivered'\]\.map/.test(app)&&!/\['unfulfilled','processing','packed','shipped','delivered','cancelled','returned'\]\.map/.test(app)],
- ['admin fulfilment exceptions are routed to dedicated cancellation or return workflows',/dedicated cancellation or return workflow/.test(app)]
+ ['admin fulfilment exceptions are routed to dedicated cancellation or return workflows',/dedicated cancellation or return workflow/.test(app)],
+ ['paid-order reconciliation runs before the finalized-order rejection guard',review.indexOf('if (order.status === "paid" && currentPayment.status === "approved"')<review.indexOf('["paid", "fulfilled", "cancelled", "refunded"].includes(order.status)')],
+ ['paid-order retry reconciles missing affiliate commissions without changing payment status',review.includes('affiliate_reconciliation_required')&&review.includes('recordAffiliateConversion()')&&review.includes('Paid order access and any eligible affiliate commission were reconciled')],
+ ['admin UI offers a paid-order reconciliation action without asking for a new payment reference',app.includes('Reconcile paid order')&&app.includes("orderStatus!=='paid'")&&app.includes('Payment status will not change.')],
+
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Admin order review audit failed: '+name);
 console.log('Admin order review and manual-payment authorization audit passed ('+checks.length+' assertions).');
