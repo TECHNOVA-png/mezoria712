@@ -1645,3 +1645,26 @@ img,video,canvas,svg{max-width:100%}
  .academy-course-image{aspect-ratio:1.25!important;padding:8px}
  .academy-course-copy>p{min-height:0}
 }
+
+.account-profile-heading{display:flex;align-items:center;gap:18px;margin:18px 0 26px}
+.account-profile-avatar{width:72px;height:72px;flex:0 0 72px;display:grid;place-items:center;border-radius:50%;background:#4b1024;color:#f5ebdd;font:500 34px Georgia,serif;box-shadow:0 8px 22px rgba(75,16,36,.14)}
+.account-profile-heading h1{margin:5px 0;font:500 clamp(34px,4vw,48px) Georgia,serif}
+.account-profile-heading p{margin:0;color:#81716b;font-size:12px}
+.account-profile-form{max-width:760px}
+.account-profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.account-profile-section-heading h2{margin:0;color:#4b1024;font:500 25px Georgia,serif}
+.account-profile-section-heading span{color:#9a786d;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.account-profile-shortcuts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.account-profile-shortcuts a{padding:10px 14px;border:1px solid rgba(75,16,36,.15);border-radius:30px;color:#4b1024;font-size:10px}
+.account-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:16px}
+.account-settings-grid a{display:flex;flex-direction:column;gap:6px;padding:15px;border:1px solid rgba(75,16,36,.13);border-radius:14px;color:#4b1024;font-weight:700;font-size:12px}
+.account-settings-grid a span{color:#8b7a73;font-size:10px;font-weight:400}
+.membership-explainer{display:grid;grid-template-columns:1.3fr .7fr;gap:18px;margin:22px 0 30px;padding:clamp(18px,3vw,28px);border:1px solid rgba(75,16,36,.13);border-radius:20px;background:#f5ebdd}
+.membership-explainer h2{margin:9px 0;color:#4b1024;font:500 clamp(24px,3vw,34px) Georgia,serif}
+.membership-explainer p{color:#76666a;font-size:11px;line-height:1.8}
+.membership-explainer-note{padding:17px;border-left:1px solid rgba(75,16,36,.2)}
+.membership-explainer-note strong{color:#4b1024;font-size:12px}
+.affiliate-hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px}
+.affiliate-hero-actions>span{color:#9b8679;font-size:9px;letter-spacing:.5px}
+.contact-page .form-panel{max-width:720px}
+@media(max-width:650px){.membership-explainer{grid-template-columns:1fr}.membership-explainer-note{border-left:0;border-top:1px solid rgba(75,16,36,.2);padding:14px 0 0}.account-profile-heading{align-items:flex-start}.account-profile-avatar{width:58px;height:58px;flex-basis:58px;font-size:27px}}
