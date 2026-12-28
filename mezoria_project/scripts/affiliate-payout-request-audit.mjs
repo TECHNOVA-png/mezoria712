@@ -27,12 +27,16 @@ const checks=[
  ['partner dashboard lets the partner choose an available payout currency',partnerPage.includes('availablePayoutCurrencies()') && partnerPage.includes('Payout currency') && partnerPage.includes('body:{currency}')],
  ['legacy payout backfill includes only requested, approved and paid batches',reservationMigration.includes("p.status in ('requested','approved','paid')")],
  ['legacy payout backfill allocates only approved or paid commission rows',reservationMigration.includes("c.status in ('approved','paid')")],
- ['legacy backfill FIFO windows are partitioned by affiliate and currency',reservationMigration.includes('partition by p.affiliate_id,p.currency order by p.created_at,p.id') && reservationMigration.includes('partition by c.affiliate_id,c.currency order by c.created_at,c.id')],
- ['legacy backfill never crosses payout and commission currencies',reservationMigration.includes('c.affiliate_id=p.affiliate_id and c.currency=p.currency')],
- ['legacy backfill excludes commissions created after their payout',reservationMigration.includes('c.created_at<=p.created_at')],
- ['legacy backfill excludes commissions whose 14-day hold had not elapsed at payout time',reservationMigration.includes('c.available_at<=p.created_at')],
- ['legacy backfill allocates only the overlap of FIFO payout and commission ranges',reservationMigration.includes('greatest(0,least(p.running_end,c.running_end)-greatest(p.running_start,c.running_start))')],
- ['legacy backfill is idempotent per payout-commission pair',reservationMigration.includes('on conflict (payout_id,commission_id) do nothing')]
+ ['legacy payout backfill processes historical payouts chronologically',reservationMigration.includes('order by p.created_at,p.id') && reservationMigration.includes('for v_payout in')],
+ ['legacy backfill only considers commissions from the same affiliate and currency',reservationMigration.includes('c.affiliate_id=v_payout.affiliate_id') && reservationMigration.includes('c.currency=v_payout.currency')],
+ ['legacy backfill excludes commissions created after each payout',reservationMigration.includes('c.created_at<=v_payout.created_at')],
+ ['legacy backfill excludes commissions whose 14-day hold had not elapsed at payout time',reservationMigration.includes('c.available_at<=v_payout.created_at')],
+ ['legacy backfill subtracts reservations made by earlier payouts before allocating',reservationMigration.includes('sum(pc.amount)') && reservationMigration.includes('where pc.commission_id=v_commission.id')],
+ ['legacy backfill allocates only the lesser of payout remainder and commission remainder',reservationMigration.includes('v_take := least(') && reservationMigration.includes('v_remaining-v_take')],
+ ['legacy backfill stops once the payout amount has been fully allocated',reservationMigration.includes('exit when v_remaining<=0')],
+ ['legacy backfill does not fabricate coverage for payouts with insufficient eligible history',reservationMigration.includes('partially/unreserved') && reservationMigration.includes('paid-settlement reconciliation guard')],
+ ['legacy backfill is idempotent per payout-commission pair',reservationMigration.includes('on conflict (payout_id,commission_id) do nothing')],
+ ['legacy backfill no longer uses global cumulative ranges before applying per-payout time filters',!reservationMigration.includes('payout_running') && !reservationMigration.includes('commission_running') && !reservationMigration.includes('running_end-amount as running_start')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Affiliate payout request audit passed: ${checks.length} checks.`);
