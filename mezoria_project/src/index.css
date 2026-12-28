@@ -1679,3 +1679,43 @@ img,video,canvas,svg{max-width:100%}
 .contact-quick-links a{padding:12px 0;border-bottom:1px solid rgba(245,235,221,.18);color:#f5ebdd;font-size:11px}
 .contact-form-panel{padding:clamp(20px,3vw,34px);border-radius:22px}
 @media(max-width:760px){.contact-layout{grid-template-columns:1fr}.contact-info-panel{min-height:0}.contact-quick-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+/* MÉZORIA customer + admin workspace polish */
+.shop-product-buy .shop-variant-quick-select{flex:1 0 100%;width:100%;min-width:0;min-height:36px;padding:8px 10px;border:1px solid rgba(75,16,36,.18);border-radius:10px;background:#fffaf6;color:#32131f;font:inherit;font-size:11px}
+.shop-product-buy .shop-variant-quick-select:focus-visible{outline:2px solid #C5A477;outline-offset:2px}
+.customer-dashboard-layout,.admin-dashboard-layout{gap:20px!important;padding:24px 0!important}
+.customer-dashboard-sidebar,.admin-sidebar{box-shadow:0 18px 44px rgba(32,9,16,.12);border:1px solid rgba(197,164,119,.18);background:linear-gradient(160deg,#210910 0%,#35101f 58%,#4B1024 100%)!important}
+.customer-dashboard-sidebar>a,.admin-sidebar>a{transition:background .18s ease,color .18s ease,transform .18s ease}
+.customer-dashboard-sidebar>a:hover,.admin-sidebar>a:hover{background:rgba(245,235,221,.12)!important;color:#fff!important;transform:translateX(2px)}
+.customer-dashboard-content,.admin-main-panel{border:1px solid rgba(75,16,36,.08);box-shadow:0 18px 48px rgba(35,13,21,.07)}
+.customer-dashboard-content>header h1,.admin-main-header h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.035em;line-height:1.08}
+.customer-dashboard-content>section,.customer-dashboard-content>div>section{border:1px solid rgba(75,16,36,.07);box-shadow:0 8px 24px rgba(48,19,29,.035)}
+.customer-dashboard-content h2,.admin-main-panel h2{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.02em}
+.customer-dashboard-content .order-card,.admin-main-panel .order-card{border:1px solid rgba(75,16,36,.09);border-radius:14px;padding:14px 16px;margin:10px 0;background:#fffdfb;gap:14px}
+.customer-dashboard-content .small-button,.admin-main-panel .small-button{border-radius:999px;min-height:36px;padding:8px 14px}
+.customer-dashboard-sidebar .small-button{margin-top:8px}
+.admin-sidebar{max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:thin}
+.admin-main-panel>section{padding:2px 0 18px;border-bottom:1px solid rgba(75,16,36,.09)}
+.admin-main-panel>section+section{margin-top:22px!important}
+.admin-main-panel .admin-stats-grid,.admin-main-panel .admin-overview-grid{gap:12px}
+.admin-main-panel .admin-stat-card,.admin-main-panel .admin-overview-card{border-radius:16px;border:1px solid rgba(75,16,36,.09);box-shadow:0 8px 22px rgba(48,19,29,.04)}
+.admin-main-panel input,.admin-main-panel select,.admin-main-panel textarea,.customer-dashboard-content input,.customer-dashboard-content select{border-radius:10px}
+.admin-main-panel button,.customer-dashboard-content button{transition:transform .16s ease,box-shadow .16s ease}
+.admin-main-panel button:hover:not(:disabled),.customer-dashboard-content button:hover:not(:disabled){transform:translateY(-1px)}
+@media(max-width:900px){
+ .customer-dashboard-layout,.admin-dashboard-layout{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:14px 0!important}
+ .customer-dashboard-sidebar,.admin-sidebar{position:relative!important;top:auto!important;min-height:0!important;max-height:none!important;padding:14px!important;overflow:visible}
+ .customer-dashboard-sidebar>div:first-child,.admin-sidebar>div:first-child{padding:4px 8px 12px!important;margin-bottom:4px!important}
+ .customer-dashboard-sidebar>div:first-child>div,.admin-sidebar>div:first-child>div{font-size:26px!important}
+ .customer-dashboard-sidebar>a,.admin-sidebar>a{display:inline-flex!important;align-items:center;white-space:nowrap;margin:2px;padding:9px 11px!important;font-size:12px!important}
+ .customer-dashboard-sidebar>div:last-of-type,.admin-sidebar>div:last-of-type{display:none}
+ .customer-dashboard-content,.admin-main-panel{padding:16px!important;border-radius:18px!important}
+ .admin-main-panel>section{scroll-margin-top:12px}
+}
+@media(max-width:560px){
+ .customer-dashboard-content>header h1,.admin-main-header h1{font-size:clamp(25px,8vw,34px)!important}
+ .customer-dashboard-content>section,.customer-dashboard-content>div>section{border-radius:14px!important}
+ .customer-dashboard-content .order-card,.admin-main-panel .order-card{align-items:flex-start;flex-direction:column}
+ .admin-main-panel .admin-actions{flex-wrap:wrap}
+ .shop-product-buy .shop-buy-now,.shop-product-buy .shop-add-to-bag{flex:1 1 calc(50% - 6px);justify-content:center}
+}
