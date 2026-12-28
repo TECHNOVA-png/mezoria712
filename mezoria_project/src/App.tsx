@@ -197,7 +197,7 @@ function useCart(){
      const latest=normalizeCartItems(result.items);
      setSyncNotice('Your cart changed on another device. We loaded the latest saved version to prevent overwriting it; please review your bag before checkout.');
      itemsRef.current=latest;setItems(latest);
-    }else{lastServerItemsRef.current=snapshot;setSyncNotice('');}
+    }else{setSyncNotice('');}
    }).catch(error=>console.warn('Account cart sync failed safely; the server cart was not overwritten.',error));
   },450);
   return()=>window.clearTimeout(timer);
