@@ -1719,3 +1719,27 @@ img,video,canvas,svg{max-width:100%}
  .admin-main-panel .admin-actions{flex-wrap:wrap}
  .shop-product-buy .shop-buy-now,.shop-product-buy .shop-add-to-bag{flex:1 1 calc(50% - 6px);justify-content:center}
 }
+
+.customer-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.customer-quick-action{display:flex;flex-direction:column;gap:9px;min-width:0;padding:16px;border:1px solid rgba(75,16,36,.1);border-radius:15px;background:linear-gradient(145deg,#fffdfb,#fff8f1);color:#210910;text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.customer-quick-action:hover{transform:translateY(-2px);border-color:rgba(197,164,119,.8);box-shadow:0 10px 24px rgba(48,19,29,.07)}
+.customer-quick-action>span{font-size:9px;letter-spacing:.13em;color:#8a6a57;font-weight:800}
+.customer-quick-action>strong{font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:500;line-height:1.15}
+.customer-quick-action>small{font-size:11px;line-height:1.45;color:#765f60}
+.customer-dashboard-stats article{border:1px solid rgba(75,16,36,.08);box-shadow:0 7px 20px rgba(48,19,29,.035)}
+.admin-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-header-actions>span{font-size:10px;letter-spacing:.12em;font-weight:800;color:#765f60;background:#fff8f2;padding:10px 13px;border-radius:999px}
+@media(max-width:900px){
+ .customer-dashboard-sidebar,.admin-sidebar{flex-direction:row!important;flex-wrap:wrap;align-items:center}
+ .customer-dashboard-sidebar>div:first-child,.admin-sidebar>div:first-child{flex:1 0 100%}
+ .customer-dashboard-sidebar .small-button{margin:4px 2px}
+ .customer-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .customer-quick-action{padding:12px;border-radius:12px}
+ .customer-quick-action>strong{font-size:15px}
+ .customer-quick-action>small{font-size:10px}
+ .admin-header-actions{width:100%}
+ .admin-header-actions .small-button{flex:1;justify-content:center}
+ .admin-header-actions>span{flex:1 0 100%;text-align:center}
+}
