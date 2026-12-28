@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProducts } from '../../services/productService';
@@ -18,7 +18,6 @@ export default function Shop({ add }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [variantsByProduct, setVariantsByProduct] = useState<Record<string, ProductVariant[]>>({});
   const [selectedVariantIds, setSelectedVariantIds] = useState<Record<string, string>>({});
-  const navigate = useNavigate();
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
