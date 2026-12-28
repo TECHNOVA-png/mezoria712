@@ -22,39 +22,65 @@ revoke insert, update, delete on public.affiliate_payout_commissions from public
 grant select on public.affiliate_payout_commissions to authenticated;
 grant all on public.affiliate_payout_commissions to service_role;
 
--- Backfill old payout batches FIFO against the oldest approved commission amounts.
--- This prevents the new reservation system from paying legacy commissions twice.
-with payout_running as (
-  select p.id,p.affiliate_id,p.currency,p.amount,
-    sum(p.amount) over(partition by p.affiliate_id,p.currency order by p.created_at,p.id) as running_end
-  from public.affiliate_payouts p
-  where p.status in ('requested','approved','paid')
-    and not exists (select 1 from public.affiliate_payout_commissions pc where pc.payout_id=p.id)
-), payout_ranges as (
-  select *, running_end-amount as running_start from payout_running
-), commission_running as (
-  select c.id,c.affiliate_id,c.currency,c.amount,
-    sum(c.amount) over(partition by c.affiliate_id,c.currency order by c.created_at,c.id) as running_end
-  from public.affiliate_commissions c
-  where c.status in ('approved','paid')
-), commission_ranges as (
-  select *, running_end-amount as running_start from commission_running
-), allocations as (
-  select p.id as payout_id,c.id as commission_id,p.affiliate_id,
-    greatest(0,least(p.running_end,c.running_end)-greatest(p.running_start,c.running_start)) as allocated,
-    p.currency
-  from payout_ranges p join commission_ranges c
-    on c.affiliate_id=p.affiliate_id and c.currency=p.currency
-   and c.running_end>p.running_start and p.running_end>c.running_start
-   -- Never assign a payout to commission earned after that payout was created.
-   and c.created_at<=p.created_at
-   -- A payout may only consume commissions whose 14-day hold had elapsed then.
-   and c.available_at<=p.created_at
-)
-insert into public.affiliate_payout_commissions(payout_id,commission_id,affiliate_id,amount,currency)
-select payout_id,commission_id,affiliate_id,allocated,currency
-from allocations where allocated>0
-on conflict (payout_id,commission_id) do nothing;
+-- Backfill historical payouts in chronological order, allocating only commissions
+-- that were already created and past their 14-day hold at each payout timestamp.
+-- A payout with insufficient eligible history remains partially/unreserved and
+-- is intentionally blocked by the paid-settlement reconciliation guard.
+do $backfill$
+declare
+  v_payout record;
+  v_commission record;
+  v_reserved numeric(14,2);
+  v_remaining numeric(14,2);
+  v_take numeric(14,2);
+begin
+  for v_payout in
+    select p.id,p.affiliate_id,p.currency,p.amount,p.created_at
+    from public.affiliate_payouts p
+    where p.status in ('requested','approved','paid')
+      and not exists (
+        select 1 from public.affiliate_payout_commissions pc
+        where pc.payout_id=p.id
+      )
+    order by p.created_at,p.id
+  loop
+    v_remaining := round(v_payout.amount,2);
+
+    for v_commission in
+      select c.id,c.amount
+      from public.affiliate_commissions c
+      where c.affiliate_id=v_payout.affiliate_id
+        and c.currency=v_payout.currency
+        and c.status in ('approved','paid')
+        and c.created_at<=v_payout.created_at
+        and c.available_at<=v_payout.created_at
+      order by c.created_at,c.id
+      for update of c
+    loop
+      exit when v_remaining<=0;
+
+      select coalesce(sum(pc.amount),0)
+        into v_reserved
+      from public.affiliate_payout_commissions pc
+      where pc.commission_id=v_commission.id;
+
+      v_take := least(
+        v_remaining,
+        greatest(round(v_commission.amount-v_reserved,2),0)
+      );
+
+      if v_take>0 then
+        insert into public.affiliate_payout_commissions
+          (payout_id,commission_id,affiliate_id,amount,currency)
+        values
+          (v_payout.id,v_commission.id,v_payout.affiliate_id,v_take,v_payout.currency)
+        on conflict (payout_id,commission_id) do nothing;
+        v_remaining := round(v_remaining-v_take,2);
+      end if;
+    end loop;
+  end loop;
+end;
+$backfill$;
 
 create or replace function public.request_affiliate_payout()
 returns table (
