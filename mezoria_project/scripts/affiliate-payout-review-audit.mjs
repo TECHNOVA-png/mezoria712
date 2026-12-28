@@ -17,7 +17,7 @@ const checks = [
   ['does not initiate or claim to initiate a transfer', endpoint.includes('No transfer was initiated by MÉZORIA.')],
   ['admin UI calls the matching review function', ui.includes("functions.invoke('admin-review-payout'")],
   ['admin UI collects transfer reference before mark-paid', ui.includes("Enter payout transaction/reference ID:")],
-  ['admin UI refreshes payout list after a decision', ui.includes('await loadPayouts()')],
+  ['admin UI refreshes payout list and partner commission balances after a decision', ui.includes('await Promise.all([loadPayouts(),load()])')],
 ];
 for (const [label, ok] of checks) { assert.ok(ok, label); console.log('PASS', label); }
 console.log(`Affiliate payout review audit passed: ${checks.length} checks.`);
