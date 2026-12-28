@@ -24,7 +24,7 @@ export default function ProductDetails({ add }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
-  const [cartMessage, setCartMessage] = useState('');
+  const [, setCartMessage] = useState('');
   const [isFavourite, setIsFavourite] = useState(false);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [hasVariantDefinitions, setHasVariantDefinitions] = useState(false);
