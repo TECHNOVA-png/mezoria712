@@ -10,6 +10,8 @@ type Props = { add: (product: Product) => void };
 const money = (n: number | null | undefined, currency = 'USD') =>
   new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
+const secondaryPrice = (amount: number, currency: string, rate: number) =>
+  currency.toUpperCase() === 'USD' ? money(amount * rate, 'PKR') : money(amount / rate, 'USD');
 
 export default function Shop({ add }: Props) {
   const [params, setParams] = useSearchParams();
@@ -162,7 +164,7 @@ export default function Shop({ add }: Props) {
               </Link>
               <div className="shop-product-meta">
                 <Link to={`/product/${product.slug}`} className="shop-product-title">{title}</Link>
-                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}</strong>{product.product_type === 'physical' ? <Link to={`/product/${product.slug}`} aria-label={`Choose size and colour for ${title}`}>Choose options <ArrowUpRight size={14}/></Link> : <button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button>}</div>
+                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}<small className="shop-price-secondary">{secondaryPrice(Number(product.sale_price ?? product.price ?? 0), String(product.currency || 'USD'), exchangeRate)}</small></strong>{product.product_type === 'physical' ? <Link to={`/product/${product.slug}`} aria-label={`Choose size and colour for ${title}`}>View product <ArrowUpRight size={14}/></Link> : <button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button>}</div>
               </div>
             </article>;
           })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
