@@ -1,13 +1,25 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { createServer } from 'node:net';
 
-const port = 4181;
+const portProbe = createServer();
+await new Promise((resolve, reject) => {
+  portProbe.once('error', reject);
+  portProbe.listen(0, '127.0.0.1', resolve);
+});
+const port = portProbe.address().port;
+await new Promise((resolve, reject) => portProbe.close(error => error ? reject(error) : resolve()));
 const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-  stdio: 'ignore',
+  stdio: ['ignore', 'pipe', 'pipe'],
   env: { ...process.env, NO_COLOR: '1' },
 });
+let serverOutput = '';
+for (const stream of [server.stdout, server.stderr]) {
+  stream.setEncoding('utf8');
+  stream.on('data', chunk => { serverOutput = `${serverOutput}${chunk}`.slice(-6000); });
+}
 let browser;
 
 async function dismissCookieConsent(page) {
@@ -27,7 +39,7 @@ const routes = [
 try {
   let ready = false;
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`Vite preview exited: ${server.exitCode}`);
+    if (server.exitCode !== null) throw new Error(`Vite preview exited: ${server.exitCode}. Output: ${serverOutput}`);
     try {
       const response = await fetch(origin);
       if (response.ok) { ready = true; break; }
