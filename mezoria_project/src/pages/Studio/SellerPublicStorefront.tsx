@@ -133,10 +133,11 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
     {section.kind==='faq'||('layout' in section&&section.layout==='faq')?<div style={{maxWidth:760,display:'grid',gap:10,marginTop:18}}>{section.body.split('\n').filter(line=>line.trim()).map((line,index)=>{const split=line.indexOf('|');const question=split>=0?line.slice(0,split).trim():line.trim();const answer=split>=0?line.slice(split+1).trim():'';return <details key={index} style={{border:'1px solid currentColor',borderRadius:12,padding:14}}><summary style={{cursor:'pointer',fontWeight:600}}>{question}</summary>{answer&&<p style={{lineHeight:1.7,marginBottom:0,whiteSpace:'pre-wrap'}}>{answer}</p>}</details>;})}</div>:<p style={{maxWidth:680,lineHeight:1.8,whiteSpace:'pre-wrap'}}>{section.body}</p>}
     {safeImage(section.imageUrl)&&<img src={safeImage(section.imageUrl)} alt={section.title||'Storefront section image'} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:980,maxHeight:560,objectFit:'cover',borderRadius:16,marginTop:22}}/>}
     {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
-     {products.length?products.map(product=><article key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14}}>
+     {products.length?products.map(product=><article id={'seller-product-'+product.id} key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14,scrollMarginTop:24}}>
       <strong>{product.published_data.title}</strong><p style={{lineHeight:1.6}}>{product.published_data.description}</p>
       <strong style={{color:theme.accent}}>{product.published_data.currency} {Number(product.published_data.price).toLocaleString()}</strong>
       <small style={{display:'block',marginTop:6,textTransform:'capitalize'}}>{product.published_data.product_type}</small>
+      <Link to={checkoutPath+'?product='+encodeURIComponent(product.id)+'#seller-product-'+encodeURIComponent(product.id)} style={{display:'inline-flex',marginTop:14,padding:'10px 15px',borderRadius:999,background:theme.accent,color:'#fff',textDecoration:'none',fontSize:13,fontWeight:600}}>{product.published_data.product_type==='physical'?'Buy / Add to bag':'View store' } ↗</Link>
      </article>):<p>Products will be added to this collection soon.</p>}
     </div>}
    </section>)}
