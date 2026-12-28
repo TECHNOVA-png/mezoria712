@@ -158,7 +158,7 @@ export function InventoryManager() {
       const { error: adjustError } = await supabase.rpc('admin_adjust_product_variant_stock', {
         p_variant_id: variant,
         p_quantity_change: variantKind === 'damage' ? -amount : amount,
-        p_reason: variantKind === 'damage' ? 'correction' : variantKind,
+        p_reason: variantKind,
         p_note: note.trim() || null,
       });
       if (adjustError) throw adjustError;
