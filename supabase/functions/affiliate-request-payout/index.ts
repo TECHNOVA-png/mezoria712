@@ -75,17 +75,22 @@ Deno.serve(withCors(async (req: Request) => {
       } catch {
         return json({ error: "A valid empty JSON object is required." }, 400);
       }
-      if (!body || typeof body !== "object" || Array.isArray(body) ||
-          Object.keys(body as Record<string, unknown>).length !== 0) {
-        return json({ error: "Payout amount and bank details are managed from your verified partner profile." }, 400);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({ error: "Choose one payout currency." }, 400);
       }
+      const payload = body as Record<string, unknown>;
+      if (Object.keys(payload).length !== 1 || typeof payload.currency !== "string" ||
+          !/^[A-Z]{3}$/.test(payload.currency)) {
+        return json({ error: "Choose a valid three-letter payout currency." }, 400);
+      }
+      const requestedCurrency = payload.currency;
     }
 
-    const { data, error } = await userClient.rpc("request_affiliate_payout");
+    const { data, error } = await userClient.rpc("request_affiliate_payout", { p_currency: requestedCurrency });
     if (error) {
       const message = error.message || "";
       const safe = message.includes("Approved affiliate") || message.includes("payout method") ||
-        message.includes("No approved commission") || message.includes("already have a payout request")
+        message.includes("No approved commission") || message.includes("No commission is currently available") || message.includes("already have a payout request") || message.includes("Choose a valid payout currency")
         ? message
         : "Payout request could not be created. Please refresh and try again.";
       return json({ error: safe }, 400);
