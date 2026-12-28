@@ -203,14 +203,14 @@ export default function ProductDetails({ add }: Props) {
 
   const isPhysical = product?.product_type === 'physical';
   const hasVariants = isPhysical && (hasVariantDefinitions || variants.length > 0);
-  const availableSizes = [...new Set(variants.map((variant) => variant.size))];
-  const variantsForSize = variants.filter((variant) => variant.size === selectedSize);
+  const availableSizes = [...new Set(variants.filter((variant) => variant.is_active).map((variant) => variant.size))];
+  const variantsForSize = variants.filter((variant) => variant.is_active && variant.size === selectedSize);
   const availableColors = [...new Set(variantsForSize.map((variant) => variant.color))];
   const selectedVariant = variants.find((variant) => variant.size === selectedSize && variant.color === selectedColor) ?? null;
   const selectedStock = hasVariants ? Number(selectedVariant?.stock_quantity ?? 0) : Number(product?.stock_quantity ?? 0);
   const selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0) : Number(product?.low_stock_threshold ?? 0);
   const maxQuantity = isPhysical && (hasVariants || product?.track_inventory === true) ? Math.max(0, selectedStock) : 20;
-  const outOfStock = isPhysical && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : product?.track_inventory === true && selectedStock < 1);
+  const outOfStock = isPhysical && (hasVariants ? Boolean(selectedSize && selectedColor && (!selectedVariant || !selectedVariant.is_active || selectedStock < 1)) : product?.track_inventory === true && selectedStock < 1);
   const title = product ? cleanTitle(product.title) : '';
   const priceValue = Number(selectedVariant?.price ?? product?.sale_price ?? product?.price ?? 0);
   const price = product ? money(priceValue, product.currency) : '';
