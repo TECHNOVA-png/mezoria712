@@ -7,7 +7,7 @@ const checks = [
   ['POST-only payout review endpoint', endpoint.includes('req.method!=="POST"')],
   ['validates the caller session', endpoint.includes('auth.getUser(token)')],
   ['checks admin role before service-role access', endpoint.indexOf('role?.role!=="admin"') < endpoint.indexOf('createClient(url,service')],
-  ['bounds request body size', endpoint.includes('byteLength>4096')],
+  ['bounds request body size while reading streamed chunks', endpoint.includes('total>4096') && endpoint.includes('value.byteLength')],
   ['requires JSON content type before reading request data', endpoint.includes('!/^application\\/json(?:;|$)/i.test(contentType)')],
   ['rejects oversized declared content length before streaming', endpoint.includes('declaredLength>4096')],
   ['enforces the body limit while streaming and cancels oversized input', endpoint.includes('req.body.getReader()') && endpoint.includes('total>4096') && endpoint.includes('reader.cancel()')],
