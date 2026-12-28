@@ -138,7 +138,7 @@ function useCart(){
   let authRevision=0;
   const hydrate=async(userId:string|null)=>{
    const revision=++authRevision;
-   localEditRevisionRef.current++;cartRevisionRef.current=0;setOwnerId(null);
+   localEditRevisionRef.current++;cartRevisionRef.current=0;setOwnerId(null);setSyncNotice('');
    if(!userId){
     let hasSavedOwner=false;
     try{hasSavedOwner=Boolean(window.localStorage.getItem('mezoria_cart_owner'));window.localStorage.removeItem('mezoria_cart_owner')}catch{/* Local cart remains usable when storage is blocked. */}
