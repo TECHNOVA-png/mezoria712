@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261226130000_affiliate_fourteen_day_payout_hold.sql',import.meta.url),'utf8');
+const currencyMigration=fs.readFileSync(new URL('../../supabase/migrations/20261228300000_affiliate_payout_currency_selection.sql',import.meta.url),'utf8');
+const partnerPage=fs.readFileSync(new URL('../src/pages/Affiliate/Affiliate.tsx',import.meta.url),'utf8');
 const endpoint=fs.readFileSync(new URL('../../supabase/functions/affiliate-request-payout/index.ts',import.meta.url),'utf8');
 const checks=[
  ['payout RPC requires an authenticated user',migration.includes('auth.uid() is null')],
@@ -17,8 +19,15 @@ const checks=[
  ['endpoint accepts only a strict bearer token',endpoint.includes('authorization.match(/^Bearer\\s+(.+)$/i)')],
  ['endpoint bounds streamed request bytes before buffering',endpoint.includes('reader.read()') && endpoint.includes('total > MAX_BODY_BYTES')],
  ['endpoint rejects non-JSON requests',endpoint.includes('A JSON request is required.')],
- ['endpoint does not accept a client-supplied payout amount',endpoint.includes('Object.keys(body as Record<string, unknown>).length !== 0')],
- ['endpoint calls the atomic RPC using the user session',endpoint.includes('userClient.rpc("request_affiliate_payout")')]
+ ['endpoint accepts only an explicit three-letter currency and no client amount/details',endpoint.includes('Object.keys(payload).length !== 1') && endpoint.includes('/^[A-Z]{3}$/') && endpoint.includes('Choose one payout currency.')],
+ ['endpoint passes the selected currency to the authenticated atomic RPC',endpoint.includes('userClient.rpc("request_affiliate_payout", { p_currency: requestedCurrency })')],
+ ['database payout RPC validates and filters by the requested currency without combining currencies',currencyMigration.includes("v_requested_currency !~ '^[A-Z]{3}
+];
+for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
+console.log(`Affiliate payout request audit passed: ${checks.length} checks.`);
+") && currencyMigration.includes('c.currency=v_requested_currency') && currencyMigration.includes('for update of c')],
+ ['database payout RPC retains server-derived amounts and exact commission reservations',currencyMigration.includes('v_commission_ids') && currencyMigration.includes('v_commission_amounts') && currencyMigration.includes('affiliate_payout_commissions')],
+ ['partner dashboard lets the partner choose an available payout currency',partnerPage.includes('availablePayoutCurrencies()') && partnerPage.includes('Payout currency') && partnerPage.includes('body:{currency}')]
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Affiliate payout request audit passed: ${checks.length} checks.`);
