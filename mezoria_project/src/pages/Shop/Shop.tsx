@@ -73,7 +73,6 @@ export default function Shop({ add }: Props) {
         setProducts(result.products);
         setCategories(result.categories);
         setVariantsByProduct({});
-        setSelectedVariantIds({});
         setVariantsReady(false);
         const variantProductIds = result.products.filter((product) => product.product_type === 'physical' && product.has_variant_definitions).map((product) => product.id);
         if (variantProductIds.length && supabase) {
