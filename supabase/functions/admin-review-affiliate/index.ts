@@ -28,7 +28,7 @@ Deno.serve(withCors(async(req:Request)=>{
     if(sequenceError||!nextId)return json({error:"Could not allocate the next MÉZORIA promotional username."},500);
     publicId=String(nextId);
    }
-   patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,commission_rate:affiliate.commission_rate==null?10:Number(affiliate.commission_rate),updated_at:new Date().toISOString()};
+   patch={status:"approved",approved_at:new Date().toISOString(),public_id:publicId,commission_rate:affiliate.commission_rate==null?6:Number(affiliate.commission_rate),updated_at:new Date().toISOString()};
   }else patch={status:"rejected",updated_at:new Date().toISOString()};
   const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at,commission_rate").maybeSingle();
   if(updateError)return json({error:"Application status could not be updated."},500);if(!updated)return json({error:"Application was already reviewed. Refresh the list."},409);
