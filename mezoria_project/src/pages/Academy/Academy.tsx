@@ -26,18 +26,18 @@ function AcademyTutor(){
   }finally{setBusy(false);}
  }
  return <section className="blog-listing" aria-labelledby="academy-tutor-title">
-  <div className="glass-panel" style={{padding:'clamp(18px,3vw,30px)',borderRadius:22,maxWidth:920,margin:'0 auto'}}>
+  <div className="glass-panel academy-tutor-panel" style={{padding:'clamp(18px,3vw,30px)',borderRadius:22,maxWidth:920,margin:'0 auto'}}>
    <span className="blog-kicker">MÉZORIA ACADEMY · LEARNING SUPPORT</span>
    <h2 id="academy-tutor-title">Your AI <em>tutor.</em></h2>
    <p>Ask about a topic, request a simple explanation or practise what you have learned.</p>
-   <div aria-live="polite" style={{display:'grid',gap:10,maxHeight:300,overflowY:'auto',padding:'12px 0'}}>
-    {messages.map((message,index)=><div key={index} style={{justifySelf:message.role==='user'?'end':'stretch',maxWidth:'90%',padding:'11px 14px',borderRadius:14,background:message.role==='user'?'#4B1024':'#F5EBDD',color:message.role==='user'?'#fff':'#21151a',whiteSpace:'pre-wrap'}}>{message.content}</div>)}
+   <div className="academy-tutor-chat" aria-live="polite" style={{display:'grid',gap:10,maxHeight:300,overflowY:'auto',padding:'12px 0'}}>
+    {messages.map((message,index)=><div key={index} className={`academy-tutor-message ${message.role}`} style={{justifySelf:message.role==='user'?'end':'stretch',maxWidth:'90%',padding:'11px 14px',borderRadius:14,background:message.role==='user'?'#4B1024':'#F5EBDD',color:message.role==='user'?'#fff':'#21151a',whiteSpace:'pre-wrap'}}>{message.content}</div>)}
     {busy&&<p role="status">Thinking…</p>}
    </div>
-   <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'8px 0 14px'}}>
+   <div className="academy-tutor-suggestions" style={{display:'flex',gap:8,flexWrap:'wrap',margin:'8px 0 14px'}}>
     {['Explain a topic simply','Give me an example','Create a practice quiz'].map(s=><button key={s} type="button" className="small-button" disabled={busy} onClick={()=>void send(s)}>{s}</button>)}
    </div>
-   <form onSubmit={event=>{event.preventDefault();void send();}} style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+   <form className="academy-tutor-form" onSubmit={event=>{event.preventDefault();void send();}} style={{display:'flex',gap:8,flexWrap:'wrap'}}>
     <input aria-label="Ask the Academy AI tutor" value={input} onChange={event=>setInput(event.target.value)} maxLength={2000} placeholder="Ask your learning question…" style={{flex:'1 1 220px',minWidth:0}}/>
     <button className="pill-button" type="submit" disabled={busy||!input.trim()}>{busy?'Thinking…':'Ask tutor'}</button>
    </form>
