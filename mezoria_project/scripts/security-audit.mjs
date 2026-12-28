@@ -160,7 +160,7 @@ const checks = [
   ["Public certificate verification disables caching and reports revoked certificates as invalid", certificateVerification.includes("Cache-Control") && certificateVerification.includes("no-store, max-age=0") && certificateVerification.includes("const valid = data.status === \"issued\"") && certificateVerification.includes("revoked_at")],
   ["Affiliate dashboard uses the authenticated payout endpoint", affiliate.includes("affiliate-request-payout")],
   ["Affiliate dashboard reports authentication lookup failures", affiliate.includes("if (authError)") && affiliate.includes("Your sign-in status could not be verified.")],
-  ["Affiliate application lookup failures are not treated as new applications", affiliate.includes("Your partner application could not be checked.") && affiliate.includes("user&&!application&&!statsError")],
+  ["Affiliate application lookup failures are not treated as new applications", affiliate.includes("Your partner application could not be checked.") && affiliate.includes("if (affiliateError)") && affiliate.includes("if (!affiliate)") && affiliate.indexOf("if (affiliateError)") < affiliate.indexOf("if (!affiliate)")],
   ["Affiliate dashboard shows application lookup loading state", affiliate.includes("Checking your partner application…")],
   ["Affiliate application enforces a whole-number minimum audience", affiliate.includes("Number.isSafeInteger(followerCount)") && affiliate.includes("followerCount<500")],
   ["Affiliate application requires public audience proof", affiliate.includes("Add a public profile or audience-proof URL.")],
