@@ -33,7 +33,7 @@ export function WebsiteBuilderLanding() {
       <span className="eyebrow">THEME MARKET</span><h2>Find a look. Build a brand.</h2>
       <p style={muted}>Theme listings will show live previews, compatibility, included sections, update history and licence terms. Creator submissions require review and verified resale rights.</p>
       <p><strong>Marketplace status:</strong> Preview stage — no themes are currently being sold through this page.</p>
-      <Link className="pill-button" to="/seller-studio">Open Studio preview</Link>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-dashboard">Open seller workspace</Link><Link className="small-button" to="/seller-studio">Explore workspace overview</Link></div>
     </section>
   </main>;
 }
@@ -41,16 +41,17 @@ export function WebsiteBuilderLanding() {
 export function SellerStudioPreview() {
   return <main style={{ color: '#24151b' }}>
     <section className="page-intro">
-      <span className="eyebrow">SELLER WORKSPACE · PREVIEW</span>
+      <span className="eyebrow">MÉZORIA SELLER WORKSPACE</span>
       <h1>Your store, in one place.</h1>
-      <p>This is a product preview only. Store creation, billing, seller balances and withdrawals are not active.</p>
+      <p>Create your own storefront, build a catalogue, customise its design and manage orders from one seller workspace.</p>
+      <p><Link className="pill-button" to="/seller-dashboard">Create or manage a store ↗</Link></p>
     </section>
     <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 16 }}>
       <article style={{ ...cardStyle, background: '#210910', color: '#F5EBDD' }}>
-        <span className="eyebrow">STORE SWITCHER</span><h2 style={{ color: '#F5EBDD', fontSize: 30 }}>No stores connected yet</h2>
-        <p style={{ ...muted, color: 'rgba(245,235,221,.76)' }}>When store onboarding opens, the stores you own or have permission to manage will appear here.</p>
-        <span style={{ display: 'inline-flex', border: '1px solid rgba(245,235,221,.3)', borderRadius: 999, padding: '9px 14px', fontSize: 12 }}>Store access: not activated</span>
-        <div style={{ marginTop: 16 }}><Link className="pill-button" to="/seller-onboarding-preview">Preview seller onboarding</Link></div>
+        <span className="eyebrow">STORE SWITCHER</span><h2 style={{ color: '#F5EBDD', fontSize: 30 }}>Create your first store</h2>
+        <p style={{ ...muted, color: 'rgba(245,235,221,.76)' }}>Start with a private draft, customise your brand and submit it for MÉZORIA review before publishing.</p>
+        <span style={{ display: 'inline-flex', border: '1px solid rgba(245,235,221,.3)', borderRadius: 999, padding: '9px 14px', fontSize: 12 }}>Store creation · Draft → Review → Published</span>
+        <div style={{ marginTop: 16 }}><Link className="pill-button" to="/seller-dashboard">Create a store</Link></div>
       </article>
       <article style={cardStyle}>
         <span className="eyebrow">FINANCE OVERVIEW</span><h2 style={{ fontSize: 27 }}>No live balance</h2>
@@ -72,8 +73,8 @@ export function SellerStudioPreview() {
     <section className="content-section" style={{ ...cardStyle, marginTop: 18 }}>
       <h2 style={{ fontSize: 27 }}>Transparent fees before activation.</h2>
       <p style={muted}>Any future commission, subscription or withdrawal fee must be shown before acceptance, with a clear gross amount, each deduction and the seller's estimated net amount. No fee is being charged in this preview.</p>
-      <p><strong>Next step:</strong> seller onboarding and tenant permissions must pass security testing before real stores can be created.</p>
-      <Link className="pill-button" to="/website-builder">Explore Website Studio</Link>
+      <p><strong>Checkout and withdrawals remain gated:</strong> seller fees must be configured transparently and the isolated commerce backend must pass deployment reconciliation before transactions are enabled.</p>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-dashboard">Open seller workspace</Link><Link className="small-button" to="/website-builder">Explore Website Studio</Link></div>
     </section>
   </main>;
 }
