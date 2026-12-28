@@ -15,6 +15,8 @@ const checks = [
   ['rejects control characters in payout transfer references', endpoint.includes('/[\\u0000-\\u001f\\u007f]/.test(reference)')],
   ['validates payout UUID and action allowlist', endpoint.includes('["approve","reject","mark_paid"]')],
   ['requires a transaction reference before marking paid', endpoint.includes('action==="mark_paid"&&(reference.length<4||reference.length>120)')],
+  ['rejects non-finite or non-positive payout reservation amounts', endpoint.includes('Number.isFinite(payoutAmount)') && endpoint.includes('Number.isFinite(Number(row.amount))') && endpoint.includes('payoutAmount>0')],
+  ['rejects duplicate commission reservations before settlement', endpoint.includes('new Set(commissionIds).size!==commissionIds.length')],
   ['only allows approve from requested state', endpoint.includes('action==="approve"?["requested"]')],
   ['only allows mark-paid from approved state', endpoint.includes('["approved"]')],
   ['uses compare-and-set status update against stale reviews', endpoint.includes('.eq("status",payout.status)')],
