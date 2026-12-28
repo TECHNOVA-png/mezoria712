@@ -11,6 +11,7 @@ const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const app = read('src/App.tsx');
 const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
 const cartMigration = read('../supabase/migrations/20261226120000_customer_cart_sync.sql');
+const cartRevisionMigration = read('../supabase/migrations/20261227130000_customer_cart_revision_cas.sql');
 const activityMigration = read('../supabase/migrations/20261226110000_admin_activity_log.sql');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
@@ -53,6 +54,11 @@ const checks = [
   ['product detail adds selected quantity in one cart operation and does not claim success for a zero-add result', /add\(cartProduct, quantity\)/.test(detail) && /setAdded\(addedCount > 0\)/.test(detail) && !/for \(let index = 0; index < quantity/.test(detail)],
   ['cart add returns the exact accepted quantity from a synchronous ref-backed snapshot, preventing stale rapid-click feedback', /const itemsRef=useRef\(items\)/.test(app) && /const current=normalizeCartItems\(itemsRef\.current\)/.test(app) && /itemsRef\.current=next;setItems\(next\)/.test(app)],
   ['cart remove and clear update the synchronous ref before React state, preventing immediate follow-up adds from restoring removed items', /remove:\(id:string\)=>\{const current=normalizeCartItems\(itemsRef\.current\)/.test(app) && /itemsRef\.current=updated;setItems\(updated\)/.test(app) && /clear:\(\)=>\{itemsRef\.current=\[\];setItems\(\[\]\)\}/.test(app)],
+  ['account cart writes use atomic revision compare-and-swap instead of last-write-wins upserts', /rpc\('save_customer_cart'/.test(app) && !/from\('customer_carts'\)\.upsert/.test(app) && /add column if not exists revision bigint/.test(cartRevisionMigration) && /where user_id = v_user_id and customer_carts\.revision = p_expected_revision/.test(cartRevisionMigration)],
+  ['cart revision conflicts return the current server snapshot and prevent stale-tab overwrites', /result\.saved!==true/.test(app) && /normalizeCartItems\(result\.items\)/.test(app) && /return query select false, v_row\.revision, v_row\.items/.test(cartRevisionMigration)],
+  ['same-account hydration treats the revisioned server snapshot as authoritative, including an intentionally empty cart', /if\(sameAccountCache\|\|remote\.length\)/.test(app) && /const merged=sameAccountCache\?remote/.test(app)],
+  ['account cart saves are serialized and obsolete queued snapshots are skipped', /cartSaveQueueRef\.current=cartSaveQueueRef\.current\.then/.test(app) && /editRevision!==localEditRevisionRef\.current/.test(app)],
+  ['cart realtime snapshots advance the local revision before applying server state', /incomingRevision=Number\(\(payload\.new as any\)\?\.revision\|\|0\)/.test(app) && /cartRevisionRef\.current=incomingRevision/.test(app)],
   ['cart state synchronises across open browser tabs', /function readStoredCart\(\)/.test(app) && /window\.addEventListener\('storage',syncCart\)/.test(app) && /event\.key!==\x27mezoria_cart\x27/.test(app) && /window\.removeEventListener\('storage',syncCart\)/.test(app)],
   ['realtime and cross-tab cart snapshots update the synchronous ref before React state', /itemsRef\.current=safe;setItems\(safe\)/.test(app) && /itemsRef\.current=next;setItems\(next\)/.test(app)],
   ['signed-in cart hydrates from a private account-owned cloud cart and merges local guest items', /customer_carts/.test(app) && /supabase\.auth\.getUser\(\)/.test(app) && /setItems\(local=>/.test(app) && /cartLineKey\(item\)/.test(app)],
