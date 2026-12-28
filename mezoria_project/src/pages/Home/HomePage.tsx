@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, MoveUpRight, Sparkles } from 'lucide-react';
+import { getPublishedProducts } from '../../services/productService';
+import type { Product } from '../../types';
 
 type Props = { heroImage: string };
 const questions = [
@@ -31,6 +33,19 @@ export default function HomePage({ heroImage }: Props) {
   const heroArtScale = useTransform(scrollYProgress, [0, 1], reduceMotion ? [1, 1] : [1, 0.96]);
   const heroArtRotateX = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 3]);
   const [activeLook, setActiveLook] = useState(0);
+  const [hoodies, setHoodies] = useState<Product[]>([]);
+  const [hoodiesLoading, setHoodiesLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void getPublishedProducts().then((result) => {
+      if (!active) return;
+      setHoodies((result.products ?? []).filter((product) => product.product_type === 'physical'));
+      setHoodiesLoading(false);
+    }).catch(() => {
+      if (active) setHoodiesLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const look = looks[activeLook];
 
@@ -59,17 +74,22 @@ export default function HomePage({ heroImage }: Props) {
       <section className="hanger-showcase" aria-labelledby="hanger-showcase-title">
         <div className="hanger-showcase-top"><span>THE MÉZORIA HOODIE EDIT · 01—03</span><Link to="/shop?type=physical">VIEW THE COLLECTION <ArrowUpRight size={14}/></Link></div>
         <div className="hanger-showcase-heading"><p>THE PIECES WE KEEP COMING BACK TO</p><h2 id="hanger-showcase-title">A little room for<br/><em>your kind of style.</em></h2></div>
-        <div className="hanger-rail" role="group" aria-label="Choose a hoodie from the collection">
+        <div className="hanger-rail hanger-product-rail" aria-label="MÉZORIA hoodie collection">
           <span className="hanger-rail-line" aria-hidden="true"/>
-          {looks.map((item, i) => <button key={item.name} type="button" className={activeLook === i ? 'hanger-piece is-active' : 'hanger-piece'} aria-pressed={activeLook === i} onClick={() => setActiveLook(i)}>
-            <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
-            <img src={item.image} alt={item.name.toLowerCase()} loading="lazy"/>
-            <span className="hanger-piece-index">0{i + 1}</span>
-          </button>)}
+          {hoodiesLoading ? <p className="hanger-empty-state">Loading the hoodie collection…</p> : hoodies.length ? hoodies.map((product, i) => {
+            const title = product.title.replace(/\\s*[—-]?\\s*mockups?/gi, '').trim();
+            return <Link key={product.id} to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="hanger-piece hanger-product-piece" aria-label={`Open ${title} product page`}>
+              <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
+              {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> : <span className="hanger-image-fallback">MÉZORIA</span>}
+              <span className="hanger-piece-index">0{i + 1}</span>
+              <span className="hanger-product-name">{title}</span>
+              <span className="hanger-product-price">{new Intl.NumberFormat('en-PK', { style: 'currency', currency: product.currency || 'PKR', maximumFractionDigits: 0 }).format(Number(product.sale_price ?? product.price ?? 0))}</span>
+            </Link>;
+          }) : <div className="hanger-empty-state"><p>New hoodie pieces are being prepared.</p><Link to="/shop?type=physical">Explore hoodies <ArrowUpRight size={14}/></Link></div>}
         </div>
-        <div className="hanger-selection" aria-live="polite">
-          <div><span>NOW IN FOCUS · 0{activeLook + 1}</span><h3>{look.name}</h3><p>{look.note}</p></div>
-          <Link to="/shop?type=physical" className="hanger-shop-link">DISCOVER THIS EDIT <ArrowUpRight size={15}/></Link>
+        <div className="hanger-selection">
+          <div><span>THE MÉZORIA HOODIE COLLECTION</span><h3>Choose a piece. Open its product page.</h3><p>See product photos, available sizes, colours and stock before ordering.</p></div>
+          <Link to="/shop?type=physical" className="hanger-shop-link">VIEW ALL HOODIES <ArrowUpRight size={15}/></Link>
         </div>
         <p className="hanger-showcase-foot">PHYSICAL HOODIE ORDERS · PAKISTAN ONLY</p>
       </section>
