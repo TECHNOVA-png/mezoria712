@@ -1,7 +1,7 @@
 # MÉZORIA Affiliate & Partner Ecosystem — A-to-Z Build Plan
 
 Date: 2026-12-26  
-Branch: feature/mezoria-chatbot-panels-20261221
+Active implementation branch: feature/mezoria-shop-completion-20261227
 
 ## Product rules
 - MÉZORIA owns the affiliate programme, attribution, commissions, reporting and payout workflow.
@@ -101,6 +101,13 @@ Branch: feature/mezoria-chatbot-panels-20261221
 3. Do not claim that a click is a sale, a commission is payable before review, or a payout has been transferred merely because it is marked paid.
 4. Keep final partner promotional assets and campaign content deferred to the consolidated content-upload pass.
 
+
+## Partner-rule consistency check — 28 Dec 2026
+
+- Corrected the published partner rules so verified paid hoodie orders are commission-eligible, matching the order-review implementation.
+- Pakistan COD hoodie commission is created only after delivery is marked complete and actual cash collection is confirmed by an administrator.
+- Added regression assertions to the affiliate commission audit to keep the published rules aligned with the server-side order-review behaviour.
+- These are branch code/documentation checks only. Full release audit and isolated staging end-to-end verification remain outstanding.
 
 ## Payout rejection atomicity hardening — 26 Dec 2026
 
