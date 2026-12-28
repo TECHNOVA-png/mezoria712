@@ -93,7 +93,7 @@ export function SellerOrdersManager(){
  useEffect(()=>{void refresh();},[refresh]);
  const paid=orders.filter(order=>order.payment_status==='verified').length;
  const review=orders.filter(order=>['proof_submitted','under_review'].includes(order.payment_status)).length;
- const total=orders.filter(order=>order.payment_status==='verified').reduce((sum,order)=>sum+Number(order.total),0);
+ const verifiedTotals=orders.filter(order=>order.payment_status==='verified').reduce<Record<string,number>>((totals,order)=>{totals[order.currency]=(totals[order.currency]||0)+Number(order.total);return totals;},{});const totalLabel=Object.entries(verifiedTotals).map(([currency,amount])=>money(amount,currency)).join(' · ')||money(0,orders[0]?.currency||'USD');
  if(loading)return <main className="content-section"><p>Loading seller orders…</p></main>;
  if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
  return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
@@ -104,7 +104,7 @@ export function SellerOrdersManager(){
   <SellerStoreNotificationInbox storeId={storeId}/>
   {error&&<p className="notice" role="alert">{error}</p>}
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,margin:'20px 0'}}>
-   {[['Orders',orders.length],['Payment verified',paid],['Awaiting review',review],['Verified order value',money(total,orders[0]?.currency||'USD')]].map(([title,value])=><article key={String(title)} style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:16,padding:16}}><small>{title}</small><h2 style={{margin:'8px 0 0'}}>{value}</h2></article>)}
+   {[['Orders',orders.length],['Payment verified',paid],['Awaiting review',review],['Verified order value',totalLabel]].map(([title,value])=><article key={String(title)} style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:16,padding:16}}><small>{title}</small><h2 style={{margin:'8px 0 0'}}>{value}</h2></article>)}
   </div>
   {orders.length===0?<div className="glass-panel info-panel"><h2>No seller orders yet</h2><p>New orders for this store will appear here when seller checkout is enabled.</p></div>:<div style={{display:'grid',gap:14}}>
    {orders.map(order=>{
