@@ -156,12 +156,17 @@ function useCart(){
    if(data||remote.length){
     const local=itemsRef.current;
     const merged=data&&sameAccountCache?remote:[...local];
-    if(!sameAccountCache)for(const item of remote){
-     const key=cartLineKey(item);
-     const current=merged.filter(existing=>cartLineKey(existing)===key).length;
-     const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
-     const target=Math.min(20,current+incoming);
-     for(let count=current;count<target;count++)merged.push(item);
+    if(!(data&&sameAccountCache)){
+     const processed=new Set<string>();
+     for(const item of remote){
+      const key=cartLineKey(item);
+      if(processed.has(key))continue;
+      processed.add(key);
+      const current=merged.filter(existing=>cartLineKey(existing)===key).length;
+      const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
+      const target=Math.min(20,current+incoming);
+      for(let count=current;count<target;count++)merged.push(item);
+     }
     }
     const next=normalizeCartItems(merged);
     itemsRef.current=next;setItems(next);
