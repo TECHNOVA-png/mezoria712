@@ -68,6 +68,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (authError || !auth.user) return json({ error: "Session is invalid or expired." }, 401);
 
     const raw = await readBoundedBody(req);
+    let requestedCurrency = "";
     if (raw.trim()) {
       let body: unknown;
       try {
@@ -83,7 +84,7 @@ Deno.serve(withCors(async (req: Request) => {
           !/^[A-Z]{3}$/.test(payload.currency)) {
         return json({ error: "Choose a valid three-letter payout currency." }, 400);
       }
-      const requestedCurrency = payload.currency;
+      requestedCurrency = payload.currency;
     }
 
     const { data, error } = await userClient.rpc("request_affiliate_payout", { p_currency: requestedCurrency });
