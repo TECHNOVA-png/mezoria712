@@ -286,10 +286,10 @@ Deno.serve(withCors(async (req: Request) => {
     if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.[0]?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
     if (decision === "reject") {
       if (rejectionReason.length < 4 || rejectionReason.length > 500) return json({ error: "Enter a clear rejection reason between 4 and 500 characters." }, 400);
-      const { data: rejected, error: rejectError } = await admin.rpc("reject_order_and_release_inventory", { p_order_id: orderId, p_reason: rejectionReason, p_reviewed_by: user.id });
+      const { data: rejected, error: rejectError } = await admin.rpc("reject_order_payment_atomic", { p_order_id: orderId, p_reason: rejectionReason, p_reviewed_by: user.id });
       if (rejectError || !rejected?.success) return json({ error: rejectError?.message || "Order could not be rejected safely." }, 409);
       const notificationWarning = await notifyCustomer("reject");
-      return json({ success: true, status: "failed", inventory_released: rejected.inventory_released === true, ...(notificationWarning ? { notification_warning: notificationWarning } : {}), message: "Order rejected and reserved stock released." });
+      return json({ success: true, status: "failed", rejection_reason: rejectionReason, ...(notificationWarning ? { notification_warning: notificationWarning } : {}), message: "Order rejected and recorded in review history." });
     }
 
     if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
