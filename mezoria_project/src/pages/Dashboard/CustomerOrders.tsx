@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../config/supabase';
+import { supabase, supabaseProjectUrl } from '../../config/supabase';
 type Item={id:string;product_title:string;variant_label?:string|null;variant_sku?:string|null;quantity:number;unit_price:number;line_total:number};
 type Payment={id:string;status:string;provider:string;amount:number|null;currency:string;created_at:string};
 type RefundRequest={id:string;status:string;reason:string;admin_note:string|null;refund_reference:string|null;processed_at:string|null;created_at:string};
@@ -66,7 +66,7 @@ export function CustomerOrders(){
    const {data:{session}}=await supabase.auth.getSession();
    if(!session?.access_token)throw new Error('Your session expired. Please sign in again.');
    submissionRequestStarted=true;
-   const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-payment-proof`,{
+   const response=await fetch(`${supabaseProjectUrl}/functions/v1/submit-payment-proof`,{
     method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},
     body:JSON.stringify({order_id:o.id,proof_path:path,reference:reference.trim()})
    });
