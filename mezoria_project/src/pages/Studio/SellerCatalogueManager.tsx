@@ -113,6 +113,7 @@ export function SellerCatalogueManager(){
  }
  async function publish(product:ProductRow){
   if(!supabase||!store||busy||!canPublish)return;
+  if(product.draft_data.product_type==='digital'){setError('Digital product publishing is paused until secure private-file delivery and buyer download access are implemented. You can keep editing this draft.');return;}
   if(!window.confirm('Publish this saved product version to your public storefront?'))return;
   setBusy(true);setError('');setNotice('');
   try{
@@ -219,7 +220,8 @@ export function SellerCatalogueManager(){
        <button className="small-button" type="submit" disabled={busy||!canEdit}>Adjust SKU stock</button>
       </form>}
      </section>}
-     {selectedProduct.status!=='archived'&&<button type="button" className="small-button" disabled={busy||!canPublish||store.status!=='published'} onClick={()=>void publish(selectedProduct)}>Publish saved version</button>}
+     {selectedProduct.draft_data.product_type==='digital'&&<p role="status"><small>Digital products can be saved as drafts. Publishing and checkout stay disabled until private-file delivery and secure buyer downloads are ready.</small></p>}
+     {selectedProduct.status!=='archived'&&<button type="button" className="small-button" disabled={busy||!canPublish||store.status!=='published'||selectedProduct.draft_data.product_type==='digital'} onClick={()=>void publish(selectedProduct)}>Publish saved version</button>}
      {(!canPublish||store.status!=='published')&&<small style={{display:'block',marginTop:8}}>Publishing requires an approved store and owner/manager access.</small>}
     </div>}
    </section>
