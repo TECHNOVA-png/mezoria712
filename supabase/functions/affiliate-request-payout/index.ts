@@ -69,6 +69,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const raw = await readBoundedBody(req);
     let requestedCurrency = "";
+    if (!raw.trim()) return json({ error: "Choose one payout currency." }, 400);
     if (raw.trim()) {
       let body: unknown;
       try {
