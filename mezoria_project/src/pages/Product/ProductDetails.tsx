@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Heart, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProductBySlug, getPublishedProducts } from '../../services/productService';
@@ -14,6 +14,7 @@ const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '
 
 export default function ProductDetails({ add }: Props) {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
@@ -30,6 +31,18 @@ export default function ProductDetails({ add }: Props) {
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [exchangeRate, setExchangeRate] = useState(276.8);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void supabase.from('site_settings').select('value').eq('key', 'currency_settings').maybeSingle().then(({ data, error }) => {
+      if (!active || error) return;
+      const rate = Number((data?.value as any)?.usd_to_pkr_rate);
+      if (Number.isFinite(rate) && rate >= 1 && rate <= 10000) setExchangeRate(rate);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -199,7 +212,9 @@ export default function ProductDetails({ add }: Props) {
   const maxQuantity = isPhysical && (hasVariants || product?.track_inventory === true) ? Math.max(0, selectedStock) : 20;
   const outOfStock = isPhysical && (hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : product?.track_inventory === true && selectedStock < 1);
   const title = product ? cleanTitle(product.title) : '';
-  const price = product ? money(selectedVariant?.price ?? product.sale_price ?? product.price, product.currency) : '';
+  const priceValue = Number(selectedVariant?.price ?? product?.sale_price ?? product?.price ?? 0);
+  const price = product ? money(priceValue, product.currency) : '';
+  const secondaryPrice = product ? (String(product.currency || 'USD').toUpperCase() === 'USD' ? money(priceValue * exchangeRate, 'PKR') : money(priceValue / exchangeRate, 'USD')) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
   const detailCopy = useMemo(() => product?.description || product?.short_description || 'Thoughtfully selected for your everyday.', [product]);
 
@@ -221,14 +236,14 @@ export default function ProductDetails({ add }: Props) {
       <div className="product-detail-copy">
         <span className="product-detail-kicker">MÉZORIA / {isPhysical ? 'THE HOODIE EDIT' : 'DIGITAL LIBRARY'}</span>
         <h1>{title}</h1>
-        <div className="product-price-line"><strong>{price}</strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
+        <div className="product-price-line"><strong>{price}<small className="product-price-secondary">{secondaryPrice}</small></strong>{product.label && <span>{product.label.replace(/mockups collection/i, 'MÉZORIA COLLECTION')}</span>}</div>
         {hasVariants && <div className="product-variant-selectors">
           <label>Hoodie size<select value={selectedSize} onChange={(event) => { const size = event.target.value; setSelectedSize(size); setQuantity(1); const next = variants.find((variant) => variant.size === size && variant.is_active && variant.stock_quantity > 0) ?? variants.find((variant) => variant.size === size); setSelectedColor(next?.color ?? ''); }}><option value="">Choose size</option>{availableSizes.map((size) => { const sizeRows = variants.filter((variant) => variant.size === size); const soldOut = !sizeRows.some((variant) => variant.is_active && variant.stock_quantity > 0); return <option key={size} value={size} disabled={soldOut}>{size}{soldOut ? ' — Sold out' : ''}</option>; })}</select></label>
           {availableColors.length > 1 ? <label>Colour<select value={selectedColor} onChange={(event) => { setSelectedColor(event.target.value); setQuantity(1); }} disabled={!selectedSize}><option value="">Choose colour</option>{availableColors.map((color) => { const variant = variantsForSize.find((item) => item.color === color); return <option key={color} value={color} disabled={!variant || !variant.is_active || variant.stock_quantity < 1}>{color}{variant && (!variant.is_active || variant.stock_quantity < 1) ? ' — Sold out' : ''}</option>; })}</select></label> : availableColors.length === 1 ? <div className="product-variant-single-colour"><span>Colour</span><strong>{availableColors[0]}</strong></div> : <p className="product-variant-meta">Choose a size to view available colours.</p>}
           {selectedVariant && <small className="product-variant-meta">{selectedVariant.is_active && selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity + ' available · SKU ' + selectedVariant.sku : 'This size and colour are sold out.'}</small>}
         </div>}{isPhysical&&product.track_inventory&&<p className="product-stock-status" role="status">{outOfStock?'Currently sold out':selectedStock<=selectedLowStockThreshold?'Limited stock available':'In stock and ready to ship within Pakistan'}</p>}
         <p className="product-detail-description">{product.short_description || detailCopy}</p>
-        <div className="product-detail-actions">{!outOfStock && <label className="product-quantity-control">Quantity<input aria-label="Product quantity" type="number" min="1" max={Math.min(20, maxQuantity || 20)} step="1" value={quantity} onChange={(event) => { const next = Number(event.target.value); if (Number.isInteger(next)) setQuantity(Math.max(1, Math.min(20, maxQuantity || 20, next))); }} disabled={hasVariants && !selectedVariant}/></label>}<button type="button" className="product-wishlist-button" onClick={toggleFavourite} aria-pressed={isFavourite} aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}><Heart size={18} fill={isFavourite ? "currentColor" : "none"}/><span>{isFavourite ? "Saved" : "Save"}</span></button><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant) || quantity > maxQuantity} onClick={() => { const cartProduct = selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product; const addedCount = add(cartProduct, quantity); setAdded(addedCount > 0); setCartMessage(addedCount === quantity ? (addedCount === 1 ? 'Added to your bag.' : addedCount + ' items added to your bag.') : addedCount > 0 ? 'Only ' + addedCount + ' items fit within your bag limits.' : 'Your bag has reached its item or product limit. Remove an item before adding more.'); window.setTimeout(() => { setAdded(false); setCartMessage(''); }, 2800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add {quantity > 1 ? quantity + ' to bag' : 'to bag'} <ArrowUpRight size={16}/></>}</button>{cartMessage&&<p className="product-cart-feedback" role="status">{cartMessage}</p>}<Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link><Link to="/wishlist" className="product-bag-link">Saved items <Heart size={14}/></Link></div>
+        <div className="product-detail-actions">{!outOfStock && <label className="product-quantity-control">Quantity<input aria-label="Product quantity" type="number" min="1" max={Math.min(20, maxQuantity || 20)} step="1" value={quantity} onChange={(event) => { const next = Number(event.target.value); if (Number.isInteger(next)) setQuantity(Math.max(1, Math.min(20, maxQuantity || 20, next))); }} disabled={hasVariants && !selectedVariant}/></label>}<button type="button" className="product-wishlist-button" onClick={toggleFavourite} aria-pressed={isFavourite} aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}><Heart size={18} fill={isFavourite ? "currentColor" : "none"}/><span>{isFavourite ? "Saved" : "Save"}</span></button><button type="button" className="product-add-button" disabled={outOfStock || (hasVariants && !selectedVariant) || quantity > maxQuantity} onClick={() => { const cartProduct = selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product; const addedCount = add(cartProduct, quantity); setAdded(addedCount > 0); setCartMessage(addedCount === quantity ? (addedCount === 1 ? 'Added to your bag.' : addedCount + ' items added to your bag.') : addedCount > 0 ? 'Only ' + addedCount + ' items fit within your bag limits.' : 'Your bag has reached its item or product limit. Remove an item before adding more.'); window.setTimeout(() => { setAdded(false); setCartMessage(''); }, 2800); }}>{outOfStock ? 'Sold out' : added ? <><Check size={16}/> Added to bag</> : <>Add {quantity > 1 ? quantity + ' to bag' : 'to bag'} <ArrowUpRight size={16}/></>}</button>{cartMessage&&<p className="product-cart-feedback" role="status">{cartMessage}</p>}<button type="button" className="product-buy-now-button" disabled={outOfStock || (hasVariants && !selectedVariant) || quantity > maxQuantity} onClick={() => { const cartProduct = selectedVariant ? { ...product, selected_variant_id: selectedVariant.id, selected_variant_label: selectedVariant.size + ' / ' + selectedVariant.color, selected_variant_sku: selectedVariant.sku, selected_variant_price: selectedVariant.price, selected_variant_stock: selectedVariant.stock_quantity } : product; const addedCount = add(cartProduct, quantity); if (addedCount === quantity) navigate('/checkout'); else setCartMessage(addedCount > 0 ? 'Only ' + addedCount + ' items could be added. Review your bag before checkout.' : 'Your bag could not accept this item. Review your bag limits.'); }}>{outOfStock ? 'Sold out' : 'Buy now'}</button><Link to="/cart" className="product-bag-link">View bag <ArrowRight size={15}/></Link><Link to="/wishlist" className="product-bag-link">Saved items <Heart size={14}/></Link></div>
         <div className="product-service-notes">
           {isPhysical ? <><div><Truck size={17}/><span><strong>Pakistan delivery</strong><small>Physical hoodie orders within Pakistan.</small></span></div><div><ShieldCheck size={17}/><span><strong>Carefully packed</strong><small>Includes a little thank-you from MÉZORIA.</small></span></div></> :
             <><div><ShieldCheck size={17}/><span><strong>Secure checkout</strong><small>Manual payment verification before access.</small></span></div><div><Check size={17}/><span><strong>Digital access</strong><small>Available in your account after approval.</small></span></div></>}
