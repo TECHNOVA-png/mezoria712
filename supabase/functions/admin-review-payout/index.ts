@@ -26,8 +26,12 @@ Deno.serve(withCors(async(req:Request)=>{
       .select("commission_id,amount,currency").eq("payout_id",id);
     if(reservationError)return json({error:"Reserved commission rows could not be verified."},503);
     if(!reserved?.length)return json({error:"This payout has no auditable commission reservation. Reconcile it before marking paid."},409);
-    const reservedTotal=reserved.reduce((sum:number,row:any)=>sum+Number(row.amount||0),0);
-    if(Math.abs(reservedTotal-Number(payout.amount))>0.01||reserved.some((row:any)=>row.currency!==payout.currency))
+    const payoutAmount=Number(payout.amount);
+    const reservedTotal=reserved.reduce((sum:number,row:any)=>sum+Number(row.amount),0);
+    const commissionIds=reserved.map((row:any)=>row.commission_id);
+    const hasDuplicateReservations=new Set(commissionIds).size!==commissionIds.length;
+    const amountsAreValid=Number.isFinite(payoutAmount)&&payoutAmount>0&&reserved.every((row:any)=>Number.isFinite(Number(row.amount))&&Number(row.amount)>0);
+    if(!amountsAreValid||hasDuplicateReservations||Math.abs(reservedTotal-payoutAmount)>0.01||reserved.some((row:any)=>row.currency!==payout.currency))
       return json({error:"Reserved commission amounts do not reconcile to this payout. Resolve the ledger discrepancy before marking paid."},409);
     const {data:flagged,error:flagError}=await admin.from("affiliate_commissions")
       .select("id").in("id",reserved.map((row:any)=>row.commission_id)).eq("reversal_required",true).limit(1);
