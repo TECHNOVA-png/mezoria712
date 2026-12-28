@@ -4,6 +4,7 @@ const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
 const app=read('../src/App.tsx');
 const review=read('../../supabase/functions/admin-review-order/index.ts');
 const cod=read('../src/pages/Admin/CodReconciliation.tsx');
+const rejection=read('../../supabase/migrations/20261229130000_atomic_order_payment_rejection_live_schema.sql');
 const checks=[
  ['admin order review is invoked through the dedicated server function',app.includes("functions.invoke('admin-review-order'")],
  ['approval requires a human-entered transaction reference',/window\.prompt\('Enter the transaction reference you personally verified/.test(app)],
@@ -14,6 +15,7 @@ const checks=[
  ['server validates order UUID and decision allowlist',/!\["approve", "reject"\]\.includes\(decision\)/.test(review)&&/orderId\)/.test(review)],
  ['server requires a verified payment confirmation for approval',/payment_confirmed/.test(review)&&/decision === "approve"/.test(review)],
  ['server rejects finalized orders from being reviewed again',/\["paid", "fulfilled", "cancelled", "refunded"\]\.includes\(order\.status\)/.test(review)],
+ ['rejection RPC updates both order and payment atomically, records the reason and writes an audit event',/reject_order_payment_atomic/.test(rejection)&&/update public.orders/.test(rejection)&&/update public.payments/.test(rejection)&&/admin_payment_rejected/.test(rejection)&&/p_reviewed_by/.test(rejection)],
  ['admin order list separates pending proof, awaiting proof, verified and rejected history',/needs_review/.test(app)&&/awaiting_proof/.test(app)&&/orderFilter==='rejected'/.test(app)&&/Open full order details/.test(app)],
  ['rejected orders are removed from the pending review queue and remain visible in rejected history',/o.status==='pending'&&paymentStatus==='proof_submitted'/.test(app)&&/o.status==='failed'\|\|paymentStatus==='rejected'/.test(app)],
  ['hoodie order detail exposes customer address, variants, payment and delivery timeline',/details.phone/.test(app)&&/details.address/.test(app)&&/variant_label/.test(app)&&/Transaction reference/.test(app)&&/delivered_at/.test(app)],
