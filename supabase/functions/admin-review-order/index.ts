@@ -93,6 +93,9 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: "Transaction reference must be plain text." }, 400);
     }
     const transactionReference = rawTransactionReference.trim();
+    const rawRejectionReason = body.rejection_reason ?? body.rejectionReason ?? "";
+    if (typeof rawRejectionReason !== "string") return json({ error: "Rejection reason must be plain text." }, 400);
+    const rejectionReason = rawRejectionReason.trim();
     if (transactionReference.length > 120 || /[\u0000-\u001f\u007f]/.test(transactionReference)) {
       return json({ error: "Transaction reference must be 120 characters or fewer and contain no control characters." }, 400);
     }
@@ -116,7 +119,7 @@ Deno.serve(withCors(async (req: Request) => {
         title: approved ? "Your MÉZORIA payment is confirmed" : "Your MÉZORIA payment was not approved",
         body: approved
           ? "Your payment has been verified. Your digital access is being prepared, or your physical order will continue through fulfilment."
-          : "Your payment proof was not approved and the order was closed. Please contact MÉZORIA support if you need help.",
+          : "Your payment proof was not approved. Reason: " + rejectionReason + ". Please contact MÉZORIA support or place a new order after correcting the payment details.",
         metadata: { order_id: orderId, payment_status: approved ? "paid" : "rejected" },
       });
       return error ? "Payment status changed, but the customer notification could not be saved." : null;
@@ -282,7 +285,6 @@ Deno.serve(withCors(async (req: Request) => {
     const isCod = order.metadata?.payment_method === "cod" || order.metadata?.fulfillment === "cash_on_delivery";
     if (isCod && (order.metadata?.country_code !== "PK" || !orderItemsForReview?.length || orderItemsForReview.some((item:any)=>item.products?.[0]?.product_type !== "physical"))) return json({error:"COD confirmation is only valid for physical-only Pakistan orders."},409);
     if (decision === "reject") {
-      const rejectionReason = String(body.rejection_reason ?? body.rejectionReason ?? "").trim();
       if (rejectionReason.length < 4 || rejectionReason.length > 500) return json({ error: "Enter a clear rejection reason between 4 and 500 characters." }, 400);
       const { data: rejected, error: rejectError } = await admin.rpc("reject_order_and_release_inventory", { p_order_id: orderId, p_reason: rejectionReason, p_reviewed_by: user.id });
       if (rejectError || !rejected?.success) return json({ error: rejectError?.message || "Order could not be rejected safely." }, 409);
