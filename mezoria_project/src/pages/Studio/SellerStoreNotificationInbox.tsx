@@ -19,7 +19,7 @@ export function SellerStoreNotificationInbox({storeId:providedStoreId}:{storeId?
    setRows((data||[]) as NotificationRow[]);setError('');
   }catch(cause){setError(cause instanceof Error?cause.message:'Notifications could not be loaded.');}
  },[storeId]);
- useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{let active=true;void Promise.resolve().then(()=>{if(active)return refresh();});return()=>{active=false;};},[refresh]);
  async function markRead(id:string){
   if(!supabase)return;setBusy(id);setError('');
   try{const {error:updateError}=await supabase.from('seller_store_notifications').update({read_at:new Date().toISOString()}).eq('id',id);if(updateError)throw updateError;setRows(current=>current.map(row=>row.id===id?{...row,read_at:new Date().toISOString()}:row));}
