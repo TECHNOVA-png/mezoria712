@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const sql=readFileSync(new URL('../../supabase/migrations/20261228310000_seller_store_reserved_slugs.sql',import.meta.url),'utf8');
+const dashboard=readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx',import.meta.url),'utf8');
+assert.ok(sql.includes('create or replace function public.create_seller_store'));
+assert.ok(sql.includes("'admin','api','auth','login'"));
+assert.ok(sql.includes("'shop','product','store','s','seller-dashboard'"));
+assert.ok(sql.includes('This store URL is reserved by MÉZORIA'));
+assert.ok(sql.includes('v_user_id uuid := auth.uid()'));
+assert.ok(!sql.includes('p_owner_user_id'));
+assert.ok(dashboard.includes("rpc('create_seller_store'"));
+console.log('Seller reserved-store-slug audit passed (7 assertions).');
