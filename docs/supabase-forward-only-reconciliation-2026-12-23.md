@@ -240,3 +240,48 @@ Read-only inspection of production triggers and function bodies found two AFTER 
 Both functions insert into `public.user_notifications` for the same ticket/message and same customer. This can create duplicate in-app alerts for one admin reply. The branch forward-only migration `20261226010000_dedupe_customer_support_reply_notifications.sql` removes the legacy `support_notify_customer_reply_after_message` trigger and its now-unused function, retaining `trg_notify_customer_on_admin_support_reply` as the single canonical handler.
 
 The new `audit:support-notification-deduplication` check is included in `audit:release`. This branch migration has not been applied to production. Before rollout, verify the canonical trigger remains enabled and run a single admin-reply smoke test confirming exactly one customer notification is inserted.
+
+## Fresh Shop and Affiliate production preflight — 2026-12-28
+
+A new read-only comparison was completed against the active linked MÉZORIA Supabase project and the current feature branch. No production migration, SQL write, Edge Function deployment, or data change was performed.
+
+### Migration ledger
+
+- Production ledger: **42** recorded migrations; latest is `20261223190003`.
+- Current feature branch: **132** SQL migration files.
+- Exact migration-version overlap: **1** (`20261223190003`).
+- Branch migration files not recorded in production: **131**.
+- Production migration versions without a same-version SQL file in this branch: **41**.
+
+This is continued migration-history drift, not authorization to apply all 131 files. The existing 41 production-only migrations and the full live schema/function/policy/trigger state must be reconciled against the branch before a staged replay. Do not bulk-push, mark versions applied, or rewrite the live ledger.
+
+### Shop and Affiliate objects confirmed absent in production
+
+Read-only catalog inspection found no:
+
+- `public.customer_carts`
+- `public.product_variants`
+- `public.affiliate_payout_commissions`
+- `public.affiliate_commission_events`
+- `public.save_customer_cart(bigint,jsonb)`
+- `public.request_affiliate_payout()`
+
+The branch now includes the customer-cart revision/CAS migration and a forward-only server-side guard that validates cart item identity, 20 units per product/variant, 30 distinct lines and 100 total items. These are branch-only until the migration sequence is reconciled and applied to a disposable staging database.
+
+### Affiliate RPC signature drift
+
+The live catalog currently exposes `public.admin_reverse_affiliate_commission(p_commission_id uuid, p_admin_id uuid)`. The feature branch's hardened review endpoint calls the three-argument form `(p_commission_id uuid, p_admin_user_id uuid, p_reason text)`, introduced by the branch's serialized reversal migration. Do not deploy that branch Edge Function against the current live database until the matching RPC is installed and verified in staging.
+
+### Legacy provider endpoints
+
+The live project still has active Whop and Printify Edge Functions. The branch product manager is configured for MÉZORIA-managed manual fulfilment, but legacy deployed endpoints must not be deleted or disabled until database references, frontend callers, webhooks, secrets and scheduled jobs are inventoried and the migration plan is approved.
+
+### Required next steps
+
+1. Reconstruct and reconcile the 41 production-only migration sources with trusted history or backups.
+2. Create a disposable/staging Supabase database from a verified baseline and replay the reconciled migration sequence in dependency order.
+3. Verify the cart, variant inventory, atomic checkout, payment-proof, affiliate conversion, commission reservation, payout, reversal and refund workflows with disposable test accounts and orders, including concurrency and rollback cases.
+4. Compare deployed Edge Function source/version and database RPC signatures before any function rollout.
+5. Keep production migrations, Edge Function deployment, and website deployment as separate approval gates.
+
+No production schema, migration ledger, Edge Function, order, payment, affiliate record or storage object was changed during this preflight.
