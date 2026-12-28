@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         working-directory: mezoria_project
         run: npm ci
+      - name: npm dependency vulnerability audit
+        working-directory: mezoria_project
+        run: npm audit --audit-level=high
       - name: TypeScript checks
         working-directory: mezoria_project
         run: npm run typecheck
