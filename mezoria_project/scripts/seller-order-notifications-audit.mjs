@@ -19,4 +19,7 @@ const checks=[
  ['Seller order workspace shows status/payment activity timeline',/seller_store_order_status_events/.test(seller)&&/Order activity/.test(seller)&&/event\.new_payment_status/.test(seller)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller notification audit failed: '+name);
+const inbox = readFileSync(new URL('../src/pages/Studio/SellerStoreNotificationInbox.tsx',import.meta.url),'utf8');
+assert.ok(inbox.includes('const storeId=storeIdProp||routeParams.storeId'));
+assert.ok(inbox.includes("query=query.eq('store_id',storeId)") || inbox.includes('query.eq("store_id",storeId)'));
 console.log('Seller order notification audit passed ('+checks.length+' assertions).');
