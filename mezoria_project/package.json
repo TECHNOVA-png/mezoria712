@@ -145,7 +145,8 @@
     "audit:customer-shop": "node scripts/customer-shop-experience-audit.mjs",
     "audit:affiliate-unique-application": "node scripts/affiliate-unique-application-audit.mjs",
     "audit:shop-variants": "node scripts/shop-variant-checkout-audit.mjs",
-    "audit:admin-workspaces": "node scripts/admin-workspace-navigation-audit.mjs"
+    "audit:admin-workspaces": "node scripts/admin-workspace-navigation-audit.mjs",
+    "audit:home-hoodies": "node scripts/home-hoodie-product-links-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
