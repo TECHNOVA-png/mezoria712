@@ -1756,3 +1756,19 @@ img,video,canvas,svg{max-width:100%}
 .academy-tutor-form input:focus{outline:2px solid rgba(197,164,119,.55);outline-offset:1px}
 .academy-tutor-form .pill-button{min-height:46px;padding-inline:22px}
 @media(max-width:560px){.academy-tutor-panel{padding:16px!important;border-radius:16px!important}.academy-tutor-chat{min-height:150px;max-height:300px!important}.academy-tutor-message{font-size:12px;max-width:96%!important}.academy-tutor-form .pill-button{flex:1}}
+
+
+/* Product price-line purchase actions */
+.product-price-line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.product-price-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.product-price-actions .product-add-button,.product-price-actions .product-buy-now-button{min-height:42px;padding:10px 15px;font-size:10px;white-space:nowrap}
+.product-price-actions .product-add-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.product-price-actions .product-out-of-stock{font-size:11px;font-weight:800;letter-spacing:.2px;color:#8b2638;padding:10px 0}
+@media(max-width:620px){.product-price-line{align-items:flex-start}.product-price-actions{width:100%}.product-price-actions .product-add-button,.product-price-actions .product-buy-now-button{flex:1;min-width:0}.product-detail-actions{margin-top:10px}}
+
+/* Dedicated MÉZORIA affiliate application page */
+.affiliate-application-page{display:block!important;max-width:920px;margin:0 auto;padding:clamp(28px,5vw,64px)!important}
+.affiliate-application-page>.glass-panel{width:100%;max-width:100%;margin:0 auto}
+.affiliate-application-gate{max-width:760px;margin:0 auto;padding:clamp(26px,4vw,48px);border:1px solid rgba(75,16,36,.14);border-radius:18px;background:#fffaf3}
+.affiliate-application-gate h1{font:500 clamp(30px,5vw,48px)/1.08 var(--mz-serif,var(--serif));color:#4b1024}
+.affiliate-application-gate p{color:#766a6d;line-height:1.8}
