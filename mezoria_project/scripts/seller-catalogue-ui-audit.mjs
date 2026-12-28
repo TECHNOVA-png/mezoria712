@@ -38,4 +38,6 @@ const checks=[
 ['public collection pages filter to their published product snapshot',publicStore.includes('published_product_ids')&&publicStore.includes('productQuery.in(')],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller catalogue UI audit failed: '+name);
+assert.ok(page.includes("product.draft_data.product_type==='digital'") && page.includes('secure private-file delivery'));
+assert.ok(page.includes("selectedProduct.draft_data.product_type==='digital'}"));
 console.log('Seller catalogue UI audit passed ('+checks.length+' assertions).');
