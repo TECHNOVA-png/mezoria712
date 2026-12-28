@@ -237,8 +237,13 @@ export function StudioEditorDemo() {
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    try { window.localStorage.setItem('mezoria-studio-editor-demo-v1', JSON.stringify({ version: 1, storeName, blocks })); }
-    catch { setNotice('Browser storage is unavailable; changes remain temporary until you leave this page.'); }
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try { window.localStorage.setItem('mezoria-studio-editor-demo-v1', JSON.stringify({ version: 1, storeName, blocks })); }
+      catch { setNotice('Browser storage is unavailable; changes remain temporary until you leave this page.'); }
+    });
+    return () => { active = false; };
   }, [hydrated, storeName, blocks]);
   const active = blocks.find(block => block.id === selected) || blocks[0];
   function patch(patchValues: Partial<EditorBlock>) {
