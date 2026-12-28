@@ -80,6 +80,7 @@ Active implementation branch: feature/mezoria-shop-completion-20261227
 - [x] Admin approve/reject/mark-paid workflow and transaction reference requirement.
 - [x] Clearly state that recording a payout does not initiate a transfer.
 - [x] Payout destinations are collected only from approved partners; the application does not collect payout credentials. Sensitive login secrets, OTPs, PINs and card security codes are rejected.
+- [x] Partners can explicitly choose one available payout currency per request; server RPC validates the currency and reserves only that currency's eligible commission rows. PKR and foreign-currency balances are never combined.
 - [ ] Reconcile multi-currency payout balances and reversal behaviour in an isolated staging database.
 - [x] Show pending, 14-day-held and payout-available commission balances separately in the admin workspace.
 
