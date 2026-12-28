@@ -17,7 +17,7 @@ export function SellerWorkOrdersManager(){
  const [o,p]=await Promise.all([client.from('seller_store_work_orders').select('id,work_order_number,customer_name,customer_phone,garment_type,due_date,currency,total_amount,amount_paid,balance_due,measurements,status,notes,created_at').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100),client.from('seller_store_work_order_payments').select('id,work_order_id,amount,payment_method,reference,created_at').eq('store_id',storeId).order('created_at',{ascending:false}).limit(200)]);
  if(o.error)throw o.error;if(p.error)throw p.error;setOrders((o.data||[]) as WorkOrder[]);setPayments((p.data||[]) as Payment[]);
  }catch(e){setError(e instanceof Error?e.message:'Custom orders could not load.');}finally{setLoading(false);}},[storeId]);
- useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{let active=true;void Promise.resolve().then(()=>{if(active)return refresh();});return()=>{active=false;};},[refresh]);
  async function create(e:FormEvent){e.preventDefault();const client=supabase;if(!client||busy)return;setBusy(true);setError('');setNotice('');
  try{const amount=Number(total),paid=Number(advance);if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount)throw new Error('Enter valid total and advance amounts.');
  const {data,error:err}=await client.rpc('create_seller_store_work_order',{p_store_id:storeId,p_customer_name:name.trim(),p_customer_phone:phone.trim(),p_garment_type:garment.trim(),p_currency:currency,p_total_amount:amount,p_advance_amount:paid,p_due_date:due||null,p_measurements:measurements,p_notes:notes.trim()||null});if(err)throw err;if(!data?.success)throw new Error('Custom order could not be saved.');
