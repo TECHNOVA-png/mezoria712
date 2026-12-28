@@ -18,8 +18,9 @@ function AcademyTutor(){
   try{
    if(!supabase)throw new Error('Academy learning support is temporarily unavailable.');
    const {data,error}=await supabase.functions.invoke('mezoria-assistant',{body:{message:question,history:messages.slice(-6),context:'The user is inside MÉZORIA Academy. Act as an academic AI tutor: explain course concepts clearly, give practical examples and practice questions, and keep answers focused on learning. Do not make claims about orders, payments or store policies.'}});
-   if(error)throw error;
-   setMessages(old=>[...old,{role:'assistant',content:data?.reply||data?.error||'Please try again in a moment.'}]);
+   if(error){let detail='';try{const response=(error as any).context;if(response&&typeof response.json==='function'){const payload=await response.json();detail=typeof payload?.error==='string'?payload.error:'';}}catch{/* Preserve the original function error when no JSON body is available. */}throw new Error(detail||error.message||'The Academy tutor could not respond.');}
+   if(typeof data?.reply!=='string'||!data.reply.trim())throw new Error(typeof data?.error==='string'?data.error:'The tutor returned an empty answer. Please try a shorter question.');
+   setMessages(old=>[...old,{role:'assistant',content:data.reply}]);
   }catch(error){
    setMessages(old=>[...old,{role:'assistant',content:error instanceof Error?error.message:'The Academy tutor is temporarily unavailable. Please try again shortly.'}]);
   }finally{setBusy(false);}
