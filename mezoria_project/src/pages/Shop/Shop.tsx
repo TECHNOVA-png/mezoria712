@@ -80,7 +80,7 @@ export default function Shop({ add }: Props) {
         if (variantProductIds.length && supabase) {
           const { data: variantRows, error: variantError } = await supabase.from('product_variants')
             .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-            .in('product_id', variantProductIds).eq('is_active', true).gt('stock_quantity', 0)
+            .in('product_id', variantProductIds).eq('is_active', true)
             .order('sort_order', { ascending: true }).order('size', { ascending: true });
           if (active && !variantError) {
             const grouped: Record<string, ProductVariant[]> = {};
@@ -193,23 +193,25 @@ export default function Shop({ add }: Props) {
                   <strong>{money(product.sale_price ?? product.price, product.currency)}<small className="shop-price-secondary">{secondaryPrice(Number(product.sale_price ?? product.price ?? 0), String(product.currency || 'USD'), exchangeRate)}</small></strong>
                   {isPhysical && product.has_variant_definitions && <small className="shop-variant-hint">{!variantsReady ? 'Checking hoodie sizes & stock…' : firstAvailableVariant ? 'Sizes & colours available on product page' : 'Currently sold out'}</small>}
                   <div className="shop-product-actions">
-                    <button type="button" className="shop-buy-now" disabled={outOfStock || variantPurchaseBlocked} onClick={() => {
-                      const firstVariant = firstAvailableVariant;
-                      if (product.has_variant_definitions && !firstVariant) return;
-                      const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_price: firstVariant.price, selected_variant_stock: firstVariant.stock_quantity } : product;
-                      const count = add(cartProduct);
-                      if (count > 0) navigate('/checkout');
-                    }}>Buy now <ArrowUpRight size={14}/></button>
-                    <button type="button" className="shop-add-to-bag" disabled={outOfStock || variantPurchaseBlocked} onClick={() => {
-                      const firstVariant = firstAvailableVariant;
-                      if (product.has_variant_definitions && !firstVariant) return;
-                      const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_stock: firstVariant.stock_quantity, selected_variant_price: firstVariant.price } : product;
-                      const count = add(cartProduct);
-                      if (count > 0) {
-                        setAdded(product.id);
-                        window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800);
-                      }
-                    }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to cart</span></>}</button>
+                    {outOfStock ? <span className="shop-out-of-stock" role="status">Buy now · Out of stock</span> : <>
+                      <button type="button" className="shop-buy-now" disabled={variantPurchaseBlocked} onClick={() => {
+                        const firstVariant = firstAvailableVariant;
+                        if (product.has_variant_definitions && !firstVariant) return;
+                        const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_price: firstVariant.price, selected_variant_stock: firstVariant.stock_quantity } : product;
+                        const count = add(cartProduct);
+                        if (count > 0) navigate('/checkout');
+                      }}>Buy now <ArrowUpRight size={14}/></button>
+                      <button type="button" className="shop-add-to-bag" disabled={variantPurchaseBlocked} onClick={() => {
+                        const firstVariant = firstAvailableVariant;
+                        if (product.has_variant_definitions && !firstVariant) return;
+                        const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_stock: firstVariant.stock_quantity, selected_variant_price: firstVariant.price } : product;
+                        const count = add(cartProduct);
+                        if (count > 0) {
+                          setAdded(product.id);
+                          window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800);
+                        }
+                      }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to cart</span></>}</button>
+                    </>}
                   </div>
                 </div>
               </div>
