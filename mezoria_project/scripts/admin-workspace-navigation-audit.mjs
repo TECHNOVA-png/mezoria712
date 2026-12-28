@@ -9,7 +9,6 @@ const admin = app.slice(start, end);
 
 const pages = [
   ['activity', 'AdminActivityFeed'],
-  ['content-settings', 'AdminContentSettings'],
   ['support-sla', 'AdminSupportSlaReport'],
   ['refund-reconciliation', 'AdminSellerRefundReconciliation'],
   ['disputes', 'AdminSellerDisputeCases'],
@@ -25,4 +24,5 @@ assert.ok(/activeTab==='content'[^]*?<BlogManager\/>/.test(admin), 'Blog manager
 assert.ok(/activeTab==='support'[^]*?<SupportTicketsAdmin\/>/.test(admin), 'Support queue must remain its own page.');
 assert.ok(/activeTab==='refunds'[^]*?<RefundRequestsAdmin\/>/.test(admin), 'Refund requests must remain its own page.');
 assert.ok(/activeTab==='activity'[^]*?<AdminActivityFeed\/>/.test(admin), 'Activity feed must not be bundled into overview.');
+assert.ok(/activeTab==='settings'[^]*?<AdminContentSettings\/>/.test(admin), 'Website content settings must have one dedicated page.');
 console.log('Admin workspace navigation audit passed (' + (pages.length + 5) + ' assertions).');
