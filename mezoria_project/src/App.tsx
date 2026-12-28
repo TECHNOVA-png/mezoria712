@@ -141,12 +141,12 @@ function useCart(){
    if(!userId){
     let hasSavedOwner=false;
     try{hasSavedOwner=Boolean(window.localStorage.getItem('mezoria_cart_owner'));window.localStorage.removeItem('mezoria_cart_owner')}catch{/* Local cart remains usable when storage is blocked. */}
-    if(lastOwnerRef.current||hasSavedOwner)setItems([]);
+    if(lastOwnerRef.current||hasSavedOwner){itemsRef.current=[];setItems([]);}
     lastOwnerRef.current=null;setOwnerId(null);return;
    }
    let storedOwner:string|null=null;
    try{storedOwner=window.localStorage.getItem('mezoria_cart_owner')}catch{/* Treat unavailable owner metadata as a guest cart. */}
-   if((lastOwnerRef.current&&lastOwnerRef.current!==userId)||(storedOwner&&storedOwner!==userId))setItems([]);
+   if((lastOwnerRef.current&&lastOwnerRef.current!==userId)||(storedOwner&&storedOwner!==userId)){itemsRef.current=[];setItems([]);}
    const sameAccountCache=storedOwner===userId;
    const {data,error}=await client.from('customer_carts').select('items,revision').eq('user_id',userId).maybeSingle();
    if(!active||revision!==authRevision)return;
