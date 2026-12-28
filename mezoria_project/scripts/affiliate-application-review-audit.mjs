@@ -9,8 +9,10 @@ const usernameMigration=read('../../supabase/migrations/20261226140000_affiliate
 const rulesMigration=read('../../supabase/migrations/20261226150000_affiliate_promotional_rules_acceptance.sql');
 const platformMigration=read('../../supabase/migrations/20261226160000_affiliate_primary_social_platform.sql');
 const adminPage=read('../../mezoria_project/src/pages/Admin/AffiliateAdmin.tsx');
+const partnerPage=read('../../mezoria_project/src/pages/Affiliate/Affiliate.tsx');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
+ ['affiliate landing page exposes a clear apply-now action that targets the authenticated application form',partnerPage.includes('href="#affiliate-application-form">Apply now') && partnerPage.includes('id="affiliate-application-form"') && partnerPage.includes('to="/login">Sign in to apply')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
  ['application requires a public proof URL',apply.includes('follower_proof_url')],
  ['application records a primary social platform and matching profile URL',apply.includes('primary_platform:primaryPlatform') && apply.includes('primaryUrlKey[primaryPlatform]')],
