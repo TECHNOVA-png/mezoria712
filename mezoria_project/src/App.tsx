@@ -124,6 +124,9 @@ function useCart(){
  const [items,setItems]=useState<Product[]>(readStoredCart);
  const itemsRef=useRef(items);
  const [ownerId,setOwnerId]=useState<string|null>(null);
+ const cartRevisionRef=useRef(0);
+ const cartSaveQueueRef=useRef<Promise<void>>(Promise.resolve());
+ const localEditRevisionRef=useRef(0);
  useEffect(()=>{itemsRef.current=items},[items]);
  const lastOwnerRef=useRef<string|null>(null);
  useEffect(()=>{try{window.localStorage.setItem('mezoria_cart',JSON.stringify(items))}catch(error){console.warn('Could not persist the MÉZORIA cart in this browser:',error)}},[items]);
@@ -144,22 +147,23 @@ function useCart(){
    try{storedOwner=window.localStorage.getItem('mezoria_cart_owner')}catch{/* Treat unavailable owner metadata as a guest cart. */}
    if((lastOwnerRef.current&&lastOwnerRef.current!==userId)||(storedOwner&&storedOwner!==userId))setItems([]);
    const sameAccountCache=storedOwner===userId;
-   const {data,error}=await client.from('customer_carts').select('items').eq('user_id',userId).maybeSingle();
+   const {data,error}=await client.from('customer_carts').select('items,revision').eq('user_id',userId).maybeSingle();
    if(!active||revision!==authRevision)return;
    if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
    const remote=normalizeCartItems(data?.items);
-   if(remote.length){
-    setItems(local=>{
-     const merged=[...(storedOwner&&storedOwner!==userId?[]:local)];
-     for(const item of remote){
-      const key=cartLineKey(item);
-      const current=merged.filter(existing=>cartLineKey(existing)===key).length;
-      const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
-      const target=Math.min(20,sameAccountCache?Math.max(current,incoming):current+incoming);
-      for(let count=current;count<target;count++)merged.push(item);
-     }
-     return normalizeCartItems(merged);
-    });
+   cartRevisionRef.current=Number(data?.revision||0);
+   if(sameAccountCache||remote.length){
+    const local=itemsRef.current;
+    const merged=sameAccountCache?remote:[...local];
+    if(!sameAccountCache)for(const item of remote){
+     const key=cartLineKey(item);
+     const current=merged.filter(existing=>cartLineKey(existing)===key).length;
+     const incoming=remote.filter(existing=>cartLineKey(existing)===key).length;
+     const target=Math.min(20,current+incoming);
+     for(let count=current;count<target;count++)merged.push(item);
+    }
+    const next=normalizeCartItems(merged);
+    itemsRef.current=next;setItems(next);
    }
    try{window.localStorage.setItem('mezoria_cart_owner',userId)}catch{/* Account cart still syncs to Supabase. */}
    lastOwnerRef.current=userId;
@@ -172,10 +176,21 @@ function useCart(){
  useEffect(()=>{
   const client=supabase;
   if(!client||!ownerId)return;
+  const snapshot=normalizeCartItems(items);
+  const editRevision=localEditRevisionRef.current;
   const timer=window.setTimeout(()=>{
-   void client.from('customer_carts').upsert({user_id:ownerId,items:normalizeCartItems(items),updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(({error})=>{
-    if(error)console.warn('Could not sync the MÉZORIA cart to this account.',error);
-   });
+   cartSaveQueueRef.current=cartSaveQueueRef.current.then(async()=>{
+    if(editRevision!==localEditRevisionRef.current)return;
+    const {data,error}=await client.rpc('save_customer_cart',{p_expected_revision:cartRevisionRef.current,p_items:snapshot});
+    if(error){console.warn('Could not sync the MÉZORIA cart to this account.',error);return;}
+    const result=Array.isArray(data)?data[0]:data;
+    if(!result)return;
+    cartRevisionRef.current=Number(result.revision||0);
+    if(result.saved!==true){
+     const latest=normalizeCartItems(result.items);
+     itemsRef.current=latest;setItems(latest);
+    }
+   }).catch(error=>console.warn('Account cart sync failed safely; the server cart was not overwritten.',error));
   },450);
   return()=>window.clearTimeout(timer);
  },[items,ownerId]);
@@ -187,7 +202,12 @@ function useCart(){
     const incoming=(payload.new as any)?.items;
     if(!Array.isArray(incoming))return;
     const safe=normalizeCartItems(incoming);
-    const current=normalizeCartItems(itemsRef.current);if(JSON.stringify(current)!==JSON.stringify(safe)){itemsRef.current=safe;setItems(safe);}
+    const incomingRevision=Number((payload.new as any)?.revision||0);
+    if(incomingRevision>=cartRevisionRef.current){
+     cartRevisionRef.current=incomingRevision;
+     const current=normalizeCartItems(itemsRef.current);
+     if(JSON.stringify(current)!==JSON.stringify(safe)){localEditRevisionRef.current++;itemsRef.current=safe;setItems(safe);}
+    }
    })
    .subscribe();
   return()=>{void client.removeChannel(channel)};
@@ -199,9 +219,9 @@ function useCart(){
  },[]);
  return {
   items,
-  add:(p:Product,requestedQuantity=1):number=>{const current=normalizeCartItems(itemsRef.current);const key=cartLineKey(p);const lineCount=current.filter(item=>cartLineKey(item)===key).length;const uniqueLines=new Set(current.map(cartLineKey)).size;const limit=Math.min(20-lineCount,100-current.length,lineCount>0?20:uniqueLines<30?20:0);const quantity=Math.max(0,Math.min(limit,Math.floor(Number(requestedQuantity)||0)));if(quantity>0){const next=normalizeCartItems([...current,...Array.from({length:quantity},()=>p)]);itemsRef.current=next;setItems(next);}return quantity;},
-  remove:(id:string)=>{const current=normalizeCartItems(itemsRef.current);const index=current.findIndex(x=>cartLineKey(x)===id||x.id===id);if(index<0)return;const updated=current.filter((_,i)=>i!==index);itemsRef.current=updated;setItems(updated);},
-  clear:()=>{itemsRef.current=[];setItems([])}
+  add:(p:Product,requestedQuantity=1):number=>{const current=normalizeCartItems(itemsRef.current);const key=cartLineKey(p);const lineCount=current.filter(item=>cartLineKey(item)===key).length;const uniqueLines=new Set(current.map(cartLineKey)).size;const limit=Math.min(20-lineCount,100-current.length,lineCount>0?20:uniqueLines<30?20:0);const quantity=Math.max(0,Math.min(limit,Math.floor(Number(requestedQuantity)||0)));if(quantity>0){const next=normalizeCartItems([...current,...Array.from({length:quantity},()=>p)]);localEditRevisionRef.current++;itemsRef.current=next;setItems(next);}return quantity;},
+  remove:(id:string)=>{const current=normalizeCartItems(itemsRef.current);const index=current.findIndex(x=>cartLineKey(x)===id||x.id===id);if(index<0)return;const updated=current.filter((_,i)=>i!==index);localEditRevisionRef.current++;itemsRef.current=updated;setItems(updated);},
+  clear:()=>{localEditRevisionRef.current++;itemsRef.current=[];setItems([])}
  };
 }
 function AuthPage({mode}:{mode:'login'|'register'|'forgot'}) {
