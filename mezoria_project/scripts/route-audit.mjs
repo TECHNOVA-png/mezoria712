@@ -43,7 +43,10 @@ const requiredRoutes = [
   "/profile", "/settings", "/support", "/my-services", "/admin",
   "/shipping", "/privacy", "/terms", "/refund", "/cookies", "*",
 ];
-const missingRoutes = requiredRoutes.filter((route) => !routePaths.includes(route));
+const missingRoutes = requiredRoutes.filter((route) => {
+  if (route === "/admin") return !routePaths.some((registered) => registered === "/admin" || registered === "/admin/:section?/:tool?");
+  return !routePaths.includes(route);
+});
 const duplicateRoutes = routePaths.filter((route, index) => routePaths.indexOf(route) !== index);
 
 assert.equal(missingImports.length, 0, `Unresolved relative imports:\n${missingImports.join("\n")}`);
