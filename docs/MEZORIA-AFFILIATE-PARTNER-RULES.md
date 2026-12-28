@@ -28,7 +28,7 @@ These rules apply to all MÉZORIA affiliate partners. Participation is subject t
 ## 4. Commission eligibility
 - Commission is calculated only on eligible, verified paid orders/conversions under the rate shown in the partner dashboard or active campaign.
 - Self-referrals are excluded. Cancelled, unpaid, refunded, disputed or fraudulent orders do not earn payable commission.
-- Physical hoodie orders are excluded unless a written campaign explicitly says otherwise.
+- Eligible MÉZORIA physical hoodie orders are included when payment is verified and approved by an administrator. For Pakistan-only cash-on-delivery hoodie orders, commission is created only after delivery is confirmed and the administrator confirms actual cash collection. Unpaid, undelivered, cancelled, refunded or disputed orders do not earn payable commission.
 - Clicks and visits are analytics, not sales. A conversion must be verified by MÉZORIA's system.
 - Commission rates can differ by campaign. A changed rate applies prospectively and does not silently rewrite earlier order records.
 
