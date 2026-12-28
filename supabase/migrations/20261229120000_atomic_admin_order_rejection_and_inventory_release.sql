@@ -64,7 +64,8 @@ $$;
 
 create or replace function public.reject_order_and_release_inventory(
   p_order_id uuid,
-  p_reason text default 'Admin rejected payment'
+  p_reason text default 'Admin rejected payment',
+  p_reviewed_by uuid
 )
 returns jsonb
 language plpgsql
@@ -81,8 +82,11 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role access required' using errcode = '42501';
   end if;
-  if p_order_id is null or length(v_reason) < 4 then
-    raise exception 'A clear rejection reason is required' using errcode = '22023';
+  if p_order_id is null or length(v_reason) < 4 or p_reviewed_by is null then
+    raise exception 'A clear rejection reason and admin reviewer are required' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.user_roles where user_id = p_reviewed_by and role = 'admin') then
+    raise exception 'Admin reviewer could not be verified' using errcode = '42501';
   end if;
 
   select * into v_order from public.orders where id = p_order_id for update;
@@ -123,7 +127,7 @@ begin
     jsonb_build_object('order_status', v_order.status, 'payment_status', v_payment.status),
     jsonb_build_object('order_status', 'failed', 'payment_status', 'rejected',
       'reason', v_reason, 'inventory_released', v_released),
-    auth.uid()
+    p_reviewed_by
   );
 
   return jsonb_build_object(
@@ -135,5 +139,5 @@ $$;
 
 revoke all on function public.release_order_inventory_reservation(uuid, text) from public, anon, authenticated;
 grant execute on function public.release_order_inventory_reservation(uuid, text) to service_role;
-revoke all on function public.reject_order_and_release_inventory(uuid, text) from public, anon, authenticated;
-grant execute on function public.reject_order_and_release_inventory(uuid, text) to service_role;
+revoke all on function public.reject_order_and_release_inventory(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.reject_order_and_release_inventory(uuid, text, uuid) to service_role;
