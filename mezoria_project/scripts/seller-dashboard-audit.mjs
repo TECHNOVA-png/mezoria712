@@ -28,4 +28,11 @@ const extraChecks = [
 ['seller portfolio shows lifecycle totals',page.includes('storeCounts')&&page.includes('Total stores')&&page.includes('In review')&&page.includes('Published')]
 ];
 for (const [name,ok] of extraChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
+const navigationChecks = [
+ ['seller notification inbox is imported and routed',app.includes("import { SellerStoreNotificationInbox }") && app.includes('path="/seller-dashboard/:storeId/notifications"')],
+ ['seller workspace links to public storefront for published stores',page.includes('Open public storefront') && page.includes('to={`/s/${store.slug}`}')],
+ ['seller workspace exposes order notification inbox',page.includes('Order notifications') && page.includes('/notifications`')],
+ ['seller workspace exposes custom work order management',page.includes('Custom work orders') && page.includes('/work-orders`')]
+];
+for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length)+' assertions).');
