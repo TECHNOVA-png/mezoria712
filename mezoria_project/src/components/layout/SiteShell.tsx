@@ -10,6 +10,7 @@ const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZ
 const links = [
   { label: 'Home', to: '/' },
   { label: 'Catalog', to: '/shop' },
+  { label: 'Stores', to: '/stores' },
   { label: 'Academy', to: '/academy' },
   { label: 'Services', to: '/services' },
   { label: 'Journal', to: '/blog' },
@@ -113,7 +114,7 @@ export default function SiteShell({ children, user }: Props) {
             <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
             <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
-          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/seller-studio">Sell on MÉZORIA</Link><Link to="/website-builder">Website Studio</Link><Link to="/themes">Theme Market</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/stores">Independent Stores</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/seller-studio">Sell on MÉZORIA</Link><Link to="/website-builder">Website Studio</Link><Link to="/themes">Theme Market</Link></div>
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
           <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link><Link to="/privacy-request">Privacy requests</Link></div>
         </div>
