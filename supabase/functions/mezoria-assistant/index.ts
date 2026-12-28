@@ -108,10 +108,15 @@ Deno.serve(withCors(async (req: Request) => {
         learningContext + "\n</lesson_reference>\n\nStudent question:\n" + message
       : message;
 
-    const response = await fetch(
+    const providerController = new AbortController();
+    const providerTimeout = setTimeout(() => providerController.abort(), 20_000);
+    let response: Response;
+    try {
+      response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
+        signal: providerController.signal,
         headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
         body: JSON.stringify({
           system_instruction: {
@@ -139,16 +144,30 @@ Never request passwords, card numbers, OTPs, API keys or private payment credent
             }],
           },
           contents: [...history, { role: "user", parts: [{ text: question }] }],
-          generationConfig: { temperature: 0.55, maxOutputTokens: 800 },
-        }),
-      },
-    );
-    const result = await response.json();
-    if (!response.ok) return reply({ error: "The AI provider is temporarily unavailable. Please try again shortly." }, 502);
+    const providerText = await response.text();
+    let result: any = {};
+    try {
+      result = providerText ? JSON.parse(providerText) : {};
+    } catch {
+      console.error("[mezoria-assistant] Gemini returned a non-JSON response", { status: response.status });
+      return reply({ error: "The AI provider returned an unreadable response. Please try again shortly." }, 502);
+    }
+    if (!response.ok) {
+      const providerCode = typeof result?.error?.status === "string" ? result.error.status.slice(0, 80) : "UNKNOWN";
+      const providerMessage = typeof result?.error?.message === "string" ? result.error.message.replace(/[\r\n]+/g, " ").slice(0, 180) : "No provider message";
+      console.error("[mezoria-assistant] Gemini request failed", { status: response.status, code: providerCode, message: providerMessage });
+      return reply({ error: "The AI provider is temporarily unavailable. Please try again shortly." }, 502);
+    }
     const answer = result?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("").trim();
-    if (!answer) return reply({ error: "The assistant returned an empty response. Please try again." }, 502);
+    if (!answer) {
+      console.error("[mezoria-assistant] Gemini returned no answer text", { finishReason: result?.candidates?.[0]?.finishReason || "unknown" });
+      return reply({ error: "The assistant returned an empty response. Please try again." }, 502);
+    }
     return reply({ reply: answer });
-  } catch {
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "UnknownError";
+    const message = error instanceof Error ? error.message.replace(/[\r\n]+/g, " ").slice(0, 180) : "Unknown failure";
+    console.error("[mezoria-assistant] Request failed", { name, message });
     return reply({ error: "The MÉZORIA AI Guide is temporarily unavailable. Please try again." }, 500);
   }
 }));
