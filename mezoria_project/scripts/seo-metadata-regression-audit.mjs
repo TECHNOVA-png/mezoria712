@@ -14,12 +14,13 @@ const requiredRoutes = [
   '/contact', '/privacy', '/terms', '/refund', '/cookies',
   '/cart', '/checkout', '/dashboard', '/admin',
 ];
+const routeExists = (route) => {
+  if (route === '/') return app.includes('<Route path="/"');
+  if (route === '/admin') return app.includes('<Route path="/admin/:section?/:tool?"');
+  return app.includes('<Route path="' + route + '"');
+};
 const checks = [
-  ['Primary destinations remain separate React routes', requiredRoutes.every((route) => {
-    if (route === '/') return /<Route path="\/" element=/.test(app);
-    const routePattern = route.split('/').map((part) => part.startsWith(':') ? '[^/]+' : part).join('/');
-    return new RegExp('<Route path="' + routePattern + '"').test(app);
-  })],
+  ['Primary destinations remain separate React routes', requiredRoutes.every(routeExists)],
   ['Every page change applies route-aware metadata', /applyPageMetadata\(location\.pathname,window\.location\.origin\)/.test(app)],
   ['Metadata registry includes unique titles and descriptions', /title: string/.test(metadata) && /description: string/.test(metadata)],
   ['Product, course and article slugs receive distinct metadata', /path\.startsWith\('\/product\/'\)/.test(metadata) && /path\.startsWith\('\/academy\/'\)/.test(metadata) && /path\.startsWith\('\/blog\/'\)/.test(metadata)],
