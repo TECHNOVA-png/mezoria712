@@ -22,8 +22,10 @@ begin
   if p_expected_revision is null or p_expected_revision < 0 then
     raise exception 'Invalid cart revision';
   end if;
-  if p_items is null or jsonb_typeof(p_items) is distinct from 'array'
-     or jsonb_array_length(p_items) > 100 then
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Cart must contain an array of at most 100 items';
+  end if;
+  if jsonb_array_length(p_items) > 100 then
     raise exception 'Cart must contain an array of at most 100 items';
   end if;
 
