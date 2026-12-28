@@ -12,6 +12,7 @@ const app = read('src/App.tsx');
 const favoritesMigration = read('../supabase/migrations/20261226100000_customer_product_favorites.sql');
 const cartMigration = read('../supabase/migrations/20261226120000_customer_cart_sync.sql');
 const cartRevisionMigration = read('../supabase/migrations/20261227130000_customer_cart_revision_cas.sql');
+const cartLimitsMigration = read('../supabase/migrations/20261228120000_customer_cart_server_limits.sql');
 const activityMigration = read('../supabase/migrations/20261226110000_admin_activity_log.sql');
 const inventory = read('src/pages/Admin/InventoryManager.tsx');
 const adminFeed = read('src/pages/Admin/AdminActivityFeed.tsx');
