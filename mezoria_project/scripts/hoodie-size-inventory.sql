@@ -49,13 +49,12 @@ where not exists (
 );
 
 update public.product_variants pv
-set stock_quantity = 30,
-    is_active = true
+set stock_quantity = case when upper(pv.size) in ('S', 'M', 'L') then 30 else pv.stock_quantity end,
+    is_active = upper(pv.size) in ('S', 'M', 'L')
 from public.products p
 where p.id = pv.product_id
   and p.product_type = 'physical'
-  and p.title ilike '%hoodie%'
-  and upper(pv.size) in ('S', 'M', 'L');
+  and p.title ilike '%hoodie%';
 
 commit;
 
