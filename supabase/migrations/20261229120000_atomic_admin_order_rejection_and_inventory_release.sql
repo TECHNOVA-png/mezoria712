@@ -64,7 +64,7 @@ $$;
 
 create or replace function public.reject_order_and_release_inventory(
   p_order_id uuid,
-  p_reason text default 'Admin rejected payment',
+  p_reason text,
   p_reviewed_by uuid
 )
 returns jsonb
