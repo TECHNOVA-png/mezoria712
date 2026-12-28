@@ -353,7 +353,7 @@ function Admin(){
  return <main className="admin-dashboard-layout admin-shell" style={{display:'grid',gridTemplateColumns:'minmax(190px,235px) minmax(0,1fr)',gap:18,alignItems:'start',padding:'20px 0'}}>
   <aside className="admin-sidebar" style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,minHeight:'78vh',display:'flex',flexDirection:'column',gap:8}}>
    <div style={{padding:'12px 10px 24px',borderBottom:'1px solid #68404b',marginBottom:8}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
-   {nav.map(([id,label],i)=><Link key={id} to={id==='privacy'?'/admin/privacy-requests':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','♙','▣','▤','▤','✧','▤','♧','▧','✉','♙','▤','♧','▣','▤','▤','▤','▤','⚙'][i]}</span>{label}</Link>)}
+   {nav.map(([id,label],i)=><Link key={id} to={id==='privacy'?'/admin/privacy-requests':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','♙','▣','▤','▤','✧','▤','♧','▧','✉','♙','↩','♧','▣','▤','▤','▤','▤','▤','⚙'][i]}</span>{label}</Link>)}
    <Link to="/admin/theme-marketplace" className="admin-nav-link">♢ Theme review queue ↗</Link>
    <Link to="/admin/refunds" className="admin-nav-link">▤ Refund reconciliation</Link>
    <Link to="/admin/refunds" className="admin-nav-link">▤ Dispute case history</Link>
