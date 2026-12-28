@@ -1623,3 +1623,25 @@ img,video,canvas,svg{max-width:100%}
     justify-content: space-between;
   }
 }
+
+/* MÉZORIA focused UX refinements — dual currency, floating actions and compact Academy cards */
+.shop-price-secondary,.product-price-secondary{display:block;margin-top:5px;color:#9a786d;font-size:9px;font-weight:600;letter-spacing:.1px}
+.product-price-line>strong{display:flex;flex-direction:column;align-items:flex-start}
+.product-buy-now-button{display:inline-flex;align-items:center;justify-content:center;min-width:132px;padding:15px 20px;border:1px solid #4b1024;border-radius:30px;background:#f5ebdd;color:#4b1024;font-size:10px;font-weight:800;cursor:pointer}
+.product-buy-now-button:disabled{opacity:.45;cursor:not-allowed}
+.mezoria-whatsapp-float{right:88px!important;bottom:22px!important;z-index:119!important}
+.mz-assistant{right:20px!important;bottom:20px!important;z-index:120!important}
+.mz-assistant-launch{position:relative;z-index:121}
+.hero-image-frame{background:transparent!important}
+.hero-image-frame img{mix-blend-mode:normal!important;object-fit:contain!important;padding:2%!important;filter:none!important}
+.academy-course-image{aspect-ratio:1.45!important;display:grid;place-items:center;background:#eee5db!important;padding:10px}
+.academy-course-image img{width:100%;height:100%;object-fit:contain!important;object-position:center}
+.academy-course-copy>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:4.8em}
+.academy-course-copy{padding:16px 18px!important}
+.academy-course-copy h3{font-size:22px!important;line-height:1.12!important}
+@media(max-width:650px){
+ .mezoria-whatsapp-float{right:78px!important;bottom:12px!important;min-height:44px;padding:10px 12px!important;font-size:10px}
+ .mz-assistant{right:12px!important;bottom:12px!important}
+ .academy-course-image{aspect-ratio:1.25!important;padding:8px}
+ .academy-course-copy>p{min-height:0}
+}
