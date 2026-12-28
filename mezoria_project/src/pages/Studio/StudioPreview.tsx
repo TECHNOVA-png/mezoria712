@@ -94,12 +94,12 @@ export function ThemeMarketPreview() {
   const [liveThemes,setLiveThemes] = useState<LiveThemeListing[]>([]);
   const [liveVersions,setLiveVersions] = useState<LiveThemeVersion[]>([]);
   const [publicThemeReviews,setPublicThemeReviews] = useState<PublicThemeReview[]>([]);
-  const [liveLoading,setLiveLoading] = useState(true);
-  const [liveError,setLiveError] = useState('');
+  const [liveLoading,setLiveLoading] = useState(!!supabase);
+  const [liveError,setLiveError] = useState(supabase ? '' : 'Theme listings will appear when the marketplace database is connected.');
   useEffect(()=>{
     let active=true;
     async function loadLiveThemes(){
-      if(!supabase){if(active){setLiveError('Theme listings will appear when the marketplace database is connected.');setLiveLoading(false);}return;}
+      if(!supabase)return;
       const [{data:themes,error:themesError},{data:versions,error:versionsError},{data:reviews}]=await Promise.all([
         supabase.from('marketplace_themes').select('id,slug,title,description,category,current_version_id').eq('status','published').order('title').limit(100),
         supabase.from('marketplace_theme_versions').select('id,theme_id,version,changelog,created_at,compatibility_min,compatibility_max,manifest').eq('status','published').order('created_at',{ascending:false}).limit(250),
