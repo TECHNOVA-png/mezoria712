@@ -18,7 +18,6 @@ export default function Shop({ add }: Props) {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [variantsByProduct, setVariantsByProduct] = useState<Record<string, ProductVariant[]>>({});
-  const [selectedVariantIds, setSelectedVariantIds] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
