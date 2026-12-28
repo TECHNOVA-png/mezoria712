@@ -309,7 +309,7 @@ Deno.serve(withCors(async (req: Request) => {
       });
       if(finalizeError||!finalized?.success)return json({error:finalizeError?.message||"COD payment could not be finalized."},409);
       const notificationWarning = await notifyCustomer("approve");
-      let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",cod_collected:true,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
+      let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",affiliate_warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",affiliate_reconciliation_required:true,cod_collected:true,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
       return json({success:true,status:"paid",downloads_created:0,cod_collected:true,affiliate_commission:affiliateCommission,...(notificationWarning ? { notification_warning: notificationWarning } : {})});
     }
 
@@ -392,7 +392,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (enrollmentError) return json({ error: "Payment is approved, but course access needs admin attention: " + enrollmentError.message, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) }, 500);
     }
 
-    let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",downloads_created:toInsert.length,course_enrolments_created:courseItems.length,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
+    let affiliateCommission:any=null; try { affiliateCommission=await recordAffiliateConversion(); } catch(e) { return json({success:false,status:"paid",affiliate_warning:e instanceof Error?e.message:"Affiliate commission recording needs admin attention",affiliate_reconciliation_required:true,downloads_created:toInsert.length,course_enrolments_created:courseItems.length,...(notificationWarning ? { notification_warning: notificationWarning } : {})},200); }
     return json({ success: true, status: "paid", downloads_created: toInsert.length, course_enrolments_created: courseItems.length, affiliate_commission:affiliateCommission, ...(notificationWarning ? { notification_warning: notificationWarning } : {}) });
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
