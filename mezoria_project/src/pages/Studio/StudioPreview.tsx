@@ -227,7 +227,7 @@ export function StudioEditorDemo() {
             setStoreName(saved.storeName.slice(0, 60));
             setBlocks(recovered);
             setSelected(recovered[0]?.id || '');
-            setNotice('Recovered this browser\\'s local demo draft. It is not linked to an account.');
+            setNotice("Recovered this browser's local demo draft. It is not linked to an account.");
           }
         }
       } catch { setNotice('Local draft could not be read. You can continue with a fresh preview.'); }
