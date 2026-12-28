@@ -7,6 +7,12 @@ const end = app.indexOf('function ProductGalleryManager', start);
 assert.ok(start >= 0 && end > start, 'Admin workspace component must exist.');
 const admin = app.slice(start, end);
 
+const navStart = admin.indexOf('const nav=[');
+const navEnd = admin.indexOf('];', navStart);
+assert.ok(navStart >= 0 && navEnd > navStart, 'Admin navigation must be declared.');
+const navIds = [...admin.slice(navStart, navEnd).matchAll(/\\['([a-z-]+)'/g)].map((match) => match[1]);
+assert.equal(new Set(navIds).size, navIds.length, 'Admin navigation IDs must be unique.');
+ 
 const pages = [
   ['activity', 'AdminActivityFeed'],
   ['support-sla', 'AdminSupportSlaReport'],
