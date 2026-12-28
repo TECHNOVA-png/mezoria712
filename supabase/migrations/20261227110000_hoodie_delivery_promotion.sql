@@ -190,6 +190,8 @@ begin
     select count(*) into v_qualifying_orders
       from public.orders o
       where jsonb_typeof(o.metadata->'customer_details') = 'object'
+        -- Only orders created under this launch promotion consume its 500-order allowance.
+        and o.metadata ? 'shipping_promotion_order_limit'
         and o.status not in ('cancelled', 'failed', 'rejected');
     if v_qualifying_orders >= v_free_delivery_limit then
       if v_delivery_fee is null then
