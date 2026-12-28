@@ -42,15 +42,17 @@ export function AccountProfile() {
   }
   if (loading) return <section className="content-section">Loading profile…</section>;
   if (!user) return <section className="content-section"><div className="glass-panel info-panel">Sign in to manage your profile. <Link to="/login">Sign in</Link></div></section>;
-  return <section className="content-section" style={{ minHeight: '60vh' }}>
-    <span className="eyebrow">YOUR MÉZORIA ACCOUNT</span><h1 style={{ color: '#4B1024' }}>Profile details.</h1><p>Keep your contact information up to date for orders, course access and support.</p>
-    <form className="glass-panel form-panel" onSubmit={save}>
+  return <section className="content-section account-profile-page" style={{ minHeight: '60vh' }}>
+    <div className="account-profile-heading"><div className="account-profile-avatar" aria-hidden="true">{(name.trim()||user.email||'M').slice(0,1).toUpperCase()}</div><div><span className="eyebrow">YOUR MÉZORIA ACCOUNT</span><h1 style={{ color: '#4B1024' }}>Your profile.</h1><p>Manage the details used for orders, learning access and support.</p></div></div>
+    <form className="glass-panel form-panel account-profile-form" onSubmit={save}>
+      <div className="account-profile-section-heading"><h2>Personal information</h2><span>ACCOUNT DETAILS</span></div>
       <label>Full name<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
       <label>Email address<input value={user.email || ''} readOnly /></label>
       <label>Phone / WhatsApp<input maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} placeholder="Your contact number" /></label>
       <button className="pill-button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
       {message && <p role="status" className="notice">{message}</p>}
     </form>
+    <nav className="account-profile-shortcuts" aria-label="Account shortcuts"><Link to="/orders">My orders ↗</Link><Link to="/membership">Membership ↗</Link><Link to="/notifications">Notifications ↗</Link><Link to="/settings">Account settings ↗</Link></nav>
     <p><Link to="/dashboard">← Back to your dashboard</Link></p>
   </section>;
 }
@@ -82,6 +84,7 @@ export function AccountSettings() {
       <button className="pill-button" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
       {message && <p role="status" className="notice">{message}</p>}
     </form>
+    <div className="glass-panel info-panel account-settings-links" style={{ marginTop: 16 }}><h2>Account & preferences</h2><p>Quick access to the parts of your account you may want to manage.</p><div className="account-settings-grid"><Link to="/profile">Personal profile <span>Edit your name and contact details</span></Link><Link to="/membership">Membership & subscriptions <span>View plans and access dates</span></Link><Link to="/notifications">Notifications <span>Order and account updates</span></Link><Link to="/privacy-request">Privacy centre <span>Request a copy or correction of your data</span></Link><Link to="/support">Help & support <span>Contact the MÉZORIA team</span></Link></div></div>
     <div className="glass-panel info-panel" style={{ marginTop: 16 }}><h2>Account information</h2><p>Signed in as <strong>{user.email}</strong>.</p><p>Want a copy of your information or need to request a correction or deletion?</p><Link className="pill-button" to="/privacy-request">Open Privacy Request Centre</Link><button className="small-button" type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></div>
     <p><Link to="/dashboard">← Back to your dashboard</Link></p>
   </section>;
