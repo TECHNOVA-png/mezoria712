@@ -44,7 +44,7 @@ export default function AffiliatePage(){const [user,setUser]=useState<any>(null)
     const [commissions, conversions, payouts, clicks, events, reservations] = await Promise.all([
       client.from('affiliate_commissions').select('id,amount,currency,status,created_at,available_at,partner_visible_reason,reviewed_at,reversal_required,reversal_reason,reversal_detected_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_conversions').select('id,order_id,service_enquiry_id,amount,currency,status,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
-      client.from('affiliate_payouts').select('id,amount,currency,status,payout_method,payout_reference,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
+      client.from('affiliate_payouts').select('id,amount,currency,status,payout_method,payout_reference,created_at,paid_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_clicks').select('id,created_at,landing_path,utm_source,utm_campaign').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }),
       client.from('affiliate_commission_events').select('id,commission_id,event_type,previous_status,new_status,amount,currency,reason,created_at').eq('affiliate_id', affiliate.id).order('created_at', { ascending: false }).limit(100),
       client.from('affiliate_payout_commissions').select('commission_id,amount,currency,payout_id').eq('affiliate_id', affiliate.id)
