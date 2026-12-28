@@ -21,6 +21,7 @@ const checks=[
  ['application does not trust client-supplied user_id',!apply.includes('user_id:body.')],
  ['admin affiliate review checks authenticated admin role',review.includes('role?.role!=="admin"')],
  ['approval requires verified followers and proof',review.includes('!affiliate.follower_verified')],
+ ['affiliate approval preserves a manually configured commission rate and defaults to 10% only when none is set',review.includes('follower_verified,user_id,commission_rate') && review.includes('commission_rate:affiliate.commission_rate==null?10:Number(affiliate.commission_rate)')],
  ['affiliate review uses pending-state compare-and-set',review.includes('.eq("status","pending")')],
  ['affiliate approval allocates a sequential public partner ID',review.includes('rpc("next_mezoria_affiliate_id")') && review.includes('public_id:publicId')],
  ['affiliate approval preserves the separately generated referral code',!review.includes('referral_code:publicId')],
