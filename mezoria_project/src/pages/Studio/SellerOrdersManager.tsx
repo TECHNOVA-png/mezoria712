@@ -71,7 +71,7 @@ export function SellerOrdersManager(){
   finally{setRefundBusy(null);}
  }
  async function reviewReturn(event:FormEvent<HTMLFormElement>,requestId:string){
-  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);const decision=String(form.get('decision')||'');if(!['approved','rejected'].includes(decision))return;setReturnBusy(requestId);setError('');
+  event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);const submitter=(event.nativeEvent as SubmitEvent).submitter;const decision=submitter instanceof HTMLButtonElement&&submitter.name==='decision'?submitter.value:'';if(!['approved','rejected'].includes(decision))return;setReturnBusy(requestId);setError('');
   try{const {error}=await supabase.rpc('review_seller_store_return_request',{p_request_id:requestId,p_decision:decision,p_response:String(form.get('seller_response')||'').trim()||null});if(error)throw error;await refresh();}
   catch(cause){setError(cause instanceof Error?cause.message:'Return review failed.');}finally{setReturnBusy(null);}
  }
