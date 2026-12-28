@@ -44,7 +44,7 @@ const checks = [
   ['checkout API requires a valid idempotency key for every checkout attempt', checkout.includes('checkout_request_id') && checkout.includes('A valid checkout request key is required.')],
   ['checkout API aggregates duplicate product-variant lines and caps quantity at 20', checkout.includes('normalized.get(key)') && checkout.includes('quantity:(existing?.quantity||0)+raw') && checkout.includes('item.quantity>20')],
   ['checkout API rejects a variant that does not belong to the selected product or is inactive', checkout.includes('variant.product_id!==p.id') && checkout.includes('variant.is_active!==true')],
-  ['checkout API restricts physical products and COD to Pakistan', checkout.includes('Physical products are currently available in Pakistan only.') && checkout.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
+  ['checkout API restricts physical products and COD to Pakistan', checkout.includes('Hoodies and physical products are currently available in Pakistan only.') && checkout.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
   ['checkout API verifies private digital download files before accepting an order', checkout.includes('download_object_path') && checkout.includes('storage.from("product-files").list') && checkout.includes('private download file is missing')],
   ['hoodie UI hides the colour picker when only one colour exists',
     detail.includes('availableColors.length > 1') && detail.includes('product-variant-single-colour')],
