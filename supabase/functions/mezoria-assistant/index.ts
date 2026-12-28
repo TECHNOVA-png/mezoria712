@@ -144,6 +144,13 @@ Never request passwords, card numbers, OTPs, API keys or private payment credent
             }],
           },
           contents: [...history, { role: "user", parts: [{ text: question }] }],
+          generationConfig: { temperature: 0.55, maxOutputTokens: 800 },
+        }),
+      },
+    );
+    } finally {
+      clearTimeout(providerTimeout);
+    }
     const providerText = await response.text();
     let result: any = {};
     try {
