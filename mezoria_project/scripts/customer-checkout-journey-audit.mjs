@@ -5,6 +5,8 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const orders = readFileSync(new URL('../src/pages/Dashboard/CustomerOrders.tsx', import.meta.url), 'utf8');
 const checks = [
+  ['Checkout accepts legacy deployed order confirmations with omitted zero-shipping field', /const serverShipping=json\.shipping_amount===undefined\|\|json\.shipping_amount===null\?0:Number\(json\.shipping_amount\)/.test(app) && !/physical&&typeof json\.shipping_amount!=='number'/.test(app)],
+
   ['Empty checkout has a clear recovery path to the shop', /if\(!items\.length&&!order\)return[\s\S]*?Your cart is empty\.[\s\S]*?to="\/shop"/.test(app) && app.indexOf("const {user}=useAuth()") < app.indexOf("if(!items.length&&!order)return")],
   ['Checkout requires a signed-in customer before order creation', /if\(!user\)return setMsg\('Please sign in before checkout\.'\)/.test(app)],
   ['Checkout order creation uses a persistent idempotency request key', /checkoutRequestId\.current=requestId/.test(app) && /checkout_request_id:requestId/.test(app)],
