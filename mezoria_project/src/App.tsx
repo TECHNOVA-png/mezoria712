@@ -221,7 +221,7 @@ function useCart(){
   return()=>{void client.removeChannel(channel)};
  },[ownerId]);
  useEffect(()=>{
-  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;const next=readStoredCart();localEditRevisionRef.current++;itemsRef.current=next;setItems(next);};
+  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;let storedOwner:string|null=null;try{storedOwner=window.localStorage.getItem('mezoria_cart_owner')}catch{/* Ignore cross-tab snapshots when account ownership cannot be verified. */}if(lastOwnerRef.current!==storedOwner)return;const next=readStoredCart();localEditRevisionRef.current++;itemsRef.current=next;setItems(next);};
   window.addEventListener('storage',syncCart);
   return()=>window.removeEventListener('storage',syncCart);
  },[]);
