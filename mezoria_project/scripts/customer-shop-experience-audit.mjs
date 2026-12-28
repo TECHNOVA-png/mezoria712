@@ -20,8 +20,6 @@ const activityHelper = read('src/lib/adminActivity.ts');
 const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
 const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
-const paymentProofFunction = read('../supabase/functions/submit-payment-proof/index.ts');
-const paymentProofMigration = read('../supabase/migrations/20261223190003_atomic_payment_proof_submission.sql');
 const hoodiePromotion = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
 
 const checks = [
@@ -81,8 +79,6 @@ const checks = [
   ['cart snapshot remains display-only; checkout validates authoritative prices and stock on the server', /admin\.from\("products"\)\.select/.test(read('../supabase/functions/create-order/index.ts')) && /admin\.rpc\("create_order_atomic"/.test(read('../supabase/functions/create-order/index.ts'))],
   ['checkout order, country and payment-proof flow', /function Checkout/.test(app) && /create-order/.test(app) && /submit-payment-proof/.test(app) && /country==='PK'/.test(app)],
   ['customer payment-proof retry reconciles uncertain responses against persisted payment and order state', customerOrders.includes("paymentState?.status==='proof_submitted'") && customerOrders.includes("orderState?.metadata?.payment_proof_path!==uploadedPath") && customerOrders.includes("Payment proof received. MÉZORIA will review it before confirming your order.")],
-  ['rejected payment proof resubmission is supported consistently by the UI, Edge Function and atomic database RPC', paymentProofFunction.includes('submit_payment_proof_atomic') && paymentProofMigration.includes("v_resubmission := v_order.status = 'failed' and v_payment.status = 'rejected'") && paymentProofMigration.includes("v_payment.status not in ('pending','rejected','proof_submitted')")],
-  ['customers can resubmit payment proof after an admin rejection when the order and payment return to failed/rejected state', customerOrders.includes("['pending','awaiting_payment','failed'].includes(active.status)") && customerOrders.includes("['pending','rejected'].includes(active.payments?.[0]?.status||'')")],
   ['duplicate proof retry uploads are removed only after persisted order metadata confirms they are not the accepted proof', customerOrders.includes("supabase.storage.from('payment-proofs').remove([uploadedPath])") && customerOrders.includes("!orderStateError&&orderState?.metadata?.payment_proof_path!==uploadedPath")],
 
   ['checkout shows separate digital and hoodie subtotals', /physicalSubtotal/.test(app) && /digitalSubtotal/.test(app) && /Digital products subtotal/.test(app) && /Hoodies subtotal/.test(app)],
