@@ -9,6 +9,7 @@ const reviewMigration = fs.readFileSync(path.join(root, "../supabase/migrations/
 const adminPage = fs.readFileSync(path.join(root, "src/pages/Admin/AffiliateAdmin.tsx"), "utf8");
 const adminOrdersUi = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
 const partnerPage = fs.readFileSync(path.join(root, "src/pages/Affiliate/Affiliate.tsx"), "utf8");
+const partnerRules = fs.readFileSync(path.join(root, "../docs/MEZORIA-AFFILIATE-PARTNER-RULES.md"), "utf8");
 const checks = [
   ["POST-only commission endpoint", /req\.method !== "POST"/.test(source)],
   ["shared strict CORS wrapper", /withCors\(async \(req: Request\)/.test(source)],
@@ -39,6 +40,9 @@ const checks = [
   ["admin order queue exposes a retry action for already-paid orders", adminOrdersUi.includes("Reconcile paid order") && adminOrdersUi.includes("o.status==='paid'")],
 
   ["admin affiliate available balance matches the approved-only payout RPC", adminPage.includes("if(c.status==='approved'&&!c.reversal_required)") && !adminPage.includes("c.status==='payable'")],
+  ["verified paid hoodie orders are included in eligible affiliate commission", orderReview.includes('"physical"') && orderReview.includes('["digital", "physical", "course"].includes(type)')],
+  ["COD hoodie commission waits for delivery and confirmed cash collection", orderReview.includes('order.fulfilment_status !== "delivered"') && orderReview.includes('body.payment_confirmed !== true') && orderReview.includes('recordAffiliateConversion()')],
+  ["published partner rules match verified hoodie commission behaviour", partnerRules.includes("Eligible MÉZORIA physical hoodie orders are included") && partnerRules.includes("commission is created only after delivery is confirmed") && !partnerRules.includes("Physical hoodie orders are excluded")],
   ["does not initiate money transfer", /No money was transferred/.test(source)],
 ];
 for (const [label, passed] of checks) {
