@@ -214,7 +214,7 @@ function useCart(){
   return()=>{void client.removeChannel(channel)};
  },[ownerId]);
  useEffect(()=>{
-  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;const next=readStoredCart();itemsRef.current=next;setItems(next);};
+  const syncCart=(event:StorageEvent)=>{if(event.key!=='mezoria_cart')return;const next=readStoredCart();localEditRevisionRef.current++;itemsRef.current=next;setItems(next);};
   window.addEventListener('storage',syncCart);
   return()=>window.removeEventListener('storage',syncCart);
  },[]);
