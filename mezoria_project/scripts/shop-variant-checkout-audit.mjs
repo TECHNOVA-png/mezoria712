@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const migration = read('../supabase/migrations/20261227100000_variant_aware_shop_checkout.sql');
 const deliveryMigration = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
+const variantInventoryMigration = read('../supabase/migrations/20261227140000_admin_variant_inventory_adjustment.sql');
 const checkout = read('../supabase/functions/create-order/index.ts');
 const detail = read('src/pages/Product/ProductDetails.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
@@ -49,6 +50,8 @@ const checks = [
     customerOrders.includes('variant_label,variant_sku') && customerOrders.includes('variant_label?:string')],
   ['admin inventory supports separate variant-level stock adjustments',
     inventory.includes('admin_adjust_product_variant_stock') && inventory.includes('product_variants')],
+  ['variant stock adjustment RPC is atomically locked, admin-only and validates signed quantities', variantInventoryMigration.includes('create or replace function public.admin_adjust_product_variant_stock') && variantInventoryMigration.includes('not private.is_admin()') && variantInventoryMigration.includes('for update of pv') && variantInventoryMigration.includes('p_quantity_change not between -1000000 and 1000000') && variantInventoryMigration.includes('v_next < 0')],
+  ['variant stock adjustment writes before/after movement history and restricts execution to authenticated admins', variantInventoryMigration.includes('insert into public.inventory_movements') && variantInventoryMigration.includes('previous_quantity, new_quantity') && variantInventoryMigration.includes('revoke all on function public.admin_adjust_product_variant_stock') && variantInventoryMigration.includes('to authenticated')],
   ['first 500 hoodie deliveries are free and later orders use admin-configured PKR fee',
     migration.includes('free_delivery_order_limit') && migration.includes('delivery_fee_pkr') && migration.includes('mezoria:hoodie-delivery-promotion') && migration.includes('v_qualifying_orders >= v_free_delivery_limit') && migration.includes("jsonb_typeof(o.metadata->'customer_details') = 'object'") && createDeclarations.includes('v_order_total numeric') && createDeclarations.includes('v_shipping_amount numeric')],
   ['delivery fee is added to order total and payment amount atomically',
