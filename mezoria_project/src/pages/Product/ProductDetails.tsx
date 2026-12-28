@@ -210,7 +210,8 @@ export default function ProductDetails({ add }: Props) {
   const selectedStock = hasVariants ? Number(selectedVariant?.stock_quantity ?? 0) : Number(product?.stock_quantity ?? 0);
   const selectedLowStockThreshold = hasVariants ? Number(selectedVariant?.low_stock_threshold ?? 0) : Number(product?.low_stock_threshold ?? 0);
   const maxQuantity = isPhysical && (hasVariants || product?.track_inventory === true) ? Math.max(0, selectedStock) : 20;
-  const outOfStock = isPhysical && (hasVariants ? Boolean(selectedSize && selectedColor && (!selectedVariant || !selectedVariant.is_active || selectedStock < 1)) : product?.track_inventory === true && selectedStock < 1);
+  const variantUnavailable = hasVariants ? !selectedVariant || !selectedVariant.is_active || selectedStock < 1 : false;
+  const outOfStock = isPhysical && (hasVariants ? Boolean(selectedSize && selectedColor && variantUnavailable) : product?.track_inventory === true && selectedStock < 1);
   const title = product ? cleanTitle(product.title) : '';
   const priceValue = Number(selectedVariant?.price ?? product?.sale_price ?? product?.price ?? 0);
   const price = product ? money(priceValue, product.currency) : '';
