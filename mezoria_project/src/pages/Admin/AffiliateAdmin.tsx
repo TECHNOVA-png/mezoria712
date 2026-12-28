@@ -1,4 +1,4 @@
-import { useEffect,useMemo,useState } from 'react';
+import { useEffect,useMemo,useState, type FormEvent } from 'react';
 import { RecoveryBalance } from './AffiliateRecoveryBalance';
 import { supabase } from '../../config/supabase';
 type Partner={id:string;display_name:string|null;email:string|null;phone:string|null;status:string;referral_code:string|null;public_id:string|null;follower_count:number;primary_platform?:string|null;follower_proof_url:string|null;follower_verified:boolean;commission_rate:number|null;created_at:string;application_note:string|null;instagram_url?:string|null;tiktok_url?:string|null;youtube_url?:string|null;pinterest_url?:string|null;facebook_url?:string|null;website_url?:string|null;blog_url?:string|null};
@@ -99,7 +99,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission review failed. Please retry.');}
   finally{setBusy('');}
  }
- async function createCampaign(e?:React.FormEvent<HTMLFormElement>){
+ async function createCampaign(e?:FormEvent<HTMLFormElement>){
   e?.preventDefault();
   if(!supabase||busy)return;
   const name=campaignName.trim(),code=campaignCode.trim().toUpperCase(),rate=Number(campaignRate);
