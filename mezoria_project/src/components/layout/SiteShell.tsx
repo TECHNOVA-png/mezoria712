@@ -119,7 +119,7 @@ export default function SiteShell({ children, user }: Props) {
         <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
         <CookieConsent/>
       </footer>
-      <a className="mezoria-whatsapp-float" href="https://wa.me/923042228767?text=Assalam-o-alaikum%20M%C3%89ZORIA%2C%20I%20need%20help." target="_blank" rel="noreferrer" aria-label="Chat with MÉZORIA on WhatsApp" style={{ position: 'fixed', right: '22px', bottom: '22px', zIndex: 1000, display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '13px 18px', borderRadius: '999px', background: '#1f9d60', color: '#fff', textDecoration: 'none', boxShadow: '0 8px 28px rgba(0,0,0,.24)', fontWeight: 600 }}><MessageCircle size={20}/> Chat with us</a>
+      <a className="mezoria-whatsapp-float" href="https://wa.me/923042228767?text=Assalam-o-alaikum%20M%C3%89ZORIA%2C%20I%20need%20help." target="_blank" rel="noreferrer" aria-label="Chat with MÉZORIA on WhatsApp" style={{ position: 'fixed', right: '22px', bottom: '22px', zIndex: 119, display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '13px 18px', borderRadius: '999px', background: '#1f9d60', color: '#fff', textDecoration: 'none', boxShadow: '0 8px 28px rgba(0,0,0,.24)', fontWeight: 600 }}><MessageCircle size={20}/> Chat with us</a>
     </div>
   );
 }
