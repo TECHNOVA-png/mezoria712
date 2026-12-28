@@ -26,6 +26,7 @@ export default function Shop({ add }: Props) {
   const [availability, setAvailability] = useState(['all', 'in-stock', 'sold-out'].includes(params.get('availability') ?? '') ? (params.get('availability') ?? 'all') : 'all');
   const [sort, setSort] = useState(['featured', 'newest', 'price-low', 'price-high'].includes(params.get('sort') ?? '') ? (params.get('sort') ?? 'featured') : 'featured');
   const [loading, setLoading] = useState(true);
+  const [variantsReady, setVariantsReady] = useState(false);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
   const [exchangeRate, setExchangeRate] = useState(276.8);
@@ -74,6 +75,7 @@ export default function Shop({ add }: Props) {
         setCategories(result.categories);
         setVariantsByProduct({});
         setSelectedVariantIds({});
+        setVariantsReady(false);
         const variantProductIds = result.products.filter((product) => product.product_type === 'physical' && product.has_variant_definitions).map((product) => product.id);
         if (variantProductIds.length && supabase) {
           const { data: variantRows, error: variantError } = await supabase.from('product_variants')
@@ -84,13 +86,17 @@ export default function Shop({ add }: Props) {
             const grouped: Record<string, ProductVariant[]> = {};
             for (const variant of (variantRows ?? []) as ProductVariant[]) (grouped[variant.product_id] ||= []).push(variant);
             setVariantsByProduct(grouped);
+          } else if (active && variantError) {
+            setError('Hoodie sizes and stock could not be verified. Please refresh before ordering.');
           }
         }
-        setError(result.error ?? '');
+        if (active) setVariantsReady(true);
+        setError((current) => current || result.error || '');
         setLoading(false);
       } catch (err) {
         if (!active || requestSequence !== refreshSequence.current) return;
         setError(err instanceof Error ? err.message : 'Products could not be loaded.');
+        setVariantsReady(true);
         setLoading(false);
       }
     };
@@ -174,6 +180,8 @@ export default function Shop({ add }: Props) {
             const isPhysical = product.product_type === 'physical';
             const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
             const outOfStock = isPhysical && (product.has_variant_definitions ? availableStock < 1 : product.track_inventory === true && availableStock < 1);
+            const firstAvailableVariant = product.has_variant_definitions ? (variantsByProduct[product.id] || []).find((variant) => variant.is_active && variant.stock_quantity > 0) : undefined;
+            const variantPurchaseBlocked = product.has_variant_definitions && (!variantsReady || !firstAvailableVariant);
             return <article className="shop-product-card" key={product.id}>
               <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 <ProductMedia src={product.image_url} alt={title} title={title} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/>
@@ -183,19 +191,19 @@ export default function Shop({ add }: Props) {
                 <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="shop-product-title">{title}</Link>
                 <div className="shop-product-buy">
                   <strong>{money(product.sale_price ?? product.price, product.currency)}<small className="shop-price-secondary">{secondaryPrice(Number(product.sale_price ?? product.price ?? 0), String(product.currency || 'USD'), exchangeRate)}</small></strong>
-                  {isPhysical && product.has_variant_definitions && <small className="shop-variant-hint">Sizes &amp; colours available on product page</small>}
+                  {isPhysical && product.has_variant_definitions && <small className="shop-variant-hint">{!variantsReady ? 'Checking hoodie sizes & stock…' : firstAvailableVariant ? 'Sizes & colours available on product page' : 'Currently sold out'}</small>}
                   <div className="shop-product-actions">
-                    <button type="button" className="shop-buy-now" disabled={outOfStock} onClick={() => {
-                      const firstVariant = product.has_variant_definitions ? (variantsByProduct[product.id] || []).find((variant) => variant.is_active && variant.stock_quantity > 0) : undefined;
+                    <button type="button" className="shop-buy-now" disabled={outOfStock || variantPurchaseBlocked} onClick={() => {
+                      const firstVariant = firstAvailableVariant;
                       if (product.has_variant_definitions && !firstVariant) return;
                       const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_price: firstVariant.price, selected_variant_stock: firstVariant.stock_quantity } : product;
                       const count = add(cartProduct);
                       if (count > 0) navigate('/checkout');
                     }}>Buy now <ArrowUpRight size={14}/></button>
-                    <button type="button" className="shop-add-to-bag" disabled={outOfStock} onClick={() => {
-                      const firstVariant = product.has_variant_definitions ? (variantsByProduct[product.id] || []).find((variant) => variant.is_active && variant.stock_quantity > 0) : undefined;
+                    <button type="button" className="shop-add-to-bag" disabled={outOfStock || variantPurchaseBlocked} onClick={() => {
+                      const firstVariant = firstAvailableVariant;
                       if (product.has_variant_definitions && !firstVariant) return;
-                      const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_price: firstVariant.price, selected_variant_stock: firstVariant.stock_quantity } : product;
+                      const cartProduct = firstVariant ? { ...product, selected_variant_id: firstVariant.id, selected_variant_label: firstVariant.size + ' / ' + firstVariant.color, selected_variant_sku: firstVariant.sku, selected_variant_stock: firstVariant.stock_quantity, selected_variant_price: firstVariant.price } : product;
                       const count = add(cartProduct);
                       if (count > 0) {
                         setAdded(product.id);
