@@ -23,7 +23,9 @@ begin
      or p_quantity_change = 0
      or p_quantity_change not between -1000000 and 1000000
      or p_reason is null
-     or p_reason not in ('restock','correction')
+     or p_reason not in ('restock','damage','correction')
+     or (p_reason = 'restock' and p_quantity_change < 1)
+     or (p_reason = 'damage' and p_quantity_change > -1)
      or (p_note is not null and char_length(p_note) > 1000) then
     raise exception using errcode = '22023', message = 'Enter a valid hoodie variant stock adjustment';
   end if;
