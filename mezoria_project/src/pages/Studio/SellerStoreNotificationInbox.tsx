@@ -1,9 +1,11 @@
 import {useCallback,useEffect,useState} from 'react';
+import {useParams} from 'react-router-dom';
 import {supabase} from '../../config/supabase';
 
 type NotificationRow={id:string;event_type:string;title:string;body:string;read_at:string|null;created_at:string;order_id:string|null};
 export function SellerStoreNotificationInbox({storeId:providedStoreId}:{storeId?:string}){
- const storeId=providedStoreId;
+ const routeParams=useParams<{storeId:string}>();
+ const storeId=providedStoreId||routeParams.storeId;
  const [rows,setRows]=useState<NotificationRow[]>([]);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState<string|null>(null);
