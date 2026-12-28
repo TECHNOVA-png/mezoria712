@@ -15,7 +15,7 @@ declare
   v_previous integer;
   v_next integer;
 begin
-  if auth.uid() is null or not private.is_admin() then
+  if auth.uid() is null or not coalesce(private.is_admin(), false) then
     raise exception using errcode = '42501', message = 'Administrator access required';
   end if;
   if p_variant_id is null
