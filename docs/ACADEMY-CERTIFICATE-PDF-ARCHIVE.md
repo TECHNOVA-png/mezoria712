@@ -24,7 +24,7 @@ This feature is repository-only until explicitly approved and deployed. Do not d
 4. Verify the bucket is private, the 5 MiB/PDF restrictions are present, the archive table has RLS enabled, and there are no browser-role Storage object policies for this bucket.
 5. Deploy `archive-course-certificate` only after the table and bucket exist. Confirm Edge Function secrets are supplied by Supabase and never exposed to the browser.
 6. Test as two separate learner accounts: each can archive and download only their own issued certificate; another learner receives no certificate data or signed URL; revoked credentials cannot be archived or downloaded.
-7. Test malformed bearer tokens, missing/duplicate form fields, non-PDF bytes, oversized/chunked request bodies, missing archive objects, and signed URL expiry. Confirm all error responses remain non-cacheable.
+7. Test invalid Authorization header values, incomplete or repeated multipart fields, non-PDF bytes, oversized or chunked request bodies, missing archive objects, and signed URL expiry. Confirm all error responses remain non-cacheable.
 8. Only after the above checks pass should the learner-facing archive controls be enabled in production. Keep local PDF generation and print as independent fallbacks.
 
 ## Operational notes
