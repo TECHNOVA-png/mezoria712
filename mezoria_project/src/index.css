@@ -1829,3 +1829,40 @@ img,video,canvas,svg{max-width:100%}
  .customer-dashboard-stats article{padding:13px!important}
  .customer-dashboard-stats strong{font-size:23px!important}
 }
+
+
+/* Admin campaign builder and nested workspaces */
+.admin-subnav{display:flex;gap:8px;overflow-x:auto;padding:5px 1px 14px;margin:14px 0 22px;scrollbar-width:thin}
+.admin-subnav a{flex:0 0 auto;padding:10px 14px;border:1px solid rgba(75,16,36,.14);border-radius:999px;background:#fffaf5;color:#4B1024;text-decoration:none;font-size:11px;font-weight:750;white-space:nowrap}
+.admin-subnav a.active,.admin-subnav a:hover{background:#4B1024;color:#fff;border-color:#4B1024}
+.affiliate-campaign-form{margin:18px 0 24px;padding:clamp(16px,2vw,24px);border:1px solid rgba(75,16,36,.14);border-radius:18px;background:#fffaf5;box-shadow:0 12px 28px rgba(75,16,36,.05)}
+.affiliate-campaign-form-head h3{margin:7px 0 5px;color:#4B1024;font:600 26px/1.1 var(--serif)}
+.affiliate-campaign-form-head p,.affiliate-campaign-help{margin:0 0 14px;color:#796b6c;font-size:11px;line-height:1.7}
+.affiliate-campaign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.affiliate-campaign-fields label{display:flex;flex-direction:column;gap:7px;color:#4B1024;font-size:11px;font-weight:750}
+.affiliate-campaign-fields input,.affiliate-campaign-fields textarea{width:100%;min-height:42px;padding:11px 12px;border:1px solid rgba(75,16,36,.16);border-radius:11px;background:white;color:#210910;font:inherit}
+.affiliate-campaign-description{grid-column:1/-1}
+.affiliate-campaign-types{display:flex;flex-wrap:wrap;gap:12px 20px;margin:16px 0;padding:13px 14px;border:1px solid rgba(75,16,36,.13);border-radius:12px}
+.affiliate-campaign-types legend{padding:0 6px;color:#4B1024;font-size:11px;font-weight:800}
+.affiliate-campaign-types label{display:flex;align-items:center;gap:7px;color:#5f4b52;font-size:11px}
+.affiliate-campaign-types input{accent-color:#4B1024}
+.affiliate-campaign-help{margin:10px 0 16px}
+.affiliate-campaign-card{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:17px;border:1px solid rgba(75,16,36,.12);border-radius:15px;background:rgba(255,255,255,.72)}
+.affiliate-campaign-card p{margin:0;color:#786970;font-size:11px;line-height:1.6}
+.affiliate-campaign-card>small{color:#88777a;font-size:10px}
+.affiliate-campaign-card-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.affiliate-campaign-card-main>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.affiliate-campaign-card-main strong{color:#4B1024;font-size:14px}
+.affiliate-campaign-code{padding:5px 8px;border-radius:7px;background:#f1e7dd;color:#6e4c56;font:700 10px ui-monospace,monospace}
+.affiliate-campaign-status{padding:5px 9px;border-radius:999px;background:#eee7e2;color:#6b5960;font-size:9px;font-weight:800;text-transform:uppercase}
+.affiliate-campaign-status.active{background:#e6efe6;color:#315b3a}
+.affiliate-campaign-status.paused{background:#f4eddb;color:#775d22}
+.affiliate-campaign-status.archived{background:#eee9ed;color:#776a75}
+@media(max-width:680px){
+ .admin-subnav{margin:10px -2px 17px;padding-bottom:10px}
+ .admin-subnav a{padding:9px 12px;font-size:10px}
+ .affiliate-campaign-fields{grid-template-columns:1fr}
+ .affiliate-campaign-description{grid-column:auto}
+ .affiliate-campaign-card{padding:13px}
+ .affiliate-campaign-card-main{align-items:flex-start}
+}
