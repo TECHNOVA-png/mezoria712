@@ -72,7 +72,7 @@ export default function HomePage({ heroImage }: Props) {
       </section>
 
       <section className="hanger-showcase" aria-labelledby="hanger-showcase-title">
-        <div className="hanger-showcase-top"><span>THE MÉZORIA HOODIE EDIT · 01—03</span><Link to="/shop?type=physical">VIEW THE COLLECTION <ArrowUpRight size={14}/></Link></div>
+        <div className="hanger-showcase-top"><span>THE MÉZORIA HOODIE EDIT · {hoodies.length.toString().padStart(2, '0')}</span><Link to="/shop?type=physical">VIEW THE COLLECTION <ArrowUpRight size={14}/></Link></div>
         <div className="hanger-showcase-heading"><p>THE PIECES WE KEEP COMING BACK TO</p><h2 id="hanger-showcase-title">A little room for<br/><em>your kind of style.</em></h2></div>
         <div className="hanger-rail hanger-product-rail" aria-label="MÉZORIA hoodie collection">
           <span className="hanger-rail-line" aria-hidden="true"/>
@@ -81,7 +81,7 @@ export default function HomePage({ heroImage }: Props) {
             return <Link key={product.id} to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="hanger-piece hanger-product-piece" aria-label={`Open ${title} product page`}>
               <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
               {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> : <span className="hanger-image-fallback">MÉZORIA</span>}
-              <span className="hanger-piece-index">0{i + 1}</span>
+              <span className="hanger-piece-index">{(i + 1).toString().padStart(2, '0')}</span>
               <span className="hanger-product-name">{title}</span>
               <span className="hanger-product-price">{new Intl.NumberFormat('en-PK', { style: 'currency', currency: product.currency || 'PKR', maximumFractionDigits: 0 }).format(Number(product.sale_price ?? product.price ?? 0))}</span>
             </Link>;
