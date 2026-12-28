@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { supabase } from '../../config/supabase';
 
 const plans = [
@@ -202,6 +202,7 @@ const starterBlocks: EditorBlock[] = [
 ];
 
 export function StudioEditorDemo() {
+  const instanceId = useId();
   const [storeName, setStoreName] = useState('Your Store');
   const [blocks, setBlocks] = useState<EditorBlock[]>(starterBlocks);
   const [selected, setSelected] = useState('hero-1');
@@ -209,19 +210,30 @@ export function StudioEditorDemo() {
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem('mezoria-studio-editor-demo-v1');
-      if (raw) {
-        const saved = JSON.parse(raw) as { storeName?: unknown; blocks?: unknown };
-        if (typeof saved.storeName === 'string' && Array.isArray(saved.blocks) && saved.blocks.length <= 40 && saved.blocks.every((item: any) => item && typeof item.id === 'string' && ['hero','text','products','banner'].includes(item.kind) && typeof item.title === 'string' && typeof item.body === 'string')) {
-          setStoreName(saved.storeName.slice(0, 60));
-          setBlocks(saved.blocks as EditorBlock[]);
-          setSelected((saved.blocks as EditorBlock[])[0]?.id || '');
-          setNotice('Recovered this browser\'s local demo draft. It is not linked to an account.');
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem('mezoria-studio-editor-demo-v1');
+        if (raw) {
+          const saved = JSON.parse(raw) as { storeName?: unknown; blocks?: unknown };
+          const validBlocks = Array.isArray(saved.blocks) && saved.blocks.length <= 40 && saved.blocks.every((item: unknown) => {
+            if (!item || typeof item !== 'object') return false;
+            const block = item as Record<string, unknown>;
+            return typeof block.id === 'string' && typeof block.kind === 'string' && ['hero','text','products','banner'].includes(block.kind) && typeof block.title === 'string' && typeof block.body === 'string';
+          });
+          if (typeof saved.storeName === 'string' && validBlocks) {
+            const recovered = saved.blocks as EditorBlock[];
+            setStoreName(saved.storeName.slice(0, 60));
+            setBlocks(recovered);
+            setSelected(recovered[0]?.id || '');
+            setNotice('Recovered this browser\\'s local demo draft. It is not linked to an account.');
+          }
         }
-      }
-    } catch { setNotice('Local draft could not be read. You can continue with a fresh preview.'); }
-    setHydrated(true);
+      } catch { setNotice('Local draft could not be read. You can continue with a fresh preview.'); }
+      setHydrated(true);
+    });
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     if (!hydrated) return;
@@ -234,7 +246,7 @@ export function StudioEditorDemo() {
     setNotice('Preview updated locally. Nothing has been published.');
   }
   function add(kind: EditorBlock['kind']) {
-    const id = kind + '-' + (blocks.length + 1) + '-' + Date.now().toString(36);
+    const id = kind + '-' + (blocks.length + 1) + '-' + instanceId.replace(/:/g, '');
     const defaults: Record<EditorBlock['kind'], [string,string]> = {
       hero: ['Your brand headline', 'A short introduction to your store.'],
       text: ['Tell your story', 'Share a little more about your brand.'],
