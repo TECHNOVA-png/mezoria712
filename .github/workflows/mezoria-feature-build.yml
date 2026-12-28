@@ -250,6 +250,20 @@ jobs:
             /tmp/mezoria-lighthouse-report.report.html
             /tmp/mezoria-lighthouse-report.report.json
           if-no-files-found: ignore
+      - name: Stop shared preview before isolated browser smoke tests
+        run: |
+          if command -v fuser >/dev/null 2>&1; then
+            fuser -k 4173/tcp || true
+          fi
+          for attempt in {1..10}; do
+            if ! curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Shared preview stopped."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Shared preview is still responding on port 4173."
+          exit 1
       - name: Install pinned Playwright browser test runner
         working-directory: mezoria_project
         run: npm install --no-save --package-lock=false playwright@1.58.2
