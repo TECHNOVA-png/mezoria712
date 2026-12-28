@@ -22,7 +22,7 @@ const checks=[
  ['endpoint rejects non-JSON requests',endpoint.includes('A JSON request is required.')],
  ['endpoint accepts only an explicit three-letter currency and no client amount/details',endpoint.includes('Object.keys(payload).length !== 1') && endpoint.includes('/^[A-Z]{3}$/') && endpoint.includes('Choose one payout currency.')],
  ['endpoint passes the selected currency to the authenticated atomic RPC',endpoint.includes('userClient.rpc("request_affiliate_payout", { p_currency: requestedCurrency })')],
- ['database RPC validates and filters by the requested currency without combining currencies',currencyMigration.includes("v_requested_currency is null or v_requested_currency !~ '^[A-Z]{3} && currencyMigration.includes('for update of c')],
+ ['database RPC validates and filters by one explicit three-letter currency',currencyMigration.includes("v_requested_currency is null or v_requested_currency !~ '^[A-Z]{3}$' then") && currencyMigration.includes('c.currency=v_requested_currency') && currencyMigration.includes('for update of c')],
  ['database RPC reserves exact commission rows with server-derived amounts',currencyMigration.includes('v_commission_ids') && currencyMigration.includes('v_commission_amounts') && currencyMigration.includes('affiliate_payout_commissions')],
  ['partner dashboard lets the partner choose an available payout currency',partnerPage.includes('availablePayoutCurrencies()') && partnerPage.includes('Payout currency') && partnerPage.includes('body:{currency}')],
  ['legacy payout backfill includes only requested, approved and paid batches',reservationMigration.includes("p.status in ('requested','approved','paid')")],
