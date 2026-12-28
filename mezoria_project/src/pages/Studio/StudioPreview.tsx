@@ -44,7 +44,7 @@ export function SellerStudioPreview() {
       <span className="eyebrow">MÉZORIA SELLER WORKSPACE</span>
       <h1>Your store, in one place.</h1>
       <p>Create your own storefront, build a catalogue, customise its design and manage orders from one seller workspace.</p>
-      <p><Link className="pill-button" to="/seller-dashboard">Create or manage a store ↗</Link></p>
+      <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="pill-button" to="/seller-dashboard">Create or manage a store ↗</Link><Link className="small-button" to="/seller-onboarding-preview">Preview seller onboarding</Link></p>
     </section>
     <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 16 }}>
       <article style={{ ...cardStyle, background: '#210910', color: '#F5EBDD' }}>
