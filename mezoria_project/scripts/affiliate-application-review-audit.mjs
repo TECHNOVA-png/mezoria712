@@ -12,7 +12,8 @@ const adminPage=read('../../mezoria_project/src/pages/Admin/AffiliateAdmin.tsx')
 const partnerPage=read('../../mezoria_project/src/pages/Affiliate/Affiliate.tsx');
 const checks=[
  ['application requires a verified Supabase user',apply.includes('auth.getUser(token)')],
- ['affiliate landing page exposes a clear apply-now action and routes existing applicants to their status',partnerPage.includes('href="#affiliate-application-form">Apply now') && partnerPage.includes('id="affiliate-application-form"') && partnerPage.includes('to="/login">Sign in to apply') && partnerPage.includes('href="#affiliate-status">View application') && partnerPage.includes('id="affiliate-status"')],
+ ['affiliate landing page exposes a clear apply-now action and routes existing applicants to their status',partnerPage.includes('formElement?.scrollIntoView({behavior:"smooth",block:"start"})') && partnerPage.includes('id="affiliate-application-form"') && partnerPage.includes('to="/login">Sign in to apply') && partnerPage.includes('href="#affiliate-status">View application') && partnerPage.includes('id="affiliate-status"')],
+ ['affiliate landing page clearly displays 6% product/hoodie and 10% service commissions',partnerPage.includes('DIGITAL PRODUCTS & COURSES</span><strong>6% commission') && partnerPage.includes('QUALIFIED SERVICES</span><strong>10% commission') && partnerPage.includes('HOODIES</span><strong>6% commission')],
  ['application rejects fewer than 500 followers',apply.includes('Number(followers)<500')],
  ['application requires a public proof URL',apply.includes('follower_proof_url')],
  ['application records a primary social platform and matching profile URL',apply.includes('primary_platform:primaryPlatform') && apply.includes('primaryUrlKey[primaryPlatform]')],
@@ -23,7 +24,7 @@ const checks=[
  ['application does not trust client-supplied user_id',!apply.includes('user_id:body.')],
  ['admin affiliate review checks authenticated admin role',review.includes('role?.role!=="admin"')],
  ['approval requires verified followers and proof',review.includes('!affiliate.follower_verified')],
- ['affiliate approval preserves a manually configured commission rate and defaults to 10% only when none is set',review.includes('follower_verified,user_id,commission_rate') && review.includes('commission_rate:affiliate.commission_rate==null?10:Number(affiliate.commission_rate)')],
+ ['affiliate approval preserves a manually configured commission rate and defaults to 6% only when none is set',review.includes('follower_verified,user_id,commission_rate') && review.includes('commission_rate:affiliate.commission_rate==null?6:Number(affiliate.commission_rate)')],
  ['affiliate review uses pending-state compare-and-set',review.includes('.eq("status","pending")')],
  ['affiliate approval allocates a sequential public partner ID',review.includes('rpc("next_mezoria_affiliate_id")') && review.includes('public_id:publicId')],
  ['affiliate approval preserves the separately generated referral code',!review.includes('referral_code:publicId')],
@@ -38,6 +39,7 @@ const checks=[
  ['payout marking paid requires a transaction reference',payout.includes('reference.length<4')],
  ['payout state transitions use compare-and-set',payout.includes('.eq("status",payout.status)')],
  ['manual payout recording explicitly does not transfer money',payout.includes('No transfer was initiated')],
+ ['service-only affiliate campaigns default to 10% and other campaigns default to 6%',adminPage.includes('eligible.length===1&&eligible[0]==="service"?10:6') && adminPage.includes('separate service-only campaign')],
  ['affiliate admin can search loaded partner records',adminPage.includes('Search affiliate partners') && adminPage.includes('partnerSearch.trim().toLowerCase()')],
  ['affiliate admin can filter by application status',adminPage.includes('Filter affiliate status') && adminPage.includes('partnerStatusFilter')],
  ['affiliate admin displays filtered versus loaded counts',adminPage.includes('{filteredPartners.length} of {rows.length} loaded')]
