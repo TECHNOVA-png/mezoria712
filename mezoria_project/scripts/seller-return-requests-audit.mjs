@@ -20,7 +20,9 @@ const checks=[
  ['Seller refund remains a separate actual-refund ledger record',/record_seller_store_order_refund/.test(ledger)&&/it never transfers money/i.test(ledger)],
  ['Buyer cancellation is limited to unpaid awaiting-payment orders',/status<>'awaiting_payment' or v_order\.payment_status not in\('unpaid','rejected'\)/.test(sql)&&/cancel_unpaid_seller_store_order/.test(sql)],
  ['Cancellation releases only active reservations and leaves committed stock untouched',/status='released',resolved_at=pg_catalog\.now\(\)/.test(sql)&&/status='reserved'/.test(sql)],
- ['Buyer orders UI offers cancellation only for unpaid or rejected payment states',/cancel_unpaid_seller_store_order/.test(buyer)&&/o\.status==='awaiting_payment'/.test(buyer)&&/\['unpaid','rejected'\]\.includes\(o\.payment_status\)/.test(buyer)]
+ ['Buyer orders UI offers cancellation only for unpaid or rejected payment states',/cancel_unpaid_seller_store_order/.test(buyer)&&/o\.status==='awaiting_payment'/.test(buyer)&&/\['unpaid','rejected'\]\.includes\(o\.payment_status\)/.test(buyer)],
+ ['Seller return decisions come from the actual submit button value',/name="decision" value="approved"/.test(seller)&&/name="decision" value="rejected"/.test(seller)&&/event\\.nativeEvent as SubmitEvent/.test(seller)],
+ ['Seller verified order value is grouped by currency instead of mixing currencies',/verifiedTotals/.test(seller)&&/reduce<Record<string,number>>/.test(seller)&&/totalLabel/.test(seller)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller return request audit failed: '+name);
 console.log('Seller return request audit passed ('+checks.length+' assertions).');
