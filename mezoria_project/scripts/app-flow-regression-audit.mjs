@@ -48,6 +48,9 @@ const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
 
 const checks = [
+  ['Shop and product detail show the source currency plus its converted companion currency', shop.includes('secondaryPrice(Number(product.sale_price ?? product.price ?? 0)') && productDetails.includes('product-price-secondary') && productDetails.includes('exchangeRate')],
+  ['Product detail exposes a direct Buy now action after required variant selection', productDetails.includes('navigate(\'/checkout\')') && productDetails.includes('product-buy-now-button')],
+  ['Floating WhatsApp and MÉZORIA Guide actions have separate stacking and positions', shell.includes('zIndex: 119') && read('src/index.css').includes('.mezoria-whatsapp-float{right:88px!important') && read('src/index.css').includes('.mz-assistant{right:20px!important')],
   ['Login route renders the login form', /<Route path="\/login" element={<AuthPage mode="login"\/>}/.test(app)],
   ['Registration route renders the registration form', /<Route path="\/register" element={<AuthPage mode="register"\/>}/.test(app)],
   ['Password recovery route renders the reset form', /<Route path="\/forgot-password" element={<AuthPage mode="forgot"\/>}/.test(app)],
@@ -122,7 +125,7 @@ checks.push(
   ['Product type exposes optional stock tracking values', productTypes.includes('track_inventory?: boolean') && productTypes.includes('stock_quantity?: number')],
   ['Shop marks tracked physical products sold out using variant stock totals when variant definitions exist', productService.includes('has_variant_definitions:true,variant_stock_available:') && shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)') && shop.includes('SOLD OUT')],
   ['Shop disables add-to-cart for sold-out tracked physical products while leaving digital products on their normal purchase path', shop.includes('const outOfStock = isPhysical && (product.has_variant_definitions ? availableStock < 1 : product.track_inventory === true && availableStock < 1);') && shop.includes('disabled={outOfStock}') && shop.includes("product.product_type === 'physical' ? <Link")],
-  ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour')],
+  ['Shop routes physical products to required hoodie size and colour selection', shop.includes("product.product_type === 'physical' ? <Link") && shop.includes('Choose options') && shop.includes('Choose size and colour') && productDetails.includes('Buy now') && productDetails.includes('Add {quantity > 1')],
   ['Product detail page blocks sold-out hoodie variants and requires a valid selection before add-to-cart', productDetails.includes('const outOfStock = isPhysical') && productDetails.includes('disabled={outOfStock || (hasVariants && !selectedVariant) || quantity > maxQuantity}')],
 );
 
