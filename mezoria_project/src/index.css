@@ -1866,3 +1866,25 @@ img,video,canvas,svg{max-width:100%}
  .affiliate-campaign-card{padding:13px}
  .affiliate-campaign-card-main{align-items:flex-start}
 }
+
+
+/* Hoodie hanger collection: clean cutout-style product presentation and direct product links. */
+.hanger-showcase{background-color:#f2ede5;background-image:none}
+.hanger-product-rail{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;gap:clamp(12px,2.2vw,30px);padding-inline:clamp(4px,2vw,28px)}
+.hanger-product-piece{min-height:285px;justify-content:flex-end;padding:0 8px 14px;text-decoration:none;color:#4b1024}
+.hanger-product-piece img{display:block;width:100%;max-width:220px;height:clamp(185px,22vw,270px);object-fit:contain;background:transparent;mix-blend-mode:multiply;filter:saturate(.94);transition:transform .35s ease,filter .35s ease}
+.hanger-product-piece:hover img,.hanger-product-piece:focus-visible img{transform:translateY(-5px) scale(1.035);filter:saturate(1.08)}
+.hanger-product-piece .hanger-hook{top:-14px}
+.hanger-product-piece .hanger-shoulder{top:6px}
+.hanger-product-name{display:block;width:100%;margin-top:8px;color:#4b1024;font-size:10px;font-weight:800;line-height:1.45;text-align:center;letter-spacing:.15px}
+.hanger-product-price{display:block;margin-top:5px;color:#8c6a58;font-size:10px;font-weight:700;text-align:center}
+.hanger-image-fallback{display:grid;place-items:center;width:100%;height:clamp(185px,22vw,270px);color:#98745f;font:600 24px var(--serif);letter-spacing:2px}
+.hanger-empty-state{grid-column:1/-1;display:grid;place-items:center;gap:12px;min-height:160px;color:#816c68;font-size:12px;text-align:center}
+.hanger-empty-state a{display:inline-flex;align-items:center;gap:8px;color:#4b1024;font-weight:800}
+@media(max-width:620px){
+ .hanger-product-rail{display:flex;align-items:stretch;gap:12px;min-height:0;margin:0 -16px;padding:35px 16px 12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(75,16,36,.28) transparent}
+ .hanger-product-piece{flex:0 0 min(43vw,190px);min-height:225px;padding:0 4px 10px;scroll-snap-align:center}
+ .hanger-product-piece img,.hanger-image-fallback{height:155px}
+ .hanger-product-name{font-size:9px}
+ .hanger-product-price{font-size:9px}
+}
