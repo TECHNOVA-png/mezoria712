@@ -139,7 +139,8 @@ Deno.serve(withCors(async (req: Request) => {
       const campaignTypes = Array.isArray(order.metadata?.affiliate_campaign_eligible_types)
         ? order.metadata.affiliate_campaign_eligible_types : null;
       const eligibleSubtotal = (eligibleItems || []).reduce((sum: number, item: any) => {
-        const type = item.course_id ? "course" : item.products?.[0]?.product_type === "physical" ? "physical" : "digital";
+        const relatedProduct = Array.isArray(item.products) ? item.products[0] : item.products;
+        const type = item.course_id ? "course" : relatedProduct?.product_type === "physical" ? "physical" : "digital";
         const eligible = campaignTypes ? campaignTypes.includes(type) : ["digital", "physical", "course"].includes(type);
         return sum + (eligible ? Number(item.line_total || 0) : 0);
       }, 0);
