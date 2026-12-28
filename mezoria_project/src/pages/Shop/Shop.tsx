@@ -6,7 +6,7 @@ import { getPublishedProducts } from '../../services/productService';
 import type { Product, ProductCategory, ProductVariant } from '../../types';
 import ProductMedia from '../../components/products/ProductMedia';
 
-type Props = { add: (product: Product) => void };
+type Props = { add: (product: Product, quantity?: number) => number };
 const money = (n: number | null | undefined, currency = 'USD') =>
   new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 const cleanTitle = (title: string) => title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
