@@ -19,6 +19,7 @@ const activityHelper = read('src/lib/adminActivity.ts');
 const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
 const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
+const hoodiePromotion = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -99,6 +100,7 @@ const checks = [
   ['refund status refresh is independent from admin activity logging so a log failure cannot hide a saved refund decision', refundAdmin.indexOf('await load();try{await recordAdminActivity')>refundAdmin.indexOf("supabase.rpc('admin_update_refund_request'") && refundAdmin.includes('Refund status was updated, but the admin activity log could not be saved.')],
   ['admin activity log is append-only and restricted to verified administrators', /enable row level security/.test(activityMigration) && /private\.is_admin\(\)/.test(activityMigration) && /actor_user_id = auth\.uid\(\)/.test(activityMigration) && /revoke all on table public\.admin_activity_log from anon/.test(activityMigration) && !/grant update|grant delete/.test(activityMigration)],
   ['admin variant SKUs and combinations are unique', /Variant SKUs and size\/colour combinations must be unique/.test(app)],
+  ['free-delivery allowance counts only eligible physical hoodie promotion orders and serializes the final free slot', hoodiePromotion.includes("pg_advisory_xact_lock(hashtextextended('mezoria:hoodie-delivery-promotion', 0))") && hoodiePromotion.includes("o.metadata ? 'shipping_promotion_order_limit'") && hoodiePromotion.includes("o.status not in ('cancelled', 'failed', 'rejected')") && hoodiePromotion.includes("'shipping_promotion_order_limit', v_free_delivery_limit") && hoodiePromotion.includes("'shipping_promotion_applied', v_shipping_amount = 0")],
 ];
 
 let failed = 0;
