@@ -31,6 +31,8 @@ const adminOverview = read('src/pages/Admin/AdminOverview.tsx');
 const shop = read('src/pages/Shop/Shop.tsx');
 const productDetails = read('src/pages/Product/ProductDetails.tsx');
 const productService = read('src/services/productService.ts');
+const academy = read('src/pages/Academy/Academy.tsx');
+const aiAssistant = read('../supabase/functions/mezoria-assistant/index.ts');
 const productTypes = read('src/types/index.ts');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
@@ -48,6 +50,9 @@ const checkoutEnd = app.indexOf('\nfunction Dashboard(', checkoutStart);
 const checkout = app.slice(checkoutStart, checkoutEnd > checkoutStart ? checkoutEnd : undefined);
 
 const checks = [
+  ['Academy AI tutor sends lesson context and recent chat history to the secure Edge Function', academy.includes("functions.invoke('mezoria-assistant'") && academy.includes('history:messages.slice(-6)') && academy.includes('context:') && academy.includes('finally{setBusy(false);}'))],
+  ['AI tutor displays backend errors instead of silently swallowing failed responses', academy.includes('The Academy tutor could not respond.') && academy.includes('setMessages(old=>[...old,{role:\'assistant\',content:error instanceof Error?error.message'))],
+  ['AI tutor provider requests have a bounded timeout and log only sanitized provider diagnostics', aiAssistant.includes('new AbortController()') && aiAssistant.includes('20_000') && aiAssistant.includes('providerCode') && aiAssistant.includes('providerMessage') && aiAssistant.includes('console.error("[mezoria-assistant] Gemini request failed"') && aiAssistant.includes('Please try again shortly.'),
   ['Shop and product detail show the source currency plus its converted companion currency', shop.includes('secondaryPrice(Number(product.sale_price ?? product.price ?? 0)') && productDetails.includes('product-price-secondary') && productDetails.includes('exchangeRate')],
   ['Product detail exposes a direct Buy now action after required variant selection', productDetails.includes('navigate(\'/checkout\')') && productDetails.includes('product-buy-now-button')],
   ['Floating WhatsApp and MÉZORIA Guide actions have separate stacking and positions', shell.includes('zIndex: 119') && read('src/index.css').includes('.mezoria-whatsapp-float{right:88px!important') && read('src/index.css').includes('.mz-assistant{right:20px!important')],
