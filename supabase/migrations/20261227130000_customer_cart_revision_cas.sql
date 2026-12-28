@@ -28,20 +28,20 @@ begin
     raise exception 'Cart must contain an array of at most 100 items';
   end if;
 
+  update public.customer_carts
+    set items = p_items, revision = customer_carts.revision + 1, updated_at = now()
+    where user_id = v_user_id and customer_carts.revision = p_expected_revision
+    returning * into v_row;
+  if found then
+    return query select true, v_row.revision, v_row.items;
+    return;
+  end if;
+
   if p_expected_revision = 0 then
     insert into public.customer_carts(user_id, items, revision, updated_at)
     values (v_user_id, p_items, 1, now())
     on conflict (user_id) do nothing
     returning * into v_row;
-    if found then
-      return query select true, v_row.revision, v_row.items;
-      return;
-    end if;
-  else
-    update public.customer_carts
-      set items = p_items, revision = customer_carts.revision + 1, updated_at = now()
-      where user_id = v_user_id and customer_carts.revision = p_expected_revision
-      returning * into v_row;
     if found then
       return query select true, v_row.revision, v_row.items;
       return;
