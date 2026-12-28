@@ -153,9 +153,9 @@ function useCart(){
    if(error){console.warn('Account cart sync is unavailable until its database migration is deployed.',error);setOwnerId(null);return;}
    const remote=normalizeCartItems(data?.items);
    cartRevisionRef.current=Number(data?.revision||0);
-   if(sameAccountCache||remote.length){
+   if(data||remote.length){
     const local=itemsRef.current;
-    const merged=sameAccountCache?remote:[...local];
+    const merged=data&&sameAccountCache?remote:[...local];
     if(!sameAccountCache)for(const item of remote){
      const key=cartLineKey(item);
      const current=merged.filter(existing=>cartLineKey(existing)===key).length;
