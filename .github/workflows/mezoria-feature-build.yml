@@ -56,6 +56,8 @@ jobs:
           deno-version: v2.x
       - name: Test Edge Function CORS allowlist
         run: deno test --allow-env supabase/functions/_shared/cors_test.ts
+      - name: Type-check MÉZORIA AI tutor Edge Function
+        run: deno check supabase/functions/mezoria-assistant/index.ts
       - name: Type-check quiz Edge Function
         run: deno check supabase/functions/submit-course-quiz/index.ts
       - name: Type-check payment proof Edge Function
