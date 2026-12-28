@@ -62,6 +62,8 @@ const checks = [
     app.includes('Delivery fees are calculated at checkout; eligible early hoodie orders may qualify for the launch delivery offer.') && app.includes('setConfirmedTotal(serverTotal)') && app.includes('setShippingAmount(serverShipping)')],
   ['customer order details show the saved delivery amount',
     customerOrders.includes('metadata,created_at') && customerOrders.includes('Standard delivery') && customerOrders.includes('active.metadata.shipping_amount')],
+  ['checkout fails closed when currency or payment settings cannot be verified',
+    checkout.includes('currencySettingsResult.error||paymentSettingsResult.error') && checkout.includes('Number(currencySettingsResult.data?.value?.usd_to_pkr_rate)') && !checkout.includes('usd_to_pkr_rate||276.8')],
   ['create-order returns shipping amount on new orders and checkout retries',
     checkout.includes('let confirmedShippingAmount=Number(createdOrder.shipping_amount||0)') && checkout.includes('shipping_amount:Number(existingOrder.metadata?.shipping_amount||0)') && checkout.includes('confirmedShippingAmount=Number(replayedOrder.metadata?.shipping_amount||0)') && checkout.includes('shippingConfiguration?503:500') && deliveryMigration.includes('v_order_total := round(p_total + v_shipping_amount, 2)')],
 ];
