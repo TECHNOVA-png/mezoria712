@@ -1668,3 +1668,14 @@ img,video,canvas,svg{max-width:100%}
 .affiliate-hero-actions>span{color:#9b8679;font-size:9px;letter-spacing:.5px}
 .contact-page .form-panel{max-width:720px}
 @media(max-width:650px){.membership-explainer{grid-template-columns:1fr}.membership-explainer-note{border-left:0;border-top:1px solid rgba(75,16,36,.2);padding:14px 0 0}.account-profile-heading{align-items:flex-start}.account-profile-avatar{width:58px;height:58px;flex-basis:58px;font-size:27px}}
+
+.contact-layout{display:grid;grid-template-columns:minmax(250px,.78fr) minmax(0,1.22fr);gap:24px;align-items:stretch}
+.contact-info-panel{padding:clamp(24px,4vw,42px);border-radius:22px;background:#210910;color:#f5ebdd;display:flex;flex-direction:column;align-items:flex-start;min-height:100%}
+.contact-info-panel>.eyebrow{color:#c5a477}
+.contact-info-panel h2{margin:22px 0 12px;color:#f5ebdd;font:500 clamp(30px,3.6vw,46px)/1.02 Georgia,serif}
+.contact-info-panel>p{color:rgba(245,235,221,.72);font-size:12px;line-height:1.9}
+.contact-whatsapp-link{display:inline-flex;margin:20px 0;padding:13px 18px;border-radius:30px;background:#f5ebdd;color:#210910;font-size:10px;font-weight:800}
+.contact-quick-links{display:grid;gap:12px;width:100%;margin-top:auto;padding-top:30px}
+.contact-quick-links a{padding:12px 0;border-bottom:1px solid rgba(245,235,221,.18);color:#f5ebdd;font-size:11px}
+.contact-form-panel{padding:clamp(20px,3vw,34px);border-radius:22px}
+@media(max-width:760px){.contact-layout{grid-template-columns:1fr}.contact-info-panel{min-height:0}.contact-quick-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
