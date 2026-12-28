@@ -210,6 +210,43 @@ jobs:
       - name: Production preview route smoke test
         working-directory: mezoria_project
         run: npm run test:preview
+      - name: Gitleaks secret and credential scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start local production preview for load and Lighthouse checks
+        working-directory: mezoria_project
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/mezoria-preview.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Preview is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/mezoria-preview.log
+          exit 1
+      - name: Autocannon low-impact local load smoke test
+        working-directory: mezoria_project
+        run: npx --yes autocannon@8.0.0 -c 5 -d 10 -p 1 http://127.0.0.1:4173/
+      - name: Set up Chrome for Lighthouse
+        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+      - name: Lighthouse performance, accessibility, SEO and best-practices audit
+        working-directory: mezoria_project
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npx --yes lighthouse@12.8.2 http://127.0.0.1:4173/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=html --output=json --output-path=/tmp/mezoria-lighthouse-report
+      - name: Upload performance audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mezoria-performance-audit
+          path: |
+            /tmp/mezoria-lighthouse-report.report.html
+            /tmp/mezoria-lighthouse-report.report.json
+          if-no-files-found: ignore
       - name: Install pinned Playwright browser test runner
         working-directory: mezoria_project
         run: npm install --no-save --package-lock=false playwright@1.58.2
