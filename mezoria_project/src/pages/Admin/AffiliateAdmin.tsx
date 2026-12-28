@@ -105,7 +105,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   if(name.length<3||name.length>100)return;
   const code=(window.prompt('Unique campaign code (A–Z, 0–9, _ or -, max 32):')||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{3,32}$/.test(code)){setMessage('Campaign code must be 3–32 letters, numbers, underscores or hyphens.');return;}
-  const rawRate=window.prompt('Campaign commission rate (1–100):','10');
+  const defaultRate=eligible.length===1&&eligible[0]==="service"?10:6;const rawRate=window.prompt('Campaign commission rate (1–100). Use a separate service-only campaign for the 10% service rate:',String(defaultRate));
   if(rawRate===null)return;
   const rate=Number(rawRate);
   if(!Number.isFinite(rate)||rate<=0||rate>100){setMessage('Enter a campaign rate above 0% and no more than 100%.');return;}
