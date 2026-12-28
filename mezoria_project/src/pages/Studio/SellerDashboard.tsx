@@ -151,17 +151,20 @@ export function SellerDashboard() {
           </div>
         </div>
         {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
+        {store.status==='published'&&<p><Link className="small-button" to={`/s/${store.slug}`} target="_blank" rel="noreferrer">Open public storefront ↗</Link></p>}
         {store.status==='published'&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
         {roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
         {roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/products`}>Manage products ↗</Link></p>}
         {roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing ↗</Link></p>}
         {roles[store.id] && ['owner','manager','support_readonly','analyst'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/orders`}>View seller orders ↗</Link></p>}
+        {roles[store.id] && ['owner','manager','support_readonly','analyst'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/notifications`}>Order notifications ↗</Link></p>}
         {roles[store.id] && ['owner','manager','support_readonly','analyst'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/customers`}>Customer CRM ↗</Link></p>}
         {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts ↗</Link></p>}
         {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/payments`}>Payment instructions ↗</Link></p>}
         {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS ↗</Link></p>}
         {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery ↗</Link></p>}
         {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/business`}>Business Manager · Sales & Profit ↗</Link></p>}
+        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders ↗</Link></p>}
         {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/analytics`}>Store analytics ↗</Link></p>}
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
         {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
