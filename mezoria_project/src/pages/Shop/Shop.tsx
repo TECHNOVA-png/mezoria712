@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { getPublishedProducts } from '../../services/productService';
-import type { Product, ProductCategory } from '../../types';
+import type { Product, ProductCategory, ProductVariant } from '../../types';
 import ProductMedia from '../../components/products/ProductMedia';
 
 type Props = { add: (product: Product) => void };
@@ -16,6 +16,8 @@ const secondaryPrice = (amount: number, currency: string, rate: number) =>
 export default function Shop({ add }: Props) {
   const [params, setParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
+  const [variantsByProduct, setVariantsByProduct] = useState<Record<string, ProductVariant[]>>({});
+  const navigate = useNavigate();
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [type, setType] = useState(params.get('type') === 'digital' ? 'digital' : params.get('type') === 'physical' ? 'physical' : 'all');
@@ -69,6 +71,18 @@ export default function Shop({ add }: Props) {
         if (!active || requestSequence !== refreshSequence.current) return;
         setProducts(result.products);
         setCategories(result.categories);
+        const variantProductIds = result.products.filter((product) => product.product_type === 'physical' && product.has_variant_definitions).map((product) => product.id);
+        if (variantProductIds.length && supabase) {
+          const { data: variantRows, error: variantError } = await supabase.from('product_variants')
+            .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+            .in('product_id', variantProductIds).eq('is_active', true).gt('stock_quantity', 0)
+            .order('sort_order', { ascending: true }).order('size', { ascending: true });
+          if (active && !variantError) {
+            const grouped: Record<string, ProductVariant[]> = {};
+            for (const variant of (variantRows ?? []) as ProductVariant[]) (grouped[variant.product_id] ||= []).push(variant);
+            setVariantsByProduct(grouped);
+          }
+        }
         setError(result.error ?? '');
         setLoading(false);
       } catch (err) {
@@ -158,13 +172,13 @@ export default function Shop({ add }: Props) {
             const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
             const outOfStock = isPhysical && (product.has_variant_definitions ? availableStock < 1 : product.track_inventory === true && availableStock < 1);
             return <article className="shop-product-card" key={product.id}>
-              <Link to={`/product/${product.slug}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
+              <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 <ProductMedia src={product.image_url} alt={title} title={title} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/>
 {outOfStock && <span className="shop-product-label">SOLD OUT</span>}
               </Link>
               <div className="shop-product-meta">
-                <Link to={`/product/${product.slug}`} className="shop-product-title">{title}</Link>
-                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}<small className="shop-price-secondary">{secondaryPrice(Number(product.sale_price ?? product.price ?? 0), String(product.currency || 'USD'), exchangeRate)}</small></strong>{product.product_type === 'physical' ? <Link to={`/product/${product.slug}`} aria-label={`Choose size and colour for ${title}`} >Choose options <ArrowUpRight size={14}/></Link> : <button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button>}</div>
+                <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="shop-product-title">{title}</Link>
+                <div className="shop-product-buy"><strong>{money(product.sale_price ?? product.price, product.currency)}<small className="shop-price-secondary">{secondaryPrice(Number(product.sale_price ?? product.price ?? 0), String(product.currency || 'USD'), exchangeRate)}</small></strong>{product.product_type === 'physical' ? <><Link className="shop-buy-now" to={`/product/${encodeURIComponent(product.slug || product.id)}`} aria-label={`Buy ${title}`}>Buy now <ArrowUpRight size={14}/></Link><button type="button" className="shop-add-to-bag" disabled={outOfStock} onClick={() => { const availableVariant = (variantsByProduct[product.id] || []).find((variant) => variant.is_active && variant.stock_quantity > 0); if (product.has_variant_definitions && !availableVariant) { navigate(`/product/${encodeURIComponent(product.slug || product.id)}`); return; } const cartProduct = availableVariant ? { ...product, selected_variant_id: availableVariant.id, selected_variant_label: availableVariant.size + ' / ' + availableVariant.color, selected_variant_sku: availableVariant.sku, selected_variant_price: availableVariant.price, selected_variant_stock: availableVariant.stock_quantity } : product; const count = add(cartProduct); if (count > 0) { setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); } }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button></> : <button type="button" disabled={outOfStock} onClick={() => { add(product); setAdded(product.id); window.setTimeout(() => setAdded((current) => current === product.id ? '' : current), 1800); }} aria-label={`Add ${title} to cart`}>{added === product.id ? <span>Added</span> : <><ShoppingBag size={15}/><span>Add to bag</span></>}</button>}</div>
               </div>
             </article>;
           })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
