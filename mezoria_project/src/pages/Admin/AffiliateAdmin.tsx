@@ -71,7 +71,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    const {data,error}=await supabase.functions.invoke('admin-review-payout',{body:{payout_id:id,action,payout_reference:reference,admin_note:note.trim().slice(0,1000)}});
    if(error||data?.error)throw new Error(error?.message||data?.error||'Payout review failed.');
    setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');
-   await loadPayouts();
+   await Promise.all([loadPayouts(),load()]);
   }catch(cause){setMessage(cause instanceof Error?cause.message:'Payout review failed. Please retry.');}
   finally{setBusy('');}
  }
