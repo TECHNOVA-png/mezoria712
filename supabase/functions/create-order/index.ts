@@ -41,13 +41,14 @@ Deno.serve(withCors(async (req: Request) => {
   const admin=createClient(url,service);
   const {error:expiryError}=await admin.rpc("expire_checkout_inventory_reservations");
   if(expiryError)return json({error:"Checkout inventory service is temporarily unavailable. Please try again shortly."},503);
-  const [{data:settings},{data:paymentSettings}]=await Promise.all([
+  const [currencySettingsResult,paymentSettingsResult]=await Promise.all([
    admin.from("site_settings").select("value").eq("key","currency_settings").maybeSingle(),
    admin.from("site_settings").select("value").eq("key","payment_settings").maybeSingle()
   ]);
-  const rate=Number(settings?.value?.usd_to_pkr_rate||276.8);
-  if(!Number.isFinite(rate)||rate<1)return json({error:"Currency conversion is not configured"},503);
-  const pay=paymentSettings?.value||{};
+  if(currencySettingsResult.error||paymentSettingsResult.error)return json({error:"Checkout settings could not be verified. Please try again shortly."},503);
+  const rate=Number(currencySettingsResult.data?.value?.usd_to_pkr_rate);
+  if(!Number.isFinite(rate)||rate<1)return json({error:"Currency conversion is not configured. Please contact MÉZORIA before placing an order."},503);
+  const pay=paymentSettingsResult.data?.value||{};
   const paymentInstructions=(selectedMethod:string)=>{
    if(selectedMethod==="cod")return "Cash on delivery: pay the courier in cash when your parcel arrives. Admin will confirm collection before the order is marked paid.";
    if(selectedMethod==="jazzcash")return `JazzCash: Send payment to ${pay.jazzcash}. Use order ID as payment reference.`;
