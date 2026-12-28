@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useState} from 'react';
+import {useParams} from 'react-router-dom';
 import {supabase} from '../../config/supabase';
 
 type NotificationRow={id:string;event_type:string;title:string;body:string;read_at:string|null;created_at:string;order_id:string|null};
