@@ -46,6 +46,7 @@ const codAdmin = read("src/pages/Admin/CodReconciliation.tsx");
 const recovery = read("src/pages/Admin/AffiliateRecoveryBalance.tsx");
 const affiliateAdmin = read("src/pages/Admin/AffiliateAdmin.tsx");
 const sellerPiiBoundary = read("../supabase/migrations/20261229190000_seller_analyst_pii_boundaries.sql");
+const sellerFinanceBoundary = read("../supabase/migrations/20261229200000_restrict_analyst_financial_balances.sql");
 const paymentAudit = read("src/pages/Admin/PaymentAuditLog.tsx");
 const customerOrders = read("src/pages/Dashboard/CustomerOrders.tsx");
 const controlCharacterRegex = String.raw`/[\u0000-\u001f]/`;
@@ -277,6 +278,7 @@ const checks = [
   ["Dashboard exposes refund history", app.includes("refund-history")],
   ["Admin dashboard connects COD and refund panels", app.includes("<CodReconciliation/>") && app.includes("<RefundRequestsAdmin/>")],
 
+  ["Seller payout balance RPC excludes analyst membership", sellerFinanceBoundary.includes("m.role in ('owner','manager')") && !sellerFinanceBoundary.includes("'analyst'")],
   ["Seller analyst and support roles cannot read customer, payment-proof or supplier PII", sellerPiiBoundary.includes("m.role in ('owner','manager','support_readonly')") && sellerPiiBoundary.includes("m.role in ('owner','manager')") && !sellerPiiBoundary.includes("'analyst'")],
   ["Global headers prevent MIME sniffing and framing", globalHeaders.get("x-content-type-options") === "nosniff" && globalHeaders.get("x-frame-options") === "DENY"],
   ["Edge Function CORS uses exact configured origins", corsHelper.includes("ALLOWED_ORIGINS") && corsHelper.includes("allowedOrigins.has(origin)") && corsHelper.includes("Vary")],
