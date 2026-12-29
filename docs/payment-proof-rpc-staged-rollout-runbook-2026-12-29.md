@@ -1,6 +1,6 @@
 # Payment proof RPC staged rollout
 
-**Status:** prepared in the feature branch; not applied to production and no Edge Function deployed by this runbook.
+**Status:** four-argument RPC migration applied; legacy browser grant temporarily restored for compatibility with deployed Edge Function v7. No Edge Function deployed by this runbook.
 
 ## Why this is staged
 
@@ -8,7 +8,7 @@ Production currently has the legacy three-argument `submit_payment_proof_atomic(
 
 ## Stage 1 — database compatibility migration
 
-Apply `20261224270000_lock_down_payment_proof_submission.sql` first.
+Stage 1 (`20261224270000_lock_down_payment_proof_submission.sql`) is already applied. `20261229231000_restore_payment_proof_edge_compatibility.sql` was then applied to preserve current v7 customer submissions. Do not reapply Stage 1 until the new Edge Function is deployed and verified.
 
 It:
 - Revokes legacy three-argument RPC execution from `PUBLIC`, `anon`, and `authenticated`.
@@ -16,7 +16,9 @@ It:
 - Creates the four-argument RPC with `search_path = ''`, a service-role-only grant, and order/user binding.
 - Does not drop the legacy function.
 
-After Stage 1, verify:
+Stage 1 was applied, but inspection of the actual deployed v7 function showed that it calls the legacy three-argument RPC through the authenticated user client. A follow-up compatibility migration therefore restored the authenticated grant and changed its explicit search path to `public` while preserving `anon` denial. This is temporary; do not claim legacy RPC browser access is currently revoked.
+
+After the future post-deploy lockdown, verify:
 - `has_function_privilege('authenticated', 'public.submit_payment_proof_atomic(uuid,text,text)', 'EXECUTE')` is false.
 - `has_function_privilege('service_role', 'public.submit_payment_proof_atomic(uuid,text,text)', 'EXECUTE')` is true.
 - `has_function_privilege('authenticated', 'public.submit_payment_proof_atomic(uuid,text,text,uuid)', 'EXECUTE')` is false.
@@ -36,9 +38,13 @@ Run an authenticated end-to-end test using a disposable test order and proof fil
 
 Do not use a real customer order or production payment proof as a test fixture.
 
-## Stage 3 — legacy RPC cleanup
+## Stage 3 — revoke legacy browser execution after Edge Function deployment
 
-Only after the deployed Edge Function version is confirmed to call the four-argument RPC and the end-to-end tests pass, execute this cleanup SQL in a separate approved production change:
+After the new four-argument Edge Function is deployed and end-to-end tested, apply the separate post-deploy lockdown migration `20261229232000_lock_down_legacy_payment_proof_after_edge_deploy.sql`. This revokes `PUBLIC`, `anon`, and `authenticated` from the legacy three-argument RPC while retaining `service_role` compatibility for rollback. Verify authenticated execution is false and service-role execution is true. If the new Edge Function fails, restore the authenticated grant only as a temporary rollback and record the incident.
+
+## Stage 4 — legacy RPC cleanup
+
+Only after the deployed Edge Function version is confirmed to call the four-argument RPC, the legacy browser grant has been revoked, and end-to-end tests pass, execute this cleanup SQL in a separate approved production change:
 
 ```sql
 drop function if exists public.submit_payment_proof_atomic(uuid, text, text);
