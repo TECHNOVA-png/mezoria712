@@ -11,7 +11,7 @@ export function AdminSellerPayoutReview(){
  const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [history,setHistory]=useState<Record<string,PayoutEvent[]>>({});const [historyBusy,setHistoryBusy]=useState('');
  const refresh=useCallback(async()=>{if(!supabase){setError('Supabase is not configured.');setLoading(false);return;}setLoading(true);setError('');
   try{const {data,error:rpcError}=await supabase.rpc('admin_list_seller_store_payout_requests');if(rpcError)throw rpcError;setRows((Array.isArray(data)?data:[]) as Payout[]);}
-  catch(cause){setError(cause instanceof Error?cause.message:'Payout queue could not be loaded.');}finally{setLoading(false);}
+  catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
  },[]);
  useEffect(()=>{void refresh();},[refresh]);
  async function loadHistory(id:string){if(!supabase)return;setHistoryBusy(id);setError('');try{const {data,error}=await supabase.rpc('admin_list_seller_payout_history',{p_request_id:id});if(error)throw error;setHistory(old=>({...old,[id]:(Array.isArray(data)?data:[]) as PayoutEvent[]}));}catch(e){setError(e instanceof Error?e.message:'Could not load payout history.');}finally{setHistoryBusy('');}}
@@ -21,7 +21,7 @@ export function AdminSellerPayoutReview(){
   try{const {data,error:rpcError}=await supabase.rpc('review_seller_store_payout_request',{p_request_id:id,p_decision:decision,p_note:note});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error('Payout review was not saved.');
    setNotice(decision==='approve'?'Payout approved. Complete the transfer manually before marking it paid.':'Payout rejected and reserved funds released.');await refresh();
-  }catch(cause){setError(cause instanceof Error?cause.message:'Payout review failed.');}finally{setBusy(null);}
+  }catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}finally{setBusy(null);}
  }
  async function markPaid(id:string){
   if(!supabase||busy)return;const reference=references[id]?.trim()||'';if(reference.length<4){setError('Enter the manual transfer reference before marking paid.');return;}
@@ -29,7 +29,7 @@ export function AdminSellerPayoutReview(){
   try{const {data,error:rpcError}=await supabase.rpc('admin_mark_seller_store_payout_paid',{p_request_id:id,p_transfer_reference:reference,p_note:notes[id]?.trim()||null});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error('Payout status was not updated.');
    setNotice('Manual payout recorded as paid.');await refresh();
-  }catch(cause){setError(cause instanceof Error?cause.message:'Could not record payout.');}finally{setBusy(null);}
+  }catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}finally{setBusy(null);}
  }
  return <section className="glass-panel info-panel" style={{marginTop:24}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}><div><span className="eyebrow">SELLER MARKETPLACE</span><h2>Seller withdrawals</h2><p>Review requests and record transfers completed outside MÉZORIA.</p></div><button className="small-button" type="button" disabled={loading||Boolean(busy)} onClick={()=>void refresh()}>Refresh queue</button></div>
