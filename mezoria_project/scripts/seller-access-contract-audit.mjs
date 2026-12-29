@@ -43,7 +43,7 @@ const checks = [
   ['seller payout balances are restricted to owners and managers while analytics stays aggregate-only', sellerFinanceBoundary.includes("m.role in ('owner','manager')") && !sellerFinanceBoundary.includes("'analyst'")],
   ['private seller payment-proof storage is owner/manager-only apart from the buyer and admin', sellerPaymentStorageBoundary.includes("m.role in ('owner','manager')") && !sellerPaymentStorageBoundary.includes("'analyst'") && !sellerPaymentStorageBoundary.includes("'support_readonly'")],
   ['seller purchasing and domains are limited to the owner/manager boundary', app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerDomainSettings/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager']}><SellerPurchasingManager/>")],
-  ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
+  ['matrix documents cross-tenant tests', /cross-store denial tests/i.test(spec)],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Seller access contract audit failed: ' + name);
 console.log('Seller access contract audit passed (' + checks.length + ' assertions).');
