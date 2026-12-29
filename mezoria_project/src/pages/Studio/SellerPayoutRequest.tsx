@@ -12,7 +12,7 @@ export function SellerPayoutRequest({storeId,balances,onSubmitted}:Props){
    const {data,error}=await supabase.rpc('create_seller_store_payout_request',{p_store_id:storeId,p_amount:value,p_currency:currency,p_destination:{method,account_title:title.trim(),account_reference:reference.trim(),provider_label:provider.trim()}});
    if(error)throw error;if(data?.success===false)throw new Error('Payout request could not be submitted.');
    setMessage('Withdrawal request submitted for admin review. No money has been transferred yet.');setAmount('');onSubmitted();
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Could not submit payout request.');}finally{setBusy(false);}
+  }catch(cause){setMessage('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
  }
  return <details style={{marginTop:12}}><summary style={{cursor:'pointer',fontWeight:600}}>Request a withdrawal</summary><form className="form-panel" onSubmit={submit} style={{marginTop:12}}>
   <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}>{balances.map(b=><option key={b.currency} value={b.currency}>{b.currency} · Available {b.available.toFixed(2)}</option>)}</select></label>
