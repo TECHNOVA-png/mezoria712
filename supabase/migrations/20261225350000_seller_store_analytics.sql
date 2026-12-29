@@ -40,10 +40,10 @@ begin
  ) x;
 
  select coalesce(jsonb_agg(jsonb_build_object(
-  'day',x.day,'currency',x.currency,'orders',x.orders,'sales',x.sales
- ) order by x.day,x.currency),'[]'::jsonb) into v_daily
+  'day',x.sales_day,'currency',x.currency,'orders',x.orders,'sales',x.sales
+ ) order by x.sales_day,x.currency),'[]'::jsonb) into v_daily
  from (
-  select o.created_at::date day,o.currency,count(*)::integer orders,
+  select o.created_at::date sales_day,o.currency,count(*)::integer orders,
    coalesce(sum(o.total),0)::numeric(12,2) sales
   from public.seller_store_orders o
   where o.store_id=p_store_id and o.created_at>=p_from and o.created_at<p_to
