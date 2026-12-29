@@ -206,6 +206,9 @@ jobs:
       - name: Seller order notifications audit
         working-directory: mezoria_project
         run: npm run audit:seller-notifications
+      - name: Seller team least-privilege and finance access audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-access && npm run audit:seller-finance-security
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
