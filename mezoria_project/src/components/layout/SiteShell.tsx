@@ -9,17 +9,12 @@ type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown
 const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
-  { label: 'Catalog', to: '/shop' },
-  { label: 'Stores', to: '/stores' },
+  { label: 'Shop', to: '/shop' },
   { label: 'Academy', to: '/academy' },
-  { label: 'Admissions', to: '/admissions' },
-  { label: 'Services', to: '/services' },
-  { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
-  { label: 'Sell', to: '/seller-studio' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Blog', to: '/blog' },
 ];
-const desktopLinks = links.filter(link => ['Home','Catalog','Stores','Academy','Admissions','Services','Journal'].includes(link.label));
+const desktopLinks = links;
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
