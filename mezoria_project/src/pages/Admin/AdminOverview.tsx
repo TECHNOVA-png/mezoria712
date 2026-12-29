@@ -127,7 +127,13 @@ export function AdminOverview() {
         <small>Last 30 days · recorded paid orders</small>
       </article>)}
     </div>
-    <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
+    <details className="admin-overview-detail" style={{marginTop:14,border:'1px solid #e7d9cf',borderRadius:16,background:'#fffdf9',overflow:'hidden'}}>
+      <summary style={{cursor:'pointer',padding:'16px 18px',fontWeight:700,color:'#4B1024'}}>Weekly activity & trends</summary>
+      <details className="admin-overview-detail" style={{marginTop:14,border:'1px solid #e7d9cf',borderRadius:16,background:'#fffdf9',overflow:'hidden'}}>
+      <summary style={{cursor:'pointer',padding:'16px 18px',fontWeight:700,color:'#4B1024'}}>Seller finance reconciliation & exceptions</summary>
+      <details className="admin-overview-detail" style={{marginTop:14,border:'1px solid #e7d9cf',borderRadius:16,background:'#fffdf9',overflow:'hidden'}}>
+      <summary style={{cursor:'pointer',padding:'16px 18px',fontWeight:700,color:'#4B1024'}}>Paid revenue details · last 30 days</summary>
+      <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
       <h3>Registrations, traffic & sales · last 7 days</h3>
       <p style={{ opacity: .7, fontSize: 12 }}>Daily recorded orders, new learner profiles, affiliate clicks and conversions. Visitor/page-view analytics are not yet instrumented, so no visitor totals are fabricated.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 8, alignItems: 'end', minHeight: 175, marginTop: 18 }}>
@@ -141,7 +147,7 @@ export function AdminOverview() {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, marginTop: 12 }}>
         <span>■ Orders</span><span>■ Registrations</span><span style={{ color: '#C5A477' }}>■ Affiliate clicks</span><span style={{ color: '#887A8A' }}>■ Conversions</span>
       </div>
-    </article>
+    </article></details></details></details>
     <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
       <h3>Seller finance risk · reconciliation</h3>
       {financeRisk ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12 }}>
