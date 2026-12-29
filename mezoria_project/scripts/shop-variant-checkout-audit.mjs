@@ -46,6 +46,7 @@ const checks = [
   ['checkout API rejects a variant that does not belong to the selected product or is inactive', checkout.includes('variant.product_id!==p.id') && checkout.includes('variant.is_active!==true')],
   ['checkout API restricts physical products and COD to Pakistan', checkout.includes('Hoodies and physical products are currently available in Pakistan only.') && checkout.includes('Cash on delivery is only available for physical-product-only orders delivered in Pakistan.')],
   ['checkout API verifies private digital download files before accepting an order', checkout.includes('download_object_path') && checkout.includes('storage.from("product-files").list') && checkout.includes('private download file is missing')],
+  ['admin hoodie editor provides structured size, colour, SKU, stock and availability controls', app.includes('Size & colour options') && app.includes('Add size / colour') && app.includes('Stock quantity') && app.includes('Low-stock alert') && app.includes('Available to customers') && !app.includes('Hoodie variants (JSON)')],
   ['hoodie UI hides the colour picker when only one colour exists',
     detail.includes('availableColors.length > 1') && detail.includes('product-variant-single-colour')],
   ['variant inventory remains authoritative even if base product tracking is disabled',
