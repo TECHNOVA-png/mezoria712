@@ -106,7 +106,45 @@ with check (
     where m.store_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.is_active=true
       and (
-        m.role in ('owner','manager','catalog_editor')
+        m.role in ('owner','manager')
+        or (
+          m.role='catalog_editor'
+          and pg_catalog.cardinality(storage.foldername(name))=3
+          and (storage.foldername(name))[2]='products'
+          and exists (
+            select 1 from public.seller_store_products p
+            where p.store_id=m.store_id and p.id::text=(storage.foldername(name))[3]
+          )
+        )
+        or (m.role='designer' and pg_catalog.cardinality(storage.foldername(name))=1)
+      )
+  )
+);
+
+-- Keep deletion permissions aligned with upload scope: designers may manage only root-level
+-- storefront brand assets, catalogue editors only their store's product image objects.
+drop policy if exists seller_store_assets_member_delete on storage.objects;
+create policy seller_store_assets_member_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id='seller-store-assets'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+  and exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id::text=(storage.foldername(name))[1]
+      and m.user_id=auth.uid() and m.is_active=true
+      and (
+        m.role in ('owner','manager')
+        or (
+          m.role='catalog_editor'
+          and pg_catalog.cardinality(storage.foldername(name))=3
+          and (storage.foldername(name))[2]='products'
+          and exists (
+            select 1 from public.seller_store_products p
+            where p.store_id=m.store_id and p.id::text=(storage.foldername(name))[3]
+          )
+        )
         or (m.role='designer' and pg_catalog.cardinality(storage.foldername(name))=1)
       )
   )
