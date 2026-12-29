@@ -5,7 +5,6 @@ const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../../supabase/migrations/20261225130000_seller_store_catalogue.sql',import.meta.url),'utf8');
 const collectionSql=readFileSync(new URL('../../supabase/migrations/20261225180000_seller_store_collections.sql',import.meta.url),'utf8');
 const gallerySql=readFileSync(new URL('../../supabase/migrations/20261229220000_seller_product_image_gallery.sql',import.meta.url),'utf8');
-const storageSql=readFileSync(new URL('../../supabase/migrations/20261225586000_seller_store_asset_storage.sql',import.meta.url),'utf8');
 const publicStore=readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
 const checks=[
 ['seller catalogue route exists',/path="\/seller-dashboard\/:storeId\/products"/.test(app)],
@@ -33,8 +32,8 @@ const checks=[
 ['draft gallery is persisted through the secure product RPC',ui.includes('image_paths:form.image_paths')&&ui.includes("rpc('save_seller_store_product'")],
 ['database validates a maximum of eight product image paths',gallerySql.includes("jsonb_array_length(v_image_paths) > 8")],
 ['database rejects product image paths outside the store/product namespace',gallerySql.includes("'/products/'||p_product_id::text||'/")&&gallerySql.includes('Product image path is outside this product storage namespace')],
-['database rejects duplicate image paths and snapshots image paths',gallerySql.includes('count(distinct image.path)')&&gallerySql.includes("'image_paths',v_image_paths")&&gallerySql.includes('published_data = draft_data')],
-['storage upload policy requires an active store member role',storageSql.includes('seller_store_assets_member_upload')&&storageSql.includes('m.is_active=true')&&storageSql.includes("'catalog_editor'")],
+['database rejects duplicate image paths and snapshots image paths',gallerySql.includes('count(distinct image.path)')&&gallerySql.includes("'image_paths',v_image_paths")&&sql.includes('published_data = draft_data')],
+['storage upload policy requires an active store member role',gallerySql.includes('seller_store_assets_member_upload')&&gallerySql.includes('m.is_active=true')&&gallerySql.includes("'catalog_editor'")],
 ['seller collection table is tenant-scoped and snapshot-based',collectionSql.includes('store_id uuid not null')&&collectionSql.includes('published_product_ids uuid[]')],
 ['collection slugs are unique within a store',collectionSql.includes('seller_store_collections_slug_uidx')&&collectionSql.includes('store_id,lower(slug)')],
 ['collection writes use an authenticated role-checked RPC',collectionSql.includes('save_seller_store_collection')&&collectionSql.includes('catalog_editor')],
