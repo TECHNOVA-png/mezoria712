@@ -57,7 +57,7 @@ export default function ProductDetails({ add }: Props) {
           setProduct(result.product);
           if (result.error) setError(result.error);
         }).catch((cause) => {
-          if (active) setError(cause instanceof Error ? cause.message : 'Product availability could not be refreshed.');
+          if (active) setError('Product availability could not be refreshed. Please try again.');
         });
       }).subscribe() ?? null;
 
@@ -146,7 +146,7 @@ export default function ProductDetails({ add }: Props) {
       if (active) setLoading(false);
     }).catch((err) => {
       if (!active) return;
-      setError(err instanceof Error ? err.message : 'Product could not be loaded.');
+      setError('Product details could not be loaded. Please refresh and try again.');
       setLoading(false);
     });
     return () => { active = false; if (channel) void supabase?.removeChannel(channel); if (variantChannel) void supabase?.removeChannel(variantChannel); };
@@ -320,7 +320,7 @@ export function WishlistPage({ add }: Props) {
         if (result.error) setMessage(result.error);
         setProducts(ids.map((id) => result.products.find((product) => product.id === id)).filter((product): product is Product => Boolean(product)));
       } catch (error) {
-        if (active) setMessage(error instanceof Error ? error.message : 'Saved products could not be loaded.');
+        if (active) setMessage('Saved products could not be loaded. Please try again.');
       } finally { if (active) setLoading(false); }
     };
     void load();
