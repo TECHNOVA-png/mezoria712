@@ -26,7 +26,7 @@ const checks=[
 ['seller inventory must be a non-negative integer',ui.includes('Number.isInteger(form.inventory)')&&ui.includes('form.inventory<0')],
 ['seller product type and currency are allowlisted',ui.includes("['PKR','USD'].includes(form.currency)")&&ui.includes("['digital','physical'].includes(form.product_type)")],
 ['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*')],
-['product gallery supports at most eight images and validates MIME/size',ui.includes('>8')&&ui.includes('image/jpeg')&&ui.includes('image/png')&&ui.includes('image/webp')&&ui.includes('2*1024*1024')],
+['product gallery supports at most eight images and validates MIME/size',ui.includes('>8')&&ui.includes('image/jpeg')&&ui.includes('image/png')&&ui.includes('image/webp')&&ui.includes('2*1024*1024')&&ui.includes('arrayBuffer()')&&ui.includes("'RIFF'")&&ui.includes("'WEBP'")],
 ['product image uploads are scoped to store and product IDs',ui.includes("store.id+'/products/'+selectedProduct.id+'/" )&&ui.includes("from('seller-store-assets').upload(path")],
 ['gallery reorder and draft removal do not delete published assets',ui.includes('moveProductImage')&&ui.includes('removeProductImage')&&ui.includes('Existing published snapshots keep their image files')],
 ['draft gallery is persisted through the secure product RPC',ui.includes('image_paths:form.image_paths')&&ui.includes("rpc('save_seller_store_product'")],
