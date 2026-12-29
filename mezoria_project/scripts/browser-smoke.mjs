@@ -171,7 +171,7 @@ try {
   auth.on('pageerror', error => failures.push(`auth: ${error.message}`));
   await auth.goto(new URL('/login', origin).href, { waitUntil: 'networkidle' });
   await dismissCookieConsent(auth);
-  const loginEmail = auth.getByLabel('Email', { exact: true });
+  const loginEmail = auth.getByLabel('Email address', { exact: true });
   const loginPassword = auth.getByLabel('Password', { exact: true });
   assert.equal(await loginEmail.getAttribute('type'), 'email', 'Login email must use native email input validation');
   assert.equal(await loginEmail.evaluate(element => element.required), true, 'Login email must be required');
@@ -188,7 +188,7 @@ try {
   const registerName = auth.getByLabel('Full name');
   assert.equal(await registerName.count(), 1);
   await registerName.fill('MÉZORIA QA');
-  const registerEmail = auth.getByLabel('Email', { exact: true });
+  const registerEmail = auth.getByLabel('Email address', { exact: true });
   assert.equal(await registerEmail.getAttribute('type'), 'email');
   assert.equal(await registerEmail.evaluate(element => element.required), true, 'Registration email must be required');
   const registerPassword = auth.getByLabel('Password', { exact: true });
@@ -200,7 +200,7 @@ try {
   await registerPassword.fill('not-a-real-password');
   assert.equal(await auth.locator('form').first().evaluate(form => form.checkValidity()), true, 'Valid registration fields must pass native validation');
   await auth.goto(new URL('/forgot-password', origin).href, { waitUntil: 'networkidle' });
-  const resetEmail = auth.getByLabel('Email', { exact: true });
+  const resetEmail = auth.getByLabel('Email address', { exact: true });
   assert.equal(await resetEmail.getAttribute('type'), 'email');
   assert.equal(await resetEmail.evaluate(element => element.required), true, 'Password reset email must be required');
   assert.equal(await auth.getByLabel('Password', { exact: true }).count(), 0, 'Password reset must not request a password before the reset link is used');
