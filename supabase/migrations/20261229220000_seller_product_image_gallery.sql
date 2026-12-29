@@ -60,6 +60,22 @@ begin
      (select pg_catalog.count(distinct image.path) from pg_catalog.jsonb_array_elements_text(v_image_paths) as image(path)) then
     raise exception 'Duplicate product image paths are not allowed' using errcode = '22023';
   end if;
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements_text(v_image_paths) as image(path)
+    where not exists (
+      select 1 from storage.objects o
+      where o.bucket_id='seller-store-assets'
+        and o.name=image.path
+        and coalesce(o.metadata->>'size','0') ~ '^[0-9]+$'
+        and (o.metadata->>'size')::bigint between 1 and 2097152
+        and (
+          (image.path ~ '[.]jpg$' and o.metadata->>'mimetype'='image/jpeg')
+          or (image.path ~ '[.]png$' and o.metadata->>'mimetype'='image/png')
+          or (image.path ~ '[.]webp$' and o.metadata->>'mimetype'='image/webp')
+        )
+    )
+  ) then raise exception 'Every product image must be an existing validated seller asset' using errcode = '22023'; end if;
 
   select s.status into v_status from public.seller_stores s where s.id = p_store_id for update;
   if not found or v_status in ('suspended','archived') then raise exception 'Store not found or unavailable' using errcode = 'P0002'; end if;
@@ -101,12 +117,25 @@ create policy seller_store_assets_member_upload on storage.objects
 for insert to authenticated
 with check (
   bucket_id='seller-store-assets'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/'
+  and (
+    (
+      pg_catalog.cardinality(storage.foldername(name))=1
+      and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$'
+    )
+    or (
+      pg_catalog.cardinality(storage.foldername(name))=3
+      and (storage.foldername(name))[2]='products'
+      and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/products/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$'
+    )
+  )
   and exists (
     select 1 from public.seller_store_memberships m
     where m.store_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.is_active=true
       and (
-        m.role in ('owner','manager')
+        (m.role in ('owner','manager'))
         or (
           m.role='catalog_editor'
           and pg_catalog.cardinality(storage.foldername(name))=3
@@ -121,15 +150,24 @@ with check (
   )
 );
 
--- Keep deletion permissions aligned with upload scope: designers may manage only root-level
--- storefront brand assets, catalogue editors only their store's product image objects.
+-- Restrict deletes to UUID-named store assets and product assets in the matching store.
 drop policy if exists seller_store_assets_member_delete on storage.objects;
 create policy seller_store_assets_member_delete on storage.objects
 for delete to authenticated
 using (
   bucket_id='seller-store-assets'
   and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-
+  and (
+    (
+      pg_catalog.cardinality(storage.foldername(name))=1
+      and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$'
+    )
+    or (
+      pg_catalog.cardinality(storage.foldername(name))=3
+      and (storage.foldername(name))[2]='products'
+      and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/products/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$'
+    )
+  )
   and exists (
     select 1 from public.seller_store_memberships m
     where m.store_id::text=(storage.foldername(name))[1]
