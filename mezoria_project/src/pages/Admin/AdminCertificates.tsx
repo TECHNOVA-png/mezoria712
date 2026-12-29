@@ -53,14 +53,14 @@ export function AdminCertificates() {
           .select('id,entity_type,entity_id,user_id,course_id,event_type,actor_id,old_status,new_status,occurred_at,metadata')
           .order('occurred_at', { ascending: false }).limit(50),
       ]);
-      setRequestError(requests.error?.message || '');
-      setCertificateError(issued.error?.message || '');
+      setRequestError(requests.error ? 'Certificate requests could not be loaded.' : '');
+      setCertificateError(issued.error ? 'Issued certificates could not be loaded.' : '');
       if (!requests.error) setRows((requests.data || []) as unknown as Request[]);
       if (!issued.error) setCertificates((issued.data || []) as unknown as Certificate[]);
-      setEventError(history.error?.message || '');
+      setEventError(history.error ? 'Certificate activity could not be loaded.' : '');
       if (!history.error) setEvents((history.data || []) as unknown as CertificateEvent[]);
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'Could not load certificate records.';
+      const message = 'Certificate records could not be loaded. Please refresh and try again.';
       setRequestError(old => old || message);
       setCertificateError(old => old || message);
       setEventError(old => old || message);
@@ -111,7 +111,7 @@ export function AdminCertificates() {
       setMessage(decision === 'approved' ? 'Certificate issued: ' + data.certificate_code : 'Certificate request rejected.');
       await load();
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : 'Could not review this certificate request.');
+      setMessage('Certificate request review could not be completed. Please try again.');
     } finally {
       setBusy(null);
     }
@@ -127,7 +127,7 @@ export function AdminCertificates() {
       setMessage('Certificate revoked.');
       await load();
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : 'Could not revoke this certificate.');
+      setMessage('Certificate could not be revoked. Please try again.');
     } finally {
       setBusy(null);
     }
