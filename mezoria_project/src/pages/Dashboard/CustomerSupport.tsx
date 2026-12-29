@@ -35,7 +35,7 @@ export function CustomerSupport() {
       setError('');
       setTickets(data || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your support tickets.');
+      setError('Your support request could not be completed. Please refresh and try again.');
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export function CustomerSupport() {
       setMessages(data || []);
     } catch (e) {
       setMessages([]);
-      setError(e instanceof Error ? e.message : 'Could not load this conversation.');
+      setError('Your support request could not be completed. Please refresh and try again.');
     }
   }, []);
 
@@ -89,7 +89,7 @@ export function CustomerSupport() {
             void load();
           }).subscribe();
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : 'Could not connect to support updates.');
+        if (active) setError('Your support request could not be completed. Please refresh and try again.');
       }
     };
     void load();
@@ -113,7 +113,7 @@ export function CustomerSupport() {
       await load();
       await loadMessages(ticketId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create your support ticket.');
+      setError('Your support request could not be completed. Please refresh and try again.');
     } finally { setBusy(false); }
   }
 
@@ -131,7 +131,7 @@ export function CustomerSupport() {
       setDraft('');
       await Promise.all([load(), loadMessages(selected)]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send your reply.');
+      setError('Your support request could not be completed. Please refresh and try again.');
     } finally { setBusy(false); }
   }
 
