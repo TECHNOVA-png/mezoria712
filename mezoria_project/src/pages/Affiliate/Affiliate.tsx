@@ -90,8 +90,8 @@ export function MezoriaAssistant(){
    const {data,error}=await supabase.functions.invoke('mezoria-assistant',{body:{message:question,history:messages.slice(-6),context:''}});
    if(error)throw error;
    setMessages(old=>[...old,{role:'assistant',content:data?.reply||'The assistant is temporarily unavailable. Please try again shortly.'}]);
-  }catch(e:any){
-   setMessages(old=>[...old,{role:'assistant',content:e?.message||'The assistant is temporarily unavailable. Please try again shortly.'}]);
+  }catch{
+   setMessages(old=>[...old,{role:'assistant',content:'The assistant is temporarily unavailable. Please try again shortly.'}]);
   }finally{setBusy(false)}
  }
  return <div className="mz-assistant">
