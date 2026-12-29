@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowUpRight, Heart, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, GraduationCap, Heart, MessageCircle, Search, ShoppingBag, Store, Users, X } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import CookieConsent from '../privacy/CookieConsent';
 
@@ -12,6 +12,7 @@ const links = [
   { label: 'Catalog', to: '/shop' },
   { label: 'Stores', to: '/stores' },
   { label: 'Academy', to: '/academy' },
+  { label: 'Admissions', to: '/admissions' },
   { label: 'Services', to: '/services' },
   { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
@@ -21,6 +22,7 @@ const links = [
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
+  const [opportunitiesOpen, setOpportunitiesOpen] = useState(false);
   const [announcement, setAnnouncement] = useState(defaultAnnouncement);
   const [announcementEnabled, setAnnouncementEnabled] = useState(true);
   const [announcementAudience, setAnnouncementAudience] = useState('all');
@@ -29,6 +31,7 @@ export default function SiteShell({ children, user }: Props) {
   const [now, setNow] = useState(Date.now());
   const accountPath = user ? '/dashboard' : '/login';
   const close = () => setOpen(false);
+  useEffect(() => { if (!opportunitiesOpen) return; const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpportunitiesOpen(false); }; window.addEventListener("keydown", onKeyDown); return () => window.removeEventListener("keydown", onKeyDown); }, [opportunitiesOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -114,13 +117,28 @@ export default function SiteShell({ children, user }: Props) {
             <p>A global space for curious minds, creative ideas and everyday possibilities.</p>
             <Link className="footer-email" to="/contact">Get in touch <ArrowUpRight size={14}/></Link>
           </div>
-          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/stores">Independent Stores</Link><Link to="/academy">Academy</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/seller-studio">Sell on MÉZORIA</Link><Link to="/website-builder">Website Studio</Link><Link to="/themes">Theme Market</Link></div>
+          <div className="footer-link-column"><span className="footer-heading">DISCOVER</span><Link to="/shop">The Shop</Link><Link to="/stores">Independent Stores</Link><Link to="/academy">Academy</Link><Link to="/admissions">Admissions</Link><Link to="/services">Creative Services</Link><Link to="/blog">The Journal</Link><Link to="/affiliate">Affiliate Programme</Link><Link to="/seller-studio">Sell on MÉZORIA</Link><Link to="/website-builder">Website Studio</Link><Link to="/themes">Theme Market</Link></div>
           <div className="footer-link-column"><span className="footer-heading">YOUR MÉZORIA</span><Link to="/dashboard">My Account</Link>{user && <Link to="/my-services">My Service Enquiries</Link>}<Link to="/cart">Shopping Bag</Link><Link to="/community">Community</Link><Link to="/contact">Contact</Link></div>
           <div className="footer-link-column"><span className="footer-heading">INFORMATION</span><Link to="/shipping">Shipping</Link><Link to="/refund">Returns & Refunds</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/cookies">Cookie Policy</Link><Link to="/privacy-request">Privacy requests</Link></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} MÉZORIA. ALL RIGHTS RESERVED.</span><span>MADE FOR WHAT'S NEXT.</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">IG</a></div>
         <CookieConsent/>
       </footer>
+      <div className="mz-opportunities">
+        <button className="mz-opportunities-launch" type="button" aria-expanded={opportunitiesOpen} aria-controls="mz-opportunities-panel" onClick={() => setOpportunitiesOpen(value => !value)}>
+          {opportunitiesOpen ? <X size={17}/> : <span aria-hidden="true">✦</span>}
+          <span>{opportunitiesOpen ? 'Close' : 'Opportunities'}</span>
+          {!opportunitiesOpen && <i aria-hidden="true"/>}
+        </button>
+        {opportunitiesOpen && <section className="mz-opportunities-panel" id="mz-opportunities-panel" aria-label="Explore MÉZORIA opportunities">
+          <div className="mz-opportunities-heading"><span>YOUR NEXT STEP</span><strong>Find your place<br/>in the MÉZORIA world.</strong><button type="button" aria-label="Close opportunities" onClick={() => setOpportunitiesOpen(false)}><X size={16}/></button></div>
+          <Link to="/admissions" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><GraduationCap size={17}/></span><span><b>Academy admissions</b><small>Find a learning pathway</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/affiliate" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><Users size={17}/></span><span><b>Become a partner</b><small>Apply to the affiliate programme</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/work-with-us" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><BriefcaseBusiness size={17}/></span><span><b>Work with MÉZORIA</b><small>Join the talent network</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/seller-studio" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><Store size={17}/></span><span><b>Open your store</b><small>Apply to become a seller</small></span><ArrowUpRight size={15}/></Link>
+          <p>Explore opportunities at your own pace. Applications are reviewed separately.</p>
+        </section>}
+      </div>
       <a className="mezoria-whatsapp-float" href="https://wa.me/923042228767?text=Assalam-o-alaikum%20M%C3%89ZORIA%2C%20I%20need%20help." target="_blank" rel="noreferrer" aria-label="Chat with MÉZORIA on WhatsApp" style={{ position: 'fixed', right: '22px', bottom: '22px', zIndex: 119, display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '13px 18px', borderRadius: '999px', background: '#1f9d60', color: '#fff', textDecoration: 'none', boxShadow: '0 8px 28px rgba(0,0,0,.24)', fontWeight: 600 }}><MessageCircle size={20}/> Chat with us</a>
     </div>
   );
