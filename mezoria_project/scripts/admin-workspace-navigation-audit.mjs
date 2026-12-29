@@ -6,6 +6,12 @@ const start = app.indexOf('function Admin()');
 const end = app.indexOf('function ProductGalleryManager', start);
 assert.ok(start >= 0 && end > start, 'Admin workspace component must exist.');
 const admin = app.slice(start, end);
+const privacySources = Object.fromEntries([
+  'AdminOverview','AdminSellerDisputeCases','AdminSellerManagement','AdminSellerPaymentReview',
+  'AdminSellerPayoutReview','AdminSellerRefundReconciliation','AffiliateAdmin','AffiliateRecoveryBalance',
+  'CodReconciliation','ContactInbox','InventoryManager','PaymentAuditLog','RefundRequestsAdmin',
+].map(name => [name, readFileSync(new URL('../src/pages/Admin/' + name + '.tsx', import.meta.url), 'utf8')]));
+
 
 const navStart = admin.indexOf('const nav=[');
 const navEnd = admin.indexOf('];', navStart);
@@ -36,6 +42,9 @@ const privacyChecks = [
   ['Admin payment audit log does not retain raw transaction references', admin.includes('transaction_reference_verified:decision===\'approve\'') && !admin.includes('transaction_reference:decision===\'approve\'?transaction_reference:null')],
   ['Admin order details do not expose raw customer account identifiers', admin.includes("o.user_id?'Registered account':'Guest / legacy'") && !admin.includes("o.user_id||'Guest / legacy'")],
   ['Admin fulfilment network failures are caught and shown as safe messages', admin.includes("catch{setError('Fulfilment update failed. Please refresh and try again.')")],
+  ['Customer and admin application shell does not expose raw Supabase error messages', !app.includes('setErr(error.message)') && !app.includes('setMessage(result.error.message)') && !app.includes('setError(error.message)')],
+  ['Seller review, payment, payout, refund, dispute, affiliate, COD and contact screens use sanitized errors', Object.values(privacySources).every(source => !/cause\\.message|error\\.message|error\\?\\.message/.test(source))],
+  ['Inventory and financial audit screens do not surface database error text', !privacySources.InventoryManager.includes('cause.message') && !privacySources.PaymentAuditLog.includes('error.message') && !privacySources.RefundRequestsAdmin.includes('error.message')],
 ];
 for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
 console.log('Admin workspace navigation and privacy audit passed (' + (pages.length * 3 + 7 + privacyChecks.length) + ' assertions).');
