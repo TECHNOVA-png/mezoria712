@@ -40,8 +40,8 @@ export default function CourseCheckout() {
         if (!active) return;
         if (error) throw error;
         setCourse(data as Course | null);
-      } catch (error) {
-        if (active) setMessage(error instanceof Error ? error.message : 'Course details could not be loaded. Please try again.');
+      } catch {
+        if (active) setMessage('Course details could not be loaded. Please refresh and try again.');
       } finally {
         if (active) setLoading(false);
       }
@@ -81,8 +81,8 @@ export default function CourseCheckout() {
       setOrderId(data.order_id);
       setInstructions(data.payment_instructions || 'Follow the payment instructions from MÉZORIA support.');
       setMessage('Order created. Complete payment, then submit your proof below.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not create course order. Please try again.');
+    } catch {
+      setMessage('Could not create course order. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -133,7 +133,7 @@ export default function CourseCheckout() {
       } else if (uploadedPath && submissionRequestStarted) {
         console.warn('Academy payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
       }
-      setMessage(error instanceof Error ? error.message : 'Could not submit payment proof. Please try again.');
+      setMessage('Could not submit payment proof. Please try again.');
     } finally {
       setBusy(false);
     }
