@@ -16,7 +16,7 @@ export function AdminContentSettings(){
    supabase.from('site_settings').select('value').eq('key','homepage_settings').maybeSingle(),
    supabase.from('site_settings').select('value').eq('key','certificate_branding').maybeSingle()
   ]);
-  if(r.error||s.error||home.error||certificate.error){setMessage(r.error?.message||s.error?.message||home.error?.message||certificate.error?.message||'Could not load content settings.');return;}
+  if(r.error||s.error||home.error||certificate.error){setMessage('Content settings could not be loaded. Please refresh and try again.');return;}
   setReviews((r.data||[]) as Review[]);setSettings((s.data||[]) as Setting[]);const shipping=(s.data||[]).find((item:any)=>item.key==='shipping_settings')?.value as {free_delivery_order_limit?:number;delivery_fee_pkr?:number|null}|undefined;if(shipping){if(Number.isInteger(Number(shipping.free_delivery_order_limit))&&Number(shipping.free_delivery_order_limit)>=0)setFreeDeliveryLimit(String(shipping.free_delivery_order_limit));if(shipping.delivery_fee_pkr!==null&&shipping.delivery_fee_pkr!==undefined)setDeliveryFee(String(shipping.delivery_fee_pkr));}
   const homepage=(home.data?.value||{}) as HomepageSettings;
   if(typeof homepage.announcement==='string')setAnnouncement(homepage.announcement);
@@ -27,18 +27,18 @@ export function AdminContentSettings(){
  }
  useEffect(()=>{void load()},[]);
  function edit(r:Review){setReviewId(r.id);setName(r.customer_name);setQuote(r.quote);setRating(String(r.rating));setLabel(r.product_label||'');setImage(r.image_url||'');setPublished(r.is_published);}
- async function saveReview(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);const payload={customer_name:name.trim(),quote:quote.trim(),rating:Number(rating),product_label:label.trim()||null,image_url:image.trim()||null,is_published:published};const result=reviewId?await supabase.from('testimonials').update(payload).eq('id',reviewId):await supabase.from('testimonials').insert({...payload,sort_order:reviews.length});setBusy(false);if(result.error)setMessage(result.error.message);else{setMessage('Review saved.');setReviewId('');setName('');setQuote('');setRating('5');setLabel('');setImage('');setPublished(false);await load();}}
- async function removeReview(id:string){if(!supabase||!window.confirm('Delete this review?'))return;const {error}=await supabase.from('testimonials').delete().eq('id',id);if(error)setMessage(error.message);else{setMessage('Review deleted.');await load();}}
- async function saveCertificateBranding(){if(!supabase)return;setBusy(true);const {error}=await supabase.from('site_settings').upsert({key:'certificate_branding',value:{founder_name:founderName.trim()||'MÉZORIA Founder',founder_signature_url:signatureUrl.trim()||null},updated_at:new Date().toISOString()},{onConflict:'key'});setBusy(false);setMessage(error?.message||'Certificate branding saved.');}
+ async function saveReview(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);const payload={customer_name:name.trim(),quote:quote.trim(),rating:Number(rating),product_label:label.trim()||null,image_url:image.trim()||null,is_published:published};const result=reviewId?await supabase.from('testimonials').update(payload).eq('id',reviewId):await supabase.from('testimonials').insert({...payload,sort_order:reviews.length});setBusy(false);if(result.error)setMessage('The content change could not be saved. Please try again.');else{setMessage('Review saved.');setReviewId('');setName('');setQuote('');setRating('5');setLabel('');setImage('');setPublished(false);await load();}}
+ async function removeReview(id:string){if(!supabase||!window.confirm('Delete this review?'))return;const {error}=await supabase.from('testimonials').delete().eq('id',id);if(error)setMessage('The content change could not be saved. Please try again.');else{setMessage('Review deleted.');await load();}}
+ async function saveCertificateBranding(){if(!supabase)return;setBusy(true);const {error}=await supabase.from('site_settings').upsert({key:'certificate_branding',value:{founder_name:founderName.trim()||'MÉZORIA Founder',founder_signature_url:signatureUrl.trim()||null},updated_at:new Date().toISOString()},{onConflict:'key'});setBusy(false);setMessage(error?'Certificate branding could not be saved. Please try again.':'Certificate branding saved.');}
  async function saveAnnouncement(e:FormEvent){
   e.preventDefault();if(!supabase)return;
   if(!announcement.trim()||announcement.trim().length>140){setMessage('Announcement must contain 1–140 characters.');return;}if(announcementAudience!=='all'&&announcementAudience!=='signed_in'&&announcementAudience!=='guests'){setMessage('Choose a valid announcement audience.');return;}if(announcementStarts&&announcementEnds&&new Date(announcementEnds)<=new Date(announcementStarts)){setMessage('End time must be later than start time.');return;}
   setBusy(true);setMessage('');
   const {data:current,error:readError}=await supabase.from('site_settings').select('value').eq('key','homepage_settings').maybeSingle();
-  if(readError){setBusy(false);setMessage(readError.message);return;}
+  if(readError){setBusy(false);setMessage('Homepage settings could not be loaded. Please refresh and try again.');return;}
   const currentValue=(current?.value&&typeof current.value==='object'&&!Array.isArray(current.value)?current.value:{}) as HomepageSettings;
   const {error}=await supabase.from('site_settings').upsert({key:'homepage_settings',value:{...currentValue,announcement:announcement.trim(),announcement_enabled:announcementEnabled,announcement_audience:announcementAudience,announcement_starts_at:announcementStarts?new Date(announcementStarts).toISOString():null,announcement_ends_at:announcementEnds?new Date(announcementEnds).toISOString():null},updated_at:new Date().toISOString()},{onConflict:'key'});
-  setBusy(false);if(error)setMessage(error.message);else{setMessage(announcementEnabled?'Announcement published to all website visitors.':'Announcement hidden from website visitors.');await load();}
+  setBusy(false);if(error)setMessage('The content change could not be saved. Please try again.');else{setMessage(announcementEnabled?'Announcement published to all website visitors.':'Announcement hidden from website visitors.');await load();}
  }
  async function saveShippingSettings(){
   if(!supabase)return;
@@ -47,9 +47,9 @@ export function AdminContentSettings(){
   if(fee!==null&&(!Number.isFinite(fee)||fee<0||fee>100000)){setMessage('Delivery fee must be a valid PKR amount between 0 and 100,000.');return;}
   setBusy(true);setMessage('');
   const {error}=await supabase.from('site_settings').upsert({key:'shipping_settings',value:{free_delivery_order_limit:limit,delivery_fee_pkr:fee},updated_at:new Date().toISOString()},{onConflict:'key'});
-  setBusy(false);setMessage(error?.message||'Hoodie delivery policy saved.');if(!error)await load();
+  setBusy(false);setMessage(error?'Hoodie delivery policy could not be saved. Please try again.':'Hoodie delivery policy saved.');if(!error)await load();
  }
- async function saveSetting(e:FormEvent){e.preventDefault();if(!supabase)return;let parsed:unknown;try{parsed=JSON.parse(value)}catch{setMessage('Setting value must be valid JSON.');return;}setBusy(true);const {error}=await supabase.from('site_settings').upsert({key:key.trim(),value:parsed,updated_at:new Date().toISOString()},{onConflict:'key'});setBusy(false);if(error)setMessage(error.message);else{setMessage('Site setting saved.');setKey('');setValue('{}');await load();}}
+ async function saveSetting(e:FormEvent){e.preventDefault();if(!supabase)return;let parsed:unknown;try{parsed=JSON.parse(value)}catch{setMessage('Setting value must be valid JSON.');return;}setBusy(true);const {error}=await supabase.from('site_settings').upsert({key:key.trim(),value:parsed,updated_at:new Date().toISOString()},{onConflict:'key'});setBusy(false);if(error)setMessage('The content change could not be saved. Please try again.');else{setMessage('Site setting saved.');setKey('');setValue('{}');await load();}}
  return <section className="admin-module">
   <h2>Content, announcements & site settings</h2><p>Manage the public announcement bar, moderate genuine testimonials and maintain structured site configuration.</p>
   <form className="form-panel" onSubmit={saveAnnouncement}>
