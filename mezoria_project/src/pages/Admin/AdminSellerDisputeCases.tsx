@@ -5,7 +5,7 @@ type Case={dispute_id:string;store_id:string;store_name:string;order_id:string;b
 const label=(v:string)=>v.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());
 export function AdminSellerDisputeCases(){
  const [rows,setRows]=useState<Case[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('all');
- const load=useCallback(async()=>{if(!supabase){setError('Supabase is not configured.');return;}setError('');const {data,error}=await supabase.rpc('admin_list_seller_dispute_cases');if(error){setError(error.message);return;}setRows((Array.isArray(data)?data:[]) as Case[]);},[]);
+ const load=useCallback(async()=>{if(!supabase){setError('Supabase is not configured.');return;}setError('');const {data,error}=await supabase.rpc('admin_list_seller_dispute_cases');if(error){setError('The requested operation could not be completed. Please refresh and try again.');return;}setRows((Array.isArray(data)?data:[]) as Case[]);},[]);
  useEffect(()=>{void load();},[load]);
  async function escalate(row:Case){if(!supabase||busy)return;setBusy(row.dispute_id);setError('');setNotice('');try{const {data,error}=await supabase.rpc('admin_escalate_seller_return_dispute',{p_dispute_id:row.dispute_id});if(error)throw error;setNotice(data?.already_escalated?'This dispute is already linked to a support ticket.':'Dispute escalated to the central support queue.');await load();}catch(e){setError(e instanceof Error?e.message:'Could not escalate dispute.');}finally{setBusy('');}}
  const ageHours=(row:Case)=>Math.max(0,(Date.now()-new Date(row.created_at).getTime())/3600000);
