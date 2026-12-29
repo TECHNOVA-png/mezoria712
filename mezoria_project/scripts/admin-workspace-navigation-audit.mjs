@@ -31,4 +31,10 @@ assert.ok(/activeTab==='support'[^]*?<SupportTicketsAdmin\/>/.test(admin), 'Supp
 assert.ok(/activeTab==='refunds'[^]*?<RefundRequestsAdmin\/>/.test(admin), 'Refund requests must remain its own page.');
 assert.ok(/activeTab==='activity'[^]*?<AdminActivityFeed\/>/.test(admin), 'Activity feed must not be bundled into overview.');
 assert.ok(/activeTab==='settings'[^]*?<AdminContentSettings\/>/.test(admin), 'Website content settings must have one dedicated page.');
-console.log('Admin workspace navigation audit passed (' + (pages.length * 3 + 7) + ' assertions).');
+const privacyChecks = [
+  ['Admin workspace does not render raw backend errors', !admin.includes('setError(error.message)') && !admin.includes('cause instanceof Error?cause.message')],
+  ['Admin payment audit log does not retain raw transaction references', admin.includes('transaction_reference_verified:decision===\'approve\'') && !admin.includes('transaction_reference:decision===\'approve\'?transaction_reference:null')],
+  ['Admin order details do not expose raw customer account identifiers', admin.includes("o.user_id?'Registered account':'Guest / legacy'") && !admin.includes("o.user_id||'Guest / legacy'")],
+];
+for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
+console.log('Admin workspace navigation and privacy audit passed (' + (pages.length * 3 + 7 + privacyChecks.length) + ' assertions).');
