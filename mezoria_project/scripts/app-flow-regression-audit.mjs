@@ -38,6 +38,7 @@ const aiAssistant = read('../supabase/functions/mezoria-assistant/index.ts');
 const productTypes = read('src/types/index.ts');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const adminOrderReview = read('../supabase/functions/admin-review-order/index.ts');
+const orderRejectionMigration = read('../supabase/migrations/20261229170000_prevent_restock_of_delivered_cod_orders.sql');
 const adminFulfilment = read('../supabase/functions/admin-update-fulfilment-status/index.ts');
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
 const createOrderFunction = read('../supabase/functions/create-order/index.ts');
@@ -237,7 +238,7 @@ checks.push(
   ['Checkout reservations use separate manual-payment and COD hold windows', atomicCheckoutMigration.includes("interval '30 minutes'") && atomicCheckoutMigration.includes("interval '72 hours'")],
   ['Expired checkout reservations restore stock and mark payment expired', atomicCheckoutMigration.includes('expire_checkout_inventory_reservations') && atomicCheckoutMigration.includes("set status = 'expired'") && atomicCheckoutMigration.includes('release_order_inventory_reservation')],
   ['Submitted payment proofs are protected from automatic reservation expiry', atomicCheckoutMigration.includes("p.status = 'proof_submitted'")],
-  ['Admin rejection atomically rejects payment and releases reserved inventory', adminOrderReview.includes('reject_order_and_release_inventory') && adminOrderReview.includes('inventory_released')],
+  ['Admin rejection uses the current atomic payment RPC and records inventory release', adminOrderReview.includes('reject_order_payment_atomic') && adminOrderReview.includes('inventory_released') && orderRejectionMigration.includes('release_order_inventory_reservation') && orderRejectionMigration.includes("coalesce(v_order.fulfilment_status, 'unfulfilled') <> 'delivered'")],
   ['Checkout RPC and inventory release functions are restricted to service role', atomicCheckoutMigration.includes('to service_role') && atomicCheckoutMigration.includes('from public, anon, authenticated')],
 );
 
