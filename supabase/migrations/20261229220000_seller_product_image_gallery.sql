@@ -105,6 +105,6 @@ with check (
     select 1 from public.seller_store_memberships m
     where m.store_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.is_active=true
-      and m.role in ('owner','manager','catalog_editor','designer')
+      and m.role in ('owner','manager','catalog_editor')
   )
 );
