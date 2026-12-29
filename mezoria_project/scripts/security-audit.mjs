@@ -27,6 +27,7 @@ const learnerProgressSummary = read("../supabase/migrations/20261223130000_learn
 const paymentProofRpc = read("../supabase/migrations/20261223190003_atomic_payment_proof_submission.sql");
 const paymentProofLockdown = read("../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql");
 const triggerFunctionLockdown = read("../supabase/migrations/20261229230000_revoke_trigger_function_execute.sql");
+const triggerSearchPathLockdown = read("../supabase/migrations/20261229233000_pin_trigger_search_paths.sql");
 const customerCancellationLockdown = read("../supabase/migrations/20261224280000_customer_order_cancellation_stock_release.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const customerDownloadsFunction = read("../supabase/functions/get-my-downloads/index.ts");
@@ -74,6 +75,7 @@ const corsHelper = read("../supabase/functions/_shared/cors.ts");
 
 const checks = [
   ["Private instructor grading trigger function cannot be executed directly by API roles", triggerFunctionLockdown.includes("revoke all on function private.guard_instructor_submission_grading()") && triggerFunctionLockdown.includes("from public, anon, authenticated")],
+  ["Legacy SECURITY DEFINER trigger and scheduler functions pin an empty search_path", triggerSearchPathLockdown.split("set search_path = ''").length - 1 === 9],
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
   ["Customer payment proof enforces a 10 MB limit", app.includes("10*1024*1024")],
   ["Academy payment proof validates file MIME types", academyCheckout.includes("image/webp") && academyCheckout.includes("application/pdf")],
