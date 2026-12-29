@@ -10,6 +10,7 @@ import ProductDetails, { WishlistPage } from './pages/Product/ProductDetails';
 import { BlogPage, ArticlePage } from './pages/Blog/Blog';
 import { MezoriaAssistant } from './pages/Affiliate/Affiliate';
 import AcademyPage from './pages/Academy/Academy';
+import AdmissionsPage from './pages/Academy/Admissions';
 import CourseCheckout from './pages/Academy/CourseCheckout';
 import CourseDetail from './pages/Academy/CourseDetail';
 import ServicesPage from './pages/Services/Services';
