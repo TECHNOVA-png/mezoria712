@@ -39,7 +39,7 @@ async function resolveLessonAsset(lessonId:string,kind:'video'|'audio'|'resource
 
 function LessonResourceLink({lessonId,kind,source,label}:{lessonId:string;kind:'audio'|'resource';source:string;label:string}){
  const [href,setHref]=useState('');const [error,setError]=useState('');
- useEffect(()=>{let alive=true;void resolveLessonAsset(lessonId,kind,source).then(url=>{if(alive)setHref(url)}).catch(e=>{if(alive)setError('Your learning resource could not be loaded. Please refresh and try again.')});return()=>{alive=false}},[lessonId,kind,source]);
+ useEffect(()=>{let alive=true;void resolveLessonAsset(lessonId,kind,source).then(url=>{if(alive)setHref(url)}).catch(()=>{if(alive)setError('Your learning resource could not be loaded. Please refresh and try again.')});return()=>{alive=false}},[lessonId,kind,source]);
  if(error)return <p role="alert">{label}: {error}</p>;
  if(!href)return <p>{label}: Preparing secure link…</p>;
  return <p><a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a></p>;
@@ -47,7 +47,7 @@ function LessonResourceLink({lessonId,kind,source,label}:{lessonId:string;kind:'
 
 function LessonVideoPlayer({lessonId,url,title,position,onSave,onComplete}:{lessonId:string;url:string;title:string;position:number;onSave:(seconds:number)=>Promise<void>;onComplete:(seconds:number)=>Promise<void>}){
  const ref=useRef<HTMLVideoElement|null>(null);const applied=useRef(false);const [current,setCurrent]=useState(position||0);const [saving,setSaving]=useState(false);const [resolvedUrl,setResolvedUrl]=useState('');const [resourceError,setResourceError]=useState('');
- useEffect(()=>{let alive=true;setResolvedUrl('');setResourceError('');void resolveLessonAsset(lessonId,'video',url).then(value=>{if(alive)setResolvedUrl(value)}).catch(e=>{if(alive)setResourceError('The lesson video could not be loaded. Please refresh and try again.')});return()=>{alive=false}},[lessonId,url]);
+ useEffect(()=>{let alive=true;setResolvedUrl('');setResourceError('');void resolveLessonAsset(lessonId,'video',url).then(value=>{if(alive)setResolvedUrl(value)}).catch(()=>{if(alive)setResourceError('The lesson video could not be loaded. Please refresh and try again.')});return()=>{alive=false}},[lessonId,url]);
  const kind=resolvedUrl?videoKind(resolvedUrl):null;
  useEffect(()=>{applied.current=false;setCurrent(position||0)},[url,position]);
  async function save(){if(!ref.current)return;setSaving(true);await onSave(Math.floor(ref.current.currentTime));setSaving(false);}
