@@ -44,6 +44,7 @@ const usabilityChecks = [
  ['new store form is collapsed until the seller opens it',page.includes('<details className="glass-panel info-panel seller-create-store"')&&page.includes('Create a new store')],
  ['seller setup is explained in three short steps',page.includes('Seller setup guide')&&page.includes('Create your store')&&page.includes('Set up your shop')&&page.includes('Send for review')],
  ['store tools are grouped behind a clear expandable menu',page.includes('Manage this store')&&page.includes('seller-action-grid')],
+ ['store tools are grouped by task instead of one long flat list',page.includes('Storefront & products')&&page.includes('Orders & customers')&&page.includes('Business & settings')],
  ['store order and verified-payment counts are visible in the store summary',page.includes('verifiedOrders')&&page.includes('paid / verified')],
 ];
 for (const [name,ok] of usabilityChecks) assert.equal(ok,true,'Seller dashboard usability audit failed: '+name);
