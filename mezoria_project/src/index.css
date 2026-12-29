@@ -2202,7 +2202,7 @@ img,video,canvas,svg{max-width:100%}
 .academy-admissions-cta>span{color:#9a867d;font-size:8px;letter-spacing:1.1px}
 
 /* Floating opportunities panel: persistent but separate from chat and WhatsApp */
-.mz-opportunities{position:fixed;left:22px;bottom:22px;z-index:118}
+.mz-opportunities{position:fixed;left:22px;bottom:82px;z-index:118}
 .mz-opportunities-launch{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:0 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#4b1024;color:#fff8ef;box-shadow:0 10px 30px rgba(35,8,20,.24);font-size:10px;font-weight:800;letter-spacing:.3px}
 .mz-opportunities-launch>span:first-child{font-size:17px;color:#e2c397}
 .mz-opportunities-launch i{position:absolute;top:5px;right:7px;width:7px;height:7px;border:1px solid #4b1024;border-radius:50%;background:#c5a477}
@@ -2260,7 +2260,7 @@ img,video,canvas,svg{max-width:100%}
  .admissions-programme-copy p{min-height:0}
  .admissions-process{grid-template-columns:1fr;gap:25px;padding:52px 20px}
  .admissions-enquiry{grid-template-columns:1fr;padding:54px 20px}
- .mz-opportunities{left:12px;bottom:12px}
+ .mz-opportunities{left:12px;bottom:72px}
  .mz-opportunities-launch{min-height:46px;padding:0 14px;font-size:9px}
  .mz-opportunities-panel{bottom:56px}
  .mz-assistant{right:12px;bottom:70px}
@@ -2292,7 +2292,7 @@ img,video,canvas,svg{max-width:100%}
 
 /* Final responsive navigation and floating actions */
 @media(max-width:1120px){.desktop-nav{display:none}.mobile-menu-toggle{display:flex}.site-header{grid-template-columns:1fr auto}.header-tools{gap:14px}}
-@media(max-width:620px){.mezoria-whatsapp-float{width:44px;height:44px;justify-content:center;padding:0!important;font-size:0!important}.mezoria-whatsapp-float svg{width:19px;height:19px}.mz-opportunities{left:12px;bottom:max(12px,env(safe-area-inset-bottom))}.mezoria-whatsapp-float{right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important}.mz-opportunities-launch{min-height:44px;padding-inline:13px}.mz-opportunities-panel{max-height:calc(100dvh - 105px);overflow:auto}}
+@media(max-width:620px){.mezoria-whatsapp-float{width:44px;height:44px;justify-content:center;padding:0!important;font-size:0!important}.mezoria-whatsapp-float svg{width:19px;height:19px}.mz-opportunities{left:12px;bottom:max(72px,calc(env(safe-area-inset-bottom) + 60px))}.mezoria-whatsapp-float{right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important}.mz-opportunities-launch{min-height:44px;padding-inline:13px}.mz-opportunities-panel{max-height:calc(100dvh - 105px);overflow:auto}}
 .site-header a:focus-visible,.mobile-menu-toggle:focus-visible,.mz-opportunities-launch:focus-visible,.mz-opportunities-panel a:focus-visible{outline:2px solid #c5a477;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.mz-opportunities-panel,.mz-opportunities-launch{transition:none!important}}
 
