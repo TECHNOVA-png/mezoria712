@@ -8,6 +8,8 @@ assert.notEqual(authStart, -1, 'AuthPage component exists');
 assert.notEqual(authEnd, -1, 'AuthPage component has a clear boundary');
 const auth = source.slice(authStart, authEnd);
 
+assert.doesNotMatch(auth, /result\.error\.message|error instanceof Error\?error\.message/, 'Raw provider error details must not be displayed.');
+
 const checks = [
   ['Login uses Supabase password authentication', /signInWithPassword\(\{email:email\.trim\(\),password\}\)/],
   ['Registration uses Supabase sign-up', /supabase\.auth\.signUp\(/],
@@ -16,7 +18,7 @@ const checks = [
   ['Forgot-password uses Supabase reset email', /resetPasswordForEmail\(/],
   ['Reset links return to the login route', /redirectTo:window\.location\.origin\+'\/login'/],
   ['Missing Supabase configuration is handled', /Supabase is not configured/],
-  ['Authentication errors are shown safely without exposing provider messages', /if\(result\.error\) setMessage\(mode===.*?Sign-in failed.*?Authentication is temporarily unavailable/s],
+  ['Authentication errors are shown safely without exposing provider messages', /Sign-in failed\. Check your details and try again\./],
   ['Unexpected errors have a safe fallback', /Authentication is temporarily unavailable/],
   ['Busy state always resets in finally', /finally\s*\{\s*setBusy\(false\);\s*\}/],
   ['Submit button prevents duplicate requests', /<button disabled=\{busy\}/],
