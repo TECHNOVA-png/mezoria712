@@ -27,7 +27,7 @@ export function AccountProfile() {
     let alive = true;
     supabase.from('profiles').select('full_name,phone').eq('id', user.id).maybeSingle().then(({ data, error }) => {
       if (!alive) return;
-      if (error) setMessage(error.message);
+      if (error) setMessage('Your account details could not be loaded or saved. Please try again.');
       setName(data?.full_name || String(user.user_metadata?.full_name || ''));
       setPhone(data?.phone || '');
     });
@@ -37,7 +37,7 @@ export function AccountProfile() {
     e.preventDefault(); if (!supabase || !user) return;
     setBusy(true); setMessage('');
     const { error } = await supabase.from('profiles').update({ full_name: name.trim(), phone: phone.trim() || null, updated_at: new Date().toISOString() }).eq('id', user.id);
-    if (error) setMessage(error.message); else { await supabase.auth.updateUser({ data: { full_name: name.trim() } }); setMessage('Your profile has been updated.'); }
+    if (error) setMessage('Your account details could not be loaded or saved. Please try again.'); else { await supabase.auth.updateUser({ data: { full_name: name.trim() } }); setMessage('Your profile has been updated.'); }
     setBusy(false);
   }
   if (loading) return <section className="content-section">Loading profile…</section>;
@@ -69,7 +69,7 @@ export function AccountSettings() {
     if (password !== confirm) { setMessage('Passwords do not match.'); return; }
     setBusy(true); setMessage('');
     const { error } = await supabase.auth.updateUser({ password });
-    setMessage(error ? error.message : 'Password updated successfully.');
+    setMessage(error ? 'Your password could not be updated. Please try again.' : 'Password updated successfully.');
     if (!error) { setPassword(''); setConfirm(''); }
     setBusy(false);
   }
