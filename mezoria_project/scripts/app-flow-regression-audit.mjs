@@ -277,6 +277,9 @@ checks.push(
 
 checks.push(
   ['Seller workspace access is scoped to the signed-in member and requested store, rechecks route changes, and permits only active store lifecycle states', read('src/pages/Studio/SellerAccessGate.tsx').includes(".eq('user_id', user.id)") && read('src/pages/Studio/SellerAccessGate.tsx').includes('if (storeId && !ids.includes(storeId))') && read('src/pages/Studio/SellerAccessGate.tsx').includes("store.status === 'draft' || store.status === 'in_review' || store.status === 'published'") && read('src/pages/Studio/SellerAccessGate.tsx').includes('Suspended and archived stores cannot be opened.') && read('src/pages/Studio/SellerAccessGate.tsx').includes('}, [user, loading, storeId]);') && /async function verify\(\) \{\s*if \(active\) \{ setChecking\(true\); setAllowed\(false\); setMessage\(''\); \}\s*if \(loading\) return;/.test(read('src/pages/Studio/SellerAccessGate.tsx'))],
+  ['Auth and contact flows do not expose raw provider or backend errors', app.includes('Sign-in failed. Check your details and try again.') && app.includes('Authentication is temporarily unavailable. Please try again.') && app.includes('Your message could not be sent. Please try again.') && !app.includes('result.error.message') && !app.includes('err?.message')],
+  ['Admin access verification uses a safe user-facing error', app.includes('Could not verify administrator access. Please refresh and try again.') && !app.includes('error instanceof Error?error.message')],
+  ['Product gallery load, reorder, alt-text and removal failures are sanitized', app.includes('Gallery images could not be loaded. Please refresh and try again.') && app.includes('Gallery order could not be saved. Please try again.') && app.includes('Image description could not be saved. Please try again.') && app.includes('Gallery image could not be removed. Please try again.') && !app.includes('setMessage(error.message)')],
 );
 
 let passed=0;
