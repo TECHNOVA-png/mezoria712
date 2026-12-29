@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const finance=readFileSync(new URL('supabase/migrations/20261225160000_seller_earnings_and_payout_workflows.sql',root),'utf8');
+const financeBoundary=readFileSync(new URL('supabase/migrations/20261229200000_restrict_analyst_financial_balances.sql',root),'utf8');
 const refund=readFileSync(new URL('supabase/migrations/20261225250000_seller_order_refund_ledger.sql',root),'utf8');
 const refundFix=readFileSync(new URL('supabase/migrations/20261225260000_seller_refund_ledger_balance_fix.sql',root),'utf8');
 const reconciliation=readFileSync(new URL('supabase/migrations/20261225490000_seller_refund_reconciliation.sql',root),'utf8');
@@ -22,6 +23,9 @@ const protectedFunctions=[
  ['public.admin_mark_seller_store_payout_paid','private.is_admin()','Administrator access required','for update'],
  ['public.admin_list_seller_store_payout_requests','private.is_admin()','Administrator access required']
 ];
+const restrictedFinancialSummary=functionBody(financeBoundary,'public.get_seller_store_financial_summary');
+assert.match(restrictedFinancialSummary,/role in \('owner','manager'\)/,'Seller payout balances must be owner/manager-only');
+assert.doesNotMatch(restrictedFinancialSummary,/role in \('owner','manager','analyst'\)/,'Analysts must not read payout balances');
 for(const [name,...tokens] of protectedFunctions){
  const body=functionBody(finance,name);
  assert.match(body,/security definer set search_path\s*=\s*''/i,name+' must pin an empty search_path');
