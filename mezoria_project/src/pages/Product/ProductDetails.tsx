@@ -56,7 +56,7 @@ export default function ProductDetails({ add }: Props) {
           if (!active) return;
           setProduct(result.product);
           if (result.error) setError(result.error);
-        }).catch((cause) => {
+        }).catch(() => {
           if (active) setError('Product availability could not be refreshed. Please try again.');
         });
       }).subscribe() ?? null;
@@ -144,7 +144,7 @@ export default function ProductDetails({ add }: Props) {
         meta.setAttribute('content', description);
       }
       if (active) setLoading(false);
-    }).catch((err) => {
+    }).catch(() => {
       if (!active) return;
       setError('Product details could not be loaded. Please refresh and try again.');
       setLoading(false);
