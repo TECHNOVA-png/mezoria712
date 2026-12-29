@@ -27,7 +27,7 @@ export function DownloadsLibrary() {
       setItems(next);
       setSelected(current => current && next.some(item => item.id === current) ? current : null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Your library could not be loaded.');
+      setError('Your download library could not be loaded. Please refresh and try again.');
     } finally { setLoading(false); setRefreshing(false); }
   }
 
