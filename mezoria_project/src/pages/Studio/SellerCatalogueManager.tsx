@@ -2,13 +2,13 @@ import { useCallback,useEffect,useMemo,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type ProductData={title:string;slug:string;sku:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null};
+type ProductData={title:string;slug:string;sku:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null;image_paths:string[]};
 type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
 type Store={id:string;name:string;status:string};
 type Collection={id:string;title:string;slug:string;description:string;product_ids:string[];status:'draft'|'published'|'archived'};
 type InventoryMovement={id:string;quantity_change:number;previous_quantity:number;new_quantity:number;reason:string;note:string|null;created_at:string};
 type ProductVariant={id:string;sku:string;option_values:Record<string,string>;price_override:number|null;inventory:number;status:'draft'|'published'|'archived'};
-const empty:ProductData={title:'',slug:'',sku:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
+const empty:ProductData={title:'',slug:'',sku:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null,image_paths:[]};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
 const makeSellerSku=(title:string,options:Record<string,string>={})=>{const stem=[title,...Object.values(options)].filter(Boolean).join('-').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,42)||'ITEM';const suffix=typeof crypto!=='undefined'&&'randomUUID'in crypto?crypto.randomUUID().replace(/-/g,'').slice(0,6).toUpperCase():Math.random().toString(36).slice(2,8).toUpperCase();return (stem+'-'+suffix).slice(0,64);};
 
@@ -91,7 +91,7 @@ export function SellerCatalogueManager(){
   catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
  }
  function choose(product:ProductRow){
-  setSelected(product.id);setForm({...product.draft_data,sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
+  setSelected(product.id);setForm({...product.draft_data,image_paths:Array.isArray(product.draft_data.image_paths)?product.draft_data.image_paths:[],sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
  }
  function newProduct(){setSelected(null);setForm(empty);setError('');setNotice('Create a new product draft.');}
  async function save(event:FormEvent){
@@ -104,13 +104,44 @@ export function SellerCatalogueManager(){
   if(!['PKR','USD'].includes(form.currency)||!['digital','physical'].includes(form.product_type)){setError('Choose a supported product currency and type.');return;}
   setBusy(true);setError('');setNotice('');
   try{
-   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,sku,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory)}});
+   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,sku,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory),image_paths:form.image_paths}});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Product draft was not saved.');
    setNotice('Product draft saved. The live product stays unchanged until a manager or owner publishes it.');
    const savedId=data?.product_id;if(savedId)setSelected(savedId);
    await load();
   }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
+ }
+ async function uploadProductImages(fileList:FileList|null){
+  if(!supabase||!store||!selectedProduct||busy||!canEdit)return;
+  const files=Array.from(fileList||[]);
+  if(!files.length)return;
+  const existing=form.image_paths||[];
+  if(existing.length+files.length>8){setError('A product can have up to 8 images. Remove an image before adding more.');return;}
+  const allowed=new Map([['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']]);
+  if(files.some(file=>!allowed.has(file.type)||file.size===0||file.size>2*1024*1024)){setError('Use JPG, PNG or WebP images up to 2 MB each.');return;}
+  setBusy(true);setError('');setNotice('');
+  const uploaded:string[]=[];
+  try{
+   for(const file of files){
+    const extension=allowed.get(file.type)!;
+    const path=store.id+'/products/'+selectedProduct.id+'/'+crypto.randomUUID()+'.'+extension;
+    const {error:uploadError}=await supabase.storage.from('seller-store-assets').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+    if(uploadError)throw uploadError;
+    uploaded.push(path);
+   }
+   setForm(current=>({...current,image_paths:[...(current.image_paths||[]),...uploaded]}));
+   setNotice('Images uploaded to this store product. Save the product draft to keep the gallery changes; the public gallery changes only after a manager or owner publishes.');
+  }catch{
+   if(uploaded.length)setForm(current=>({...current,image_paths:[...(current.image_paths||[]),...uploaded]}));
+   setError('Some images could not be uploaded. Any successful uploads are kept in the draft gallery; save the draft before retrying.');
+  }finally{setBusy(false);}
+ }
+ function moveProductImage(index:number,direction:-1|1){
+  setForm(current=>{const paths=[...(current.image_paths||[])];const next=index+direction;if(next<0||next>=paths.length)return current;[paths[index],paths[next]]=[paths[next],paths[index]];return {...current,image_paths:paths};});
+ }
+ function removeProductImage(index:number){
+  setForm(current=>({...current,image_paths:(current.image_paths||[]).filter((_,i)=>i!==index)}));
  }
  async function publish(product:ProductRow){
   if(!supabase||!store||busy||!canPublish)return;
@@ -182,6 +213,25 @@ export function SellerCatalogueManager(){
      <label>Product URL<input required minLength={3} maxLength={80} value={form.slug} onChange={e=>setForm(current=>({...current,slug:slugify(e.target.value)}))}/></label>
      <label>Product SKU<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><input required maxLength={64} value={form.sku} onChange={e=>setForm(current=>({...current,sku:e.target.value.toUpperCase()}))} placeholder="MEZ-PRODUCT-001"/><button type="button" className="small-button" onClick={()=>setForm(current=>({...current,sku:makeSellerSku(current.title)}))}>Generate SKU</button></div><small>Unique store SKU. You can edit it manually; changing it does not alter existing order records.</small></label>
      <label>Description<textarea rows={5} maxLength={5000} value={form.description} onChange={e=>setForm(current=>({...current,description:e.target.value}))}/></label>
+     <section style={{border:'1px solid rgba(75,16,36,.15)',borderRadius:12,padding:12,display:'grid',gap:10}}>
+      <div><h3 style={{margin:'0 0 4px'}}>Product image gallery</h3><small>Up to 8 JPG, PNG or WebP images · 2 MB max each. Create and save the product draft first, then upload its photos.</small></div>
+      {!selectedProduct?<p role="status">Save this product draft to enable secure store-scoped image uploads.</p>:<>
+       <label>Upload product images<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy||!canEdit||(form.image_paths||[]).length>=8} onChange={event=>{void uploadProductImages(event.currentTarget.files);event.currentTarget.value='';}}/></label>
+       {(form.image_paths||[]).length>0?<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:9}}>
+        {(form.image_paths||[]).map((path,index)=>{const prefix=store.id+'/products/'+selectedProduct.id+'/';const valid=path.startsWith(prefix)&&/^[0-9a-f-]{36}\\.(jpg|png|webp)$/.test(path.slice(prefix.length));const url=valid?supabase?.storage.from('seller-store-assets').getPublicUrl(path).data.publicUrl||'':'';return <figure key={path} style={{margin:0,border:'1px solid rgba(75,16,36,.14)',borderRadius:10,padding:7}}>
+         {url?<img src={url} alt={'Product image '+(index+1)} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{width:'100%',height:112,objectFit:'cover',borderRadius:7}}/>:<div role="img" aria-label="Invalid product image path" style={{height:112,display:'grid',placeItems:'center'}}>Image unavailable</div>}
+         <figcaption style={{fontSize:11,marginTop:6}}>Image {index+1}{index===0?' · Cover':''}</figcaption>
+         <div style={{display:'flex',gap:4,flexWrap:'wrap',marginTop:5}}>
+          <button type="button" className="small-button" disabled={busy||index===0} onClick={()=>moveProductImage(index,-1)} aria-label={'Move image '+(index+1)+' earlier'}>←</button>
+          <button type="button" className="small-button" disabled={busy||index===(form.image_paths||[]).length-1} onClick={()=>moveProductImage(index,1)} aria-label={'Move image '+(index+1)+' later'}>→</button>
+          <button type="button" className="small-button" disabled={busy} onClick={()=>removeProductImage(index)} aria-label={'Remove image '+(index+1)+' from draft'}>Remove</button>
+         </div>
+        </figure>;})}
+       </div>:<p>No product images added yet.</p>}
+       <small>Removing an image removes it from this draft only. Existing published snapshots keep their image files so a live storefront never loses photos unexpectedly.</small>
+       <button type="button" className="small-button" disabled={busy||!canEdit} onClick={()=>void save(new Event('submit') as unknown as FormEvent)}>Save gallery changes with product draft</button>
+      </>}
+     </section>
      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
       <label>Price<input required type="number" min="0.01" max="999999999.99" step="0.01" value={form.price} onChange={e=>setForm(current=>({...current,price:e.target.value}))}/></label>
       <label>Currency<select value={form.currency} onChange={e=>setForm(current=>({...current,currency:e.target.value as 'PKR'|'USD'}))}><option value="PKR">PKR</option><option value="USD">USD</option></select></label>
