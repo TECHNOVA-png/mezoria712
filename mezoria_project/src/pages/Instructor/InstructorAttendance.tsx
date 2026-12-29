@@ -25,14 +25,14 @@ export function InstructorAttendance(){
   if(!supabase||!user)return;
   setBusy(true);setError('');
   const {data:links,error:linkError}=await supabase.from('course_instructors').select('course_id').eq('instructor_user_id',user.id).eq('status','active');
-  if(linkError){setError(linkError.message);setBusy(false);return;}
+  if(linkError){setError('Assigned courses could not be loaded. Please refresh and try again.');setBusy(false);return;}
   const ids=[...new Set((links||[]).map(row=>row.course_id as string))];
   if(!ids.length){setCourses([]);setSessions([]);setLearners([]);setMarks({});setCourseId('');setSessionId('');setBusy(false);return;}
   const [courseResult,sessionResult]=await Promise.all([
    supabase.from('courses').select('id,title').in('id',ids).order('title'),
    supabase.from('course_class_sessions').select('id,course_id,title,starts_at,status').in('course_id',ids).order('starts_at',{ascending:false}).limit(500)
   ]);
-  if(courseResult.error||sessionResult.error){setError(courseResult.error?.message||sessionResult.error?.message||'Could not load assigned classes.');setBusy(false);return;}
+  if(courseResult.error||sessionResult.error){setError('Assigned classes could not be loaded. Please refresh and try again.');setBusy(false);return;}
   const nextCourses=(courseResult.data||[]) as Course[];
   const nextSessions=(sessionResult.data||[]) as Session[];
   setCourses(nextCourses);setSessions(nextSessions);
@@ -50,7 +50,7 @@ export function InstructorAttendance(){
    if(!session){setLearners([]);setMarks({});return;}
    const {data:enrolments,error:enrolError}=await supabase.from('enrollments').select('user_id').eq('course_id',session.course_id).eq('status','active').limit(2000);
    if(!active)return;
-   if(enrolError){setError(enrolError.message);return;}
+   if(enrolError){setError('The class enrolment list could not be loaded. Please refresh and try again.');return;}
    const ids=[...new Set((enrolments||[]).map(row=>row.user_id as string))];
    if(!ids.length){setLearners([]);setMarks({});return;}
    const [profileResult,attendanceResult]=await Promise.all([
@@ -58,7 +58,7 @@ export function InstructorAttendance(){
     supabase.from('course_class_attendance').select('user_id,status,note').eq('session_id',sessionId)
    ]);
    if(!active)return;
-   if(profileResult.error||attendanceResult.error){setError(profileResult.error?.message||attendanceResult.error?.message||'Could not load class roster.');return;}
+   if(profileResult.error||attendanceResult.error){setError('The class roster could not be loaded. Please refresh and try again.');return;}
    setLearners((profileResult.data||[]).map(row=>({id:row.id,full_name:row.full_name})) as Learner[]);
    setMarks(Object.fromEntries(((attendanceResult.data||[]) as Mark[]).map(row=>[row.user_id,row])));
   }
@@ -70,7 +70,7 @@ export function InstructorAttendance(){
   setSaving(userId);setMessage('');setError('');
   const {error:saveError}=await supabase.from('course_class_attendance').upsert({session_id:sessionId,user_id:userId,status,updated_at:new Date().toISOString()},{onConflict:'session_id,user_id'});
   setSaving('');
-  if(saveError){setError(saveError.message);return;}
+  if(saveError){setError('Attendance could not be saved. Please try again.');return;}
   setMarks(old=>({...old,[userId]:{user_id:userId,status,note:old[userId]?.note||null}}));
   setMessage('Attendance saved.');
  }
