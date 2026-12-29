@@ -371,11 +371,25 @@ function Admin(){
  if(!ready)return <section className="content-section">Checking admin access…</section>;
  if(!ok)return <section className="content-section"><Notice>{error||'Access denied. Admin role required.'}</Notice></section>;
  const nav=[['overview','Dashboard'],['activity','Activity log'],['users','Users'],['sellers','Seller stores'],['products','Products'],['academy','Academy'],['services','Services'],['orders','Orders & payments'],['affiliates','Affiliate'],['content','Blog'],['settings','Website content settings'],['inbox','Enquiries'],['support','Support tickets'],['support-sla','Support SLA report'],['refunds','Refund requests'],['refund-reconciliation','Refund reconciliation'],['disputes','Dispute cases'],['talent','Talent applications'],['memberships','Memberships'],['inventory','Inventory'],['reports','Revenue reports'],['privacy','Privacy requests'],['cod','COD reconciliation'],['payment-audit','Payment audit'],['theme-marketplace','Theme review']];
+ const navGroups:[string,string[]][]=[
+  ['Workspace',['overview','activity','users']],
+  ['Store & sales',['sellers','products','orders','inventory','reports','cod','payment-audit']],
+  ['Academy & services',['academy','services','memberships']],
+  ['Growth & creators',['affiliates','content','talent','theme-marketplace']],
+  ['Support & compliance',['inbox','support','support-sla','refunds','refund-reconciliation','disputes','privacy','settings']]
+ ];
  return <main className="admin-dashboard-layout admin-shell" style={{display:'grid',gridTemplateColumns:'minmax(190px,235px) minmax(0,1fr)',gap:18,alignItems:'start',padding:'20px 0'}}>
-  <aside className="admin-sidebar" style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,minHeight:'78vh',display:'flex',flexDirection:'column',gap:8}}>
-   <div style={{padding:'12px 10px 24px',borderBottom:'1px solid #68404b',marginBottom:8}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
-   {nav.map(([id,label],i)=><Link key={id} to={id==='privacy'?'/admin/privacy-requests':id==='academy'?'/admin/academy/catalog':id==='sellers'?'/admin/sellers/management':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','◷','♙','▣','▤','▤','✧','▤','♧','▧','⚙','✉','♙','◷','↩','▤','♢','♧','▣','▤','▤','▤','▤','▤','♢','⚙'][i]}</span>{label}</Link>)}
-      <div style={{marginTop:'auto',padding:14,border:'1px solid #68404b',borderRadius:16}}><strong>MÉZORIA AI Studio</strong><p style={{fontSize:12,opacity:.75}}>Learn. Create. Earn.</p><Link to="/admin/overview" style={{color:'#F5EBDD'}}>View analytics →</Link></div>
+  <aside className="admin-sidebar" style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,maxHeight:'calc(100vh - 36px)',overflowY:'auto',display:'flex',flexDirection:'column',gap:8}}>
+   <div style={{padding:'12px 10px 20px',borderBottom:'1px solid #68404b',marginBottom:4}}><div style={{fontFamily:'Georgia,serif',fontSize:34}}>M</div><strong style={{letterSpacing:3}}>MÉZORIA</strong><small style={{display:'block',opacity:.65,marginTop:8}}>ADMIN CONTROL ROOM</small></div>
+   <nav aria-label="Admin pages" style={{display:'grid',gap:7}}>
+    {navGroups.map(([group,ids])=><details key={group} open={ids.includes(activeTab)} style={{borderBottom:'1px solid #68404b',paddingBottom:7}}>
+      <summary style={{cursor:'pointer',padding:'9px 8px',fontSize:11,fontWeight:800,letterSpacing:1.2,textTransform:'uppercase',color:'#C5A477'}}>{group}</summary>
+      <div style={{display:'grid',gap:3,paddingLeft:5}}>
+       {ids.map(id=>{const index=nav.findIndex(([key])=>key===id);const item=nav[index];return <Link key={id} to={id==='privacy'?'/admin/privacy-requests':id==='academy'?'/admin/academy/catalog':id==='sellers'?'/admin/sellers/management':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','◷','♙','▣','▤','▤','✧','▤','♧','▧','⚙','✉','♙','◷','↩','▤','♢','♧','▣','▤','▤','▤','▤','▤','♢','⚙'][index]}</span>{item[1]}</Link>})}
+      </div>
+    </details>)}
+   </nav>
+   <div style={{marginTop:10,padding:14,border:'1px solid #68404b',borderRadius:16}}><strong>MÉZORIA AI Studio</strong><p style={{fontSize:12,opacity:.75}}>Learn. Create. Earn.</p><Link to="/admin/overview" style={{color:'#F5EBDD'}}>View analytics →</Link></div>
   </aside>
   <div className="admin-main-panel" style={{minWidth:0,background:'#F5EBDD',borderRadius:22,padding:'clamp(14px,2vw,28px)',color:'#210910'}}>
    <header className="admin-main-header" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:24}}><div><span className="eyebrow">MÉZORIA / ADMINISTRATION</span><h1 style={{margin:'8px 0 4px'}}>{nav.find(([id])=>id===activeTab)?.[1]||'Admin workspace'}</h1><p style={{margin:0,opacity:.7}}>Focused workspace · Manage this section independently.</p></div><div className="admin-header-actions"><Link className="small-button" to="/">View website ↗</Link><Link className="small-button" to="/shop">Open shop ↗</Link><span>LIVE WORKSPACE · ADMIN ACCESS</span></div></header>
