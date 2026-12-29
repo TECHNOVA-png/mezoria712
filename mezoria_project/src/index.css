@@ -2113,3 +2113,9 @@ img,video,canvas,svg{max-width:100%}
   .customer-quick-actions { grid-template-columns: 1fr; }
   .admin-header-actions > span { width: 100%; }
 }
+
+@media (max-width: 720px) {
+  .admin-sidebar > div:last-child,
+  .customer-dashboard-sidebar > div:last-child,
+  .customer-dashboard-sidebar > button { display: none !important; }
+}
