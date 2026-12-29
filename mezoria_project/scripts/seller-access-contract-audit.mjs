@@ -11,13 +11,14 @@ const crm = readFileSync(new URL('../src/pages/Studio/SellerCustomerCRM.tsx', im
 const business = readFileSync(new URL('../src/pages/Studio/SellerBusinessManager.tsx', import.meta.url), 'utf8');
 const coupons = readFileSync(new URL('../src/pages/Studio/SellerCouponsManager.tsx', import.meta.url), 'utf8');
 const storefront = readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx', import.meta.url), 'utf8');
+const sellerPiiBoundary = readFileSync(new URL('../../supabase/migrations/20261229190000_seller_analyst_pii_boundaries.sql', import.meta.url), 'utf8');
 
 const checks = [
   ['owner role exists', /owner: \[/.test(source)],
   ['manager role exists', /manager: \[/.test(source)],
   ['catalog editor is scoped', /catalog_editor: \['store\.read', 'catalog\.read', 'catalog\.write', 'theme\.read'\]/.test(source)],
   ['designer cannot manage orders or billing', /designer: \['store\.read', 'theme\.read', 'theme\.apply'\]/.test(source)],
-  ['analyst has read-only reporting access', /analyst: \['store\.read', 'catalog\.read', 'orders\.read', 'analytics\.read'\]/.test(source)],
+  ['analyst has aggregate-only reporting access', /analyst: \['store\.read', 'catalog\.read', 'analytics\.read'\]/.test(source)],
   ['support role is read-only', /support_readonly: \['store\.read', 'orders\.read'\]/.test(source)],
   ['inactive membership fails closed', /!membershipActive/.test(source)],
   ['suspended and archived stores fail closed', /ACTIVE_STORE_STATUSES/.test(source)],
@@ -29,13 +30,15 @@ const checks = [
   ['seller gate fails closed immediately before rechecking auth or route changes', /async function verify\(\) \{\s*if \(active\) \{ setChecking\(true\); setAllowed\(false\); setMessage\(''\); \}\s*if \(loading\) return;/.test(gate)],
   ['seller gate fetches the active membership role and denies unauthorized route roles', gate.includes("select('store_id, is_active, role')") && gate.includes('requiredRoles.includes(selectedMembership?.role ||') && gate.includes('Your seller role does not include permission to open this workspace.')],
   ['seller routes enforce owner-only billing and shipping permissions', app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerPaymentSettings/>") && app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerShippingSettings/>")],
-  ['seller routes restrict products, orders, customers, analytics and storefront editor by role', app.includes("<SellerAccessGate allowedRoles={['owner','manager','catalog_editor']}><SellerCatalogueManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','support_readonly','analyst']}><SellerOrdersManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','support_readonly','analyst']}><SellerCustomerCRM/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','analyst']}><SellerAnalytics/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','designer']}><SellerStorefrontEditor/>")],
+  ['seller routes restrict products, orders, customers, analytics and storefront editor by role', app.includes("<SellerAccessGate allowedRoles={['owner','manager','catalog_editor']}><SellerCatalogueManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','support_readonly']}><SellerOrdersManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager']}><SellerCustomerCRM/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','analyst']}><SellerAnalytics/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','designer']}><SellerStorefrontEditor/>")],
   ['catalogue editor can save but only owner and manager can publish', catalogue.includes("const canEdit=['owner','manager','catalog_editor'].includes(role)") && catalogue.includes("const canPublish=['owner','manager'].includes(role)")],
-  ['support and analyst order access is read-only while owner and manager retain order actions', app.includes("allowedRoles={['owner','manager','support_readonly','analyst']}") && orders.includes("['owner','manager'].includes(role)")],
+  ['support-only order access is read-only while owner and manager retain order actions', app.includes("allowedRoles={['owner','manager','support_readonly']}") && orders.includes("['owner','manager'].includes(role)")],
   ['customer CRM profile editing is limited to owner and manager', crm.includes("setCanManage(['owner','manager'].includes(membership.role))")],
-  ['analyst business workspace hides POS, inventory, purchases and expenses actions', business.includes("role==='analyst'?[]") && business.includes("section==='inventory'&&role!=='analyst'") && business.includes("section==='expenses'&&role!=='analyst'")],
-  ['coupon management is owner and manager only, with analyst read-only access', coupons.includes("const canManage=['owner','manager'].includes(role)") && coupons.includes('Analyst access is read-only.')],
+  ['business manager is restricted to owner and manager roles', business.includes("!['owner','manager'].includes(m.role)")],
+  ['coupon management is owner and manager only', coupons.includes("const canManage=['owner','manager'].includes(role)") && !coupons.includes('Analyst access is read-only.')],
   ['storefront publishing is restricted to the owner', storefront.includes("const canPublish=role==='owner'")],
+  ['analyst and support roles are excluded from customer profiles and payment proofs', sellerPiiBoundary.includes("m.role in ('owner','manager','support_readonly')") && sellerPiiBoundary.includes("m.role in ('owner','manager')") && !sellerPiiBoundary.includes("'analyst'")],
+  ['seller purchasing and domains are limited to the owner/manager boundary', app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerDomainSettings/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager']}><SellerPurchasingManager/>")],
   ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Seller access contract audit failed: ' + name);
