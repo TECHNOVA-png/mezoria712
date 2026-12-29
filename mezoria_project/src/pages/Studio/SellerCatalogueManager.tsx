@@ -94,8 +94,8 @@ export function SellerCatalogueManager(){
   setSelected(product.id);setForm({...product.draft_data,image_paths:Array.isArray(product.draft_data.image_paths)?product.draft_data.image_paths:[],sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
  }
  function newProduct(){setSelected(null);setForm(empty);setError('');setNotice('Create a new product draft.');}
- async function save(event:FormEvent){
-  event.preventDefault();if(!supabase||!store||busy||!canEdit)return;
+ async function save(event?:FormEvent){
+  event?.preventDefault();if(!supabase||!store||busy||!canEdit)return;
   const title=form.title.trim(),slug=slugify(form.slug||form.title);
   const price=Number(form.price),sku=form.sku.trim().toUpperCase();
   if(title.length<2||!slug||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||!/^[A-Z0-9][A-Z0-9._-]{1,63}$/.test(sku)||!Number.isFinite(price)||price<=0){setError('Add a valid title, URL slug and positive finite price.');return;}
@@ -229,7 +229,7 @@ export function SellerCatalogueManager(){
         </figure>;})}
        </div>:<p>No product images added yet.</p>}
        <small>Removing an image removes it from this draft only. Existing published snapshots keep their image files so a live storefront never loses photos unexpectedly.</small>
-       <button type="button" className="small-button" disabled={busy||!canEdit} onClick={()=>void save(new Event('submit') as unknown as FormEvent)}>Save gallery changes with product draft</button>
+       <button type="button" className="small-button" disabled={busy||!canEdit} onClick={()=>void save()}>Save gallery changes with product draft</button>
       </>}
      </section>
      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
