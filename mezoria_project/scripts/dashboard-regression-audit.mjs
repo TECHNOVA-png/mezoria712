@@ -56,10 +56,10 @@ const checks = [
   ['My Learning catches dashboard load failures and always clears loading state', myLearning.includes('Could not load your learning dashboard.') && /finally\{setLoading\(false\);\}/.test(myLearning)],
   ['Lesson progress save catches rejected RPC calls', myLearning.includes('Could not save lesson progress.')],
   ['Lesson completion controls always clear their saving state', /async function toggle\([\s\S]*?finally\{setSaving\(null\);\}/.test(myLearning)],
-  ['Admin enrolment monitor catches rejected queries and always clears loading state', adminEnrollments.includes('Could not load course enrolments.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminEnrollments)],
+  ['Admin enrolment monitor catches rejected queries and always clears loading state', adminEnrollments.includes('Course enrolments could not be loaded. Please refresh and try again.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminEnrollments)],
   ['Admin payment audit loading catches thrown requests and clears busy state', paymentAudit.includes('Could not load financial records.') && /finally\{setBusy\(false\);\}/.test(paymentAudit)],
   ['Private payment proof preview always clears its busy state', paymentAudit.includes('Could not open the private payment proof.') && /async function openProof[\s\S]*?finally\{setProofBusy\(''\);\}/.test(paymentAudit)],
-  ['Admin certificate records load safely and always clear loading state', adminCertificates.includes('Could not load certificate records.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminCertificates)],
+  ['Admin certificate records load safely and always clear loading state', adminCertificates.includes('Certificate records could not be loaded. Please refresh and try again.') && /finally\s*\{\s*setLoading\(false\);\s*\}/s.test(adminCertificates)],
   ['Certificate approval and revocation always release the shared busy lock', /async function review\([\s\S]*?finally\s*\{\s*setBusy\(null\);\s*\}/.test(adminCertificates) && /async function revoke\([\s\S]*?finally\s*\{\s*setBusy\(null\);\s*\}/.test(adminCertificates)],
   ['Quiz submission validates the server result and always releases the busy state', courseQuizPlayer.includes('The quiz service returned an invalid result.') && /async function submit\([\s\S]*?finally\{setBusy\(false\);\}/.test(courseQuizPlayer)],
 
