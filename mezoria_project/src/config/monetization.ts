@@ -79,6 +79,34 @@ export const MEZORIA_PLANS: Record<MezoriaPlanId, PlanEntitlements> = {
   },
 };
 
+
+export type SellerSubscriptionOffer = {
+  trialDays: number;
+  introductoryDurationMonths: number;
+  introductoryTotalMinorUnits: number;
+  standardMonthlyMinorUnits: number;
+  currency: 'USD';
+  activationEvent: 'first_store_approval';
+};
+
+export const SELLER_SUBSCRIPTION_OFFER: SellerSubscriptionOffer = {
+  trialDays: 4,
+  introductoryDurationMonths: 2,
+  introductoryTotalMinorUnits: 300,
+  standardMonthlyMinorUnits: 2800,
+  currency: 'USD',
+  activationEvent: 'first_store_approval',
+};
+
+/** Display-only schedule. It does not start a trial, create an invoice or charge a seller. */
+export function formatSellerSubscriptionOffer(): string[] {
+  return [
+    `${SELLER_SUBSCRIPTION_OFFER.trialDays} days free`,
+    `$ ${(SELLER_SUBSCRIPTION_OFFER.introductoryTotalMinorUnits / 100).toFixed(2)} total for the next ${SELLER_SUBSCRIPTION_OFFER.introductoryDurationMonths} months`,
+    `$ ${(SELLER_SUBSCRIPTION_OFFER.standardMonthlyMinorUnits / 100).toFixed(2)} per month after that`,
+  ];
+}
+
 export type AdPlacement = 'editorial-inline' | 'public-marketplace-sponsored';
 
 const AD_ALLOWED_PREFIXES = ['/blog', '/academy', '/themes', '/marketplace', '/resources'];
