@@ -245,38 +245,54 @@ function AuthPage({mode}:{mode:'login'|'register'|'forgot'}) {
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const nav=useNavigate();
-
+  async function signInWithGoogle() {
+    if(!supabase){setMessage('Supabase is not configured.');return;}
+    setBusy(true);setMessage('');
+    try {
+      const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/dashboard'}});
+      if(error)throw error;
+    } catch(error) {
+      setMessage(error instanceof Error?error.message:'Google sign-in is currently unavailable. Please use email and password.');
+    } finally { setBusy(false); }
+  }
   async function submit(e:FormEvent) {
     e.preventDefault();
     if(!supabase){setMessage('Supabase is not configured.');return;}
-    setBusy(true);
-    setMessage('');
+    setBusy(true);setMessage('');
     try {
       let result;
-      if(mode==='login') {
-        result=await supabase.auth.signInWithPassword({email:email.trim(),password});
-      } else if(mode==='register') {
-        result=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:window.location.origin+'/dashboard'}});
-      } else {
-        result=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+'/login'});
-      }
-      if(result.error) {
-        setMessage(result.error.message);
-      } else if(mode==='register') {
-        setMessage('Account created. Check your email to confirm your account, then sign in.');
-      } else if(mode==='forgot') {
-        setMessage('If this email is registered, a password reset link has been sent.');
-      } else {
-        nav('/dashboard');
-      }
+      if(mode==='login') result=await supabase.auth.signInWithPassword({email:email.trim(),password});
+      else if(mode==='register') result=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:window.location.origin+'/dashboard'}});
+      else result=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+'/login'});
+      if(result.error) setMessage(result.error.message);
+      else if(mode==='register') setMessage('Account created. Check your email to confirm your account, then sign in.');
+      else if(mode==='forgot') setMessage('If this email is registered, a password reset link has been sent.');
+      else nav('/dashboard');
     } catch(error) {
-      setMessage(error instanceof Error ? error.message : 'Authentication is temporarily unavailable. Please try again.');
-    } finally {
-      setBusy(false);
-    }
+      setMessage(error instanceof Error?error.message:'Authentication is temporarily unavailable. Please try again.');
+    } finally { setBusy(false); }
   }
-
-  return <><Intro eyebrow="MÉZORIA ACCOUNT" title={mode==='login'?'Welcome back.':mode==='register'?'Create your account.':'Reset your password.'} description="Secure account access for your MÉZORIA experience."/><section className="content-section"><form className="glass-panel form-panel" onSubmit={submit}>{mode==='register'&&<label>Full name<input required autoComplete="name" maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>}<label>Email<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>{mode!=='forgot'&&<label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label>}<button disabled={busy} className="pill-button">{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':'Send reset link'}</button>{message&&<Notice>{message}</Notice>}{mode==='login'?<p><Link to="/forgot-password">Forgot password?</Link> · <Link to="/register">Create account</Link></p>:mode==='register'?<p>Already have an account? <Link to="/login">Sign in</Link></p>:<Link to="/login">Back to sign in</Link>}</form></section></>;
+  const title=mode==='login'?'Welcome back':mode==='register'?'Create account':'Reset password';
+  return <main className="auth-screen">
+    <div className="auth-backdrop-mark" aria-hidden="true">M.</div>
+    <Link to="/" className="auth-brand"><strong>MÉZORIA</strong><span>LEARN · CREATE · GROW</span></Link>
+    <section className="auth-card">
+      <span className="blog-kicker">YOUR MÉZORIA ACCOUNT</span>
+      <h1>{title}<em>.</em></h1>
+      <p className="auth-subtitle">{mode==='login'?'Sign in to continue your learning and creative journey.':mode==='register'?'Create one account for your courses, orders and opportunities.':'We will send a secure password reset link if the email is registered.'}</p>
+      {mode!=='forgot'&&<><button className="auth-google" type="button" disabled={busy} onClick={()=>void signInWithGoogle()}><span aria-hidden="true">G</span>{mode==='login'?'Continue with Google':'Sign up with Google'}</button><div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div></>}
+      <form className="auth-form" onSubmit={submit}>
+        {mode==='register'&&<label>Full name<input required autoComplete="name" maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></label>}
+        <label>Email address<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+        {mode!=='forgot'&&<label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>}
+        <button disabled={busy} className="auth-submit">{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':'Send reset link'} <ArrowUpRight size={15}/></button>
+        {message&&<Notice>{message}</Notice>}
+      </form>
+      <div className="auth-foot-links">{mode==='login'?<><Link to="/forgot-password">Forgot password?</Link><span>New here? <Link to="/register">Create account</Link></span></>:mode==='register'?<span>Already have an account? <Link to="/login">Sign in</Link></span>:<Link to="/login">Back to sign in</Link>}</div>
+      <small className="auth-privacy-note">Your account details are protected. Never share your password or verification codes.</small>
+    </section>
+    <p className="auth-bottom-note">A GLOBAL SPACE FOR LEARNING, CREATING & GROWING.</p>
+  </main>;
 }
 function Cart({items,remove,add,syncNotice}:{items:Product[];remove:(id:string)=>void;add:(p:Product,quantity?:number)=>number;syncNotice?:string}){const unique=Array.from(new Map(items.map(p=>[cartLineKey(p),p])).values());const totals=Array.from(items.reduce((map,p)=>{const currency=String(p.currency||'USD').toUpperCase();map.set(currency,(map.get(currency)||0)+Number(p.selected_variant_price??p.sale_price??p.price??0));return map;},new Map<string,number>()).entries());return <><Intro eyebrow="YOUR SELECTION" title="Your cart." description="Review your selected MÉZORIA products before checkout."/><section className="content-section cart-page-section"><div className="glass-panel info-panel cart-page-panel">{syncNotice&&<Notice>{syncNotice}</Notice>}{unique.length?unique.map(p=>{const key=cartLineKey(p);const qty=items.filter(x=>cartLineKey(x)===key).length;return <div className="cart-row" key={key}><div><strong>{p.title}</strong><p>{p.selected_variant_label||'Standard item'} · {money(p.selected_variant_price??p.sale_price??p.price,p.currency)} · Qty {qty}</p></div><div className="cart-quantity"><button className="small-button" aria-label={`Remove one ${p.title}`} onClick={()=>remove(key)}>−</button><strong>{qty}</strong><button className="small-button" aria-label={`Add one ${p.title}`} disabled={qty>=20||items.length>=100} onClick={()=>add(p,1)}>+</button></div></div>}):<Notice>Your cart is empty. Explore the store to add products.</Notice>}<div className="cart-total"><strong>Estimated total by currency</strong><div>{totals.map(([currency,total])=><strong key={currency}>{money(total,currency)}</strong>)}</div></div><p className="cart-currency-note">Your final checkout total is converted and validated for your delivery country.</p>{items.length>0&&<Link className="pill-button" to="/checkout">Continue to checkout ↗</Link>}</div></section></>}
 const COUNTRY_CODES='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
