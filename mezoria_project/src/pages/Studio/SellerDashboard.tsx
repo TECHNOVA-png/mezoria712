@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
+import { SELLER_SUBSCRIPTION_OFFER } from '../../config/monetization';
 import { SellerPayoutRequest } from './SellerPayoutRequest';
 
 type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived';
@@ -145,6 +146,24 @@ export function SellerDashboard() {
       <article style={{padding:'13px 15px',borderRadius:13,background:'#f7edf0',border:'1px solid #ead2d9'}}><span style={{fontSize:11,fontWeight:800,color:'#8b425b'}}>STEP 01</span><strong style={{display:'block',marginTop:5,color:'#4B1024'}}>Create your store</strong><small>Choose a name and a clean store URL.</small></article>
       <article style={{padding:'13px 15px',borderRadius:13,background:'#fff5e6',border:'1px solid #ecd9b8'}}><span style={{fontSize:11,fontWeight:800,color:'#8a5b20'}}>STEP 02</span><strong style={{display:'block',marginTop:5,color:'#704819'}}>Set up your shop</strong><small>Add products, design and delivery details.</small></article>
       <article style={{padding:'13px 15px',borderRadius:13,background:'#eaf3ff',border:'1px solid #cbdcf1'}}><span style={{fontSize:11,fontWeight:800,color:'#315f91'}}>STEP 03</span><strong style={{display:'block',marginTop:5,color:'#244A7B'}}>Send for review</strong><small>Submit your draft before customers can see it.</small></article>
+    </section>
+    <section aria-label="Seller subscription pricing" style={{display:'grid',gridTemplateColumns:'minmax(0,1.4fr) minmax(220px,.8fr)',gap:14,alignItems:'stretch',padding:18,marginBottom:20,border:'1px solid rgba(75,16,36,.16)',borderRadius:18,background:'#fffaf4'}}>
+      <div>
+        <span className="eyebrow">SIMPLE SELLER PRICING</span>
+        <h2 style={{margin:'7px 0 10px',color:'#4B1024'}}>Start free. Grow at your pace.</h2>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+          <strong style={{fontSize:22,color:'#4B1024'}}>{SELLER_SUBSCRIPTION_OFFER.trialDays} days free</strong>
+          <span aria-hidden="true">→</span>
+          <strong style={{fontSize:22,color:'#4B1024'}}>$3 total / 2 months</strong>
+          <span aria-hidden="true">→</span>
+          <strong style={{fontSize:22,color:'#4B1024'}}>$28 / month</strong>
+        </div>
+        <p style={{margin:'9px 0 0',fontSize:13,color:'#786970',lineHeight:1.6}}>The 4-day trial is planned to begin when your first store is approved and activated. The $3 is one total introductory charge covering the following two months; the standard rate after that is $28 per month.</p>
+      </div>
+      <aside style={{borderRadius:13,padding:14,background:'#f4e9e5',alignSelf:'stretch'}}>
+        <strong style={{color:'#4B1024'}}>Billing preview only</strong>
+        <p style={{fontSize:12,lineHeight:1.6,color:'#66565c',margin:'6px 0 0'}}>Subscription checkout and automatic charges are not enabled yet. No payment is collected from this screen. The final terms will be shown before activation.</p>
+      </aside>
     </section>
     <div className="seller-overview-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:12,marginBottom:18}}>
       <article className="admin-stat-card seller-kpi seller-kpi--burgundy" style={{background:'#4B1024',color:'#F5EBDD',border:'1px solid #4B1024'}}><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
