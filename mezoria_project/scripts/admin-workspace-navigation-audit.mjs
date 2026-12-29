@@ -35,6 +35,7 @@ const privacyChecks = [
   ['Admin workspace does not render raw backend errors', !admin.includes('setError(error.message)') && !admin.includes('cause instanceof Error?cause.message')],
   ['Admin payment audit log does not retain raw transaction references', admin.includes('transaction_reference_verified:decision===\'approve\'') && !admin.includes('transaction_reference:decision===\'approve\'?transaction_reference:null')],
   ['Admin order details do not expose raw customer account identifiers', admin.includes("o.user_id?'Registered account':'Guest / legacy'") && !admin.includes("o.user_id||'Guest / legacy'")],
+  ['Admin fulfilment network failures are caught and shown as safe messages', admin.includes("catch{setError('Fulfilment update failed. Please refresh and try again.')")],
 ];
 for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
 console.log('Admin workspace navigation and privacy audit passed (' + (pages.length * 3 + 7 + privacyChecks.length) + ' assertions).');
