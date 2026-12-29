@@ -108,6 +108,9 @@ jobs:
       - name: Admin overview finance and usability audit
         working-directory: mezoria_project
         run: npm run audit:admin-finance-risk
+      - name: Admin grouped workspace navigation audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-workspaces
       - name: Checkout-to-delivery contract audit
         working-directory: mezoria_project
         run: npm run audit:checkout-to-delivery
