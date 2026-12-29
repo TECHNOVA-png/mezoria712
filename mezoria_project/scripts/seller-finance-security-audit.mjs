@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const finance=readFileSync(new URL('../supabase/migrations/20261225160000_seller_earnings_and_payout_workflows.sql',import.meta.url),'utf8');
-const financeBoundary=readFileSync(new URL('../supabase/migrations/20261229200000_restrict_analyst_financial_balances.sql',import.meta.url),'utf8');
-const refund=readFileSync(new URL('../supabase/migrations/20261225250000_seller_order_refund_ledger.sql',import.meta.url),'utf8');
-const refundFix=readFileSync(new URL('../supabase/migrations/20261225260000_seller_refund_ledger_balance_fix.sql',import.meta.url),'utf8');
-const reconciliation=readFileSync(new URL('../supabase/migrations/20261225490000_seller_refund_reconciliation.sql',import.meta.url),'utf8');
-const refundHardening=readFileSync(new URL('../supabase/migrations/20261225500000_seller_refund_input_hardening.sql',import.meta.url),'utf8');
+const finance=readFileSync(new URL('../../supabase/migrations/20261225160000_seller_earnings_and_payout_workflows.sql',import.meta.url),'utf8');
+const financeBoundary=readFileSync(new URL('../../supabase/migrations/20261229200000_restrict_analyst_financial_balances.sql',import.meta.url),'utf8');
+const refund=readFileSync(new URL('../../supabase/migrations/20261225250000_seller_order_refund_ledger.sql',import.meta.url),'utf8');
+const refundFix=readFileSync(new URL('../../supabase/migrations/20261225260000_seller_refund_ledger_balance_fix.sql',import.meta.url),'utf8');
+const reconciliation=readFileSync(new URL('../../supabase/migrations/20261225490000_seller_refund_reconciliation.sql',import.meta.url),'utf8');
+const refundHardening=readFileSync(new URL('../../supabase/migrations/20261225500000_seller_refund_input_hardening.sql',import.meta.url),'utf8');
 
 function functionBody(source,name){
  const start=source.indexOf('create or replace function '+name+'(');
