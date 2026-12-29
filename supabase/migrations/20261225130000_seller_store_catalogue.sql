@@ -97,7 +97,8 @@ begin
   if pg_catalog.char_length(v_slug) not between 3 and 80 or v_slug !~ '^[a-z0-9]([a-z0-9-]{1,78}[a-z0-9])?$' then
     raise exception 'Product slug must be 3 to 80 lowercase letters, numbers or hyphens' using errcode = '22023';
   end if;
-  if v_sku !~ '^[A-Z0-9][A-Z0-9._-]{1,63}
+  if v_sku !~ '^[A-Z0-9][A-Z0-9._-]{1,63}$' then raise exception 'Product SKU must contain 2 to 64 letters, numbers, dots, underscores or hyphens' using errcode = '22023'; end if;
+  if pg_catalog.char_length(v_description) > 5000 then raise exception 'Product description must be 5,000 characters or fewer' using errcode = '22023'; end if;
   if coalesce(p_product ->> 'price','') !~ '^[0-9]{1,9}([.][0-9]{1,2})?$' then raise exception 'Enter a valid positive product price' using errcode = '22023'; end if;
   v_price := (p_product ->> 'price')::numeric;
   if v_price <= 0 or v_price > 999999999.99 then raise exception 'Product price is outside the allowed range' using errcode = '22023'; end if;
@@ -136,83 +137,6 @@ begin
   return pg_catalog.jsonb_build_object('success',true,'product_id',v_saved_id);
 exception when unique_violation then
   raise exception 'This product URL or SKU is already used in this store' using errcode = '23505';
-end;
-$$;
-
-create or replace function public.publish_seller_store_product(p_store_id uuid,p_product_id uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_actor uuid := auth.uid();
-  v_store_status text;
-begin
-  if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
-  if p_store_id is null or p_product_id is null then raise exception 'Store and product are required' using errcode = '22023'; end if;
-  select s.status into v_store_status from public.seller_stores s where s.id = p_store_id for update;
-  if not found or v_store_status <> 'published' then raise exception 'Store approval is required before publishing products' using errcode = '55000'; end if;
-  if not exists (
-    select 1 from public.seller_store_memberships m
-    where m.store_id = p_store_id and m.user_id = v_actor and m.role in ('owner','manager') and m.is_active = true
-  ) then raise exception 'Only the active owner or manager can publish products' using errcode = '42501'; end if;
-  update public.seller_store_products
-  set published_data = draft_data,status = 'published',published_at = pg_catalog.now(),updated_at = pg_catalog.now()
-  where id = p_product_id and store_id = p_store_id and status <> 'archived';
-  if not found then raise exception 'Product not found or archived' using errcode = 'P0002'; end if;
-  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
-  values(p_store_id,v_actor,'product_published',pg_catalog.jsonb_build_object('product_id',p_product_id));
-  return pg_catalog.jsonb_build_object('success',true,'product_id',p_product_id,'status','published');
-end;
-$$;
-
-revoke all on function public.save_seller_store_product(uuid,uuid,jsonb) from public,anon;
-revoke all on function public.publish_seller_store_product(uuid,uuid) from public,anon;
-grant execute on function public.save_seller_store_product(uuid,uuid,jsonb) to authenticated;
-grant execute on function public.publish_seller_store_product(uuid,uuid) to authenticated;
-
-comment on table public.seller_store_products is 'Third-party seller catalogue with separate draft and published snapshots; never reuses first-party MÉZORIA products.';
- then raise exception 'Product SKU must contain 2 to 64 letters, numbers, dots, underscores or hyphens' using errcode = '22023'; end if;
-  if pg_catalog.char_length(v_description) > 5000 then raise exception 'Product description must be 5,000 characters or fewer' using errcode = '22023'; end if;
-  if coalesce(p_product ->> 'price','') !~ '^[0-9]{1,9}([.][0-9]{1,2})?$' then raise exception 'Enter a valid positive product price' using errcode = '22023'; end if;
-  v_price := (p_product ->> 'price')::numeric;
-  if v_price <= 0 or v_price > 999999999.99 then raise exception 'Product price is outside the allowed range' using errcode = '22023'; end if;
-  if v_currency not in ('PKR','USD') then raise exception 'Supported product currencies are PKR and USD' using errcode = '22023'; end if;
-  if v_type not in ('digital','physical') then raise exception 'Product type must be digital or physical' using errcode = '22023'; end if;
-  if nullif(p_product ->> 'inventory','') is null then v_inventory := null;
-  else
-    if (p_product ->> 'inventory') !~ '^(0|[1-9][0-9]{0,8})$' then raise exception 'Inventory must be a non-negative whole number' using errcode = '22023'; end if;
-    v_inventory := (p_product ->> 'inventory')::integer;
-  end if;
-
-  select s.status into v_status from public.seller_stores s where s.id = p_store_id for update;
-  if not found or v_status in ('suspended','archived') then raise exception 'Store not found or unavailable' using errcode = 'P0002'; end if;
-  if not exists (
-    select 1 from public.seller_store_memberships m
-    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
-      and m.role in ('owner','manager','catalog_editor')
-  ) then raise exception 'Active catalogue editor access is required' using errcode = '42501'; end if;
-
-  v_payload := pg_catalog.jsonb_build_object(
-    'title',v_title,'slug',v_slug,'description',v_description,
-    'price',v_price,'currency',v_currency,'product_type',v_type,'inventory',v_inventory
-  );
-  if p_product_id is null then
-    insert into public.seller_store_products(store_id,draft_data,created_by)
-    values(p_store_id,v_payload,v_actor) returning id into v_saved_id;
-  else
-    update public.seller_store_products
-    set draft_data = v_payload,updated_at = pg_catalog.now()
-    where id = p_product_id and store_id = p_store_id and status <> 'archived'
-    returning id into v_saved_id;
-    if v_saved_id is null then raise exception 'Product not found or archived' using errcode = 'P0002'; end if;
-  end if;
-  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
-  values(p_store_id,v_actor,'product_draft_saved',pg_catalog.jsonb_build_object('product_id',v_saved_id));
-  return pg_catalog.jsonb_build_object('success',true,'product_id',v_saved_id);
-exception when unique_violation then
-  raise exception 'This product URL is already used in this store' using errcode = '23505';
 end;
 $$;
 
