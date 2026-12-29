@@ -276,7 +276,7 @@ checks.push(
 
 
 checks.push(
-  ['Seller workspace access is scoped to the signed-in member and requested store', read('src/pages/Studio/SellerAccessGate.tsx').includes(".eq('user_id', user.id)") && read('src/pages/Studio/SellerAccessGate.tsx').includes('if (storeId && !ids.includes(storeId))') && read('src/pages/Studio/SellerAccessGate.tsx').includes("eq('status', 'published')")],
+  ['Seller workspace access is scoped to the signed-in member and requested store, rechecks route changes, and permits only active store lifecycle states', read('src/pages/Studio/SellerAccessGate.tsx').includes(".eq('user_id', user.id)") && read('src/pages/Studio/SellerAccessGate.tsx').includes('if (storeId && !ids.includes(storeId))') && read('src/pages/Studio/SellerAccessGate.tsx').includes("store.status === 'draft' || store.status === 'in_review' || store.status === 'published'") && read('src/pages/Studio/SellerAccessGate.tsx').includes('Suspended and archived stores cannot be opened.') && read('src/pages/Studio/SellerAccessGate.tsx').includes('}, [user, loading, storeId]);')],
 );
 
 let passed=0;
