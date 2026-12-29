@@ -25,14 +25,14 @@ export function InstructorSchedule(){
   if(!supabase||!user)return;
   setBusy(true);setError('');
   const {data:links,error:linkError}=await supabase.from('course_instructors').select('course_id').eq('instructor_user_id',user.id).eq('status','active');
-  if(linkError){setError(linkError.message);setBusy(false);return;}
+  if(linkError){setError('Assigned courses could not be loaded. Please refresh and try again.');setBusy(false);return;}
   const ids=[...new Set((links||[]).map(row=>row.course_id as string))];
   if(!ids.length){setCourses([]);setRows([]);setCourseId('');setBusy(false);return;}
   const [courseResult,sessionResult]=await Promise.all([
    supabase.from('courses').select('id,title').in('id',ids).order('title'),
    supabase.from('course_class_sessions').select('id,course_id,title,description,starts_at,ends_at,meeting_url,status').in('course_id',ids).order('starts_at',{ascending:true}).limit(1000)
   ]);
-  if(courseResult.error||sessionResult.error){setError(courseResult.error?.message||sessionResult.error?.message||'Could not load assigned classes.');setBusy(false);return;}
+  if(courseResult.error||sessionResult.error){setError('Assigned classes could not be loaded. Please refresh and try again.');setBusy(false);return;}
   const nextCourses=(courseResult.data||[]) as Course[];
   setCourses(nextCourses);setRows((sessionResult.data||[]) as Session[]);
   setCourseId(old=>nextCourses.some(course=>course.id===old)?old:nextCourses[0]?.id||'');
@@ -50,7 +50,7 @@ export function InstructorSchedule(){
   setBusy(true);setMessage('');
   const {error:saveError}=await supabase.from('course_class_sessions').insert({course_id:courseId,created_by:user.id,title:title.trim(),description:description.trim(),starts_at:start.toISOString(),ends_at:end.toISOString(),meeting_url:url||null,status:'scheduled'});
   setBusy(false);
-  if(saveError){setMessage(saveError.message);return;}
+  if(saveError){setMessage('The class session could not be saved. Please try again.');return;}
   setTitle('');setDescription('');setMeetingUrl('');setMessage('Class session scheduled for enrolled learners.');await load();
  }
  async function updateStatus(row:Session,status:Session['status']){
@@ -58,7 +58,7 @@ export function InstructorSchedule(){
   setBusy(true);setMessage('');
   const {error:updateError}=await supabase.from('course_class_sessions').update({status,updated_at:new Date().toISOString()}).eq('id',row.id);
   setBusy(false);
-  if(updateError){setMessage(updateError.message);return;}
+  if(updateError){setMessage('The class session could not be updated. Please try again.');return;}
   setMessage('Class status updated.');await load();
  }
  if(authLoading||busy&&!courses.length&&!error)return <section className="content-section"><div className="glass-panel info-panel">Loading your class schedule…</div></section>;
