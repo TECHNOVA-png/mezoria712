@@ -390,15 +390,15 @@ begin
  )
  select coalesce(jsonb_agg(jsonb_build_object('currency',currency,'revenue',revenue,'cost_of_goods',cogs,'gross_profit',revenue-cogs,'expenses',expenses,'platform_fees',platform_fees,'net_profit',revenue-cogs-expenses-platform_fees,'unknown_cost_revenue',unknown_cost_revenue,'profit_complete',unknown_cost_revenue=0)),'[]'::jsonb)
  into v_rows from combined;
- select coalesce(jsonb_agg(jsonb_build_object('day',day,'currency',currency,'revenue',revenue) order by day desc),'[]'::jsonb)
+ select coalesce(jsonb_agg(jsonb_build_object('day',sales_date,'currency',currency,'revenue',revenue) order by sales_date desc),'[]'::jsonb)
  into v_daily from (
-  select day,currency,sum(revenue) revenue from (
-   select o.created_at::date day,o.currency,o.subtotal-o.discount_total revenue
+  select sales_date,currency,sum(revenue) revenue from (
+   select o.created_at::date sales_date,o.currency,o.subtotal-o.discount_total revenue
    from public.seller_store_orders o where o.store_id=p_store_id and o.payment_status='verified' and o.status not in ('cancelled','refunded') and o.created_at>=p_from and o.created_at<p_to
    union all
-   select s.created_at::date day,s.currency,s.subtotal-s.discount_total revenue
+   select s.created_at::date sales_date,s.currency,s.subtotal-s.discount_total revenue
    from public.seller_store_pos_sales s where s.store_id=p_store_id and s.status='paid' and s.created_at>=p_from and s.created_at<p_to
-  ) daily_rows group by day,currency
+  ) daily_rows group by sales_date,currency
  ) daily_totals;
  select coalesce(jsonb_agg(jsonb_build_object('title',title,'currency',currency,'quantity',quantity,'revenue',revenue) order by quantity desc),'[]'::jsonb)
  into v_top_products from (
