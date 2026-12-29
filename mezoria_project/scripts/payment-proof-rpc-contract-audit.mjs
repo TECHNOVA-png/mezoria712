@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const edge=fs.readFileSync(new URL('../../supabase/functions/submit-payment-proof/index.ts',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql',import.meta.url),'utf8');
+const compatibility=fs.readFileSync(new URL('../../supabase/migrations/20261229231000_restore_payment_proof_edge_compatibility.sql',import.meta.url),'utf8');
 const customerOrders=fs.readFileSync(new URL('../src/pages/Dashboard/CustomerOrders.tsx',import.meta.url),'utf8');
 const checks=[
  ['payment proof uses the atomic database RPC',edge.includes('rpc("submit_payment_proof_atomic"')],
@@ -12,7 +13,7 @@ const checks=[
  ['browser roles cannot invoke the state-changing RPC directly',/revoke all on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+from public, anon, authenticated/i.test(migration)],
  ['only service role receives RPC execution permission',/grant execute on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+to service_role/i.test(migration)],
  ['legacy RPC is retained temporarily for deployed Edge Function compatibility',migration.includes("to_regprocedure('public.submit_payment_proof_atomic(uuid,text,text)')")&&!migration.includes('drop function if exists public.submit_payment_proof_atomic(uuid, text, text)')],
- ['legacy RPC is revoked from browser roles but retained for service role',migration.includes('revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon, authenticated')&&migration.includes('grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to service_role')],
+ ['legacy RPC compatibility is temporarily retained for the deployed v7 user-client caller',compatibility.includes('grant execute on function public.submit_payment_proof_atomic(uuid, text, text)')&&compatibility.includes('to authenticated')&&compatibility.includes('set search_path = public')],
  ['payment proof authenticates the caller before privileged work',edge.includes('auth.getUser(token)')],
  ['payment proof verifies the private file signature before state mutation',edge.includes('matchesProofSignature(proofBlob')],
  ['payment proof verifies private storage object size and MIME metadata',edge.includes('storedSize > 10 * 1024 * 1024')&&edge.includes('allowedTypes.has(storedMime || "")')],
