@@ -12,6 +12,7 @@ const links = [
   { label: 'Shop', to: '/shop' },
   { label: 'Academy', to: '/academy' },
   { label: 'Affiliate', to: '/affiliate' },
+  { label: 'Sell', to: '/seller-studio' },
   { label: 'Blog', to: '/blog' },
 ];
 const desktopLinks = links;
