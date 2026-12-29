@@ -119,7 +119,7 @@ checks.push(
 );
 
 checks.push(
-  ['Admin overview analytics fail visibly rather than replacing failed counts with zeros', adminOverview.includes('if (failed?.error) throw failed.error;') && adminOverview.includes('Business overview could not be refreshed')],
+  ['Admin overview analytics fail visibly rather than replacing failed counts with zeros', adminOverview.includes('if (failed?.error) throw failed.error;') && adminOverview.includes('The requested operation could not be completed. Please refresh and try again.')],
   ['Admin overview refresh always clears its loading state', adminOverview.includes('finally {') && adminOverview.includes('setBusy(false);')],
   ['Admin overview preserves currency-separated paid revenue totals', adminOverview.includes('revenueByCurrency[currency]') && adminOverview.includes("const currency = o.currency || 'PKR'")],
 );
