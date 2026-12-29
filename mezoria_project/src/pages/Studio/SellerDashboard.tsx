@@ -8,7 +8,7 @@ type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; c
 type MembershipRow = { store_id: string; role: string; is_active: boolean };
 type SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
 type StoreProfit = { currency: 'PKR'|'USD'; revenue: number; cost_of_goods: number; gross_profit: number; expenses: number; platform_fees: number; net_profit: number; unknown_cost_revenue: number; profit_complete: boolean };
-type StoreMetrics = { orders: number; verifiedOrders: number; profit: StoreProfit[] };
+type StoreMetrics = { orders: number; verifiedOrders: number; pendingPayments: number; profit: StoreProfit[] };
 
 const statusLabel: Record<StoreStatus,string> = {
   draft: 'Draft', in_review: 'In review', published: 'Published',
@@ -59,17 +59,19 @@ export function SellerDashboard() {
       }));
       setBalances(Object.fromEntries(financeRows));
       const metricRows = await Promise.all(memberships.map(async row => {
-        if (!['owner','manager'].includes(row.role)) return [row.store_id,{orders:0,verifiedOrders:0,profit:[]}] as const;
+        if (!['owner','manager'].includes(row.role)) return [row.store_id,{orders:0,verifiedOrders:0,pendingPayments:0,profit:[]}] as const;
         const from = new Date(); from.setDate(from.getDate()-29); from.setHours(0,0,0,0);
         const to = new Date(); to.setDate(to.getDate()+1); to.setHours(0,0,0,0);
-        const [allOrders,verifiedOrders,report] = await Promise.all([
+        const [allOrders,verifiedOrders,pendingPayments,report] = await Promise.all([
           client.from('seller_store_orders').select('id',{count:'exact',head:true}).eq('store_id',row.store_id),
           client.from('seller_store_orders').select('id',{count:'exact',head:true}).eq('store_id',row.store_id).eq('payment_status','verified').not('status','in','(cancelled,refunded)'),
+          client.from('seller_store_orders').select('id',{count:'exact',head:true}).eq('store_id',row.store_id).eq('payment_status','pending'),
           client.rpc('get_seller_business_summary',{p_store_id:row.store_id,p_from:from.toISOString(),p_to:to.toISOString()})
         ]);
         return [row.store_id,{
           orders:allOrders.error?0:(allOrders.count||0),
           verifiedOrders:verifiedOrders.error?0:(verifiedOrders.count||0),
+          pendingPayments:pendingPayments.error?0:(pendingPayments.count||0),
           profit:report.error?[]:(report.data?.currencies||[]) as StoreProfit[]
         }] as const;
       }));
@@ -139,6 +141,13 @@ export function SellerDashboard() {
       <article className="admin-stat-card seller-kpi seller-kpi--burgundy" style={{background:'#4B1024',color:'#F5EBDD',border:'1px solid #4B1024'}}><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
       <article className="admin-stat-card seller-kpi seller-kpi--green" style={{background:'linear-gradient(145deg,#e4f5eb,#f7fcf8)',color:'#17583B',border:'1px solid #b9e4cb'}}><span>Published stores</span><strong>{storeCounts.published}</strong><small>Visible to customers</small></article>
       <article className="admin-stat-card seller-kpi seller-kpi--blue" style={{background:'linear-gradient(145deg,#e6efff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}}><span>Total orders</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.orders,0)}</strong><small>Across owner/manager stores</small></article>
+      <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#fff0e4,#fffaf6)',color:'#8a4d24',border:'1px solid #edcdb6'}}><span>Pending payments</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.pendingPayments,0)}</strong><small>Awaiting verification</small></article>
+      {(['PKR','USD'] as const).map(currency=>{
+        const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
+        const complete=rows.length>0&&rows.every(item=>item.profit_complete);
+        const revenue=rows.reduce((sum,item)=>sum+Number(item.revenue||0),0);
+        return <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#e8f3ff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}} key={'sales-'+currency}><span>Sales revenue · {currency}</span><strong>{rows.length?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(revenue):'—'}</strong><small>Last 30 days · verified sales</small></article>;
+      })}
       {(['PKR','USD'] as const).map(currency=>{
         const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
         const complete=rows.length>0&&rows.every(item=>item.profit_complete);
@@ -177,6 +186,7 @@ export function SellerDashboard() {
             {metrics[store.id]&&['owner','manager'].includes(roles[store.id])&&<div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:12}}>
               <span style={{padding:'7px 10px',borderRadius:9,background:'#e6efff',color:'#244A7B',fontSize:12,fontWeight:700}}>{metrics[store.id].orders} orders</span>
               <span style={{padding:'7px 10px',borderRadius:9,background:'#e4f5eb',color:'#17583B',fontSize:12,fontWeight:700}}>{metrics[store.id].verifiedOrders} paid / verified</span>
+              <span style={{padding:'7px 10px',borderRadius:9,background:'#fff0e4',color:'#8a4d24',fontSize:12,fontWeight:700}}>{metrics[store.id].pendingPayments} pending payments</span>
               {metrics[store.id].profit.map(item=><span key={item.currency} style={{padding:'7px 10px',borderRadius:9,background:'#fff0d8',color:'#704819',fontSize:12,fontWeight:700}}>{item.currency} net profit: {item.profit_complete?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(item.net_profit):'Cost data incomplete'}</span>)}
             </div>}{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
