@@ -86,7 +86,7 @@ export function InventoryManager() {
       const eligibleProducts = nextProducts.filter((item) => !nextVariantProductIds.includes(item.id));
       setProduct((current) => eligibleProducts.some((item) => item.id === current) ? current : eligibleProducts[0]?.id || '');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load inventory. Please try again.');
+      setError('Inventory operation could not be completed. Please refresh and try again.');
     } finally {
       setBusy(false);
     }
@@ -139,7 +139,7 @@ export function InventoryManager() {
       setNote('');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Stock could not be updated. Please try again.');
+      setError('Inventory operation could not be completed. Please refresh and try again.');
     } finally {
       setBusy(false);
     }
@@ -167,7 +167,7 @@ export function InventoryManager() {
       setVariantQuantity('1'); setNote('');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Variant stock could not be updated.');
+      setError('Inventory operation could not be completed. Please refresh and try again.');
     } finally { setBusy(false); }
   }
 
