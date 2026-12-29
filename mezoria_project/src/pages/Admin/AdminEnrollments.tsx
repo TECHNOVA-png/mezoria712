@@ -30,10 +30,10 @@ export function AdminEnrollments() {
         .select('id,status,enrolled_at,user_id,course_id,courses(title)')
         .order('enrolled_at', { ascending: false })
         .limit(5000);
-      if (error) setError(error.message);
+      if (error) setError('Course enrolments could not be loaded. Please refresh and try again.');
       else setRows((data || []) as unknown as Row[]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not load course enrolments.');
+      setError('Course enrolments could not be loaded. Please refresh and try again.');
     } finally {
       setLoading(false);
     }
