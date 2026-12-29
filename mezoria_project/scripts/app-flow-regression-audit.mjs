@@ -144,7 +144,7 @@ checks.push(
   ['Customer delivery timeline provides a separate terminal state for cancelled and returned orders', customerOrders.includes("['cancelled','returned','return_requested'].includes(active.fulfilment_status||'')")],
   ['Customer COD orders never display an advance payment-proof form', customerOrders.includes("active.payment_provider?.toLowerCase()!=='cod'") && customerOrders.includes("p.provider?.toLowerCase()==='cod'")],
   ['Admin can advance COD fulfilment while payment remains pending', app.includes("const isCod=o.payment_provider==='cod'||o.metadata?.payment_method==='cod'") && app.includes("disabled={o.status!=='paid'&&!isCod}") && app.includes('Only paid orders or valid COD orders can enter fulfilment.')],
-  ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes('reconcile after courier delivery') && app.includes("o.payment_provider==='cod'")],
+  ['Admin payment approval controls are replaced with COD reconciliation guidance', app.includes("const isCod=o.payment_provider==='cod'||o.metadata?.payment_method==='cod'") && app.includes('COD · awaiting delivery and cash collection') && app.includes('Confirm COD collected')],
   ['COD fulfilment updates use the secure endpoint and server compare-and-set guard', app.includes("functions.invoke('admin-update-fulfilment-status'") && adminFulfilment.includes('.eq("id", order.id).eq("status", order.status)')],
 );
 
