@@ -37,6 +37,8 @@ const navigationChecks = [
 for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 const usabilityChecks = [
  ['seller overview puts total orders at the top',page.includes('Total orders')&&page.includes('item.orders')],
+ ['seller overview shows pending payments and verified sales revenue separately',page.includes('Pending payments')&&page.includes('pendingPayments')&&page.includes('Sales revenue · {currency}')],
+
  ['seller overview displays net profit separately for PKR and USD',page.includes('Net profit · {currency}')&&page.includes("(['PKR','USD'] as const)")&&page.includes('profit_complete')],
  ['incomplete product cost data never appears as a confirmed net profit',page.includes("!rows.length||!complete?'—'")&&page.includes('Cost data incomplete')],
  ['new store form is collapsed until the seller opens it',page.includes('<details className="glass-panel info-panel seller-create-store"')&&page.includes('Create a new store')],
