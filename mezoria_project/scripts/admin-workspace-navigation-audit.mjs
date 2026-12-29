@@ -7,9 +7,15 @@ const end = app.indexOf('function ProductGalleryManager', start);
 assert.ok(start >= 0 && end > start, 'Admin workspace component must exist.');
 const admin = app.slice(start, end);
 const privacySources = Object.fromEntries([
-  'AdminOverview','AdminSellerDisputeCases','AdminSellerManagement','AdminSellerPaymentReview',
-  'AdminSellerPayoutReview','AdminSellerRefundReconciliation','AffiliateAdmin','AffiliateRecoveryBalance',
-  'CodReconciliation','ContactInbox','InventoryManager','PaymentAuditLog','RefundRequestsAdmin',
+  'AcademyAttendanceReports','AcademyGradeHistory','AdminActivityFeed','AdminCertificates','AdminContentSettings',
+  'AdminDashboard','AdminEnrollments','AdminOverview','AdminPrivacyRequests','AdminSellerDisputeCases',
+  'AdminSellerDomainReview','AdminSellerManagement','AdminSellerPaymentReview','AdminSellerPayoutReconciliation',
+  'AdminSellerPayoutReview','AdminSellerRefundReconciliation','AdminSupportSlaReport','AdminUsersManager',
+  'AffiliateAdmin','AffiliateRecoveryBalance','BlogManager','CodReconciliation','ContactInbox',
+  'CourseAnnouncementsManager','CourseAssignmentsManager','CourseCatalogManager','CourseClassSessionsManager',
+  'CourseInstructorManager','CourseLessonsManager','CourseModulesManager','CourseQuestionsManager',
+  'CourseQuizManager','CourseReviewsManager','InventoryManager','LearningServicesManager','MembershipManager',
+  'PaymentAuditLog','RefundRequestsAdmin','RevenueReports','SupportTicketsAdmin','TalentApplicationsManager',
 ].map(name => [name, readFileSync(new URL('../src/pages/Admin/' + name + '.tsx', import.meta.url), 'utf8')]));
 
 
