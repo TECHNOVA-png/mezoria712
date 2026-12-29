@@ -21,7 +21,7 @@ export function SellerCustomerCRM(){
  const [saving,setSaving]=useState<Record<string,boolean>>({});
  const profileKey=(email:string,currency:string)=>email.toLowerCase()+'|'+currency;
  useEffect(()=>{let active=true;async function load(){if(!supabase){setError('Customer CRM is unavailable because Supabase is not configured.');setLoading(false);return;}setLoading(true);setError('');
-  try{const {data:membership,error:memberError}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();if(memberError)throw memberError;if(!membership||!['owner','manager','support_readonly','analyst'].includes(membership.role))throw new Error('You do not have permission to view this store’s customers.');
+  try{const {data:membership,error:memberError}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();if(memberError)throw memberError;if(!membership||!['owner','manager'].includes(membership.role))throw new Error('You do not have permission to view this store’s customers.');
    const [{data:store,error:storeError},{data,error:crmError}]=await Promise.all([
     supabase.from('seller_stores').select('name').eq('id',storeId).maybeSingle(),
     supabase.rpc('get_seller_store_customer_crm',{p_store_id:storeId,p_search:search.trim()||null,p_segment:segment,p_limit:250})
