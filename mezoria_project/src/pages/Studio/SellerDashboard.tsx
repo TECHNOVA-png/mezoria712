@@ -154,9 +154,9 @@ export function SellerDashboard() {
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
           <strong style={{fontSize:22,color:'#4B1024'}}>{SELLER_SUBSCRIPTION_OFFER.trialDays} days free</strong>
           <span aria-hidden="true">→</span>
-          <strong style={{fontSize:22,color:'#4B1024'}}>$3 total / 2 months</strong>
+          <strong style={{fontSize:22,color:'#4B1024'}}>${(SELLER_SUBSCRIPTION_OFFER.introductoryTotalMinorUnits / 100).toFixed(0)} total / {SELLER_SUBSCRIPTION_OFFER.introductoryDurationMonths} months</strong>
           <span aria-hidden="true">→</span>
-          <strong style={{fontSize:22,color:'#4B1024'}}>$28 / month</strong>
+          <strong style={{fontSize:22,color:'#4B1024'}}>${(SELLER_SUBSCRIPTION_OFFER.standardMonthlyMinorUnits / 100).toFixed(0)} / month</strong>
         </div>
         <p style={{margin:'9px 0 0',fontSize:13,color:'#786970',lineHeight:1.6}}>The 4-day trial is planned to begin when your first store is approved and activated. The $3 is one total introductory charge covering the following two months; the standard rate after that is $28 per month.</p>
       </div>
