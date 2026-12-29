@@ -208,7 +208,7 @@ export function SellerDashboard() {
             {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/customers`}>Customers</Link>}
             {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts</Link>}
             {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/payments`}>Payment settings</Link>}
-            {roles[store.id]==='owner'&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/domains`}>Custom domain</Link>}
+            {roles[store.id]==='owner'&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS</Link>}
             {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery</Link>}
             {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/business`}>Business & profit</Link>}
             {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders</Link>}
