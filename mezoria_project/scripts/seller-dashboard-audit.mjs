@@ -25,16 +25,26 @@ const extraChecks = [
 ['store sorting is available',page.includes('storeSort') && page.includes('Name A–Z')],
 ['filtered store count is shown',page.includes('visibleStores.length} of {stores.length}')],
 ['no-match state can clear filters',page.includes('No stores match these filters') && page.includes("setStatusFilter('all')")],
-['seller portfolio shows lifecycle totals',page.includes('storeCounts')&&page.includes('Total stores')&&page.includes('In review')&&page.includes('Published')]
+['seller portfolio shows lifecycle totals',page.includes('storeCounts')&&page.includes('Your stores')&&page.includes('In review')&&page.includes('Published stores')]
 ];
 for (const [name,ok] of extraChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 const navigationChecks = [
  ['seller notification inbox is imported and routed',app.includes("import { SellerStoreNotificationInbox }") && app.includes('path="/seller-dashboard/:storeId/notifications"')],
- ['seller workspace links to public storefront for published stores',page.includes('Open public storefront') && page.includes('to={`/s/${store.slug}`}')],
- ['seller workspace exposes order notification inbox',page.includes('Order notifications') && page.includes('/notifications`')],
+ ['seller workspace links to public storefront for published stores',page.includes('View public store') && page.includes('to={`/s/${store.slug}`}')],
+ ['seller workspace exposes order notification inbox',page.includes('Notifications</Link>') && page.includes('/notifications`')],
  ['seller workspace exposes custom work order management',page.includes('Custom work orders') && page.includes('/work-orders`')]
 ];
 for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
+const usabilityChecks = [
+ ['seller overview puts total orders at the top',page.includes('Total orders')&&page.includes('item.orders')],
+ ['seller overview displays net profit separately for PKR and USD',page.includes('Net profit · {currency}')&&page.includes("(['PKR','USD'] as const)")&&page.includes('profit_complete')],
+ ['incomplete product cost data never appears as a confirmed net profit',page.includes("!rows.length||!complete?'—'")&&page.includes('Cost data incomplete')],
+ ['new store form is collapsed until the seller opens it',page.includes('<details className="glass-panel info-panel seller-create-store"')&&page.includes('Create a new store')],
+ ['store tools are grouped behind a clear expandable menu',page.includes('Manage this store')&&page.includes('seller-action-grid')],
+ ['store order and verified-payment counts are visible in the store summary',page.includes('verifiedOrders')&&page.includes('paid / verified')],
+];
+for (const [name,ok] of usabilityChecks) assert.equal(ok,true,'Seller dashboard usability audit failed: '+name);
+
 const sellerOrders=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager.tsx',import.meta.url),'utf8');
 const sellerCrm=readFileSync(new URL('../src/pages/Studio/SellerCustomerCRM.tsx',import.meta.url),'utf8');
 const privacyChecks = [
