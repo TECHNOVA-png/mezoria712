@@ -26,7 +26,7 @@ export function InstructorActions(){
   if(!supabase||!user)return;
   setError('');
   const {data:links,error:linkError}=await supabase.from('course_instructors').select('course_id').eq('instructor_user_id',user.id).eq('status','active');
-  if(linkError){setError(linkError.message);return;}
+  if(linkError){setError('Assigned courses could not be loaded. Please refresh and try again.');return;}
   const ids=[...new Set((links||[]).map(row=>row.course_id as string))];
   if(!ids.length){setCourses([]);setAssignments([]);setSubmissions([]);setQuestions([]);return;}
   const [courseResult,assignmentResult,questionResult]=await Promise.all([
@@ -35,11 +35,11 @@ export function InstructorActions(){
    supabase.from('course_questions').select('id,course_id,user_id,question_title,question_body,answer_body,status,created_at').in('course_id',ids).order('created_at',{ascending:false}).limit(500)
   ]);
   const failed=courseResult.error||assignmentResult.error||questionResult.error;
-  if(failed){setError(failed.message);return;}
+  if(failed){setError('Instructor actions could not be loaded. Please refresh and try again.');return;}
   const nextAssignments=(assignmentResult.data||[]) as Assignment[];
   const assignmentIds=nextAssignments.map(row=>row.id);
   const submissionResult=assignmentIds.length?await supabase.from('course_assignment_submissions').select('id,assignment_id,user_id,response_text,attachment_url,status,is_late,submitted_at,points_awarded,feedback,version').in('assignment_id',assignmentIds).order('submitted_at',{ascending:false}).limit(2000):{data:[],error:null};
-  if(submissionResult.error){setError(submissionResult.error.message);return;}
+  if(submissionResult.error){setError('Assignment submissions could not be loaded. Please refresh and try again.');return;}
   const nextSubmissions=(submissionResult.data||[]) as Submission[];
   setCourses((courseResult.data||[]) as Course[]);
   setAssignments(nextAssignments);
@@ -60,7 +60,7 @@ export function InstructorActions(){
   setBusy(row.id);setMessage('');
   const {error:saveError}=await supabase.from('course_assignment_submissions').update({points_awarded:points,feedback:draft.feedback.trim()||null,status:'graded',graded_by:user.id,graded_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',row.id);
   setBusy('');
-  if(saveError){setMessage(saveError.message);return;}
+  if(saveError){setMessage('The instructor action could not be saved. Please try again.');return;}
   setMessage('Grade and feedback saved.');await load();
  }
  async function answerQuestion(row:Question){
@@ -70,7 +70,7 @@ export function InstructorActions(){
   setBusy(row.id);setMessage('');
   const {error:saveError}=await supabase.rpc('answer_course_question',{p_question_id:row.id,p_answer_body:answer,p_status:'answered'});
   setBusy('');
-  if(saveError){setMessage(saveError.message);return;}
+  if(saveError){setMessage('The instructor action could not be saved. Please try again.');return;}
   setMessage('Learner question answered.');await load();
  }
  if(loading)return <section className="content-section"><div className="glass-panel info-panel">Loading instructor tools…</div></section>;
