@@ -40,7 +40,7 @@ export function CodReconciliation() {
       if (queryError) throw queryError;
       setRows((data || []) as CodOrder[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'COD orders could not be loaded. Please retry.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ export function CodReconciliation() {
         : 'Cash collection confirmed and order payment recorded.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'COD reconciliation failed. Please retry.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally {
       setBusy('');
     }
