@@ -8,7 +8,7 @@ type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; c
 type MembershipRow = { store_id: string; role: string; is_active: boolean };
 type SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
 type StoreProfit = { currency: 'PKR'|'USD'; revenue: number; cost_of_goods: number; gross_profit: number; expenses: number; platform_fees: number; net_profit: number; unknown_cost_revenue: number; profit_complete: boolean };
-type StoreMetrics = { orders: number; verifiedOrders: number; pendingPayments: number; profit: StoreProfit[] };
+type StoreMetrics = { orders: number; verifiedOrders: number; pendingPayments: number; canViewFinance: boolean; profitAvailable: boolean; profit: StoreProfit[] };
 
 const statusLabel: Record<StoreStatus,string> = {
   draft: 'Draft', in_review: 'In review', published: 'Published',
@@ -39,6 +39,8 @@ export function SellerDashboard() {
     return [...stores].filter(store => (statusFilter==='all'||store.status===statusFilter) && (!term||store.name.toLowerCase().includes(term)||store.slug.toLowerCase().includes(term)))
       .sort((a,b)=>storeSort==='name'?a.name.localeCompare(b.name):storeSort==='oldest'?new Date(a.created_at).getTime()-new Date(b.created_at).getTime():new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
   },[stores,storeSearch,statusFilter,storeSort]);
+  const financeMetrics=Object.values(metrics).filter(item=>item.canViewFinance);
+  const financeReportsAvailable=financeMetrics.length>0&&financeMetrics.every(item=>item.profitAvailable);
 
 
   const refresh = useCallback(async () => {
@@ -59,7 +61,7 @@ export function SellerDashboard() {
       }));
       setBalances(Object.fromEntries(financeRows));
       const metricRows = await Promise.all(memberships.map(async row => {
-        if (!['owner','manager'].includes(row.role)) return [row.store_id,{orders:0,verifiedOrders:0,pendingPayments:0,profit:[]}] as const;
+        if (!['owner','manager'].includes(row.role)) return [row.store_id,{orders:0,verifiedOrders:0,pendingPayments:0,canViewFinance:false,profitAvailable:false,profit:[]}] as const;
         const from = new Date(); from.setDate(from.getDate()-29); from.setHours(0,0,0,0);
         const to = new Date(); to.setDate(to.getDate()+1); to.setHours(0,0,0,0);
         const [allOrders,verifiedOrders,pendingPayments,report] = await Promise.all([
@@ -72,6 +74,8 @@ export function SellerDashboard() {
           orders:allOrders.error?0:(allOrders.count||0),
           verifiedOrders:verifiedOrders.error?0:(verifiedOrders.count||0),
           pendingPayments:pendingPayments.error?0:(pendingPayments.count||0),
+          canViewFinance:true,
+          profitAvailable:!report.error,
           profit:report.error?[]:(report.data?.currencies||[]) as StoreProfit[]
         }] as const;
       }));
@@ -150,13 +154,13 @@ export function SellerDashboard() {
       {(['PKR','USD'] as const).map(currency=>{
         const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
         const revenue=rows.reduce((sum,item)=>sum+Number(item.revenue||0),0);
-        return <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#e8f3ff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}} key={'sales-'+currency}><span>Sales revenue · {currency}</span><strong>{rows.length?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(revenue):'—'}</strong><small>Last 30 days · verified sales</small></article>;
+        return <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#e8f3ff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}} key={'sales-'+currency}><span>Sales revenue · {currency}</span><strong>{rows.length&&financeReportsAvailable?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(revenue):'—'}</strong><small>{financeReportsAvailable?'Last 30 days · verified sales':'Finance summary unavailable'}</small></article>;
       })}
       {(['PKR','USD'] as const).map(currency=>{
         const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
-        const complete=rows.length>0&&rows.every(item=>item.profit_complete);
+        const complete=rows.length>0&&financeReportsAvailable&&rows.every(item=>item.profit_complete);
         const total=rows.reduce((sum,item)=>sum+Number(item.net_profit||0),0);
-        return <article className="admin-stat-card seller-kpi seller-kpi--gold" style={{background:'linear-gradient(145deg,#fff0d8,#fffaf1)',color:'#704819',border:'1px solid #ead0a7'}} key={currency}><span>Net profit · {currency}</span><strong>{!rows.length||!complete?'—':new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(total)}</strong><small>{!rows.length?'No finance summary':complete?'Last 30 days · verified records':'Cost data incomplete'}</small></article>;
+        return <article className="admin-stat-card seller-kpi seller-kpi--gold" style={{background:'linear-gradient(145deg,#fff0d8,#fffaf1)',color:'#704819',border:'1px solid #ead0a7'}} key={currency}><span>Net profit · {currency}</span><strong>{!rows.length||!complete?'—':new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(total)}</strong><small>{!rows.length?'No finance summary':!financeReportsAvailable?'Finance summary unavailable':complete?'Last 30 days · verified records':'Cost data incomplete'}</small></article>;
       })}
     </div>
     <details className="glass-panel info-panel seller-create-store" style={{marginBottom:24}}>
