@@ -35,4 +35,8 @@ const navigationChecks = [
  ['seller workspace exposes custom work order management',page.includes('Custom work orders') && page.includes('/work-orders`')]
 ];
 for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
-console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length)+' assertions).');
+const privacyChecks = [
+ ['seller workspace does not expose raw backend errors in UI notices', !page.includes('error instanceof Error ? error.message') && page.includes('Could not load your seller stores. Please refresh and try again.') && page.includes('Store creation failed. Please check the details and try again.') && page.includes('Could not submit your store for review. Please try again.') && page.includes('Could not update your store profile. Please try again.')],
+];
+for (const [name,ok] of privacyChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
+console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length+privacyChecks.length)+' assertions).');
