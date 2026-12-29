@@ -289,7 +289,7 @@ Deno.serve(withCors(async (req: Request) => {
       const { data: rejected, error: rejectError } = await admin.rpc("reject_order_payment_atomic", { p_order_id: orderId, p_reason: rejectionReason, p_reviewed_by: user.id });
       if (rejectError || !rejected?.success) return json({ error: rejectError?.message || "Order could not be rejected safely." }, 409);
       const notificationWarning = await notifyCustomer("reject");
-      return json({ success: true, status: "failed", rejection_reason: rejectionReason, ...(notificationWarning ? { notification_warning: notificationWarning } : {}), message: "Order rejected and recorded in review history." });
+      return json({ success: true, status: "failed", rejection_reason: rejectionReason, inventory_released: rejected.inventory_released === true, ...(notificationWarning ? { notification_warning: notificationWarning } : {}), message: "Order rejected, inventory released where reserved, and review history recorded." });
     }
 
     if (isCod && order.fulfilment_status !== "delivered") return json({ error: "COD payment can only be reconciled after the order is marked delivered." }, 409);
