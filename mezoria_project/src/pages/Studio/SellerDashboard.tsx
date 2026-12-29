@@ -206,21 +206,36 @@ export function SellerDashboard() {
         {store.status==='published'&&<p>Your store is live. Keep products, orders and customer activity up to date.</p>}
         <details className="seller-store-actions" style={{marginTop:16,padding:"13px 15px",borderRadius:13,background:"#f7f0e8",border:"1px solid #e5d8ca"}}>
           <summary style={{cursor:"pointer",fontWeight:700,color:"#4B1024"}}>Manage this store <small style={{display:"block",fontWeight:400,color:"#665b5e",marginTop:3}}>Open the tools you need</small></summary>
-          <div className="seller-action-grid" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:9,marginTop:14}}>
-            {store.status==='published'&&<Link to={`/s/${store.slug}`} target="_blank" rel="noreferrer">↗ View public store</Link>}
-            {roles[store.id]&&['owner','manager','designer'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/editor`}>Store design</Link>}
-            {roles[store.id]&&['owner','manager','catalog_editor'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/products`}>Products & inventory</Link>}
-            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing</Link>}
-            {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/orders`}>Orders</Link>}
-            {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/notifications`}>Order notifications</Link>}
-            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/customers`}>Customer CRM</Link>}
-            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts</Link>}
-            {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/payments`}>Payment settings</Link>}
-            {roles[store.id]==='owner'&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS</Link>}
-            {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery</Link>}
-            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/business`}>Business & profit</Link>}
-            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders</Link>}
-            {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/analytics`}>Analytics</Link>}
+          <div className="seller-action-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:10,marginTop:14}}>
+            <section style={{padding:12,borderRadius:12,background:'#fff',border:'1px solid #eadde0'}}>
+              <strong style={{display:'block',color:'#4B1024',marginBottom:8}}>Storefront & products</strong>
+              <div style={{display:'grid',gap:8}}>
+                {store.status==='published'&&<Link to={`/s/${store.slug}`} target="_blank" rel="noreferrer">↗ View public store</Link>}
+                {roles[store.id]&&['owner','manager','designer'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/editor`}>Store design</Link>}
+                {roles[store.id]&&['owner','manager','catalog_editor'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/products`}>Products & inventory</Link>}
+                {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts</Link>}
+              </div>
+            </section>
+            <section style={{padding:12,borderRadius:12,background:'#fff',border:'1px solid #d8e5f2'}}>
+              <strong style={{display:'block',color:'#244A7B',marginBottom:8}}>Orders & customers</strong>
+              <div style={{display:'grid',gap:8}}>
+                {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/orders`}>Orders & fulfilment</Link>}
+                {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/notifications`}>Order notifications</Link>}
+                {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/customers`}>Customer CRM</Link>}
+              </div>
+            </section>
+            <section style={{padding:12,borderRadius:12,background:'#fff',border:'1px solid #e9dfc9'}}>
+              <strong style={{display:'block',color:'#704819',marginBottom:8}}>Business & settings</strong>
+              <div style={{display:'grid',gap:8}}>
+                {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing</Link>}
+                {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/payments`}>Payment settings</Link>}
+                {roles[store.id]==='owner'&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS</Link>}
+                {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery</Link>}
+                {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/business`}>Business & profit</Link>}
+                {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders</Link>}
+                {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/analytics`}>Analytics</Link>}
+              </div>
+            </section>
           </div>
         </details>
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
