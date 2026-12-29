@@ -46,7 +46,7 @@ const ROLE_CAPABILITIES: Record<StoreMemberRole, readonly StoreCapability[]> = {
   ],
   catalog_editor: ['store.read', 'catalog.read', 'catalog.write', 'theme.read'],
   designer: ['store.read', 'theme.read', 'theme.apply'],
-  analyst: ['store.read', 'catalog.read', 'orders.read', 'analytics.read'],
+  analyst: ['store.read', 'catalog.read', 'analytics.read'],
   support_readonly: ['store.read', 'orders.read'],
 };
 
