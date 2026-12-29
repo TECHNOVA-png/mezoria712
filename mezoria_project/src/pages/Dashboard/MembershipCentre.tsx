@@ -28,7 +28,7 @@ export function MembershipCentre(){const [plans,setPlans]=useState<Plan[]>([]),[
      setMine([]);
     }
    }catch(e){
-    if(alive)setError(e instanceof Error?e.message:'Could not load membership details. Please try again.');
+    if(alive)setError('Membership details could not be loaded. Please refresh and try again.');
    }finally{
     if(alive)setLoading(false);
    }
