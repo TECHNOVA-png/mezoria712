@@ -16,7 +16,7 @@ const checks = [
   ['Forgot-password uses Supabase reset email', /resetPasswordForEmail\(/],
   ['Reset links return to the login route', /redirectTo:window\.location\.origin\+'\/login'/],
   ['Missing Supabase configuration is handled', /Supabase is not configured/],
-  ['Authentication errors are shown to the user', /if\(result\.error\)\s*\{?\s*setMessage\(result\.error\.message\)/],
+  ['Authentication errors are shown safely without exposing provider messages', app.includes("if(result.error) setMessage(mode==='login'?") && app.includes('Authentication is temporarily unavailable. Please try again.')],
   ['Unexpected errors have a safe fallback', /Authentication is temporarily unavailable/],
   ['Busy state always resets in finally', /finally\s*\{\s*setBusy\(false\);\s*\}/],
   ['Submit button prevents duplicate requests', /<button disabled=\{busy\}/],
