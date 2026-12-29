@@ -198,7 +198,7 @@ checks.push(
 );
 
 checks.push(
-  ['Admin courier and tracking fields are restricted to paid/COD orders at packed or shipped stages', app.includes("disabled={(o.status!=='paid'&&o.payment_provider!=='cod'&&o.metadata?.payment_method!=='cod')||!['packed','shipped'].includes(o.fulfilment_status||'unfulfilled')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
+  ['Admin courier and tracking fields are restricted to paid/COD orders at packed or shipped stages', app.includes("disabled={(o.status!=='paid'&&!isCod)||!['packed','shipped'].includes(o.fulfilment_status||'unfulfilled')||shippingBusy===o.id+':shipping_provider'}") && app.includes("shippingBusy===o.id+':tracking_number'")],
 );
 
 checks.push(
@@ -262,6 +262,13 @@ checks.push(
   ['Variant reservation release processes SKU movements in deterministic product and variant order', hoodieVariantMigration.includes('order by product_id, variant_id')],
   ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
   ['Hoodie variants migration uses balanced PostgreSQL dollar-quoted blocks', (hoodieVariantMigration.match(/\$\$/g) || []).length > 0 && (hoodieVariantMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^\$;$/m.test(hoodieVariantMigration) && !/^(?:do|as) \$(?!\$)/m.test(hoodieVariantMigration)],
+);
+
+
+checks.push(
+  ['Seller pricing page publishes a four-day free trial, a $6 total two-month introduction and $29 monthly standard price', read('src/pages/Studio/StudioPreview.tsx').includes('4 days free') && read('src/pages/Studio/StudioPreview.tsx').includes('$6 total · 2 months') && read('src/pages/Studio/StudioPreview.tsx').includes('$29 / month')],
+  ['Seller pricing page explains that trial activation follows seller approval, not ordinary signup', read('src/pages/Studio/StudioPreview.tsx').includes('only after MÉZORIA approves and activates your seller store')],
+  ['Seller pricing page is available from the Website Studio route', app.includes('path="/website-builder/pricing"') && app.includes('<SellerPricingPage/>')],
 );
 
 let passed=0;
