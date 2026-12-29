@@ -120,6 +120,15 @@ export function SellerCatalogueManager(){
   if(existing.length+files.length>8){setError('A product can have up to 8 images. Remove an image before adding more.');return;}
   const allowed=new Map([['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']]);
   if(files.some(file=>!allowed.has(file.type)||file.size===0||file.size>2*1024*1024)){setError('Use JPG, PNG or WebP images up to 2 MB each.');return;}
+  try{
+   for(const file of files){
+    const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    const jpeg=file.type==='image/jpeg'&&header[0]===0xff&&header[1]===0xd8&&header[2]===0xff;
+    const png=file.type==='image/png'&&header.length>=8&&header[0]===0x89&&header[1]===0x50&&header[2]===0x4e&&header[3]===0x47&&header[4]===0x0d&&header[5]===0x0a&&header[6]===0x1a&&header[7]===0x0a;
+    const webp=file.type==='image/webp'&&header.length>=12&&String.fromCharCode(...header.slice(0,4))==='RIFF'&&String.fromCharCode(...header.slice(8,12))==='WEBP';
+    if(!jpeg&&!png&&!webp){setError('An image file does not match its declared JPG, PNG or WebP format.');return;}
+   }
+  }catch{setError('The selected image files could not be validated. Please choose them again.');return;}
   setBusy(true);setError('');setNotice('');
   const uploaded:string[]=[];
   try{
