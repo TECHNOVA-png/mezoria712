@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../../config/supabase';
+import { useAuth } from '../../hooks/useAuth';
+
+export function SellerAccessGate({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const [checking, setChecking] = useState(true);
+  const [allowed, setAllowed] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function verify() {
+      if (loading) return;
+      if (!user) { setAllowed(false); setMessage('Sign in to access an approved seller workspace.'); setChecking(false); return; }
+      if (!supabase) { setAllowed(false); setMessage('Seller access verification is temporarily unavailable.'); setChecking(false); return; }
+      setChecking(true);
+      try {
+        const { data: memberships, error: membershipError } = await supabase
+          .from('seller_store_memberships').select('store_id, is_active').eq('is_active', true);
+        if (membershipError) throw membershipError;
+        const ids = (memberships || []).map(row => row.store_id);
+        if (!ids.length) {
+          if (active) { setAllowed(false); setMessage('Your seller application has not been approved yet. Apply to sell and wait for MÉZORIA review.'); }
+          return;
+        }
+        const { data: stores, error: storeError } = await supabase
+          .from('seller_stores').select('id,status').in('id', ids).eq('status', 'published').limit(1);
+        if (storeError) throw storeError;
+        if (active) {
+          setAllowed(Boolean(stores?.length));
+          setMessage(stores?.length ? '' : 'Your seller application has not been approved yet. Apply to sell and wait for MÉZORIA review.');
+        }
+      } catch {
+        if (active) { setAllowed(false); setMessage('We could not verify seller approval. Please refresh or contact MÉZORIA support.'); }
+      } finally { if (active) setChecking(false); }
+    }
+    void verify();
+    return () => { active = false; };
+  }, [user, loading]);
+
+  if (loading || checking) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Checking seller access…</h1><p>We’re verifying your approved store permissions.</p></section>;
+  if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
+  return <>{children}</>;
+}
