@@ -29,7 +29,7 @@ export function SellerAnalytics(){
  useEffect(()=>{void load();},[load]);
  return <main className="content-section" style={{maxWidth:1120,margin:'0 auto'}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
-   <div><span className="eyebrow">SELLER INSIGHTS</span><h1>Store analytics.</h1><p>Verified sales, refunds, order trends and top products.</p></div>
+   <div><span className="eyebrow">SELLER INSIGHTS</span><h1>Store analytics.</h1><p>Verified sales, refunds, order trends and top products.</p><p style={{margin:'8px 0 0',fontSize:13,color:'#6d5a61'}}>Choose a reporting period below. Revenue is based on verified payments, and PKR and USD totals are never combined.</p></div>
    <Link className="small-button" to="/seller-dashboard">Back to stores</Link>
   </div>
   <section className="glass-panel info-panel" style={{marginBottom:20}}>
