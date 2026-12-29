@@ -87,7 +87,7 @@ begin
        or (v_section ? 'imageUrl' and pg_catalog.jsonb_typeof(v_section -> 'imageUrl') <> 'string')
        or (coalesce(v_section ->> 'imageUrl','') <> '' and
            (coalesce(v_section ->> 'imageUrl','') !~ '^https://[^/[:space:]]+([/?#][^[:space:]]*)?$'
-            or pg_catalog.substring(v_section ->> 'imageUrl' from '^https://[^/]*@') is not null)) then
+            or substring(v_section ->> 'imageUrl' from '^https://[^/]*@') is not null)) then
       raise exception 'A storefront section has invalid fields, image URL or text limits' using errcode = '22023';
     end if;
   end loop;
