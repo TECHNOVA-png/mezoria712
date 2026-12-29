@@ -7,7 +7,6 @@ export function SellerAccessGate({ children, allowedRoles }: { children: React.R
   const { user, loading } = useAuth();
   const { storeId } = useParams<{ storeId: string }>();
   const allowedRoleKey = allowedRoles?.join('|') ?? '';
-  const requiredRoles = allowedRoleKey ? allowedRoleKey.split('|') : undefined;
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [message, setMessage] = useState('');
@@ -30,7 +29,7 @@ export function SellerAccessGate({ children, allowedRoles }: { children: React.R
           if (active) { setAllowed(false); setMessage('You do not have an active membership for this seller store.'); }
           return;
         }
-        if (storeId && requiredRoles?.length && !requiredRoles.includes(selectedMembership?.role || '')) {
+        if (storeId && allowedRoleKey && !allowedRoleKey.split('|').includes(selectedMembership?.role || '')) {
           if (active) { setAllowed(false); setMessage('Your seller role does not include permission to open this workspace.'); }
           return;
         }
