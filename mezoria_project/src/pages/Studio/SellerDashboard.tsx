@@ -49,7 +49,7 @@ export function SellerDashboard() {
       const memberships = (membershipRows || []) as MembershipRow[];
       const ids = memberships.map(row => row.store_id);
       setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
-      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager','analyst'].includes(row.role)).map(async row => {
+      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager'].includes(row.role)).map(async row => {
         const { data, error } = await client.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});
         if (error) return [row.store_id, []] as const;
         return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;
