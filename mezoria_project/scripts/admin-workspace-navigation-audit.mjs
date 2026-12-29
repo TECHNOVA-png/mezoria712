@@ -24,6 +24,9 @@ const navEnd = admin.indexOf('];', navStart);
 assert.ok(navStart >= 0 && navEnd > navStart, 'Admin navigation must be declared.');
 const navIds = [...admin.slice(navStart, navEnd).matchAll(/\['([a-z-]+)'/g)].map((match) => match[1]);
 assert.equal(new Set(navIds).size, navIds.length, 'Admin navigation IDs must be unique.');
+assert.ok(admin.includes('const navGroups:'), 'Admin navigation must be grouped into focused sections.');
+assert.ok(admin.includes('<details key={group}'), 'Admin navigation groups must be collapsible.');
+assert.ok(admin.includes("maxHeight:'calc(100vh - 36px)'") && admin.includes("overflowY:'auto'"), 'Admin sidebar must remain viewport-bounded.');
  
 const pages = [
   ['activity', 'AdminActivityFeed'],
