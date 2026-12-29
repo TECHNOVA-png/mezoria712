@@ -37,7 +37,7 @@ export function AdminSellerManagement() {
       setStores((storeResult.data || []) as StoreRow[]);
       setEvents((eventResult.data || []) as EventRow[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Seller records could not be loaded.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally { setLoading(false); }
   }, []);
 
@@ -69,7 +69,7 @@ export function AdminSellerManagement() {
       setNote('');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The seller review action failed.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally { setBusyId(''); }
   }
 
