@@ -93,7 +93,7 @@ export default function Shop({ add }: Props) {
         setLoading(false);
       } catch (err) {
         if (!active || requestSequence !== refreshSequence.current) return;
-        setError(err instanceof Error ? err.message : 'Products could not be loaded.');
+        setError('Products could not be loaded. Please refresh and try again.');
         setVariantsReady(true);
         setLoading(false);
       }
