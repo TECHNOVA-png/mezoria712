@@ -58,7 +58,7 @@ export function SellerOrdersManager(){
     itemRows=(itemResult.data||[]) as ItemRow[];proofRows=(proofResult.data||[]) as ProofRow[];refundRows=(refundResult.data||[]) as RefundRow[];returnRows=(returnResult.data||[]) as ReturnRow[];eventRows=(eventResult.data||[]) as OrderEvent[];const returnIds=returnRows.map(row=>row.id);if(returnIds.length){const [activityResult,disputeResult]=await Promise.all([supabase.from('seller_store_return_events').select('id,return_request_id,event_type,note,created_at').in('return_request_id',returnIds).order('created_at',{ascending:true}),supabase.from('seller_store_return_disputes').select('id,return_request_id,status,reason,seller_response,resolution_note').in('return_request_id',returnIds)]);if(activityResult.error)throw activityResult.error;if(disputeResult.error)throw disputeResult.error;returnActivityRows=(activityResult.data||[]) as ReturnActivity[];disputeRows=(disputeResult.data||[]) as DisputeRow[];}
    }
    setStore(storeData as StoreRow);setRole(membership.role);setOrders((orderRows||[]) as OrderRow[]);setItems(itemRows);setProofs(proofRows);setRefunds(refundRows);setReturns(returnRows);setEvents(eventRows);setReturnActivity(returnActivityRows);setDisputes(disputeRows);
-  }catch(cause){setError(cause instanceof Error?cause.message:'Orders could not be loaded.');}
+  }catch{setError('Orders could not be loaded. Please refresh and try again.');}
   finally{setLoading(false);}
  },[storeId]);
  async function recordRefund(event:FormEvent<HTMLFormElement>,orderId:string){
@@ -67,15 +67,15 @@ export function SellerOrdersManager(){
   try{
    const {error}=await supabase.rpc('record_seller_store_order_refund',{p_store_id:storeId,p_order_id:orderId,p_amount:Number(form.get('amount')),p_refund_method:String(form.get('refund_method')||''),p_reason:String(form.get('reason')||'').trim(),p_refund_reference:String(form.get('refund_reference')||'').trim()||null});
    if(error)throw error;await refresh();
-  }catch(cause){setError(cause instanceof Error?cause.message:'Refund record could not be saved.');}
+  }catch{setError('Refund record could not be saved. Please try again.');}
   finally{setRefundBusy(null);}
  }
  async function reviewReturn(event:FormEvent<HTMLFormElement>,requestId:string){
   event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);const submitter=(event.nativeEvent as SubmitEvent).submitter;const decision=submitter instanceof HTMLButtonElement&&submitter.name==='decision'?submitter.value:'';if(!['approved','rejected'].includes(decision))return;setReturnBusy(requestId);setError('');
   try{const {error}=await supabase.rpc('review_seller_store_return_request',{p_request_id:requestId,p_decision:decision,p_response:String(form.get('seller_response')||'').trim()||null});if(error)throw error;await refresh();}
-  catch(cause){setError(cause instanceof Error?cause.message:'Return review failed.');}finally{setReturnBusy(null);}
+  catch{setError('Return review failed. Please refresh and try again.');}finally{setReturnBusy(null);}
  }
- async function respondToDispute(event:FormEvent<HTMLFormElement>,disputeId:string){event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);setDisputeBusy(disputeId);setError('');try{const {error}=await supabase.rpc('respond_seller_store_return_dispute',{p_dispute_id:disputeId,p_response:String(form.get('response')||'').trim()});if(error)throw error;await refresh();}catch(cause){setError(cause instanceof Error?cause.message:'Dispute response failed.');}finally{setDisputeBusy(null);}}
+ async function respondToDispute(event:FormEvent<HTMLFormElement>,disputeId:string){event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);setDisputeBusy(disputeId);setError('');try{const {error}=await supabase.rpc('respond_seller_store_return_dispute',{p_dispute_id:disputeId,p_response:String(form.get('response')||'').trim()});if(error)throw error;await refresh();}catch{setError('Dispute response failed. Please try again.');}finally{setDisputeBusy(null);}}
  async function updateFulfillment(event:FormEvent<HTMLFormElement>,orderId:string){
   event.preventDefault();if(!supabase)return;const form=new FormData(event.currentTarget);
   setUpdating(orderId);setError('');
@@ -87,7 +87,7 @@ export function SellerOrdersManager(){
     p_fulfillment_note:String(form.get('fulfillment_note')||'').trim()||null
    });
    if(error)throw error;await refresh();
-  }catch(cause){setError(cause instanceof Error?cause.message:'Fulfillment update failed.');}
+  }catch{setError('Fulfilment update failed. Please refresh and try again.');}
   finally{setUpdating(null);}
  }
  useEffect(()=>{void refresh();},[refresh]);
