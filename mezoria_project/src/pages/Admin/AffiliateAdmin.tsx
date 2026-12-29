@@ -43,7 +43,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    for(const result of results){if(result.hasError)nextErrors[result.id]=true;else if(result.metrics)next[result.id]=result.metrics;orderRows[result.id]=result.orders;nextRates[result.id]=result.rate;nextCommissionRows[result.id]=result.commissions;}
    setMetrics(previous=>append?{...previous,...next}:next);setMetricsErrors(previous=>append?{...previous,...nextErrors}:nextErrors);setOrdersByPartner(previous=>append?{...previous,...orderRows}:orderRows);setRates(previous=>append?{...previous,...nextRates}:nextRates);setCommissionRows(previous=>append?{...previous,...nextCommissionRows}:nextCommissionRows);
    if(Object.keys(nextErrors).length)setMessage('Some partner analytics could not be loaded. Affected partner metrics and records are hidden; check table permissions and refresh.');
-  }catch(cause){
+  }catch{
    setPartnersError('Affiliate applications could not be loaded. Please refresh and try again.');
   }finally{setPartnersLoading(false);}
  }
@@ -59,7 +59,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(reservationResult.error)throw reservationResult.error;
    setPayoutRows(payoutResult.data||[]);
    setPayoutReservations(reservationResult.data||[]);
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
  }
  async function reviewPayout(id:string,action:'approve'|'mark_paid'|'reject'){
   if(!supabase||busy)return;
@@ -72,7 +72,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error('Payout review failed. Please try again.');
    setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');
    await Promise.all([loadPayouts(),load()]);
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function decide(id:string,status:'approved'|'rejected'|'verify_followers'){
@@ -83,7 +83,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error('Affiliate review failed. Please try again.');
    setMessage(status==='verify_followers'?'Follower evidence verified.':'Affiliate application '+status+'.');
    await load();
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function reviewCommission(id:string,action:'approve'|'reverse'){
@@ -96,7 +96,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error('Commission review failed. Please try again.');
    setMessage('Commission '+action+'d.');
    await load();
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function createCampaign(e?:FormEvent<HTMLFormElement>){
@@ -117,14 +117,14 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    setMessage('Campaign created. Referral links can now include ?ref=PARTNER_CODE&campaign='+code+'.');
    setCampaignFormOpen(false);setCampaignName('');setCampaignCode('');setCampaignRate('6');setCampaignTypes(['digital','course','physical','service']);setCampaignDescription('');setCampaignStart(new Date().toISOString().slice(0,16));setCampaignEnd('');
    await load();
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function setCampaignStatus(id:string,status:'active'|'paused'|'archived'){
   if(!supabase||busy)return;
   setBusy(id);setMessage('');
   try{const {error}=await supabase.from('affiliate_campaigns').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await load();setMessage('Campaign status updated.');}
-  catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function saveRate(id:string){
@@ -137,7 +137,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error)throw error;
    setMessage('Commission rate updated. This applies to future eligible commissions.');
    await load();
-  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
+  }catch{setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  return <section className="admin-module admin-affiliate-workspace"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{partnersLoading&&<p role="status">Loading affiliate applications…</p>}{partnersError&&<p role="alert">{partnersError} <button className="small-button" onClick={()=>void load()}>Retry</button></p>}<p className="notice">Commission rates are manually assigned per partner and apply to future eligible conversions only. Campaign rates are captured at checkout/payment verification and never recalculate existing commissions.</p>{message&&<p role="status">{message}</p>}
