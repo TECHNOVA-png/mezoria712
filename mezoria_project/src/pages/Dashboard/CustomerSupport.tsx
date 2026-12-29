@@ -76,7 +76,7 @@ export function CustomerSupport() {
           .eq('user_id', user.id)
           .order('created_at', { ascending: false }).limit(50);
         if (!active) return;
-        if (orderError) setError(orderError.message);
+        if (orderError) setError('Your support request could not be completed. Please refresh and try again.');
         else setOrders(orderRows || []);
         channel = client.channel('customer-support-' + user.id + '-' + (selected || 'list'))
           .on('postgres_changes', {
