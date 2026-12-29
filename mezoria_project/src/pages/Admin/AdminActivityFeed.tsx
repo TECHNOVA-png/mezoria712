@@ -144,7 +144,7 @@ export function AdminActivityFeed() {
       setItems(next);
       setNotifications((inbox.data || []) as AdminNotification[]);
     } catch (error) {
-      setError('Admin activity could not be loaded. Please refresh and try again.');
+      setError('Could not load admin activity. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -217,10 +217,10 @@ export function AdminActivityFeed() {
         .update({ read_at: readAt }).eq('id', notification.id).eq('user_id', user.id)
         .is('read_at', null).select('id');
 
-      if (updateError) setError('Could not mark notification as read: ' + updateError.message);
+      if (updateError) setError('Could not update this notification. Please try again.');
       else if (data?.length) setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
-    } catch (error) {
-      setError('Admin activity could not be loaded. Please refresh and try again.');
+    } catch {
+      setError('Could not update this notification. Please try again.');
     } finally {
       setMarking('');
     }
