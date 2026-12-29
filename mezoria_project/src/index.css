@@ -1888,3 +1888,28 @@ img,video,canvas,svg{max-width:100%}
  .hanger-product-name{font-size:9px}
  .hanger-product-price{font-size:9px}
 }
+
+
+/* Compact commerce controls: keep price and purchase actions on one visual row. */
+.shop-product-buy{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-top:12px}
+.shop-product-buy>strong{flex:0 0 auto;min-width:0;white-space:nowrap}
+.shop-product-actions{display:flex;flex:0 1 auto;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;min-width:0}
+.shop-product-buy .shop-buy-now,.shop-product-buy .shop-add-to-bag{min-height:34px;padding:7px 10px;font-size:8px;line-height:1;white-space:nowrap}
+.shop-product-buy .shop-variant-hint{flex:1 0 100%;order:3;margin-top:2px}
+@media(max-width:620px){
+ .shop-product-buy{align-items:center;flex-wrap:wrap;gap:7px 8px}
+ .shop-product-buy>strong{flex:0 0 auto;font-size:10px}
+ .shop-product-actions{flex:1 1 auto;justify-content:flex-end;gap:4px}
+ .shop-product-buy .shop-buy-now,.shop-product-buy .shop-add-to-bag{min-height:32px;padding:6px 8px;font-size:7px;gap:4px}
+ .shop-product-buy .shop-add-to-bag svg{width:11px;height:11px}
+ .product-price-line{align-items:center;flex-wrap:nowrap;gap:8px}
+ .product-price-line>strong{flex:0 0 auto;font-size:15px}
+ .product-price-line>span{display:none}
+ .product-price-actions{width:auto;flex:1 1 auto;justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+ .product-price-actions .product-add-button,.product-price-actions .product-buy-now-button{flex:0 1 auto;min-width:0;min-height:36px;padding:8px 9px;font-size:8px;gap:5px}
+}
+@media(max-width:370px){
+ .shop-product-buy .shop-buy-now,.shop-product-buy .shop-add-to-bag{padding:6px 6px;font-size:6.5px}
+ .product-price-line>strong{font-size:14px}
+ .product-price-actions .product-add-button,.product-price-actions .product-buy-now-button{padding:7px 6px;font-size:7px}
+}
