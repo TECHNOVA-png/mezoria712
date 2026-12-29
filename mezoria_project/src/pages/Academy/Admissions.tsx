@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, GraduationCap, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, GraduationCap } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 
 const programmes = [
