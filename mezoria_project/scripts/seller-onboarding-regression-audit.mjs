@@ -19,11 +19,19 @@ const checks = [
 
 let failures = 0;
 for (const [name, passed] of checks) {
-  try { assert.ok(passed, name); const studio = readFileSync(new URL('../src/pages/Studio/StudioPreview.tsx',import.meta.url),'utf8');
-assert.ok(studio.includes('Create your own storefront') && studio.includes('to="/seller-dashboard"'));
-assert.ok(!studio.includes('Store access: not activated'));
-console.log('PASS ' + name); }
+  try { assert.ok(passed, name); console.log('PASS ' + name); }
   catch { failures++; console.error('FAIL ' + name); }
 }
+
+const studioLanding = read('src/pages/Studio/StudioPreview.tsx');
+const landingChecks = [
+  ['Website Studio directs applicants to the seller application and offers an onboarding preview', studioLanding.includes('Create your own storefront') && studioLanding.includes('to="/seller-apply"') && studioLanding.includes('to="/seller-onboarding-preview"')],
+  ['Website Studio does not claim seller access is active before approval', !studioLanding.includes('Store access: not activated')],
+];
+for (const [name, passed] of landingChecks) {
+  try { assert.ok(passed, name); console.log('PASS ' + name); }
+  catch { failures++; console.error('FAIL ' + name); }
+}
+
 if (failures) process.exit(1);
 console.log('Seller onboarding regression audit: ' + checks.length + '/' + checks.length + ' checks passed.');
