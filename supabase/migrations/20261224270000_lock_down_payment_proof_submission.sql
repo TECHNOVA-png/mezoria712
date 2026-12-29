@@ -1,10 +1,17 @@
--- Payment proof submission must pass through the validating Edge Function.
--- Browser roles cannot call the state-changing RPC directly.
-revoke all on function public.submit_payment_proof_atomic(uuid, text, text)
-  from public, anon, authenticated, service_role;
-drop function if exists public.submit_payment_proof_atomic(uuid, text, text);
+-- Stage 1: revoke direct browser execution of the legacy RPC but retain service_role access
+-- so the currently deployed Edge Function remains compatible during the rollout.
+-- Deploy this migration first, then deploy submit-payment-proof with the four-argument RPC.
+-- Drop the legacy three-argument function only in the separate post-deploy cleanup step.
+do $
+begin
+  if to_regprocedure('public.submit_payment_proof_atomic(uuid,text,text)') is not null then
+    execute 'revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon, authenticated';
+    execute 'grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to service_role';
+  end if;
+end;
+$;
 
-create function public.submit_payment_proof_atomic(
+create or replace function public.submit_payment_proof_atomic(
   p_order_id uuid,
   p_proof_path text,
   p_reference text,
