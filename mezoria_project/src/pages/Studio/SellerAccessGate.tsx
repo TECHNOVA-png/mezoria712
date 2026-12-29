@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 import { useAuth } from '../../hooks/useAuth';
 
 export function SellerAccessGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  const { storeId } = useParams<{ storeId: string }>();
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [message, setMessage] = useState('');
@@ -18,15 +19,19 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
       setChecking(true);
       try {
         const { data: memberships, error: membershipError } = await supabase
-          .from('seller_store_memberships').select('store_id, is_active').eq('is_active', true);
+          .from('seller_store_memberships').select('store_id, is_active').eq('user_id', user.id).eq('is_active', true);
         if (membershipError) throw membershipError;
         const ids = (memberships || []).map(row => row.store_id);
+        if (storeId && !ids.includes(storeId)) {
+          if (active) { setAllowed(false); setMessage('You do not have an active membership for this seller store.'); }
+          return;
+        }
         if (!ids.length) {
           if (active) { setAllowed(false); setMessage('Your seller application has not been approved yet. Apply to sell and wait for MÉZORIA review.'); }
           return;
         }
         const { data: stores, error: storeError } = await supabase
-          .from('seller_stores').select('id,status').in('id', ids).eq('status', 'published').limit(1);
+          .from('seller_stores').select('id,status').in('id', storeId ? [storeId] : ids).eq('status', 'published').limit(1);
         if (storeError) throw storeError;
         if (active) {
           setAllowed(Boolean(stores?.length));
