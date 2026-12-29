@@ -18,6 +18,7 @@ const checks = [
   ['seller gate permits draft, review and published stores for active members', gate.includes("store.status === 'draft' || store.status === 'in_review' || store.status === 'published'")],
   ['seller gate blocks suspended and archived stores', gate.includes('Suspended and archived stores cannot be opened.')],
   ['seller gate rechecks when the requested store route changes', /\}, \[user, loading, storeId\]\);/.test(gate)],
+  ['seller gate fails closed immediately before rechecking auth or route changes', /async function verify\(\) \{\s*if \(active\) \{ setChecking\(true\); setAllowed\(false\); setMessage\(''\); \}\s*if \(loading\) return;/.test(gate)],
   ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Seller access contract audit failed: ' + name);
