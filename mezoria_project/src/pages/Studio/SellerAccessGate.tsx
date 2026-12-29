@@ -31,11 +31,12 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
           return;
         }
         const { data: stores, error: storeError } = await supabase
-          .from('seller_stores').select('id,status').in('id', storeId ? [storeId] : ids).eq('status', 'published').limit(1);
+          .from('seller_stores').select('id,status').in('id', storeId ? [storeId] : ids);
         if (storeError) throw storeError;
+        const accessibleStores = (stores || []).filter(store => store.status === 'draft' || store.status === 'in_review' || store.status === 'published');
         if (active) {
-          setAllowed(Boolean(stores?.length));
-          setMessage(stores?.length ? '' : 'Your seller application has not been approved yet. Apply to sell and wait for MÉZORIA review.');
+          setAllowed(accessibleStores.length > 0);
+          setMessage(accessibleStores.length ? '' : 'No active seller workspace is available. Suspended and archived stores cannot be opened.');
         }
       } catch {
         if (active) { setAllowed(false); setMessage('We could not verify seller approval. Please refresh or contact MÉZORIA support.'); }
@@ -43,7 +44,7 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
     }
     void verify();
     return () => { active = false; };
-  }, [user, loading]);
+  }, [user, loading, storeId]);
 
   if (loading || checking) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Checking seller access…</h1><p>We’re verifying your approved store permissions.</p></section>;
   if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
