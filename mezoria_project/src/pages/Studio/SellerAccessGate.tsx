@@ -6,6 +6,8 @@ import { useAuth } from '../../hooks/useAuth';
 export function SellerAccessGate({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
   const { user, loading } = useAuth();
   const { storeId } = useParams<{ storeId: string }>();
+  const allowedRoleKey = allowedRoles?.join('|') ?? '';
+  const requiredRoles = allowedRoleKey ? allowedRoleKey.split('|') : undefined;
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [message, setMessage] = useState('');
@@ -28,7 +30,7 @@ export function SellerAccessGate({ children, allowedRoles }: { children: React.R
           if (active) { setAllowed(false); setMessage('You do not have an active membership for this seller store.'); }
           return;
         }
-        if (storeId && allowedRoles?.length && !allowedRoles.includes(selectedMembership?.role || '')) {
+        if (storeId && requiredRoles?.length && !requiredRoles.includes(selectedMembership?.role || '')) {
           if (active) { setAllowed(false); setMessage('Your seller role does not include permission to open this workspace.'); }
           return;
         }
@@ -50,7 +52,7 @@ export function SellerAccessGate({ children, allowedRoles }: { children: React.R
     }
     void verify();
     return () => { active = false; };
-  }, [user, loading, storeId, allowedRoles]);
+  }, [user, loading, storeId, allowedRoleKey]);
 
   if (loading || checking) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Checking seller access…</h1><p>We’re verifying your approved store permissions.</p></section>;
   if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
