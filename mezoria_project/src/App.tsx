@@ -252,7 +252,7 @@ function AuthPage({mode}:{mode:'login'|'register'|'forgot'}) {
     try {
       const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/dashboard'}});
       if(error)throw error;
-    } catch(error) {
+    } catch {
       setMessage('Google sign-in is currently unavailable. Please use email and password.');
     } finally { setBusy(false); }
   }
@@ -269,7 +269,7 @@ function AuthPage({mode}:{mode:'login'|'register'|'forgot'}) {
       else if(mode==='register') setMessage('Account created. Check your email to confirm your account, then sign in.');
       else if(mode==='forgot') setMessage('If this email is registered, a password reset link has been sent.');
       else nav('/dashboard');
-    } catch(error) {
+    } catch {
       setMessage('Authentication is temporarily unavailable. Please try again.');
     } finally { setBusy(false); }
   }
