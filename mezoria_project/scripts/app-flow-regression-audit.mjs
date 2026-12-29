@@ -271,6 +271,11 @@ checks.push(
   ['Seller pricing page is available from the Website Studio route', app.includes('path="/website-builder/pricing"') && app.includes('<SellerPricingPage/>')],
 );
 
+
+checks.push(
+  ['Seller workspace access is scoped to the signed-in member and requested store', read('src/pages/Studio/SellerAccessGate.tsx').includes(".eq('user_id', user.id)") && read('src/pages/Studio/SellerAccessGate.tsx').includes('if (storeId && !ids.includes(storeId))') && read('src/pages/Studio/SellerAccessGate.tsx').includes("eq('status', 'published')")],
+);
+
 let passed=0;
 for (const [name, condition] of checks) {
   assert.ok(condition, name);
