@@ -24,9 +24,9 @@ export function InstructorPerformance(){
   if(!supabase||!user)return;
   setBusy(true);setError('');
   const [courseResult,quizResult]=await Promise.all([supabase.rpc('get_instructor_course_analytics'),supabase.rpc('get_instructor_quiz_analytics')]);
-  if(courseResult.error){setError(courseResult.error.message);setRows([]);}
+  if(courseResult.error){setError('Instructor performance data could not be loaded. Please refresh and try again.');setRows([]);}
   else setRows((courseResult.data||[]) as AnalyticsRow[]);
-  if(quizResult.error){setError(old=>old||quizResult.error.message);setQuizRows([]);}
+  if(quizResult.error){setError(old=>old||'Quiz performance data could not be loaded. Please refresh and try again.');setQuizRows([]);}
   else setQuizRows((quizResult.data||[]) as QuizAnalyticsRow[]);
   if(!courseResult.error&&!quizResult.error)setUpdatedAt(new Date().toISOString());
   setBusy(false);
