@@ -175,7 +175,7 @@ export function SellerCatalogueManager(){
  if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
  return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
-   <div><span className="eyebrow">MÉZORIA / SELLER CATALOGUE</span><h1 style={{margin:'8px 0'}}>{store.name} products</h1><p style={{margin:0}}>Drafts and public products for this store only.</p></div>
+   <div><span className="eyebrow">MÉZORIA / SELLER CATALOGUE</span><h1 style={{margin:'8px 0'}}>{store.name} products</h1><p style={{margin:0}}>Drafts and public products for this store only.</p><p style={{margin:'8px 0 0',fontSize:13,color:'#6d5a61'}}>Start with a draft, add clear product details and images, then publish only after the store is approved. Digital-product checkout remains disabled until secure delivery is ready.</p></div>
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Storefront editor</Link></div>
   </div>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
