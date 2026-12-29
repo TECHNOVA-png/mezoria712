@@ -105,7 +105,7 @@ export function ContactInbox() {
       await load();
     } catch (cause) {
       await load();
-      setError(cause instanceof Error ? cause.message : 'Service payment could not be verified.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally { setBusy(''); }
   };
   const recordAffiliateServiceRefund = async (row: Message) => {
@@ -123,7 +123,7 @@ export function ContactInbox() {
       if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || 'Service refund could not be recorded.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Service refund could not be recorded.');
+      setError('The requested operation could not be completed. Please refresh and try again.');
     } finally { setBusy(''); }
   };
 
