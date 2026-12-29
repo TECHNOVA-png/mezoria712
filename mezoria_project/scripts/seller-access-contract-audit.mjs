@@ -12,6 +12,7 @@ const business = readFileSync(new URL('../src/pages/Studio/SellerBusinessManager
 const coupons = readFileSync(new URL('../src/pages/Studio/SellerCouponsManager.tsx', import.meta.url), 'utf8');
 const storefront = readFileSync(new URL('../src/pages/Studio/SellerStorefrontEditor.tsx', import.meta.url), 'utf8');
 const sellerPiiBoundary = readFileSync(new URL('../../supabase/migrations/20261229190000_seller_analyst_pii_boundaries.sql', import.meta.url), 'utf8');
+const sellerFinanceBoundary = readFileSync(new URL('../../supabase/migrations/20261229200000_restrict_analyst_financial_balances.sql', import.meta.url), 'utf8');
 
 const checks = [
   ['owner role exists', /owner: \[/.test(source)],
@@ -38,6 +39,7 @@ const checks = [
   ['coupon management is owner and manager only', coupons.includes("const canManage=['owner','manager'].includes(role)") && !coupons.includes('Analyst access is read-only.')],
   ['storefront publishing is restricted to the owner', storefront.includes("const canPublish=role==='owner'")],
   ['analyst and support roles are excluded from customer profiles and payment proofs', sellerPiiBoundary.includes("m.role in ('owner','manager','support_readonly')") && sellerPiiBoundary.includes("m.role in ('owner','manager')") && !sellerPiiBoundary.includes("'analyst'")],
+  ['seller payout balances are restricted to owners and managers while analytics stays aggregate-only', sellerFinanceBoundary.includes("m.role in ('owner','manager')") && !sellerFinanceBoundary.includes("'analyst'")],
   ['seller purchasing and domains are limited to the owner/manager boundary', app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerDomainSettings/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager']}><SellerPurchasingManager/>")],
   ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
 ];
