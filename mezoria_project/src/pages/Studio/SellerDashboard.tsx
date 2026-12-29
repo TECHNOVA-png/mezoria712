@@ -147,7 +147,7 @@ export function SellerDashboard() {
       <article style={{padding:'13px 15px',borderRadius:13,background:'#fff5e6',border:'1px solid #ecd9b8'}}><span style={{fontSize:11,fontWeight:800,color:'#8a5b20'}}>STEP 02</span><strong style={{display:'block',marginTop:5,color:'#704819'}}>Set up your shop</strong><small>Add products, design and delivery details.</small></article>
       <article style={{padding:'13px 15px',borderRadius:13,background:'#eaf3ff',border:'1px solid #cbdcf1'}}><span style={{fontSize:11,fontWeight:800,color:'#315f91'}}>STEP 03</span><strong style={{display:'block',marginTop:5,color:'#244A7B'}}>Send for review</strong><small>Submit your draft before customers can see it.</small></article>
     </section>
-    <section aria-label="Seller subscription pricing" style={{display:'grid',gridTemplateColumns:'minmax(0,1.4fr) minmax(220px,.8fr)',gap:14,alignItems:'stretch',padding:18,marginBottom:20,border:'1px solid rgba(75,16,36,.16)',borderRadius:18,background:'#fffaf4'}}>
+    <section aria-label="Seller subscription pricing" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))',gap:14,alignItems:'stretch',padding:18,marginBottom:20,border:'1px solid rgba(75,16,36,.16)',borderRadius:18,background:'#fffaf4'}}>
       <div>
         <span className="eyebrow">SIMPLE SELLER PRICING</span>
         <h2 style={{margin:'7px 0 10px',color:'#4B1024'}}>Start free. Grow at your pace.</h2>
