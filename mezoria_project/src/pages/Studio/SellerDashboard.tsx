@@ -7,6 +7,8 @@ type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived
 type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string };
 type MembershipRow = { store_id: string; role: string; is_active: boolean };
 type SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
+type StoreProfit = { currency: 'PKR'|'USD'; revenue: number; cost_of_goods: number; gross_profit: number; expenses: number; platform_fees: number; net_profit: number; unknown_cost_revenue: number; profit_complete: boolean };
+type StoreMetrics = { orders: number; verifiedOrders: number; profit: StoreProfit[] };
 
 const statusLabel: Record<StoreStatus,string> = {
   draft: 'Draft', in_review: 'In review', published: 'Published',
@@ -19,6 +21,7 @@ export function SellerDashboard() {
   const [stores,setStores] = useState<StoreRow[]>([]);
   const [roles,setRoles] = useState<Record<string,string>>({});
   const [balances,setBalances] = useState<Record<string,SellerBalance[]>>({});
+  const [metrics,setMetrics] = useState<Record<string,StoreMetrics>>({});
   const [name,setName] = useState('');
   const [slug,setSlug] = useState('');
   const [editing,setEditing] = useState<string|null>(null);
@@ -55,6 +58,22 @@ export function SellerDashboard() {
         return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;
       }));
       setBalances(Object.fromEntries(financeRows));
+      const metricRows = await Promise.all(memberships.map(async row => {
+        if (!['owner','manager'].includes(row.role)) return [row.store_id,{orders:0,verifiedOrders:0,profit:[]}] as const;
+        const from = new Date(); from.setDate(from.getDate()-29); from.setHours(0,0,0,0);
+        const to = new Date(); to.setDate(to.getDate()+1); to.setHours(0,0,0,0);
+        const [allOrders,verifiedOrders,report] = await Promise.all([
+          client.from('seller_store_orders').select('id',{count:'exact',head:true}).eq('store_id',row.store_id),
+          client.from('seller_store_orders').select('id',{count:'exact',head:true}).eq('store_id',row.store_id).eq('payment_status','verified').not('status','in','(cancelled,refunded)'),
+          client.rpc('get_seller_business_summary',{p_store_id:row.store_id,p_from:from.toISOString(),p_to:to.toISOString()})
+        ]);
+        return [row.store_id,{
+          orders:allOrders.error?0:(allOrders.count||0),
+          verifiedOrders:verifiedOrders.error?0:(verifiedOrders.count||0),
+          profit:report.error?[]:(report.data?.currencies||[]) as StoreProfit[]
+        }] as const;
+      }));
+      setMetrics(Object.fromEntries(metricRows));
       if (!ids.length) { setStores([]); return; }
       const { data, error } = await client.from('seller_stores')
         .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
@@ -116,20 +135,30 @@ export function SellerDashboard() {
       <h1>Your store workspace.</h1>
       <p>Create a storefront, manage its identity and send it for review before it goes public.</p>
     </div>
-    <section className="glass-panel info-panel" style={{marginBottom:24}}>
-      <h2>Create a store</h2>
-      <form className="form-panel" onSubmit={createStore}>
+    <div className="seller-overview-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:12,marginBottom:18}}>
+      <article className="admin-stat-card seller-kpi seller-kpi--burgundy"><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
+      <article className="admin-stat-card seller-kpi seller-kpi--green"><span>Published stores</span><strong>{storeCounts.published}</strong><small>Visible to customers</small></article>
+      <article className="admin-stat-card seller-kpi seller-kpi--blue"><span>Total orders</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.orders,0)}</strong><small>Across owner/manager stores</small></article>
+      {(['PKR','USD'] as const).map(currency=>{
+        const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
+        const complete=rows.length>0&&rows.every(item=>item.profit_complete);
+        const total=rows.reduce((sum,item)=>sum+Number(item.net_profit||0),0);
+        return <article className="admin-stat-card seller-kpi seller-kpi--gold" key={currency}><span>Net profit · {currency}</span><strong>{rows.length?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(total):'—'}</strong><small>{!rows.length?'No finance summary':complete?'Last 30 days · verified records':'Cost data incomplete'}</small></article>;
+      })}
+    </div>
+    <details className="glass-panel info-panel seller-create-store" style={{marginBottom:24}}>
+      <summary style={{cursor:'pointer',fontWeight:700,fontSize:18}}>＋ Create a new store <small style={{display:'block',fontWeight:400,marginTop:5}}>Start with a private draft. You can submit it for review when ready.</small></summary>
+      <form className="form-panel" onSubmit={createStore} style={{marginTop:18}}>
         <label>Store name<input required minLength={2} maxLength={80} value={name} onChange={event=>{setName(event.target.value);if(!slug)setSlug(slugify(event.target.value));}} placeholder="Your brand name"/></label>
         <label>Store URL slug<input required minLength={3} maxLength={48} pattern="[a-z0-9]([a-z0-9-]{1,46}[a-z0-9])?" value={slug} onChange={event=>setSlug(slugify(event.target.value))} placeholder="your-brand"/></label>
         <small>Use lowercase letters, numbers and hyphens. Your store starts as a private draft.</small>
         <button className="pill-button" disabled={busy}>{busy?'Please wait…':'Create draft store'}</button>
       </form>
-    </section>
-    <div className="admin-stats-grid" style={{marginBottom:20}}>
-      <article className="admin-stat-card"><span>Total stores</span><strong>{storeCounts.total}</strong></article>
+    </details>
+    <div className="admin-stats-grid seller-status-strip" style={{marginBottom:20}}>
       <article className="admin-stat-card"><span>Drafts</span><strong>{storeCounts.draft}</strong></article>
       <article className="admin-stat-card"><span>In review</span><strong>{storeCounts.review}</strong></article>
-      <article className="admin-stat-card"><span>Published</span><strong>{storeCounts.published}</strong></article>
+      <article className="admin-stat-card"><span>Needs attention</span><strong>{storeCounts.attention}</strong></article>
     </div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <div><h2>Your stores</h2><small>{visibleStores.length} of {stores.length} stores shown</small></div><button className="small-button" type="button" onClick={()=>void refresh()} disabled={loading||busy}>Refresh</button>
@@ -151,21 +180,26 @@ export function SellerDashboard() {
           </div>
         </div>
         {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
-        {store.status==='published'&&<p><Link className="small-button" to={`/s/${store.slug}`} target="_blank" rel="noreferrer">Open public storefront ↗</Link></p>}
-        {store.status==='published'&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
-        {roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
-        {roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/products`}>Manage products ↗</Link></p>}
-        {roles[store.id] && ['owner','manager'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing ↗</Link></p>}
-        {roles[store.id] && ['owner','manager','support_readonly'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/orders`}>View seller orders ↗</Link></p>}
-        {roles[store.id] && ['owner','manager','support_readonly'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/notifications`}>Order notifications ↗</Link></p>}
-        {roles[store.id] && ['owner','manager'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/customers`}>Customer CRM ↗</Link></p>}
-        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts ↗</Link></p>}
-        {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/payments`}>Payment instructions ↗</Link></p>}
-        {roles[store.id]==='owner'&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS ↗</Link></p>}
-        {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery ↗</Link></p>}
-        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/business`}>Business Manager · Sales & Profit ↗</Link></p>}
-        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders ↗</Link></p>}
-        {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/analytics`}>Store analytics ↗</Link></p>}
+        {store.status==='published'&&<p>Your store is live. Keep products, orders and customer activity up to date.</p>}
+        <details className="seller-store-actions">
+          <summary>Manage this store <small>Open the tools you need</small></summary>
+          <div className="seller-action-grid">
+            {store.status==='published'&&<Link to={`/s/${store.slug}`} target="_blank" rel="noreferrer">↗ View public store</Link>}
+            {roles[store.id]&&['owner','manager','designer'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/editor`}>Store design</Link>}
+            {roles[store.id]&&['owner','manager','catalog_editor'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/products`}>Products & inventory</Link>}
+            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing</Link>}
+            {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/orders`}>Orders</Link>}
+            {roles[store.id]&&['owner','manager','support_readonly'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/notifications`}>Notifications</Link>}
+            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/customers`}>Customers</Link>}
+            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts</Link>}
+            {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/payments`}>Payment settings</Link>}
+            {roles[store.id]==='owner'&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/domains`}>Custom domain</Link>}
+            {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery</Link>}
+            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/business`}>Business & profit</Link>}
+            {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders</Link>}
+            {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<Link to={`/seller-dashboard/${store.id}/analytics`}>Analytics</Link>}
+          </div>
+        </details>
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
         {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
           <label>Store name<input required minLength={2} maxLength={80} value={editName} onChange={event=>setEditName(event.target.value)}/></label>
