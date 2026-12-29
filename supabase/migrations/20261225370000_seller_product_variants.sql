@@ -108,6 +108,17 @@ begin
     if new.status <> 'archived' then
       v_sku := nullif(pg_catalog.lower(pg_catalog.btrim(new.draft_data ->> 'sku')), '');
       if v_sku is not null and exists (
+        select 1 from public.seller_store_products p
+        where p.store_id = new.store_id and p.id <> new.id and p.status <> 'archived'
+          and (
+            pg_catalog.lower(pg_catalog.btrim(coalesce(p.draft_data ->> 'sku',''))) = v_sku
+            or (p.status = 'published'
+              and pg_catalog.lower(pg_catalog.btrim(coalesce(p.published_data ->> 'sku',''))) = v_sku)
+          )
+      ) then
+        raise exception 'Product SKU already exists on another product in this store' using errcode = '23505';
+      end if;
+      if v_sku is not null and exists (
         select 1 from public.seller_store_product_variants v
         where v.store_id = new.store_id and v.status <> 'archived'
           and pg_catalog.lower(pg_catalog.btrim(v.sku)) = v_sku
@@ -117,6 +128,17 @@ begin
 
       if new.status = 'published' then
         v_sku := nullif(pg_catalog.lower(pg_catalog.btrim(new.published_data ->> 'sku')), '');
+        if v_sku is not null and exists (
+          select 1 from public.seller_store_products p
+          where p.store_id = new.store_id and p.id <> new.id and p.status <> 'archived'
+            and (
+              pg_catalog.lower(pg_catalog.btrim(coalesce(p.draft_data ->> 'sku',''))) = v_sku
+              or (p.status = 'published'
+                and pg_catalog.lower(pg_catalog.btrim(coalesce(p.published_data ->> 'sku',''))) = v_sku)
+            )
+        ) then
+          raise exception 'Published product SKU already exists on another product in this store' using errcode = '23505';
+        end if;
         if v_sku is not null and exists (
           select 1 from public.seller_store_product_variants v
           where v.store_id = new.store_id and v.status <> 'archived'
