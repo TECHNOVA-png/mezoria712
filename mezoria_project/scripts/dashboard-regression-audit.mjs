@@ -37,6 +37,7 @@ const checks = [
   ['Customer support order choices are scoped to the authenticated user', customerSupport.includes("from('orders')") && customerSupport.includes(".eq('user_id', user.id)")],
   ['Customer support realtime ticket events are filtered by authenticated user', customerSupport.includes("filter: 'user_id=eq.' + user.id")],
   ['Customer support loading and conversation errors are announced', customerSupport.includes('Your support request could not be completed. Please refresh and try again.')],
+  ['Customer support does not expose raw order lookup errors', !customerSupport.includes('setError(orderError.message)') && customerSupport.includes("if (orderError) setError('Your support request could not be completed. Please refresh and try again.');")],
   ['Membership loading handles rejected requests', membership.includes('Membership details could not be loaded. Please refresh and try again.')],
   ['Membership loading state always resets', /finally\s*\{\s*if\(alive\)setLoading\(false\);\s*\}/s.test(membership)],
   ['Membership queries scope records to the signed-in user', membership.includes(".eq('user_id',user.id)")],
