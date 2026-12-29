@@ -44,12 +44,12 @@ export function SellerPurchasingManager(){
    const orderRows=(orderResult.data||[]) as PurchaseOrder[];let itemRows:PurchaseItem[]=[];
    if(orderRows.length){const {data,error}=await supabase.from('seller_store_purchase_order_items').select('id,purchase_order_id,product_id,variant_id,quantity_ordered,quantity_received,unit_cost').eq('store_id',storeId).in('purchase_order_id',orderRows.map(o=>o.id));if(error)throw error;itemRows=(data||[]) as PurchaseItem[];}
    setSuppliers((supplierResult.data||[]) as Supplier[]);setProducts(((productResult.data||[]) as Product[]).filter(p=>p.draft_data?.product_type==='physical'));setVariants((variantResult.data||[]) as Variant[]);setOrders(orderRows);setItems(itemRows);if(!selectedSupplier&&supplierResult.data?.[0])setSelectedSupplier(supplierResult.data[0].id);
-  }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
+  }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
  },[storeId,selectedSupplier]);
  useEffect(()=>{void refresh();},[refresh]);
  async function createSupplier(event:FormEvent){event.preventDefault();if(!supabase||busy)return;setBusy(true);setError('');setNotice('');
   try{const {data,error}=await supabase.rpc('save_seller_store_supplier',{p_store_id:storeId,p_supplier_id:null,p_name:supplierName.trim(),p_contact_name:supplierContact.trim()||null,p_email:supplierEmail.trim()||null,p_phone:supplierPhone.trim()||null,p_notes:supplierNotes.trim()||null});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Supplier could not be saved.');setSupplierName('');setSupplierContact('');setSupplierEmail('');setSupplierPhone('');setSupplierNotes('');setSelectedSupplier(data.supplier_id);setNotice('Supplier saved.');await refresh();}
-  catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
+  catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
  function updateLine(index:number,patch:Partial<DraftLine>){setLines(current=>current.map((line,i)=>i===index?{...line,...patch}:line));}
  async function createOrder(event:FormEvent){event.preventDefault();if(!supabase||busy)return;if(!selectedSupplier||!orderNumber.trim()||!lines.length){setError('Choose a supplier, order number and at least one product.');return;}
   const payload=lines.map(line=>({product_id:line.product_id,variant_id:line.variant_id||null,quantity:Number(line.quantity),unit_cost:line.unit_cost===''?null:Number(line.unit_cost)}));
@@ -57,13 +57,13 @@ export function SellerPurchasingManager(){
   if(new Set(payload.map(x=>x.product_id+'|'+(x.variant_id||'base'))).size!==payload.length){setError('Each product or SKU can appear only once per purchase order.');return;}
   setBusy(true);setError('');setNotice('');
   try{const {data,error}=await supabase.rpc('create_seller_store_purchase_order',{p_store_id:storeId,p_supplier_id:selectedSupplier,p_order_number:orderNumber.trim(),p_expected_at:expectedAt||null,p_notes:orderNotes.trim()||null,p_items:payload});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Purchase order could not be created.');setOrderNumber('');setExpectedAt('');setOrderNotes('');setLines([newLine()]);setNotice('Purchase order draft created. Mark it ordered when it has been sent to the supplier.');await refresh();}
-  catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
+  catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
  async function changeStatus(order:PurchaseOrder,status:'ordered'|'cancelled'){if(!supabase||busy)return;if(!window.confirm(status==='ordered'?'Mark this purchase order as sent to the supplier?':'Cancel this draft purchase order?'))return;setBusy(true);setError('');setNotice('');
   try{const {error}=await supabase.rpc('set_seller_store_purchase_order_status',{p_store_id:storeId,p_order_id:order.id,p_status:status});if(error)throw error;setNotice('Purchase order updated.');await refresh();}
-  catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
+  catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
  async function receive(item:PurchaseItem){if(!supabase||busy)return;const quantity=Number(receiving[item.id]);if(!Number.isInteger(quantity)||quantity<1){setError('Enter a whole number of units to receive.');return;}setBusy(true);setError('');setNotice('');
   try{const {data,error}=await supabase.rpc('receive_seller_store_purchase_order_item',{p_store_id:storeId,p_order_id:item.purchase_order_id,p_item_id:item.id,p_quantity:quantity});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Stock could not be received.');setReceiving(current=>({...current,[item.id]:''}));setNotice('Stock received and inventory movement recorded.');await refresh();}
-  catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
+  catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
  const productTitle=(id:string)=>products.find(p=>p.id===id)?.draft_data.title||'Physical product';
  const supplierNameFor=(id:string)=>suppliers.find(s=>s.id===id)?.name||'Supplier';
  if(loading)return <main className="content-section"><p>Loading purchasing workspace…</p></main>;
