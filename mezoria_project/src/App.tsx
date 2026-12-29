@@ -375,8 +375,9 @@ function Admin(){
   ['Workspace',['overview','activity','users']],
   ['Store & sales',['sellers','products','orders','inventory','reports','cod','payment-audit']],
   ['Academy & services',['academy','services','memberships']],
-  ['Growth & creators',['affiliates','content','talent','theme-marketplace']],
-  ['Support & compliance',['inbox','support','support-sla','refunds','refund-reconciliation','disputes','privacy','settings']]
+  ['Growth & creators',['affiliates','talent']],
+  ['Website & content',['content','settings','theme-marketplace']],
+  ['Support & compliance',['inbox','support','support-sla','refunds','refund-reconciliation','disputes','privacy']]
  ];
  return <main className="admin-dashboard-layout admin-shell" style={{display:'grid',gridTemplateColumns:'minmax(190px,235px) minmax(0,1fr)',gap:18,alignItems:'start',padding:'20px 0'}}>
   <aside className="admin-sidebar" style={{position:'sticky',top:18,background:'#210910',color:'#F5EBDD',borderRadius:22,padding:18,maxHeight:'calc(100vh - 36px)',overflowY:'auto',display:'flex',flexDirection:'column',gap:8}}>
