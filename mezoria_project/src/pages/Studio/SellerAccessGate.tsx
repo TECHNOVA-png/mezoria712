@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 import { useAuth } from '../../hooks/useAuth';
 
-export function SellerAccessGate({ children }: { children: React.ReactNode }) {
+export function SellerAccessGate({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
   const { user, loading } = useAuth();
   const { storeId } = useParams<{ storeId: string }>();
   const [checking, setChecking] = useState(true);
@@ -20,11 +20,16 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
       setChecking(true);
       try {
         const { data: memberships, error: membershipError } = await supabase
-          .from('seller_store_memberships').select('store_id, is_active').eq('user_id', user.id).eq('is_active', true);
+          .from('seller_store_memberships').select('store_id, is_active, role').eq('user_id', user.id).eq('is_active', true);
         if (membershipError) throw membershipError;
         const ids = (memberships || []).map(row => row.store_id);
+        const selectedMembership = storeId ? (memberships || []).find(row => row.store_id === storeId) : null;
         if (storeId && !ids.includes(storeId)) {
           if (active) { setAllowed(false); setMessage('You do not have an active membership for this seller store.'); }
+          return;
+        }
+        if (storeId && allowedRoles?.length && !allowedRoles.includes(selectedMembership?.role || '')) {
+          if (active) { setAllowed(false); setMessage('Your seller role does not include permission to open this workspace.'); }
           return;
         }
         if (!ids.length) {
@@ -45,7 +50,7 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
     }
     void verify();
     return () => { active = false; };
-  }, [user, loading, storeId]);
+  }, [user, loading, storeId, allowedRoles]);
 
   if (loading || checking) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Checking seller access…</h1><p>We’re verifying your approved store permissions.</p></section>;
   if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
