@@ -98,7 +98,7 @@ export function SellerOrdersManager(){
  if(!store)return <main className="content-section"><p className="notice" role="alert">{error||'Store unavailable.'}</p><Link to="/seller-dashboard">Back to stores</Link></main>;
  return <main className="content-section" style={{maxWidth:1180,margin:'0 auto',color:'#24151b'}}>
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-   <div><span className="eyebrow">MÉZORIA / SELLER ORDERS</span><h1 style={{margin:'8px 0'}}>{store.name} orders</h1><p style={{margin:0}}>Private orders and manual payment-review status for this store.</p></div>
+   <div><span className="eyebrow">MÉZORIA / SELLER ORDERS</span><h1 style={{margin:'8px 0'}}>{store.name} orders</h1><p style={{margin:0}}>Private orders and manual payment-review status for this store.</p><p style={{margin:'8px 0 0',fontSize:13,color:'#6d5a61'}}>Review each order, wait for MÉZORIA to verify payment, then move fulfilment forward and add an HTTPS courier tracking link when shipped.</p></div>
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link className="small-button" to="/seller-dashboard">Back to stores</Link><button className="small-button" type="button" onClick={()=>void refresh()}>Refresh orders</button></div>
   </div>
   <SellerStoreNotificationInbox storeId={storeId}/>
