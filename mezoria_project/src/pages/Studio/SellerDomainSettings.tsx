@@ -73,7 +73,7 @@ export function SellerDomainSettings(){
   {notice&&<div className="notice" role="status" aria-live="polite">{notice}</div>}
   <section className="glass-panel info-panel" style={{marginBottom:20}}>
    <h2>Use a domain you own</h2>
-   <p>Enter a domain such as <strong>yourbrand.com</strong> or <strong>shop.yourbrand.com</strong>. You must own or control its DNS settings.</p>
+   <p>Enter a domain such as <strong>yourbrand.com</strong> or <strong>shop.yourbrand.com</strong>. You must own or control its DNS settings.</p><ol style={{paddingLeft:20,lineHeight:1.7}}><li>Enter the exact domain or subdomain you control.</li><li>Generate the TXT verification record and copy its host and value into your DNS provider.</li><li>Return here and refresh verification after the DNS record has propagated.</li></ol><small>Do not remove existing MX, website or other DNS records. Add the verification TXT record alongside them.</small>
    <form className="form-panel" onSubmit={requestDomain}>
     <label>Custom domain<input required type="text" autoComplete="url" maxLength={253} value={domain} onChange={event=>setDomain(event.target.value.toLowerCase().trim())} placeholder="yourbrand.com"/></label>
     <button className="pill-button" disabled={busy||store.status!=='published'}>{busy?'Please wait…':'Generate DNS verification record'}</button>
