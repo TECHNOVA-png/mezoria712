@@ -18,7 +18,7 @@ begin
   v_tagline:=coalesce(v_brand->>'tagline','');
   if pg_catalog.char_length(v_logo)>2048 or
      (v_logo<>'' and (v_logo !~ '^https://[^/[:space:]]+([/?#][^[:space:]]*)?$'
-       or pg_catalog.substring(v_logo from '^https://[^/]*@') is not null)) then
+       or substring(v_logo from '^https://[^/]*@') is not null)) then
     raise exception 'Brand logo must be a valid HTTPS URL without embedded credentials' using errcode='22023';
   end if;
   if pg_catalog.char_length(v_tagline)>120 then
