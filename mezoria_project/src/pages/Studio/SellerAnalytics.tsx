@@ -23,7 +23,7 @@ export function SellerAnalytics(){
    if(Number.isNaN(fromDate.getTime())||Number.isNaN(toDate.getTime())||toDate<=fromDate||toDate.getTime()-fromDate.getTime()>93*86400000)throw new Error('Choose a valid date range of up to 93 days.');
    const {data:result,error:rpcError}=await supabase.rpc('get_seller_store_analytics',{p_store_id:storeId,p_from:fromDate.toISOString(),p_to:toDate.toISOString()});
    if(rpcError)throw rpcError;setData(result as Analytics);
-  }catch(cause){setError(cause instanceof Error?cause.message:'Analytics could not be loaded.');setData(null);}
+  }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');setData(null);}
   finally{setLoading(false);}
  },[storeId,from,to]);
  useEffect(()=>{void load();},[load]);
