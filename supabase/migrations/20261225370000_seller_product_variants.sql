@@ -90,4 +90,73 @@ revoke all on function public.save_seller_store_product_variant(uuid,uuid,uuid,t
 revoke all on function public.publish_seller_store_product_variant(uuid,uuid,uuid,boolean) from public,anon;
 grant execute on function public.save_seller_store_product_variant(uuid,uuid,uuid,text,jsonb,numeric,integer) to authenticated;
 grant execute on function public.publish_seller_store_product_variant(uuid,uuid,uuid,boolean) to authenticated;
+
+-- Enforce SKU uniqueness across product-level SKUs and variant SKUs within each store.
+-- A transaction-scoped per-store lock closes the race between concurrent product/variant writes.
+create or replace function private.enforce_seller_store_sku_uniqueness()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_sku text;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.store_id::text, 0));
+
+  if tg_table_name = 'seller_store_products' then
+    if new.status <> 'archived' then
+      v_sku := nullif(pg_catalog.lower(pg_catalog.btrim(new.draft_data ->> 'sku')), '');
+      if v_sku is not null and exists (
+        select 1 from public.seller_store_product_variants v
+        where v.store_id = new.store_id and v.status <> 'archived'
+          and pg_catalog.lower(pg_catalog.btrim(v.sku)) = v_sku
+      ) then
+        raise exception 'SKU already exists on a variant in this store' using errcode = '23505';
+      end if;
+
+      if new.status = 'published' then
+        v_sku := nullif(pg_catalog.lower(pg_catalog.btrim(new.published_data ->> 'sku')), '');
+        if v_sku is not null and exists (
+          select 1 from public.seller_store_product_variants v
+          where v.store_id = new.store_id and v.status <> 'archived'
+            and pg_catalog.lower(pg_catalog.btrim(v.sku)) = v_sku
+        ) then
+          raise exception 'Published product SKU already exists on a variant in this store' using errcode = '23505';
+        end if;
+      end if;
+    end if;
+  elsif tg_table_name = 'seller_store_product_variants' then
+    if new.status <> 'archived' then
+      v_sku := pg_catalog.lower(pg_catalog.btrim(new.sku));
+      if exists (
+        select 1 from public.seller_store_products p
+        where p.store_id = new.store_id and p.status <> 'archived'
+          and (
+            pg_catalog.lower(pg_catalog.btrim(coalesce(p.draft_data ->> 'sku',''))) = v_sku
+            or (p.status = 'published'
+              and pg_catalog.lower(pg_catalog.btrim(coalesce(p.published_data ->> 'sku',''))) = v_sku)
+          )
+      ) then
+        raise exception 'Variant SKU already exists on a product in this store' using errcode = '23505';
+      end if;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists seller_store_products_sku_cross_unique on public.seller_store_products;
+create trigger seller_store_products_sku_cross_unique
+before insert or update of store_id,status,draft_data,published_data
+on public.seller_store_products
+for each row execute function private.enforce_seller_store_sku_uniqueness();
+
+drop trigger if exists seller_store_product_variants_sku_cross_unique on public.seller_store_product_variants;
+create trigger seller_store_product_variants_sku_cross_unique
+before insert or update of store_id,status,sku
+on public.seller_store_product_variants
+for each row execute function private.enforce_seller_store_sku_uniqueness();
+
 comment on table public.seller_store_product_variants is 'Seller physical product SKU/options with independent stock and explicit publication state.';
