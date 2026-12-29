@@ -2295,3 +2295,18 @@ img,video,canvas,svg{max-width:100%}
 @media(max-width:620px){.mezoria-whatsapp-float{width:44px;height:44px;justify-content:center;padding:0!important;font-size:0!important}.mezoria-whatsapp-float svg{width:19px;height:19px}.mz-opportunities{left:12px;bottom:max(12px,env(safe-area-inset-bottom))}.mezoria-whatsapp-float{right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important}.mz-opportunities-launch{min-height:44px;padding-inline:13px}.mz-opportunities-panel{max-height:calc(100dvh - 105px);overflow:auto}}
 .site-header a:focus-visible,.mobile-menu-toggle:focus-visible,.mz-opportunities-launch:focus-visible,.mz-opportunities-panel a:focus-visible{outline:2px solid #c5a477;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.mz-opportunities-panel,.mz-opportunities-launch{transition:none!important}}
+
+
+/* Image-led studio visuals — restrained editorial treatment */
+.service-invite-art{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,rgba(33,9,20,.28),rgba(33,9,20,.88)),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=88') center/cover no-repeat;box-shadow:16px 18px 0 #d8c6b5}
+.service-invite-art>*{position:relative;z-index:1}
+.service-invite-art .invite-monogram{color:rgba(245,235,221,.78);text-shadow:0 3px 24px rgba(20,5,12,.25)}
+.service-invite-card{padding:0 0 22px;overflow:hidden}
+.service-invite-card-image{height:154px;overflow:hidden;background:#e8ddd2}
+.service-invite-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.service-invite-card:hover .service-invite-card-image img{transform:scale(1.04)}
+.service-invite-card-top,.service-invite-card-mark,.service-invite-card h3,.service-invite-card>p,.service-invite-card-meta,.service-invite-card>button{margin-left:22px;margin-right:22px}
+.service-invite-card-top{margin-top:20px}
+.service-invite-card-mark{margin-top:22px}
+@media(max-width:760px){.service-invite-card-image{height:170px}.service-invite-card{padding-bottom:18px}}
+@media(prefers-reduced-motion:reduce){.service-invite-card-image img{transition:none}}
