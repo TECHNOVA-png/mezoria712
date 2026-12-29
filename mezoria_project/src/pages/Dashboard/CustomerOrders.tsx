@@ -25,7 +25,7 @@ export function CustomerOrders(){
    const rows=(data||[]) as unknown as Order[];
    if(requestSequence!==loadSequence.current)return;
    setOrders(rows);setSelected(current=>current&&rows.some(x=>x.id===current)?current:rows[0]?.id||'');
-  }catch(e){if(requestSequence===loadSequence.current)setError(e instanceof Error?e.message:'Could not load your orders. Please try again.');}
+  }catch(e){if(requestSequence===loadSequence.current)setError('Your order request could not be completed. Please refresh and try again.');}
   finally{if(requestSequence===loadSequence.current)setLoading(false);}
  },[]);
  useEffect(()=>{void load();return()=>{loadSequence.current+=1;};},[load]);
@@ -44,7 +44,7 @@ export function CustomerOrders(){
   return()=>{active=false;if(channel)void supabase?.removeChannel(channel);};
  },[load]);
  const active=orders.find(o=>o.id===selected)||null;
- async function cancel(o:Order){if(!supabase||busy||!window.confirm('Cancel this unpaid order?'))return;setBusy(o.id);setError('');try{const {error}=await supabase.rpc('cancel_unpaid_customer_order',{p_order_id:o.id,p_reason:'Customer cancelled from order details'});if(error)throw error;await load();}catch(e){setError(e instanceof Error?e.message:'Could not cancel this order.');}finally{setBusy('');}}
+ async function cancel(o:Order){if(!supabase||busy||!window.confirm('Cancel this unpaid order?'))return;setBusy(o.id);setError('');try{const {error}=await supabase.rpc('cancel_unpaid_customer_order',{p_order_id:o.id,p_reason:'Customer cancelled from order details'});if(error)throw error;await load();}catch(e){setError('Your order request could not be completed. Please refresh and try again.');}finally{setBusy('');}}
  async function submitProof(o:Order){
   if(!supabase||!proofFile||busy)return;
   const allowed=['image/png','image/jpeg','image/webp','application/pdf'];
@@ -98,11 +98,11 @@ export function CustomerOrders(){
     }catch(reconciliationError){console.warn('Could not reconcile the payment proof response.',reconciliationError);}
     console.warn('Payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
    }
-   setError(e?.message||'Could not submit payment proof.');
+   setError('Your payment proof could not be submitted. Please try again.');
   }
   finally{setBusy('');}
  }
- async function refund(o:Order){if(!supabase||busy)return;const reason=window.prompt('Tell us why you are requesting a refund (at least 10 characters):');if(!reason)return;if(reason.trim().length<10){setError('Please provide at least 10 characters.');return;}setBusy(o.id);setError('');try{const {error}=await supabase.rpc('request_order_refund',{p_order_id:o.id,p_reason:reason.trim()});if(error)throw error;await load();setError('Refund request submitted. Its review status is now shown in this order.');}catch(e){setError(e instanceof Error?e.message:'Could not submit your refund request.');}finally{setBusy('');}}
+ async function refund(o:Order){if(!supabase||busy)return;const reason=window.prompt('Tell us why you are requesting a refund (at least 10 characters):');if(!reason)return;if(reason.trim().length<10){setError('Please provide at least 10 characters.');return;}setBusy(o.id);setError('');try{const {error}=await supabase.rpc('request_order_refund',{p_order_id:o.id,p_reason:reason.trim()});if(error)throw error;await load();setError('Refund request submitted. Its review status is now shown in this order.');}catch(e){setError('Your order request could not be completed. Please refresh and try again.');}finally{setBusy('');}}
  return <main className="content-section" style={{minHeight:'65vh'}}><header className="customer-orders-heading" style={{display:'flex',justifyContent:'space-between',gap:14,alignItems:'end',flexWrap:'wrap',marginBottom:20}}><div><span className="eyebrow">YOUR MÉZORIA ACCOUNT</span><h1 style={{color:'#4B1024',margin:'6px 0'}}>Orders & delivery.</h1><p style={{margin:0,color:'#786970'}}>Open an order to see its items, payment review and delivery progress.</p></div><button className="small-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh orders</button></header>
  {error&&<div className="notice" role="status">{error}</div>}{loading?<div className="glass-panel info-panel">Loading your orders…</div>:!orders.length?<div className="glass-panel info-panel"><h2>No orders yet.</h2><p>Your MÉZORIA purchases and payment updates will appear here.</p><Link className="pill-button" to="/shop">Explore the shop</Link></div>:
  <div className="customer-orders-layout" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,290px),1fr))',gap:16,alignItems:'start'}}><section className="glass-panel info-panel customer-order-history" style={{padding:14}}><h2 style={{fontSize:24}}>Order history</h2>{orders.map(o=><button type="button" key={o.id} className="order-card" aria-pressed={selected===o.id} onClick={()=>setSelected(o.id)} style={{display:'block',width:'100%',textAlign:'left',cursor:'pointer',border:selected===o.id?'1px solid #4B1024':undefined,background:selected===o.id?'#f8eee8':undefined}}><div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><strong>#{o.id.slice(0,8).toUpperCase()}</strong><strong>{o.status.replaceAll('_',' ')}</strong></div><small>{new Date(o.created_at).toLocaleDateString()} · {o.order_items?.length||0} item(s)</small><strong style={{display:'block',marginTop:8}}>{money(o.total,o.currency)}</strong></button>)}</section>
