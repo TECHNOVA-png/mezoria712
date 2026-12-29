@@ -501,7 +501,7 @@ function ProductManager(){
     valid.push({title,slug,category_id:row.category_id,product_type:type,price,sale_price:sale,currency:currencyCode,short_description:row.short_description||null,description:row.description||null,image_url:row.image_url||null,status:'draft',download_object_path:null,fulfillment_provider:'manual',seo_title:row.seo_title||title,seo_description:row.seo_description||row.short_description||null,tags:String(row.tags||'').split('|').map(value=>value.trim()).filter(Boolean),label:row.label||null,is_featured:false,is_bestseller:false,is_new:false,track_inventory:type==='physical'&&String(row.track_inventory||'').toLowerCase()==='true',stock_quantity:type==='physical'?stock:0,low_stock_threshold:type==='physical'?threshold:0});
    });
    setCsvPreview(valid);setCsvErrors(errors);if(!valid.length&&!errors.length)setCsvErrors(['No importable rows were found.']);
-  }catch(error){setCsvErrors([error instanceof Error?error.message:'Could not read this CSV file.']);}
+  }catch{setCsvErrors(['Could not read this CSV file. Please check the format and try again.']);}
  }
  async function importCsvDrafts(){
   if(!supabase||!csvPreview.length||busy)return;setBusy(true);setMsg('');
