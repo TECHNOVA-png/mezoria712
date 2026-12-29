@@ -385,7 +385,7 @@ function Admin(){
     {navGroups.map(([group,ids])=><details key={group} open={ids.includes(activeTab)} style={{borderBottom:'1px solid #68404b',paddingBottom:7}}>
       <summary style={{cursor:'pointer',padding:'9px 8px',fontSize:11,fontWeight:800,letterSpacing:1.2,textTransform:'uppercase',color:'#C5A477'}}>{group}</summary>
       <div style={{display:'grid',gap:3,paddingLeft:5}}>
-       {ids.map(id=>{const index=nav.findIndex(([key])=>key===id);const item=nav[index];return <Link key={id} to={id==='privacy'?'/admin/privacy-requests':id==='academy'?'/admin/academy/catalog':id==='sellers'?'/admin/sellers/management':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','◷','♙','▣','▤','▤','✧','▤','♧','▧','⚙','✉','♙','◷','↩','▤','♢','♧','▣','▤','▤','▤','▤','▤','♢','⚙'][index]}</span>{item[1]}</Link>})}
+       {ids.map(id=>{const index=nav.findIndex(([key])=>key===id);const item=nav.find(([key])=>key===id);return item?<Link key={id} to={id==='privacy'?'/admin/privacy-requests':id==='academy'?'/admin/academy/catalog':id==='sellers'?'/admin/sellers/management':'/admin/'+id} aria-current={activeTab===id?'page':undefined} className={'admin-nav-link'+(activeTab===id?' active':'')}><span aria-hidden="true">{['⌂','◷','♙','▣','▤','▤','✧','▤','♧','▧','⚙','✉','♙','◷','↩','▤','♢','♧','▣','▤','▤','▤','▤','▤','♢','⚙'][index]}</span>{item[1]}</Link>:null})}
       </div>
     </details>)}
    </nav>
