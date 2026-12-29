@@ -128,6 +128,12 @@ with check (
       pg_catalog.cardinality(storage.foldername(name))=3
       and (storage.foldername(name))[2]='products'
       and name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/products/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$'
+      and exists (
+        select 1 from public.seller_store_products p
+        where p.store_id::text=(storage.foldername(name))[1]
+          and p.id::text=(storage.foldername(name))[3]
+          and p.status <> 'archived'
+      )
     )
   )
   and exists (
