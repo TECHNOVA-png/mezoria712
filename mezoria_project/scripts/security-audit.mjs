@@ -26,6 +26,7 @@ const lessonProgressLockdown = read("../supabase/migrations/20261223160000_lock_
 const learnerProgressSummary = read("../supabase/migrations/20261223130000_learner_course_progress_summary.sql");
 const paymentProofRpc = read("../supabase/migrations/20261223190003_atomic_payment_proof_submission.sql");
 const paymentProofLockdown = read("../supabase/migrations/20261224270000_lock_down_payment_proof_submission.sql");
+const triggerFunctionLockdown = read("../supabase/migrations/20261229230000_revoke_trigger_function_execute.sql");
 const customerCancellationLockdown = read("../supabase/migrations/20261224280000_customer_order_cancellation_stock_release.sql");
 const paymentProofFunction = read("../supabase/functions/submit-payment-proof/index.ts");
 const customerDownloadsFunction = read("../supabase/functions/get-my-downloads/index.ts");
@@ -72,6 +73,7 @@ const corsFunctionSources = [
 const corsHelper = read("../supabase/functions/_shared/cors.ts");
 
 const checks = [
+  ["Private instructor grading trigger function cannot be executed directly by API roles", triggerFunctionLockdown.includes("revoke all on function private.guard_instructor_submission_grading()") && triggerFunctionLockdown.includes("from public, anon, authenticated")],
   ["Customer payment proof validates file MIME types", app.includes("image/png") && app.includes("application/pdf")],
   ["Customer payment proof enforces a 10 MB limit", app.includes("10*1024*1024")],
   ["Academy payment proof validates file MIME types", academyCheckout.includes("image/webp") && academyCheckout.includes("application/pdf")],
@@ -97,7 +99,7 @@ const checks = [
   ["Payment proof RPC requires one payment row and an eligible order state", paymentProofRpc.includes("if v_payment_count <> 1") && paymentProofRpc.includes("v_order.status not in ('pending','failed')")],
   ["Payment proof updates order, payment and audit log in one transaction", paymentProofRpc.includes("update public.orders") && paymentProofRpc.includes("update public.payments") && paymentProofRpc.includes("insert into public.payment_audit_log")],
   ["Payment proof audit source matches the allowed live event-source constraint", paymentProofRpc.includes("v_payment.id,'order','payment_proof_submitted'") && !paymentProofRpc.includes("v_payment.id,'customer','payment_proof_submitted'")],
-  ["Payment proof lockdown revokes the browser-callable RPC and drops the old signature", paymentProofLockdown.includes("from public, anon, authenticated, service_role") && paymentProofLockdown.includes("drop function if exists public.submit_payment_proof_atomic(uuid, text, text)")],
+  ["Payment proof lockdown revokes legacy browser execution while retaining service-role compatibility", paymentProofLockdown.includes("revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon, authenticated") && paymentProofLockdown.includes("grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to service_role") && !paymentProofLockdown.includes("drop function if exists public.submit_payment_proof_atomic(uuid, text, text)")],
   ["Payment proof state-changing RPC is service-role-only and accepts the verified user ID", paymentProofLockdown.includes("coalesce(auth.role(), '') <> 'service_role'") && paymentProofLockdown.includes("p_user_id uuid") && paymentProofLockdown.includes("to service_role") && !paymentProofLockdown.includes("to authenticated")],
   ["Payment proof Edge Function validates storage with admin context and calls the protected RPC with verified identity", paymentProofFunction.includes('admin.rpc("submit_payment_proof_atomic"') && paymentProofFunction.includes("p_user_id: user.id") && paymentProofFunction.includes("auth.getUser(token)") && paymentProofFunction.includes('.from("payment-proofs").download(proofPath)')],
   ["Payment proof Edge Function verifies user and private storage object before RPC", paymentProofFunction.includes("auth.getUser(token)") && paymentProofFunction.includes('.from("payment-proofs").list(folder') && paymentProofFunction.includes('rpc("submit_payment_proof_atomic"')],
