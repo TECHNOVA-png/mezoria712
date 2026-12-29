@@ -22,7 +22,7 @@ export function AdminSellerPaymentReview(){
     return {...proof,signedUrl:signedError?null:signed?.signedUrl||null};
    }));
    setProofs(withLinks);
-  }catch(cause){setError(cause instanceof Error?cause.message:'Seller payment queue could not be loaded.');}
+  }catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void refresh();},[refresh]);
@@ -36,7 +36,7 @@ export function AdminSellerPaymentReview(){
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Payment review was not saved.');
    await recordAdminActivity({action:'payment_reviewed',entityType:'payment',entityId:proofId,summary:decision==='verify'?'Verified seller payment proof':'Rejected seller payment proof',details:{decision,note:message}});setNotice(decision==='verify'?'Payment marked verified. Reserved stock is now committed.':'Payment proof rejected. The order is returned to awaiting payment.');
    await refresh();
-  }catch(cause){setError(cause instanceof Error?cause.message:'Payment review failed.');}
+  }catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy(null);}
  }
  return <section className="glass-panel info-panel admin-seller-payment-review" style={{marginTop:24}}>
