@@ -2,14 +2,15 @@ import { useCallback,useEffect,useMemo,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type ProductData={title:string;slug:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null};
+type ProductData={title:string;slug:string;sku:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null};
 type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
 type Store={id:string;name:string;status:string};
 type Collection={id:string;title:string;slug:string;description:string;product_ids:string[];status:'draft'|'published'|'archived'};
 type InventoryMovement={id:string;quantity_change:number;previous_quantity:number;new_quantity:number;reason:string;note:string|null;created_at:string};
 type ProductVariant={id:string;sku:string;option_values:Record<string,string>;price_override:number|null;inventory:number;status:'draft'|'published'|'archived'};
-const empty:ProductData={title:'',slug:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
+const empty:ProductData={title:'',slug:'',sku:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+const makeSellerSku=(title:string,options:Record<string,string>={})=>{const stem=[title,...Object.values(options)].filter(Boolean).join('-').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,42)||'ITEM';const suffix=typeof crypto!=='undefined'&&'randomUUID'in crypto?crypto.randomUUID().replace(/-/g,'').slice(0,6).toUpperCase():Math.random().toString(36).slice(2,8).toUpperCase();return (stem+'-'+suffix).slice(0,64);};
 
 export function SellerCatalogueManager(){
  const {storeId=''}=useParams();
@@ -90,20 +91,20 @@ export function SellerCatalogueManager(){
   catch(cause){setError(cause instanceof Error?cause.message:'Collection could not be published.');}finally{setBusy(false);}
  }
  function choose(product:ProductRow){
-  setSelected(product.id);setForm({...product.draft_data,price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
+  setSelected(product.id);setForm({...product.draft_data,sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
  }
  function newProduct(){setSelected(null);setForm(empty);setError('');setNotice('Create a new product draft.');}
  async function save(event:FormEvent){
   event.preventDefault();if(!supabase||!store||busy||!canEdit)return;
   const title=form.title.trim(),slug=slugify(form.slug||form.title);
-  const price=Number(form.price);
-  if(title.length<2||!slug||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||!Number.isFinite(price)||price<=0){setError('Add a valid title, URL slug and positive finite price.');return;}
+  const price=Number(form.price),sku=form.sku.trim().toUpperCase();
+  if(title.length<2||!slug||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||!/^[A-Z0-9][A-Z0-9._-]{1,63}$/.test(sku)||!Number.isFinite(price)||price<=0){setError('Add a valid title, URL slug and positive finite price.');return;}
   if(form.description.length>5000){setError('Description is limited to 5,000 characters.');return;}
   if(form.inventory!==null&&(!Number.isInteger(form.inventory)||form.inventory<0)){setError('Inventory must be a whole number greater than or equal to zero.');return;}
   if(!['PKR','USD'].includes(form.currency)||!['digital','physical'].includes(form.product_type)){setError('Choose a supported product currency and type.');return;}
   setBusy(true);setError('');setNotice('');
   try{
-   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory)}});
+   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,sku,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory)}});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Product draft was not saved.');
    setNotice('Product draft saved. The live product stays unchanged until a manager or owner publishes it.');
    const savedId=data?.product_id;if(savedId)setSelected(savedId);
@@ -177,8 +178,9 @@ export function SellerCatalogueManager(){
    <section style={{background:'#fffaf4',border:'1px solid rgba(75,16,36,.12)',borderRadius:18,padding:20}}>
     <span className="eyebrow">{selectedProduct?'EDIT PRODUCT DRAFT':'NEW PRODUCT'}</span><h2>{selectedProduct?.draft_data.title||'Product details'}</h2>
     <form onSubmit={save} style={{display:'grid',gap:12}}>
-     <label>Product title<input required minLength={2} maxLength={120} value={form.title} onChange={e=>setForm(current=>({...current,title:e.target.value,slug:selected?current.slug:slugify(e.target.value)}))}/></label>
+     <label>Product title<input required minLength={2} maxLength={120} value={form.title} onChange={e=>setForm(current=>({...current,title:e.target.value,slug:selected?current.slug:slugify(e.target.value),sku:current.sku||makeSellerSku(e.target.value)}))}/></label>
      <label>Product URL<input required minLength={3} maxLength={80} value={form.slug} onChange={e=>setForm(current=>({...current,slug:slugify(e.target.value)}))}/></label>
+     <label>Product SKU<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><input required maxLength={64} value={form.sku} onChange={e=>setForm(current=>({...current,sku:e.target.value.toUpperCase()}))} placeholder="MEZ-PRODUCT-001"/><button type="button" className="small-button" onClick={()=>setForm(current=>({...current,sku:makeSellerSku(current.title)}))}>Generate SKU</button></div><small>Unique store SKU. You can edit it manually; changing it does not alter existing order records.</small></label>
      <label>Description<textarea rows={5} maxLength={5000} value={form.description} onChange={e=>setForm(current=>({...current,description:e.target.value}))}/></label>
      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
       <label>Price<input required type="number" min="0.01" max="999999999.99" step="0.01" value={form.price} onChange={e=>setForm(current=>({...current,price:e.target.value}))}/></label>
@@ -205,7 +207,7 @@ export function SellerCatalogueManager(){
      {selectedProduct.draft_data.product_type==='physical'&&<section style={{border:'1px solid rgba(75,16,36,.15)',borderRadius:12,padding:12,marginTop:14}}>
       <h3 style={{marginTop:0}}>Product variants & SKUs</h3><p>Manage sizes, colours, variant-specific prices and stock independently.</p>
       <form onSubmit={saveVariant} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,180px),1fr))',gap:9}}>
-       <label>SKU<input required maxLength={64} value={variantSku} onChange={e=>setVariantSku(e.target.value)} placeholder="TEE-BLK-M"/></label>
+       <label>Variant SKU<div style={{display:'flex',gap:6,flexWrap:'wrap'}}><input required maxLength={64} value={variantSku} onChange={e=>setVariantSku(e.target.value.toUpperCase())} placeholder="TEE-BLK-M"/><button type="button" className="small-button" onClick={()=>setVariantSku(makeSellerSku(selectedProduct.draft_data.title,{Size:variantSize,Colour:variantColour}))}>Generate</button></div></label>
        <label>Size<input maxLength={40} value={variantSize} onChange={e=>setVariantSize(e.target.value)} placeholder="M / XL"/></label>
        <label>Colour<input maxLength={40} value={variantColour} onChange={e=>setVariantColour(e.target.value)} placeholder="Black"/></label>
        <label>Price override (optional)<input type="number" min="0.01" step="0.01" value={variantPrice} onChange={e=>setVariantPrice(e.target.value)} placeholder="Use base product price"/></label>
