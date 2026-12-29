@@ -46,7 +46,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
     const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
     if(active){setStore(storeData as Store);setConfig(configData.published_config as Config);setProducts((productData||[]) as Product[]);setCollections(collectionList);setActiveCollection(chosenCollection||null);setCustomPage(loadedCustomPage);setCustomPages((publicPageData||[]) as CustomPage[]);}
-   }catch(cause){if(active)setError('The requested seller operation could not be completed. Please refresh and try again.');}
+   }catch{if(active)setError('The requested seller operation could not be completed. Please refresh and try again.');}
    finally{if(active)setLoading(false);}
   }
   void load();return()=>{active=false};
