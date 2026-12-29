@@ -59,7 +59,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(reservationResult.error)throw reservationResult.error;
    setPayoutRows(payoutResult.data||[]);
    setPayoutReservations(reservationResult.data||[]);
-  }catch(cause){setMessage(cause instanceof Error?'Payout requests could not be loaded: '+cause.message:'Payout requests could not be loaded.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
  }
  async function reviewPayout(id:string,action:'approve'|'mark_paid'|'reject'){
   if(!supabase||busy)return;
@@ -72,7 +72,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error(error?.message||data?.error||'Payout review failed.');
    setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');
    await Promise.all([loadPayouts(),load()]);
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Payout review failed. Please retry.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function decide(id:string,status:'approved'|'rejected'|'verify_followers'){
@@ -83,7 +83,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error(error?.message||data?.error||'Affiliate review failed.');
    setMessage(status==='verify_followers'?'Follower evidence verified.':'Affiliate application '+status+'.');
    await load();
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Affiliate review failed. Please retry.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function reviewCommission(id:string,action:'approve'|'reverse'){
@@ -96,7 +96,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error||data?.error)throw new Error(error?.message||data?.error||'Commission review failed.');
    setMessage('Commission '+action+'d.');
    await load();
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission review failed. Please retry.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function createCampaign(e?:FormEvent<HTMLFormElement>){
@@ -117,14 +117,14 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    setMessage('Campaign created. Referral links can now include ?ref=PARTNER_CODE&campaign='+code+'.');
    setCampaignFormOpen(false);setCampaignName('');setCampaignCode('');setCampaignRate('6');setCampaignTypes(['digital','course','physical','service']);setCampaignDescription('');setCampaignStart(new Date().toISOString().slice(0,16));setCampaignEnd('');
    await load();
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Campaign could not be created.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function setCampaignStatus(id:string,status:'active'|'paused'|'archived'){
   if(!supabase||busy)return;
   setBusy(id);setMessage('');
   try{const {error}=await supabase.from('affiliate_campaigns').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await load();setMessage('Campaign status updated.');}
-  catch(cause){setMessage(cause instanceof Error?cause.message:'Campaign status could not be updated.');}
+  catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  async function saveRate(id:string){
@@ -137,7 +137,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    if(error)throw error;
    setMessage('Commission rate updated. This applies to future eligible commissions.');
    await load();
-  }catch(cause){setMessage(cause instanceof Error?cause.message:'Commission rate could not be saved. Please retry.');}
+  }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy('');}
  }
  return <section className="admin-module admin-affiliate-workspace"><h2>Affiliate partners & performance</h2><p>Review applications, referral traffic, conversions and commission balances.</p>{partnersLoading&&<p role="status">Loading affiliate applications…</p>}{partnersError&&<p role="alert">{partnersError} <button className="small-button" onClick={()=>void load()}>Retry</button></p>}<p className="notice">Commission rates are manually assigned per partner and apply to future eligible conversions only. Campaign rates are captured at checkout/payment verification and never recalculate existing commissions.</p>{message&&<p role="status">{message}</p>}
