@@ -128,7 +128,7 @@ create policy seller_store_assets_member_delete on storage.objects
 for delete to authenticated
 using (
   bucket_id='seller-store-assets'
-  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 
   and exists (
     select 1 from public.seller_store_memberships m
