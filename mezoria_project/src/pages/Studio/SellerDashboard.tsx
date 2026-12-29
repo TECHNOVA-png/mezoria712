@@ -149,7 +149,6 @@ export function SellerDashboard() {
       <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#fff0e4,#fffaf6)',color:'#8a4d24',border:'1px solid #edcdb6'}}><span>Pending payments</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.pendingPayments,0)}</strong><small>Awaiting verification</small></article>
       {(['PKR','USD'] as const).map(currency=>{
         const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
-        const complete=rows.length>0&&rows.every(item=>item.profit_complete);
         const revenue=rows.reduce((sum,item)=>sum+Number(item.revenue||0),0);
         return <article className="admin-stat-card seller-kpi" style={{background:'linear-gradient(145deg,#e8f3ff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}} key={'sales-'+currency}><span>Sales revenue · {currency}</span><strong>{rows.length?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(revenue):'—'}</strong><small>Last 30 days · verified sales</small></article>;
       })}
