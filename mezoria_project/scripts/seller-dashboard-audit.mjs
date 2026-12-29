@@ -31,7 +31,7 @@ for (const [name,ok] of extraChecks) assert.equal(ok,true,'Seller dashboard audi
 const navigationChecks = [
  ['seller notification inbox is imported and routed',app.includes("import { SellerStoreNotificationInbox }") && app.includes('path="/seller-dashboard/:storeId/notifications"')],
  ['seller workspace links to public storefront for published stores',page.includes('View public store') && page.includes('to={`/s/${store.slug}`}')],
- ['seller workspace exposes order notification inbox',page.includes('Notifications</Link>') && page.includes('/notifications`')],
+ ['seller workspace exposes order notification inbox',page.includes('Order notifications</Link>') && page.includes('/notifications`')],
  ['seller workspace exposes custom work order management',page.includes('Custom work orders') && page.includes('/work-orders`')]
 ];
 for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
