@@ -22,7 +22,8 @@ declare
   v_currency text := upper(coalesce(p_product ->> 'currency',''));
   v_type text := coalesce(p_product ->> 'product_type','');
   v_saved_id uuid;
-  v_payload jsonb;\n  v_image_paths jsonb := coalesce(p_product -> 'image_paths', '[]'::jsonb);
+  v_payload jsonb;
+  v_image_paths jsonb := coalesce(p_product -> 'image_paths', '[]'::jsonb);
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode = '28000'; end if;
   if p_store_id is null or pg_catalog.jsonb_typeof(p_product) <> 'object' then
@@ -53,37 +54,7 @@ begin
   end if;
   if exists (
     select 1 from pg_catalog.jsonb_array_elements_text(v_image_paths) as image(path)
-    where image.path !~ ('^'||p_store_id::text||'/products/'||p_product_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)
-  if not found or v_status in ('suspended','archived') then raise exception 'Store not found or unavailable' using errcode = 'P0002'; end if;
-  if not exists (
-    select 1 from public.seller_store_memberships m
-    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true
-      and m.role in ('owner','manager','catalog_editor')
-  ) then raise exception 'Active catalogue editor access is required' using errcode = '42501'; end if;
-
-  v_payload := pg_catalog.jsonb_build_object(
-    'title',v_title,'slug',v_slug,'sku',v_sku,'description',v_description,
-    'price',v_price,'currency',v_currency,'product_type',v_type,'inventory',v_inventory,'image_paths',v_image_paths
-  );
-  if p_product_id is null then
-    insert into public.seller_store_products(store_id,draft_data,created_by)
-    values(p_store_id,v_payload,v_actor) returning id into v_saved_id;
-  else
-    update public.seller_store_products
-    set draft_data = v_payload,updated_at = pg_catalog.now()
-    where id = p_product_id and store_id = p_store_id and status <> 'archived'
-    returning id into v_saved_id;
-    if v_saved_id is null then raise exception 'Product not found or archived' using errcode = 'P0002'; end if;
-  end if;
-  insert into public.seller_store_events(store_id,actor_user_id,event_type,metadata)
-  values(p_store_id,v_actor,'product_draft_saved',pg_catalog.jsonb_build_object('product_id',v_saved_id));
-  return pg_catalog.jsonb_build_object('success',true,'product_id',v_saved_id);
-exception when unique_violation then
-  raise exception 'This product URL or SKU is already used in this store' using errcode = '23505';
-end;
-$$;
-
-)
+    where image.path !~ ('^'||p_store_id::text||'/products/'||p_product_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$')
   ) then raise exception 'Product image path is outside this product storage namespace' using errcode = '22023'; end if;
   if (select pg_catalog.count(*) from pg_catalog.jsonb_array_elements_text(v_image_paths)) <>
      (select pg_catalog.count(distinct image.path) from pg_catalog.jsonb_array_elements_text(v_image_paths) as image(path)) then
@@ -100,7 +71,7 @@ $$;
 
   v_payload := pg_catalog.jsonb_build_object(
     'title',v_title,'slug',v_slug,'sku',v_sku,'description',v_description,
-    'price',v_price,'currency',v_currency,'product_type',v_type,'inventory',v_inventory
+    'price',v_price,'currency',v_currency,'product_type',v_type,'inventory',v_inventory,'image_paths',v_image_paths
   );
   if p_product_id is null then
     insert into public.seller_store_products(store_id,draft_data,created_by)
