@@ -34,7 +34,7 @@ export default function AdmissionsPage() {
       setMessage('Your admission enquiry has been received. Our team will review it and contact you with the relevant programme details. This is an enquiry, not a confirmed seat or enrolment.');
       setForm({ name: '', email: '', programme: programmes[0].title, level: '', schedule: 'Flexible', note: '' });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Your enquiry could not be sent. Please try again.');
+      setMessage('Your admissions enquiry could not be sent. Please try again.');
     } finally { setBusy(false); }
   }
   return <main className="admissions-page">
