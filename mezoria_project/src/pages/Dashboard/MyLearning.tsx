@@ -129,7 +129,7 @@ export function MyLearning({userId}:{userId:string}){
   if(!supabase)return;
   try{
    const {data,error}=await supabase.rpc('save_lesson_progress',{p_lesson_id:lessonId,p_last_position_seconds:Math.max(0,Math.floor(seconds)),p_mark_completed:done});
-   if(error){setError(error.message);return;}
+   if(error){setError('Lesson progress could not be saved. Please try again.');return;}
    const saved=data as {lesson_id:string;is_completed:boolean;last_position_seconds:number;completed_at:string|null};
    setProgress(old=>[...old.filter(p=>p.lesson_id!==lessonId),{lesson_id:saved.lesson_id,is_completed:saved.is_completed,completed_at:saved.completed_at,last_position_seconds:saved.last_position_seconds}]);
   }catch(e){setError('Your learning resource could not be loaded. Please refresh and try again.');}
