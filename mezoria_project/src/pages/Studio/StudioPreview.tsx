@@ -3,14 +3,50 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { supabase } from '../../config/supabase';
 
 const plans = [
-  { name: 'Explorer', detail: 'Start with one store and essential storefront tools.', price: 'Free preview' },
-  { name: 'Starter', detail: 'More products, pages and store presentation controls.', price: 'Pricing to be announced' },
-  { name: 'Growth', detail: 'Advanced insights, team access and growth tools.', price: 'Pricing to be announced' },
-  { name: 'Pro', detail: 'Higher operating limits and advanced store controls.', price: 'Pricing to be announced' },
+  { name: 'MÉZORIA Store', detail: 'One complete seller workspace for launching and growing your independent store.', price: '$29 / month' },
 ];
 
 const cardStyle: CSSProperties = { background: '#fffaf4', border: '1px solid rgba(75,16,36,.12)', borderRadius: 18, padding: 20 };
 const muted: CSSProperties = { color: '#786970', lineHeight: 1.65 };
+
+
+export function SellerPricingPage() {
+  return <main className="seller-pricing-page">
+    <section className="page-intro">
+      <span className="eyebrow">MÉZORIA WEBSITE STUDIO / SIMPLE PRICING</span>
+      <h1>Start small. Build your store. Grow at your pace.</h1>
+      <p>One clear plan for approved sellers, with an introductory launch offer and no confusing feature tiers.</p>
+    </section>
+    <section className="seller-pricing-offer" aria-label="MÉZORIA Store subscription pricing">
+      <div className="seller-pricing-offer-copy">
+        <span className="seller-pricing-kicker">INTRODUCTORY LAUNCH OFFER</span>
+        <h2>MÉZORIA Store</h2>
+        <p>Everything you need to run your independent storefront from one seller workspace.</p>
+        <div className="seller-pricing-price"><strong>$6</strong><span>total for your first 2 months<br/>after the 4-day free trial</span></div>
+        <p className="seller-pricing-renewal">Then $29/month. The renewal price is shown before you start.</p>
+        <Link className="pill-button" to="/seller-apply">Apply to become a seller ↗</Link>
+      </div>
+      <div className="seller-pricing-timeline">
+        <article><span>01 / TRY</span><strong>4 days free</strong><p>Explore your approved seller workspace before the introductory offer begins.</p></article>
+        <article><span>02 / INTRODUCTORY</span><strong>$6 total · 2 months</strong><p>One introductory payment for the first two months after your trial.</p></article>
+        <article><span>03 / STANDARD</span><strong>$29 / month</strong><p>Standard monthly price from the next billing period.</p></article>
+      </div>
+    </section>
+    <section className="seller-pricing-includes">
+      <div><span className="eyebrow">INCLUDED IN THE STORE PLAN</span><h2>One workspace. The tools to run your store.</h2></div>
+      <ul>
+        <li>Branded storefront and page editor</li>
+        <li>Product catalogue, variants and inventory tools</li>
+        <li>Orders, customer records and store notifications</li>
+        <li>Coupons, store analytics and business settings</li>
+        <li>Shipping and payment configuration</li>
+        <li>Access to reviewed storefront themes</li>
+      </ul>
+    </section>
+    <p className="seller-pricing-note">The free trial starts only after MÉZORIA approves and activates your seller store—not when someone creates a regular customer account or submits an application. Pricing is displayed for transparency; paid billing and renewal collection will be enabled after the seller subscription payment workflow is connected. No automatic charge is taken by this page.</p>
+    <div className="seller-pricing-footer-actions"><Link to="/website-builder">Back to Website Studio</Link><Link to="/terms">Read terms</Link><Link to="/contact">Ask a pricing question</Link></div>
+  </main>;
+}
 
 export function WebsiteBuilderLanding() {
   return <main style={{ color: '#24151b' }}>
@@ -33,7 +69,7 @@ export function WebsiteBuilderLanding() {
       <span className="eyebrow">THEME MARKET</span><h2>Find a look. Build a brand.</h2>
       <p style={muted}>Theme listings will show live previews, compatibility, included sections, update history and licence terms. Creator submissions require review and verified resale rights.</p>
       <p><strong>Marketplace status:</strong> Preview stage — no themes are currently being sold through this page.</p>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Open seller workspace</Link><Link className="small-button" to="/seller-studio">Explore workspace overview</Link></div>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Apply to become a seller</Link><Link className="small-button" to="/website-builder/pricing">View seller pricing</Link><Link className="small-button" to="/seller-studio">Explore workspace overview</Link></div>
     </section>
   </main>;
 }
