@@ -2,14 +2,14 @@
 -- so the currently deployed Edge Function remains compatible during the rollout.
 -- Deploy this migration first, then deploy submit-payment-proof with the four-argument RPC.
 -- Drop the legacy three-argument function only in the separate post-deploy cleanup step.
-do $
+do $$
 begin
   if to_regprocedure('public.submit_payment_proof_atomic(uuid,text,text)') is not null then
     execute 'revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon, authenticated';
     execute 'grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to service_role';
   end if;
 end;
-$;
+$$;
 
 create or replace function public.submit_payment_proof_atomic(
   p_order_id uuid,
