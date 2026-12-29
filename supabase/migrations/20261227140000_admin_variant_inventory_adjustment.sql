@@ -2,7 +2,7 @@
 create or replace function public.admin_adjust_product_variant_stock(
   p_variant_id uuid,
   p_quantity_change integer,
-  p_reason text,
+  p_reason text default 'restock',
   p_note text default null
 )
 returns jsonb
