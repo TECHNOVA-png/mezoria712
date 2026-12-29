@@ -11,6 +11,7 @@ const checks=[
 ['only published stores are fetched',/eq\('status','published'\)/.test(ui)],
 ['published storefront snapshot is required',/published_config/.test(ui)],
 ['products are queried from seller catalogue only',/from\('seller_store_products'\)/.test(ui)],
+['published product image paths are rendered only from store/product-scoped storage paths',ui.includes("store.id+'/products/'+product.id+'/" )&&ui.includes("getPublicUrl(path)")&&ui.includes('published_data.image_paths')],
 ['public products are restricted to published snapshots',/eq\('status','published'\)/.test(ui)&&/published_data/.test(ui)],
 ['empty and unavailable states are rendered',/Store unavailable/.test(ui)&&/Products will be added/.test(ui)],
 ['MÉZORIA attribution is present',/Powered by MÉZORIA/.test(ui)],
