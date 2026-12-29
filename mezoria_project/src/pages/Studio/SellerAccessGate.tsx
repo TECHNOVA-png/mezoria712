@@ -13,6 +13,7 @@ export function SellerAccessGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     async function verify() {
+      if (active) { setChecking(true); setAllowed(false); setMessage(''); }
       if (loading) return;
       if (!user) { setAllowed(false); setMessage('Sign in to access an approved seller workspace.'); setChecking(false); return; }
       if (!supabase) { setAllowed(false); setMessage('Seller access verification is temporarily unavailable.'); setChecking(false); return; }
