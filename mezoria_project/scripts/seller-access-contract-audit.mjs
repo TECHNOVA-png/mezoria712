@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/types/sellerAccess.ts', import.meta.url), 'utf8');
 const spec = readFileSync(new URL('../../docs/MEZORIA-SELLER-ACCESS-MATRIX.md', import.meta.url), 'utf8');
+const gate = readFileSync(new URL('../src/pages/Studio/SellerAccessGate.tsx', import.meta.url), 'utf8');
 const checks = [
   ['owner role exists', /owner: \[/.test(source)],
   ['manager role exists', /manager: \[/.test(source)],
@@ -14,6 +15,9 @@ const checks = [
   ['suspended and archived stores fail closed', /ACTIVE_STORE_STATUSES/.test(source)],
   ['role capability map is not exposed mutably', /return \[\.\.\.ROLE_CAPABILITIES\[role\]\]/.test(source)],
   ['server authorization boundary is explicit', /must never replace Supabase RLS or server-side checks/.test(source)],
+  ['seller gate permits draft, review and published stores for active members', gate.includes("store.status === 'draft' || store.status === 'in_review' || store.status === 'published'")],
+  ['seller gate blocks suspended and archived stores', gate.includes('Suspended and archived stores cannot be opened.')],
+  ['seller gate rechecks when the requested store route changes', /\}, \[user, loading, storeId\]\);/.test(gate)],
   ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Seller access contract audit failed: ' + name);
