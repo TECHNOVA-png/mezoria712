@@ -32,6 +32,7 @@ assert.ok(ui.includes('Recent cash flow & collections')&&ui.includes('Outstandin
 assert.ok(ui.includes('Open a workspace page')&&ui.includes('WORKSPACE PAGES'),'Business manager navigation must use one clear page selector.');
 assert.ok(ui.includes('More business insights')&&ui.includes('<details style={{marginTop:18'),'Secondary overview insights must be collapsed by default.');
 assert.ok(ui.includes('Business profile & store type')&&ui.includes('<details style={{...cardStyle,marginBottom:14}}'),'Optional business profile settings must not dominate the overview.');
+assert.ok(ui.includes('sectionGuidance')&&ui.includes('Record an in-person sale')&&ui.includes('Understand your real profit'),'Every business workspace page must explain its next action in plain language.');
 assert.ok(ui.includes('Unit margin'));
 assert.ok(dashboard.includes('/business'));
 assert.ok(app.includes('SellerBusinessManager'));
