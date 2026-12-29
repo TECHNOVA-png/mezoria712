@@ -33,7 +33,7 @@ export function SellerPurchasingManager(){
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
  const refresh=useCallback(async()=>{if(!supabase){setError('Purchasing is unavailable because Supabase is not configured.');setLoading(false);return;}setLoading(true);setError('');
-  try{const {data:membership,error:me}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();if(me)throw me;if(!membership||!['owner','manager','catalog_editor'].includes(membership.role))throw new Error('Catalogue editor access is required for purchasing.');
+  try{const {data:membership,error:me}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();if(me)throw me;if(!membership||!['owner','manager'].includes(membership.role))throw new Error('Catalogue editor access is required for purchasing.');
    const [supplierResult,productResult,variantResult,orderResult]=await Promise.all([
     supabase.from('seller_store_suppliers').select('id,name,contact_name,email,phone,status').eq('store_id',storeId).order('name').limit(250),
     supabase.from('seller_store_products').select('id,draft_data,status').eq('store_id',storeId).neq('status','archived').limit(250),
