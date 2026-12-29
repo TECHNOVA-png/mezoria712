@@ -7,7 +7,9 @@ const checks=[
  ['Payout and refund exceptions are counted separately',overview.includes('Payout ledger exceptions')&&overview.includes('Refund ledger exceptions')],
  ['PKR and USD exposure are kept separate',overview.includes("['PKR', 'USD']")&&overview.includes('row.currency === currency')],
  ['Exposure is explicitly described as an audit indicator, not cash balance',overview.includes('not a cash balance or transfer instruction')],
- ['Finance risk view is read-only',! /rpc\(['"](?:admin_review|admin_mark|review_seller|create_seller)/.test(overview)]
+ ['Finance risk view is read-only',! /rpc\(['"](?:admin_review|admin_mark|review_seller|create_seller)/.test(overview)],
+ ['Admin overview prioritises orders and paid revenue in the top metric grid',overview.includes("['All orders', stats.orders]")&&overview.includes('Paid revenue · {currency}')],
+ ['Admin overview secondary insights are collapsed to reduce initial scrolling',(overview.match(/<details className="admin-overview-detail"/g)||[]).length===3&&overview.includes('Weekly activity & trends')&&overview.includes('Seller finance reconciliation & exceptions')]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Admin finance risk overview audit failed: '+name);
 console.log('Admin finance risk overview audit passed ('+checks.length+' assertions).');
