@@ -42,6 +42,7 @@ const usabilityChecks = [
  ['seller overview displays net profit separately for PKR and USD',page.includes('Net profit · {currency}')&&page.includes("(['PKR','USD'] as const)")&&page.includes('profit_complete')],
  ['incomplete product cost data never appears as a confirmed net profit',page.includes("!rows.length||!complete?'—'")&&page.includes('Cost data incomplete')],
  ['new store form is collapsed until the seller opens it',page.includes('<details className="glass-panel info-panel seller-create-store"')&&page.includes('Create a new store')],
+ ['seller setup is explained in three short steps',page.includes('Seller setup guide')&&page.includes('Create your store')&&page.includes('Set up your shop')&&page.includes('Send for review')],
  ['store tools are grouped behind a clear expandable menu',page.includes('Manage this store')&&page.includes('seller-action-grid')],
  ['store order and verified-payment counts are visible in the store summary',page.includes('verifiedOrders')&&page.includes('paid / verified')],
 ];
