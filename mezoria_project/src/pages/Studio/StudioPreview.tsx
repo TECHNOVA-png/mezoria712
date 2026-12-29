@@ -33,7 +33,7 @@ export function WebsiteBuilderLanding() {
       <span className="eyebrow">THEME MARKET</span><h2>Find a look. Build a brand.</h2>
       <p style={muted}>Theme listings will show live previews, compatibility, included sections, update history and licence terms. Creator submissions require review and verified resale rights.</p>
       <p><strong>Marketplace status:</strong> Preview stage — no themes are currently being sold through this page.</p>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-dashboard">Open seller workspace</Link><Link className="small-button" to="/seller-studio">Explore workspace overview</Link></div>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Open seller workspace</Link><Link className="small-button" to="/seller-studio">Explore workspace overview</Link></div>
     </section>
   </main>;
 }
@@ -44,14 +44,14 @@ export function SellerStudioPreview() {
       <span className="eyebrow">MÉZORIA SELLER WORKSPACE</span>
       <h1>Your store, in one place.</h1>
       <p>Create your own storefront, build a catalogue, customise its design and manage orders from one seller workspace.</p>
-      <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="pill-button" to="/seller-dashboard">Create or manage a store ↗</Link><Link className="small-button" to="/seller-onboarding-preview">Preview seller onboarding</Link></p>
+      <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="pill-button" to="/seller-apply">Create or manage a store ↗</Link><Link className="small-button" to="/seller-onboarding-preview">Preview seller onboarding</Link></p>
     </section>
     <section className="content-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 16 }}>
       <article style={{ ...cardStyle, background: '#210910', color: '#F5EBDD' }}>
         <span className="eyebrow">STORE SWITCHER</span><h2 style={{ color: '#F5EBDD', fontSize: 30 }}>Create your first store</h2>
         <p style={{ ...muted, color: 'rgba(245,235,221,.76)' }}>Start with a private draft, customise your brand and submit it for MÉZORIA review before publishing.</p>
         <span style={{ display: 'inline-flex', border: '1px solid rgba(245,235,221,.3)', borderRadius: 999, padding: '9px 14px', fontSize: 12 }}>Store creation · Draft → Review → Published</span>
-        <div style={{ marginTop: 16 }}><Link className="pill-button" to="/seller-dashboard">Create a store</Link></div>
+        <div style={{ marginTop: 16 }}><Link className="pill-button" to="/seller-apply">Create a store</Link></div>
       </article>
       <article style={cardStyle}>
         <span className="eyebrow">FINANCE OVERVIEW</span><h2 style={{ fontSize: 27 }}>No live balance</h2>
@@ -74,7 +74,7 @@ export function SellerStudioPreview() {
       <h2 style={{ fontSize: 27 }}>Transparent fees before activation.</h2>
       <p style={muted}>Any future commission, subscription or withdrawal fee must be shown before acceptance, with a clear gross amount, each deduction and the seller's estimated net amount. No fee is being charged in this preview.</p>
       <p><strong>Checkout and withdrawals remain gated:</strong> seller fees must be configured transparently and the isolated commerce backend must pass deployment reconciliation before transactions are enabled.</p>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-dashboard">Open seller workspace</Link><Link className="small-button" to="/website-builder">Explore Website Studio</Link></div>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Open seller workspace</Link><Link className="small-button" to="/website-builder">Explore Website Studio</Link></div>
     </section>
   </main>;
 }
@@ -150,7 +150,7 @@ export function ThemeMarketPreview() {
       <article style={{...cardStyle,marginBottom:20}}>
         <span className="eyebrow">APPROVED THEME CATALOGUE</span>
         <h2 style={{fontSize:28}}>Ready-to-install themes</h2>
-        <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="small-button" to="/theme-creator">Submit your theme</Link><Link className="small-button" to="/seller-dashboard">Open seller workspace</Link></p>
+        <p style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="small-button" to="/theme-creator">Submit your theme</Link><Link className="small-button" to="/seller-apply">Open seller workspace</Link></p>
         <p style={muted}>Only reviewed, published theme versions appear here. Installations are managed from each seller storefront editor.</p>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:8,margin:'12px 0'}} aria-label="Search and filter approved themes">
           <label style={{display:'grid',gap:5,fontSize:13}}>Search approved themes<input type="search" value={liveThemeSearch} onChange={event=>{setLiveThemeSearch(event.target.value);setLiveThemePage(1);}} placeholder="Name, category or release notes" aria-label="Search approved themes"/></label>
@@ -164,7 +164,7 @@ export function ThemeMarketPreview() {
               <small className="eyebrow">{theme.category}</small><h3 style={{margin:'8px 0'}}>{theme.title}</h3><p style={muted}>{theme.description}</p>{(()=>{const reviews=publicThemeReviews.filter(review=>review.theme_id===theme.id);const average=reviews.length?reviews.reduce((total,review)=>total+review.rating,0)/reviews.length:0;return <><p aria-label={reviews.length?average.toFixed(1)+' out of 5 from '+reviews.length+' approved reviews':'No approved reviews yet'} style={{fontSize:13,color:'#6f2437',fontWeight:600}}>{reviews.length?'★ '+average.toFixed(1)+' / 5 · '+reviews.length+' reviews':'No approved reviews yet'}</p>{reviews.filter(review=>review.creator_response).slice(0,2).map(review=><blockquote key={review.theme_id+review.created_at} style={{margin:'8px 0',padding:'9px 12px',borderLeft:'3px solid #c5a477',background:'#fffaf4',fontSize:13}}><strong>{review.review_title}</strong><p style={{margin:'4px 0',color:'#786970'}}>{review.creator_response}</p><small>Creator response</small></blockquote>)}</>;})()}
               <div style={{display:'grid',gap:6}}>{liveVersions.filter(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1).map(version=><small key={version.id}>Version {version.version}{version.changelog?' · '+version.changelog:''}</small>)}</div>{(()=>{const release=liveVersions.find(version=>version.id===theme.current_version_id)||liveVersions.find(version=>version.theme_id===theme.id&&version.compatibility_min<=1&&version.compatibility_max>=1);return release?.manifest?.sections?.length?<div style={{marginTop:12,padding:12,borderRadius:12,background:'#f5ebdd',border:'1px solid rgba(75,16,36,.12)'}}><small className="eyebrow">CURRENT RELEASE PREVIEW</small>{release.manifest.sections.map((section,index)=><div key={section.id||index} style={{padding:'9px 0',borderBottom:'1px solid rgba(75,16,36,.1)'}}><small>{section.kind||'section'}</small><strong style={{display:'block',margin:'3px 0'}}>{section.title||'Untitled section'}</strong><p style={{...muted,margin:0,fontSize:13}}>{section.body||''}</p></div>)}</div>:null;})()}
               <p style={{fontSize:12,color:'#786970'}}>Install from your approved seller store editor.</p>
-              <Link className="small-button" to="/seller-dashboard">Open seller dashboard</Link>
+              <Link className="small-button" to="/seller-apply">Open seller dashboard</Link>
             </article>)}
           </div>}
         {!liveLoading&&!liveError&&visibleLiveThemes.length>0&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',marginTop:14}}><small style={muted}>Showing {visibleLiveThemes.length?(safeLiveThemePage-1)*liveThemePageSize+1:0}–{Math.min(safeLiveThemePage*liveThemePageSize,visibleLiveThemes.length)} of {visibleLiveThemes.length}</small><div style={{display:'flex',gap:8,alignItems:'center'}}><button type="button" className="small-button" disabled={safeLiveThemePage<=1} onClick={()=>setLiveThemePage(page=>Math.max(1,page-1))}>Previous</button><span aria-live="polite" style={{fontSize:12}}>Page {safeLiveThemePage}/{liveThemePageCount}</span><button type="button" className="small-button" disabled={safeLiveThemePage>=liveThemePageCount} onClick={()=>setLiveThemePage(page=>Math.min(liveThemePageCount,page+1))}>Next</button></div></div>}
