@@ -103,11 +103,11 @@ export function AdminOverview() {
   }, [orders, clickRows, conversionRows, registrationRows]);
   const maxActivity = Math.max(1, ...points.flatMap(p => [p.orders, p.clicks, p.conversions, p.registrations]));
   const cards: [string, number][] = [
-    ['Products', stats.products], ['Courses', stats.courses], ['All orders', stats.orders],
-    ['Pending orders', stats.pendingOrders], ['Paid / processing', stats.paidOrders],
-    ['Registered learners', stats.registrations], ['New enquiries', stats.newMessages],
-    ['Affiliate partners', stats.affiliates], ['Affiliate clicks · 30 days', stats.clicks30d],
-    ['Conversions · 30 days', stats.conversions30d],
+    ['All orders', stats.orders], ['Pending orders', stats.pendingOrders],
+    ['Paid / processing', stats.paidOrders], ['New enquiries', stats.newMessages],
+    ['Products', stats.products], ['Courses', stats.courses],
+    ['Registered learners', stats.registrations], ['Affiliate partners', stats.affiliates],
+    ['Affiliate clicks · 30 days', stats.clicks30d], ['Conversions · 30 days', stats.conversions30d],
   ];
 
   return <section className="admin-module admin-overview-module">
@@ -117,9 +117,14 @@ export function AdminOverview() {
     </div>
     {error && <p role="alert">{error}</p>}
     <div className="admin-overview-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 12 }}>
-      {cards.map(([label, value]) => <article key={label} className="glass-card" style={{ padding: 18, borderRadius: 16 }}>
-        <span style={{ opacity: .7, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</span>
+      {cards.map(([label, value],index) => <article key={label} className="glass-card" style={{ padding: 18, borderRadius: 16, borderTop:'4px solid '+['#4B1024','#C58A3A','#23865B','#B75A69','#526E9D','#887A8A','#3F8B91','#C5A477','#6887B7','#4E9670'][index] }}>
+        <span style={{ opacity: .78, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</span>
         <strong style={{ display: 'block', fontSize: 28, marginTop: 8 }}>{busy ? '—' : value.toLocaleString()}</strong>
+      </article>)}
+      {Object.entries(stats.revenueByCurrency).map(([currency,amount])=><article key={'revenue-'+currency} className="glass-card" style={{padding:18,borderRadius:16,borderTop:'4px solid #C5A477',background:'linear-gradient(145deg,#fff9ef,#fff)'}}>
+        <span style={{opacity:.78,fontSize:11,textTransform:'uppercase',letterSpacing:1}}>Paid revenue · {currency}</span>
+        <strong style={{display:'block',fontSize:25,marginTop:8}}>{busy?'—':money(amount,currency)}</strong>
+        <small>Last 30 days · recorded paid orders</small>
       </article>)}
     </div>
     <article className="glass-card" style={{ padding: 20, borderRadius: 18, marginTop: 16 }}>
