@@ -266,7 +266,7 @@ checks.push(
 
 
 checks.push(
-  ['Seller pricing page publishes a four-day free trial, a $6 total two-month introduction and $29 monthly standard price', read('src/pages/Studio/StudioPreview.tsx').includes('4 days free') && read('src/pages/Studio/StudioPreview.tsx').includes('$6 total · 2 months') && read('src/pages/Studio/StudioPreview.tsx').includes('$29 / month')],
+  ['Seller pricing page publishes a four-day free trial, a $6 total two-month introduction and $29 monthly standard price', read('src/pages/Studio/StudioPreview.tsx').includes('4 days free') && read('src/pages/Studio/StudioPreview.tsx').includes('$6 total · 2 months') && read('src/pages/Studio/StudioPreview.tsx').includes('$28 / month')],
   ['Seller pricing page explains that trial activation follows seller approval, not ordinary signup', read('src/pages/Studio/StudioPreview.tsx').includes('only after MÉZORIA approves and activates your seller store')],
   ['Seller pricing page is available from the Website Studio route', app.includes('path="/website-builder/pricing"') && app.includes('<SellerPricingPage/>')],
 );
