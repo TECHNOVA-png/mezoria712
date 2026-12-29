@@ -35,8 +35,12 @@ const navigationChecks = [
  ['seller workspace exposes custom work order management',page.includes('Custom work orders') && page.includes('/work-orders`')]
 ];
 for (const [name,ok] of navigationChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
+const sellerOrders=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager.tsx',import.meta.url),'utf8');
+const sellerCrm=readFileSync(new URL('../src/pages/Studio/SellerCustomerCRM.tsx',import.meta.url),'utf8');
 const privacyChecks = [
  ['seller workspace does not expose raw backend errors in UI notices', !page.includes('error instanceof Error ? error.message') && page.includes('Could not load your seller stores. Please refresh and try again.') && page.includes('Store creation failed. Please check the details and try again.') && page.includes('Could not submit your store for review. Please try again.') && page.includes('Could not update your store profile. Please try again.')],
+ ['seller order, refund, return and dispute screens use safe failure messages', !/cause instanceof Error\?cause\.message/.test(sellerOrders) && sellerOrders.includes('Orders could not be loaded. Please refresh and try again.') && sellerOrders.includes('Refund record could not be saved. Please try again.') && sellerOrders.includes('Return review failed. Please refresh and try again.') && sellerOrders.includes('Dispute response failed. Please try again.') && sellerOrders.includes('Fulfilment update failed. Please refresh and try again.')],
+ ['seller customer CRM hides raw backend errors', !/cause instanceof Error\?cause\.message/.test(sellerCrm) && sellerCrm.includes('Customer records could not be loaded. Please refresh and try again.') && sellerCrm.includes('Customer profile could not be saved. Please try again.')],
 ];
 for (const [name,ok] of privacyChecks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 console.log('Seller dashboard audit passed ('+(checks.length+extraChecks.length+privacyChecks.length)+' assertions).');
