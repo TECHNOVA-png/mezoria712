@@ -79,7 +79,7 @@ export function AdminActivityFeed() {
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) {
-        setError(authError?.message || 'Your admin session has expired. Sign in again.');
+        setError('Your admin session could not be verified. Please sign in again.');
         setItems([]);
         setNotifications([]);
         return;
@@ -109,7 +109,7 @@ export function AdminActivityFeed() {
 
       const failures = [orders, messages, affiliates, supportTickets, inbox, auditLog].filter(result => result.error);
       if (failures.length) {
-        setError('Some operations data could not be loaded: ' + failures.map(result => result.error?.message).join(' · '));
+        setError('Some operations data could not be loaded. Please refresh and try again.');
       }
 
       const next: Item[] = [
@@ -144,7 +144,7 @@ export function AdminActivityFeed() {
       setItems(next);
       setNotifications((inbox.data || []) as AdminNotification[]);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not load admin activity. Please try again.');
+      setError('Admin activity could not be loaded. Please refresh and try again.');
     } finally {
       setBusy(false);
     }
@@ -208,7 +208,7 @@ export function AdminActivityFeed() {
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) {
-        setError(authError?.message || 'Your admin session has expired. Sign in again.');
+        setError('Your admin session could not be verified. Please sign in again.');
         return;
       }
 
@@ -220,7 +220,7 @@ export function AdminActivityFeed() {
       if (updateError) setError('Could not mark notification as read: ' + updateError.message);
       else if (data?.length) setNotifications(current => current.map(row => row.id === notification.id ? { ...row, read_at: readAt } : row));
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not update this notification. Please try again.');
+      setError('Admin activity could not be loaded. Please refresh and try again.');
     } finally {
       setMarking('');
     }
