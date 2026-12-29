@@ -11,6 +11,8 @@ const checks=[
  ['staged RPC binds the order to the supplied authenticated user identity',migration.includes('where id = p_order_id and user_id = p_user_id')],
  ['browser roles cannot invoke the state-changing RPC directly',/revoke all on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+from public, anon, authenticated/i.test(migration)],
  ['only service role receives RPC execution permission',/grant execute on function public\.submit_payment_proof_atomic\(uuid, text, text, uuid\)\s+to service_role/i.test(migration)],
+ ['legacy RPC is retained temporarily for deployed Edge Function compatibility',migration.includes("to_regprocedure('public.submit_payment_proof_atomic(uuid,text,text)')")&&!migration.includes('drop function if exists public.submit_payment_proof_atomic(uuid, text, text)')],
+ ['legacy RPC is revoked from browser roles but retained for service role',migration.includes('revoke all on function public.submit_payment_proof_atomic(uuid,text,text) from public, anon, authenticated')&&migration.includes('grant execute on function public.submit_payment_proof_atomic(uuid,text,text) to service_role')],
  ['payment proof authenticates the caller before privileged work',edge.includes('auth.getUser(token)')],
  ['payment proof verifies the private file signature before state mutation',edge.includes('matchesProofSignature(proofBlob')],
  ['payment proof verifies private storage object size and MIME metadata',edge.includes('storedSize > 10 * 1024 * 1024')&&edge.includes('allowedTypes.has(storedMime || "")')],
