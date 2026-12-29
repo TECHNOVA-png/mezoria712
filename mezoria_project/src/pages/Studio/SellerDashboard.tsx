@@ -136,14 +136,14 @@ export function SellerDashboard() {
       <p>Create a storefront, manage its identity and send it for review before it goes public.</p>
     </div>
     <div className="seller-overview-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:12,marginBottom:18}}>
-      <article className="admin-stat-card seller-kpi seller-kpi--burgundy"><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
-      <article className="admin-stat-card seller-kpi seller-kpi--green"><span>Published stores</span><strong>{storeCounts.published}</strong><small>Visible to customers</small></article>
-      <article className="admin-stat-card seller-kpi seller-kpi--blue"><span>Total orders</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.orders,0)}</strong><small>Across owner/manager stores</small></article>
+      <article className="admin-stat-card seller-kpi seller-kpi--burgundy" style={{background:'#4B1024',color:'#F5EBDD',border:'1px solid #4B1024'}}><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
+      <article className="admin-stat-card seller-kpi seller-kpi--green" style={{background:'linear-gradient(145deg,#e4f5eb,#f7fcf8)',color:'#17583B',border:'1px solid #b9e4cb'}}><span>Published stores</span><strong>{storeCounts.published}</strong><small>Visible to customers</small></article>
+      <article className="admin-stat-card seller-kpi seller-kpi--blue" style={{background:'linear-gradient(145deg,#e6efff,#f8fbff)',color:'#244A7B',border:'1px solid #c1d4f2'}}><span>Total orders</span><strong>{Object.values(metrics).reduce((sum,item)=>sum+item.orders,0)}</strong><small>Across owner/manager stores</small></article>
       {(['PKR','USD'] as const).map(currency=>{
         const rows=Object.values(metrics).flatMap(item=>item.profit).filter(item=>item.currency===currency);
         const complete=rows.length>0&&rows.every(item=>item.profit_complete);
         const total=rows.reduce((sum,item)=>sum+Number(item.net_profit||0),0);
-        return <article className="admin-stat-card seller-kpi seller-kpi--gold" key={currency}><span>Net profit · {currency}</span><strong>{rows.length?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(total):'—'}</strong><small>{!rows.length?'No finance summary':complete?'Last 30 days · verified records':'Cost data incomplete'}</small></article>;
+        return <article className="admin-stat-card seller-kpi seller-kpi--gold" style={{background:'linear-gradient(145deg,#fff0d8,#fffaf1)',color:'#704819',border:'1px solid #ead0a7'}} key={currency}><span>Net profit · {currency}</span><strong>{!rows.length||!complete?'—':new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(total)}</strong><small>{!rows.length?'No finance summary':complete?'Last 30 days · verified records':'Cost data incomplete'}</small></article>;
       })}
     </div>
     <details className="glass-panel info-panel seller-create-store" style={{marginBottom:24}}>
@@ -173,7 +173,12 @@ export function SellerDashboard() {
     <div style={{display:'grid',gap:16}}>
       {visibleStores.map(store=><article className="glass-panel info-panel" key={store.id}>
         <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
-          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
+          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>
+            {metrics[store.id]&&['owner','manager'].includes(roles[store.id])&&<div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:12}}>
+              <span style={{padding:'7px 10px',borderRadius:9,background:'#e6efff',color:'#244A7B',fontSize:12,fontWeight:700}}>{metrics[store.id].orders} orders</span>
+              <span style={{padding:'7px 10px',borderRadius:9,background:'#e4f5eb',color:'#17583B',fontSize:12,fontWeight:700}}>{metrics[store.id].verifiedOrders} paid / verified</span>
+              {metrics[store.id].profit.map(item=><span key={item.currency} style={{padding:'7px 10px',borderRadius:9,background:'#fff0d8',color:'#704819',fontSize:12,fontWeight:700}}>{item.currency} net profit: {item.profit_complete?new Intl.NumberFormat('en',{maximumFractionDigits:0}).format(item.net_profit):'Cost data incomplete'}</span>)}
+            </div>}{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             {store.status==='draft'&&roles[store.id]==='owner'&&<button className="pill-button" disabled={busy} onClick={()=>void submitForReview(store.id)}>Submit for review</button>}
             {roles[store.id]==='owner'&&store.status!=='suspended'&&store.status!=='archived'&&<button className="small-button" disabled={busy} onClick={()=>{setEditing(editing===store.id?null:store.id);setEditName(store.name);setEditSlug(store.slug);}}>Edit profile</button>}
@@ -181,9 +186,9 @@ export function SellerDashboard() {
         </div>
         {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
         {store.status==='published'&&<p>Your store is live. Keep products, orders and customer activity up to date.</p>}
-        <details className="seller-store-actions">
-          <summary>Manage this store <small>Open the tools you need</small></summary>
-          <div className="seller-action-grid">
+        <details className="seller-store-actions" style={{marginTop:16,padding:"13px 15px",borderRadius:13,background:"#f7f0e8",border:"1px solid #e5d8ca"}}>
+          <summary style={{cursor:"pointer",fontWeight:700,color:"#4B1024"}}>Manage this store <small style={{display:"block",fontWeight:400,color:"#665b5e",marginTop:3}}>Open the tools you need</small></summary>
+          <div className="seller-action-grid" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:9,marginTop:14}}>
             {store.status==='published'&&<Link to={`/s/${store.slug}`} target="_blank" rel="noreferrer">↗ View public store</Link>}
             {roles[store.id]&&['owner','manager','designer'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/editor`}>Store design</Link>}
             {roles[store.id]&&['owner','manager','catalog_editor'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<Link to={`/seller-dashboard/${store.id}/products`}>Products & inventory</Link>}
