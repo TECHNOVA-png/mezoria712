@@ -137,6 +137,11 @@ export function SellerDashboard() {
       <h1>Your store workspace.</h1>
       <p>Create a storefront, manage its identity and send it for review before it goes public.</p>
     </div>
+    <section aria-label="Seller setup guide" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:10,margin:'0 0 18px'}}>
+      <article style={{padding:'13px 15px',borderRadius:13,background:'#f7edf0',border:'1px solid #ead2d9'}}><span style={{fontSize:11,fontWeight:800,color:'#8b425b'}}>STEP 01</span><strong style={{display:'block',marginTop:5,color:'#4B1024'}}>Create your store</strong><small>Choose a name and a clean store URL.</small></article>
+      <article style={{padding:'13px 15px',borderRadius:13,background:'#fff5e6',border:'1px solid #ecd9b8'}}><span style={{fontSize:11,fontWeight:800,color:'#8a5b20'}}>STEP 02</span><strong style={{display:'block',marginTop:5,color:'#704819'}}>Set up your shop</strong><small>Add products, design and delivery details.</small></article>
+      <article style={{padding:'13px 15px',borderRadius:13,background:'#eaf3ff',border:'1px solid #cbdcf1'}}><span style={{fontSize:11,fontWeight:800,color:'#315f91'}}>STEP 03</span><strong style={{display:'block',marginTop:5,color:'#244A7B'}}>Send for review</strong><small>Submit your draft before customers can see it.</small></article>
+    </section>
     <div className="seller-overview-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:12,marginBottom:18}}>
       <article className="admin-stat-card seller-kpi seller-kpi--burgundy" style={{background:'#4B1024',color:'#F5EBDD',border:'1px solid #4B1024'}}><span>Your stores</span><strong>{storeCounts.total}</strong><small>All store workspaces</small></article>
       <article className="admin-stat-card seller-kpi seller-kpi--green" style={{background:'linear-gradient(145deg,#e4f5eb,#f7fcf8)',color:'#17583B',border:'1px solid #b9e4cb'}}><span>Published stores</span><strong>{storeCounts.published}</strong><small>Visible to customers</small></article>
