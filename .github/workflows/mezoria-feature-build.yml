@@ -6,6 +6,7 @@ on:
     branches:
       - feature/mezoria-chatbot-panels-20261221
       - feature/mezoria-shop-completion-20261227
+      - feature/mezoria-dashboard-ux-20261229
   pull_request:
     paths:
       - "mezoria_project/**"
