@@ -61,7 +61,7 @@ export function SellerDashboard() {
       if (error) throw error;
       setStores((data || []) as StoreRow[]);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not load your seller stores.');
+      setNotice('Could not load your seller stores. Please refresh and try again.');
     } finally { setLoading(false); }
   },[]);
 
@@ -78,7 +78,7 @@ export function SellerDashboard() {
       setName(''); setSlug('');
       setNotice('Your draft store has been created.');
       await refresh();
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'Store creation failed.'); }
+    } catch { setNotice('Store creation failed. Please check the details and try again.'); }
     finally { setBusy(false); }
   }
 
@@ -91,7 +91,7 @@ export function SellerDashboard() {
       if (data?.success === false) throw new Error(data.error || 'Submission failed.');
       setNotice('Store submitted. The MÉZORIA team can now review it.');
       await refresh();
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not submit store.'); }
+    } catch { setNotice('Could not submit your store for review. Please try again.'); }
     finally { setBusy(false); }
   }
 
@@ -106,7 +106,7 @@ export function SellerDashboard() {
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error || 'Store settings were not saved.');
       setEditing(null); setNotice('Store profile updated.'); await refresh();
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not update store profile.'); }
+    } catch { setNotice('Could not update your store profile. Please try again.'); }
     finally { setBusy(false); }
   }
 
