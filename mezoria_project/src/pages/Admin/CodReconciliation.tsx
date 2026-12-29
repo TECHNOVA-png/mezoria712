@@ -39,7 +39,7 @@ export function CodReconciliation() {
 
       if (queryError) throw queryError;
       setRows((data || []) as CodOrder[]);
-    } catch (cause) {
+    } catch {
       setError('The requested operation could not be completed. Please refresh and try again.');
     } finally {
       setLoading(false);
@@ -84,7 +84,7 @@ export function CodReconciliation() {
         ? 'Cash collection was recorded. Customer notification needs manual follow-up: ' + data.notification_warning
         : 'Cash collection confirmed and order payment recorded.');
       await load();
-    } catch (cause) {
+    } catch {
       setError('The requested operation could not be completed. Please refresh and try again.');
     } finally {
       setBusy('');
