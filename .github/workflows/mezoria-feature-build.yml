@@ -105,6 +105,9 @@ jobs:
       - name: Admin fulfilment customer notification audit
         working-directory: mezoria_project
         run: npm run audit:admin-fulfilment-notifications
+      - name: Admin overview finance and usability audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-finance-risk
       - name: Checkout-to-delivery contract audit
         working-directory: mezoria_project
         run: npm run audit:checkout-to-delivery
@@ -123,6 +126,9 @@ jobs:
       - name: Seller onboarding regression audit
         working-directory: mezoria_project
         run: npm run audit:seller-onboarding
+      - name: Seller dashboard usability regression audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-dashboard
       - name: Seller shipping and checkout regression audit
         working-directory: mezoria_project
         run: npm run audit:seller-shipping-settings
