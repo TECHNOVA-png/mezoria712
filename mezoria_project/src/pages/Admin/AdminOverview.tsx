@@ -76,7 +76,7 @@ export function AdminOverview() {
       const payouts = payoutRisk.status === 'fulfilled' && !payoutRisk.value.error && Array.isArray(payoutRisk.value.data) ? payoutRisk.value.data as FinanceRiskRow[] : [];
       const refunds = refundRisk.status === 'fulfilled' && !refundRisk.value.error && Array.isArray(refundRisk.value.data) ? refundRisk.value.data as FinanceRiskRow[] : [];
       setFinanceRisk(payoutRisk.status === 'fulfilled' && !payoutRisk.value.error && refundRisk.status === 'fulfilled' && !refundRisk.value.error ? { payouts, refunds } : null);
-    } catch (cause) {
+    } catch {
       setError('The requested operation could not be completed. Please refresh and try again.');
     } finally {
       setBusy(false);
