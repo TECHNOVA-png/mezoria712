@@ -10,7 +10,7 @@
 | Invite / revoke members | Yes | Invite only | No | No | No | No |
 | Read / edit catalogue | Yes | Yes | Yes | No | Read | No |
 | Read / apply themes | Yes | Yes | Read | Yes | No | No |
-| Read / fulfil orders | Yes | Yes | No | No | Read | Read |
+| Read / fulfil orders | Yes | Yes | No | No | Aggregate only | Read |
 | Read customer details | Yes | Yes | No | No | No | No |
 | Read analytics | Yes | Yes | No | No | Yes | No |
 | Read billing | Yes | Yes | No | No | No | No |
