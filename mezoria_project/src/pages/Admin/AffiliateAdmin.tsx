@@ -44,7 +44,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
    setMetrics(previous=>append?{...previous,...next}:next);setMetricsErrors(previous=>append?{...previous,...nextErrors}:nextErrors);setOrdersByPartner(previous=>append?{...previous,...orderRows}:orderRows);setRates(previous=>append?{...previous,...nextRates}:nextRates);setCommissionRows(previous=>append?{...previous,...nextCommissionRows}:nextCommissionRows);
    if(Object.keys(nextErrors).length)setMessage('Some partner analytics could not be loaded. Affected partner metrics and records are hidden; check table permissions and refresh.');
   }catch(cause){
-   setPartnersError(cause instanceof Error?'Affiliate applications could not be loaded. '+cause.message:'Affiliate applications could not be loaded. Please retry.');
+   setPartnersError('Affiliate applications could not be loaded. Please refresh and try again.');
   }finally{setPartnersLoading(false);}
  }
  useEffect(()=>{void load();void loadPayouts()},[]);
@@ -69,7 +69,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   setBusy(id);setMessage('');
   try{
    const {data,error}=await supabase.functions.invoke('admin-review-payout',{body:{payout_id:id,action,payout_reference:reference,admin_note:note.trim().slice(0,1000)}});
-   if(error||data?.error)throw new Error(error?.message||data?.error||'Payout review failed.');
+   if(error||data?.error)throw new Error('Payout review failed. Please try again.');
    setMessage('Payout '+(action==='mark_paid'?'marked paid':action+'d')+'.');
    await Promise.all([loadPayouts(),load()]);
   }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
@@ -80,7 +80,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   setBusy(id);setMessage('');
   try{
    const {data,error}=await supabase.functions.invoke('admin-review-affiliate',{body:{affiliate_id:id,decision:status==='approved'?'approve':status==='rejected'?'reject':'verify_followers'}});
-   if(error||data?.error)throw new Error(error?.message||data?.error||'Affiliate review failed.');
+   if(error||data?.error)throw new Error('Affiliate review failed. Please try again.');
    setMessage(status==='verify_followers'?'Follower evidence verified.':'Affiliate application '+status+'.');
    await load();
   }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
@@ -93,7 +93,7 @@ const [metrics,setMetrics]=useState<Record<string,Metrics>>({});const [metricsEr
   setBusy(id);setMessage('');
   try{
    const {data,error}=await supabase.functions.invoke('admin-review-commission',{body:{commission_id:id,action,reason}});
-   if(error||data?.error)throw new Error(error?.message||data?.error||'Commission review failed.');
+   if(error||data?.error)throw new Error('Commission review failed. Please try again.');
    setMessage('Commission '+action+'d.');
    await load();
   }catch(cause){setMessage('The requested operation could not be completed. Please refresh and try again.');}
