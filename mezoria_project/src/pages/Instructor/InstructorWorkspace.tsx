@@ -52,7 +52,7 @@ export function InstructorWorkspace(){
    setSessions(nextSessions);
    setAttendance((attendanceResult.data||[]) as Attendance[]);
    setRefreshedAt(new Date().toISOString());
-  }catch(err){setError(err instanceof Error?err.message:'Could not load your instructor workspace.');}
+  }catch(err){setError('Instructor workspace could not be loaded. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  useEffect(()=>{if(!loading&&user)void load();else if(!loading){setBusy(false);setError('Sign in with your instructor account to continue.');}},[loading,user?.id]);
