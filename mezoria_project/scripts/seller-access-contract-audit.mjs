@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../src/types/sellerAccess.ts', import.meta.url), 'utf8');
 const spec = readFileSync(new URL('../../docs/MEZORIA-SELLER-ACCESS-MATRIX.md', import.meta.url), 'utf8');
 const gate = readFileSync(new URL('../src/pages/Studio/SellerAccessGate.tsx', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const checks = [
   ['owner role exists', /owner: \[/.test(source)],
   ['manager role exists', /manager: \[/.test(source)],
@@ -17,8 +18,11 @@ const checks = [
   ['server authorization boundary is explicit', /must never replace Supabase RLS or server-side checks/.test(source)],
   ['seller gate permits draft, review and published stores for active members', gate.includes("store.status === 'draft' || store.status === 'in_review' || store.status === 'published'")],
   ['seller gate blocks suspended and archived stores', gate.includes('Suspended and archived stores cannot be opened.')],
-  ['seller gate rechecks when the requested store route changes', /\}, \[user, loading, storeId\]\);/.test(gate)],
+  ['seller gate rechecks when the requested store route changes', /\}, \[user, loading, storeId, allowedRoleKey\]\);/.test(gate)],
   ['seller gate fails closed immediately before rechecking auth or route changes', /async function verify\(\) \{\s*if \(active\) \{ setChecking\(true\); setAllowed\(false\); setMessage\(''\); \}\s*if \(loading\) return;/.test(gate)],
+  ['seller gate fetches the active membership role and denies unauthorized route roles', gate.includes("select('store_id, is_active, role')") && gate.includes('requiredRoles.includes(selectedMembership?.role ||') && gate.includes('Your seller role does not include permission to open this workspace.')],
+  ['seller routes enforce owner-only billing and shipping permissions', app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerPaymentSettings/>") && app.includes("<SellerAccessGate allowedRoles={['owner']}><SellerShippingSettings/>")],
+  ['seller routes restrict products, orders, customers, analytics and storefront editor by role', app.includes("<SellerAccessGate allowedRoles={['owner','manager','catalog_editor']}><SellerCatalogueManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','support_readonly','analyst']}><SellerOrdersManager/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','support_readonly','analyst']}><SellerCustomerCRM/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','analyst']}><SellerAnalytics/>") && app.includes("<SellerAccessGate allowedRoles={['owner','manager','designer']}><SellerStorefrontEditor/>")],
   ['matrix documents cross-tenant tests', /cross-store denial tests/.test(spec)],
 ];
 for (const [name, passed] of checks) assert.equal(passed, true, 'Seller access contract audit failed: ' + name);
