@@ -28,7 +28,7 @@ export function SellerDomainSettings(){
    if(storeResult.error)throw storeResult.error;if(!storeResult.data)throw new Error('Store not found or you do not have access.');
    if(domainResult.error)throw domainResult.error;
    setStore(storeResult.data as Store);setDomains((domainResult.data||[]) as Domain[]);
-  }catch(error){setNotice(error instanceof Error?error.message:'Could not load domain settings.');}
+  }catch(error){setNotice('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setLoading(false);}
  },[storeId]);
  useEffect(()=>{void refresh();},[refresh]);
@@ -41,13 +41,13 @@ export function SellerDomainSettings(){
    if(!data?.id||!data?.record_name||!data?.record_value)throw new Error('Domain request did not return DNS instructions.');
    setChallenge(data as Challenge);setDomain('');setNotice('Domain request created. Add this TXT record at your domain provider.');
    await refresh();
-  }catch(error){setNotice(error instanceof Error?error.message:'Could not request this domain.');}
+  }catch(error){setNotice('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  async function showChallenge(id:string){
   if(!supabase)return;setBusy(true);setNotice('');
   try{const {data,error}=await supabase.rpc('get_seller_store_domain_challenge',{p_domain_id:id});if(error)throw error;if(!data?.record_name||!data?.record_value)throw new Error('DNS instructions are not available for this request.');setChallenge(data as Challenge);setNotice('DNS instructions loaded.');}
-  catch(error){setNotice(error instanceof Error?error.message:'Could not load DNS instructions.');}
+  catch(error){setNotice('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  async function verifyDomain(id:string){
@@ -56,14 +56,14 @@ export function SellerDomainSettings(){
    const {data,error}=await supabase.functions.invoke('verify-seller-store-domain',{body:{domain_id:id}});
    if(error)throw error;
    setNotice(data?.message||'Verification check completed.');await refresh();
-  }catch(error){setNotice(error instanceof Error?error.message:'Could not verify DNS yet.');}
+  }catch(error){setNotice('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  async function removeDomain(id:string){
   if(!supabase||!window.confirm('Remove this domain request? It will no longer be eligible for activation.'))return;
   setBusy(true);setNotice('');
   try{const {error}=await supabase.rpc('remove_seller_store_domain',{p_domain_id:id});if(error)throw error;setChallenge(null);setNotice('Domain removed.');await refresh();}
-  catch(error){setNotice(error instanceof Error?error.message:'Could not remove this domain.');}
+  catch(error){setNotice('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  if(loading)return <main className="content-section"><p>Loading custom-domain settings…</p></main>;
