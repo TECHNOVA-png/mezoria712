@@ -6,13 +6,13 @@ alter table public.seller_store_orders
 update public.seller_store_orders set completed_at=updated_at
  where status='completed' and completed_at is null;
 create or replace function private.set_seller_store_order_completed_at()
-returns trigger language plpgsql set search_path='' as $
+returns trigger language plpgsql set search_path='' as $$
 begin
  if new.status='completed' and old.status is distinct from new.status then
   new.completed_at:=coalesce(new.completed_at,pg_catalog.now());
  end if;
  return new;
-end;$;
+end;$$;
 drop trigger if exists seller_store_order_completed_at on public.seller_store_orders;
 create trigger seller_store_order_completed_at before update of status on public.seller_store_orders
  for each row execute function private.set_seller_store_order_completed_at();
