@@ -96,7 +96,7 @@ export function SellerBusinessManager(){
   try{
    const {data:u}=await client.auth.getUser();if(!u.user)throw new Error('Please sign in to manage this business.');
    const {data:m,error:me}=await client.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('user_id',u.user.id).eq('is_active',true).maybeSingle();if(me)throw me;
-   if(!m||!['owner','manager','analyst'].includes(m.role))throw new Error('Business manager access is limited to store owners, managers and analysts.');setRole(m.role);
+   if(!m||!['owner','manager'].includes(m.role))throw new Error('Business manager access is limited to store owners, managers and analysts.');setRole(m.role);
    const {data:s,error:se}=await client.from('seller_stores').select('name,business_type').eq('id',storeId).maybeSingle();if(se)throw se;if(!s)throw new Error('Store not found.');setStoreName(s.name);setBusinessType(s.business_type||'mixed_store');
    const from=new Date();from.setDate(from.getDate()-(Number(range)-1));from.setHours(0,0,0,0);const to=new Date();to.setDate(to.getDate()+1);to.setHours(0,0,0,0);
    const [p,i,e,o,ps,c,mv,ev,pc,oc,wp,wo,report,sup,pu,sp]=await Promise.all([
