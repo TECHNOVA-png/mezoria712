@@ -12,6 +12,8 @@ const malformedMigrationFiles = migrationFiles.filter((name) => {
   return [...counts.values()].some((count) => count % 2 !== 0);
 });
 
+if (malformedMigrationFiles.length) console.error('Malformed SQL migrations:', malformedMigrationFiles.join(', '));
+
 const app = read('src/App.tsx');
 const shell = read('src/components/layout/SiteShell.tsx');
 const authStart = app.indexOf('function AuthPage(');
