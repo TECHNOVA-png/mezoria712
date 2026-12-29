@@ -96,7 +96,7 @@ checks.push(
 );
 
 checks.push(
-  ['Affiliate admin loader handles rejected queries and always exits loading state', affiliateAdmin.includes('catch(cause)') && affiliateAdmin.includes('finally{setPartnersLoading(false);}')],
+  ['Affiliate admin loader handles rejected queries and always exits loading state', affiliateAdmin.includes('}catch{') && affiliateAdmin.includes('finally{setPartnersLoading(false);}')],
   ['Affiliate analytics failures are isolated per partner', affiliateAdmin.includes('const metricsQueryFailed=!!(clicks.error||conversions.error||commissions.error||reservations.error||payouts.error)') && affiliateAdmin.includes(".in('affiliate_id',partnerIds)") && affiliateAdmin.includes('setMetricsErrors(previous=>append?{...previous,...nextErrors}:nextErrors)')],
   ['Affiliate payout loader reports errors instead of leaving stale loading UI', affiliateAdmin.includes('The requested operation could not be completed. Please refresh and try again.') && /async function loadPayouts\([\s\S]*?catch\{setMessage\('The requested operation could not be completed\. Please refresh and try again\.'\);\}/.test(affiliateAdmin)],
   ['Affiliate payout actions validate paid references and prevent concurrent actions', affiliateAdmin.includes('reference.length<4') && affiliateAdmin.includes('if(!supabase||busy)return;')],
