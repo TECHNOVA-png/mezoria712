@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { supabase, supabaseProjectUrl } from './config/supabase';
 import { recordAdminActivity } from './lib/adminActivity';
 import heroImage from './assets/mezoria-hoodie-hero.png';
