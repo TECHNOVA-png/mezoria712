@@ -39,7 +39,7 @@ export function SellerOrdersManager(){
   try{
    const {data:membership,error:membershipError}=await supabase.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('is_active',true).maybeSingle();
    if(membershipError)throw membershipError;
-   if(!membership||!['owner','manager','support_readonly','analyst'].includes(membership.role))throw new Error('You do not have permission to view this store’s orders.');
+   if(!membership||!['owner','manager','support_readonly'].includes(membership.role))throw new Error('You do not have permission to view this store’s orders.');
    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
    if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
    const {data:orderRows,error:ordersError}=await supabase.from('seller_store_orders').select('id,order_number,buyer_email,currency,subtotal,shipping_fee,total,status,payment_status,payment_method,created_at,reservation_expires_at,tracking_reference,tracking_url,fulfillment_note,cancellation_reason').eq('store_id',storeId).order('created_at',{ascending:false}).limit(100);
