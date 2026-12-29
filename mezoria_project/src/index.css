@@ -2143,3 +2143,138 @@ img,video,canvas,svg{max-width:100%}
 .seller-pricing-footer-actions{display:flex;gap:18px;flex-wrap:wrap}
 .seller-pricing-footer-actions a{color:#4b1024;font-size:11px;font-weight:750}
 @media(max-width:760px){.seller-pricing-page{width:calc(100% - 24px)}.seller-pricing-offer,.seller-pricing-includes{grid-template-columns:1fr}.seller-pricing-offer{padding:20px;border-radius:18px}.seller-pricing-includes ul{grid-template-columns:1fr}.seller-pricing-footer-actions{gap:12px 18px}}
+
+
+
+/* Admissions journey — editorial imagery, clear application steps, responsive cards */
+.admissions-page{background:#fbf8f3;color:#28151d}
+.admissions-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.92fr);gap:clamp(30px,6vw,88px);align-items:center;padding:clamp(54px,7vw,100px) clamp(22px,8vw,124px);background:linear-gradient(120deg,#f6eee5,#eee0d3)}
+.admissions-hero-copy{max-width:620px}
+.admissions-hero h1,.admissions-section-heading h2,.admissions-process-intro h2,.admissions-enquiry-copy h2{margin:20px 0;color:#4b1024;font:500 clamp(48px,6.3vw,82px)/.98 var(--serif,Georgia,serif);letter-spacing:-1.8px}
+.admissions-hero h1 em,.admissions-section-heading h2 em,.admissions-process-intro h2 em,.admissions-enquiry-copy h2 em{color:#a66f78;font-weight:400}
+.admissions-hero-copy>p,.admissions-section-heading>p,.admissions-process-intro>p,.admissions-enquiry-copy>p{max-width:560px;color:#786970;font-size:12px;line-height:1.95}
+.admissions-hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
+.admissions-proofline{display:flex;gap:18px;flex-wrap:wrap;margin-top:38px;padding-top:18px;border-top:1px solid rgba(75,16,36,.15);color:#7c666b;font-size:9px}
+.admissions-proofline span{display:inline-flex;align-items:center;gap:7px}
+.admissions-proofline svg{color:#9c765c}
+.admissions-hero-image{position:relative;min-height:490px;overflow:hidden;border-radius:190px 190px 16px 16px;background:#d8c8b8;box-shadow:0 22px 55px rgba(54,20,32,.12)}
+.admissions-hero-image>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.admissions-image-caption{position:absolute;left:20px;bottom:20px;display:flex;flex-direction:column;gap:12px;max-width:245px;padding:22px;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:rgba(33,9,20,.78);color:#f5ebdd;backdrop-filter:blur(16px)}
+.admissions-image-caption>span,.admissions-image-caption>small{font-size:8px;letter-spacing:1.4px;color:#d7b994}
+.admissions-image-caption>strong{font:500 31px/1.02 var(--serif,Georgia,serif)}
+.admissions-image-seal{position:absolute;right:18px;top:22px;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;align-content:center;gap:4px;background:#f5ebdd;color:#4b1024;box-shadow:0 8px 28px rgba(30,10,18,.16)}
+.admissions-image-seal b{font-size:8px;line-height:1.25;letter-spacing:1.3px;text-align:center}
+.admissions-pathways{padding:clamp(58px,7vw,94px) clamp(22px,8vw,124px)}
+.admissions-section-heading{display:grid;grid-template-columns:1fr minmax(240px,.75fr);gap:30px;align-items:end;margin-bottom:34px}
+.admissions-section-heading h2,.admissions-process-intro h2,.admissions-enquiry-copy h2{font-size:clamp(40px,5vw,62px)}
+.admissions-section-heading>p{margin-bottom:7px}
+.admissions-programme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.admissions-programme-card{overflow:hidden;border:1px solid rgba(75,16,36,.1);border-radius:18px;background:#fffdf9;box-shadow:0 12px 35px rgba(54,20,32,.055)}
+.admissions-programme-image{position:relative;aspect-ratio:5/3;overflow:hidden;background:#e9dfd4}
+.admissions-programme-image img{width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.admissions-programme-card:hover .admissions-programme-image img{transform:scale(1.035)}
+.admissions-programme-image>span{position:absolute;top:14px;left:14px;padding:8px 10px;border-radius:30px;background:rgba(245,235,221,.9);color:#4b1024;font-size:9px;font-weight:800}
+.admissions-programme-copy{padding:22px}
+.admissions-programme-copy h3{margin:12px 0 9px;color:#4b1024;font:500 26px/1.05 var(--serif,Georgia,serif)}
+.admissions-programme-copy p{min-height:62px;color:#786970;font-size:11px;line-height:1.8}
+.admissions-programme-copy>a{display:inline-flex;align-items:center;gap:7px;margin-top:8px;color:#4b1024;font-size:10px;font-weight:800}
+.admissions-process{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,7vw,100px);padding:clamp(54px,7vw,90px) clamp(22px,8vw,124px);background:#210910;color:#f5ebdd}
+.admissions-process-intro h2{color:#f5ebdd}
+.admissions-process-intro h2 em{color:#d2ae8c}
+.admissions-process-intro>p{color:rgba(245,235,221,.72)}
+.admissions-steps{display:grid;gap:0}
+.admissions-steps article{display:grid;grid-template-columns:48px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid rgba(245,235,221,.16)}
+.admissions-steps article:first-child{border-top:1px solid rgba(245,235,221,.16)}
+.admissions-steps article>b{color:#c5a477;font:500 24px var(--serif,Georgia,serif)}
+.admissions-steps strong{font:500 24px var(--serif,Georgia,serif);color:#f5ebdd}
+.admissions-steps p{margin:7px 0 0;color:rgba(245,235,221,.68);font-size:11px;line-height:1.8}
+.admissions-enquiry{display:grid;grid-template-columns:minmax(0,.8fr) minmax(320px,1.2fr);gap:clamp(28px,6vw,80px);padding:clamp(60px,8vw,100px) clamp(22px,8vw,124px);background:#f0e6db}
+.admissions-enquiry-copy>a{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:#4b1024;font-size:10px;font-weight:800}
+.admissions-contact-note{display:flex;align-items:flex-start;gap:10px;max-width:420px;margin-top:28px;padding:14px;border:1px solid rgba(75,16,36,.13);border-radius:12px;color:#725e61;font-size:10px;line-height:1.7}
+.admissions-contact-note svg{flex:0 0 auto;color:#9a765d}
+.admissions-form{display:grid;gap:14px;padding:clamp(20px,3vw,34px);border:1px solid rgba(75,16,36,.1);border-radius:20px;background:#fffdf9;box-shadow:0 16px 45px rgba(54,20,32,.07)}
+.admissions-form label{display:grid;gap:7px;color:#654e56;font-size:10px;font-weight:700}
+.admissions-form input,.admissions-form select,.admissions-form textarea{width:100%;min-width:0;padding:12px 13px;border:1px solid rgba(75,16,36,.16);border-radius:10px;background:#fff;color:#2b1820;font:inherit;font-size:11px}
+.admissions-form input:focus,.admissions-form select:focus,.admissions-form textarea:focus{outline:2px solid #c5a477;outline-offset:2px}
+.admissions-form-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admissions-form>small{color:#897a76;font-size:9px;line-height:1.6}
+.academy-admissions-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}
+.academy-admissions-cta>span{color:#9a867d;font-size:8px;letter-spacing:1.1px}
+
+/* Floating opportunities panel: persistent but separate from chat and WhatsApp */
+.mz-opportunities{position:fixed;left:22px;bottom:22px;z-index:118}
+.mz-opportunities-launch{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:0 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#4b1024;color:#fff8ef;box-shadow:0 10px 30px rgba(35,8,20,.24);font-size:10px;font-weight:800;letter-spacing:.3px}
+.mz-opportunities-launch>span:first-child{font-size:17px;color:#e2c397}
+.mz-opportunities-launch i{position:absolute;top:5px;right:7px;width:7px;height:7px;border:1px solid #4b1024;border-radius:50%;background:#c5a477}
+.mz-opportunities-panel{position:absolute;left:0;bottom:62px;width:min(355px,calc(100vw - 32px));padding:14px;border:1px solid rgba(75,16,36,.15);border-radius:18px;background:#fffdf9;color:#28151d;box-shadow:0 20px 65px rgba(35,8,20,.2)}
+.mz-opportunities-heading{position:relative;padding:14px 14px 18px;border-radius:12px;background:#210910;color:#f5ebdd}
+.mz-opportunities-heading>span{color:#c5a477;font-size:8px;font-weight:800;letter-spacing:1.5px}
+.mz-opportunities-heading>strong{display:block;margin-top:10px;font:500 27px/1.05 var(--serif,Georgia,serif)}
+.mz-opportunities-heading>button{position:absolute;right:10px;top:10px;width:30px;height:30px;border:1px solid rgba(245,235,221,.2);border-radius:50%;background:transparent;color:#f5ebdd}
+.mz-opportunities-panel>a{display:grid;grid-template-columns:36px minmax(0,1fr) 18px;align-items:center;gap:10px;padding:13px 7px;border-bottom:1px solid rgba(75,16,36,.09);color:#4b1024}
+.mz-opportunities-panel>a:last-of-type{border-bottom:0}
+.mz-opportunity-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#f1e8df;color:#8b5b66}
+.mz-opportunities-panel>a b{display:block;font-size:10px}
+.mz-opportunities-panel>a small{display:block;margin-top:4px;color:#8a7778;font-size:9px}
+.mz-opportunities-panel>p{margin:8px 4px 2px;color:#94817d;font-size:8px;line-height:1.6}
+.mz-opportunities-panel>a:hover{background:#fbf6ef}
+.mz-assistant{bottom:92px}
+.mz-assistant-panel{max-height:calc(100dvh - 150px)}
+
+/* Authentication inspired by the centered circular login reference */
+.auth-screen{position:relative;isolation:isolate;min-height:calc(100vh - 90px);display:grid;place-items:center;overflow:hidden;padding:62px 18px 54px;background:radial-gradient(circle at 50% 45%,#fffdf9 0%,#f3eae0 52%,#eee1d5 100%)}
+.auth-backdrop-mark{position:absolute;z-index:-1;left:50%;top:48%;transform:translate(-50%,-50%);color:rgba(75,16,36,.035);font:700 min(72vw,650px)/.8 var(--serif,Georgia,serif);pointer-events:none}
+.auth-brand{position:absolute;top:24px;left:clamp(20px,5vw,70px);display:grid;gap:4px;color:#4b1024}
+.auth-brand strong{font:700 22px var(--serif,Georgia,serif);letter-spacing:2px}
+.auth-brand span{font-size:7px;font-weight:800;letter-spacing:1.7px;color:#967a6d}
+.auth-card{width:min(570px,100%);min-height:540px;aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:center;padding:clamp(38px,7vw,78px);border:1px solid rgba(75,16,36,.17);border-radius:50%;background:rgba(255,253,249,.86);box-shadow:0 24px 80px rgba(75,16,36,.1),inset 0 1px 0 #fff;backdrop-filter:blur(18px)}
+.auth-card>.blog-kicker{text-align:center}
+.auth-card h1{margin:12px 0 8px;text-align:center;color:#4b1024;font:500 clamp(34px,5vw,48px)/1 var(--serif,Georgia,serif)}
+.auth-card h1 em{color:#a66f78;font-weight:400}
+.auth-subtitle{max-width:350px;margin:0 auto 20px;text-align:center;color:#88777a;font-size:10px;line-height:1.7}
+.auth-google{display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;border:1px solid rgba(75,16,36,.17);border-radius:999px;background:#fff;color:#4b1024;font-size:10px;font-weight:700}
+.auth-google>span{display:grid;place-items:center;width:19px;height:19px;border:1px solid rgba(75,16,36,.18);border-radius:50%;font-weight:800}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:#aa9992;font-size:7px;letter-spacing:1.1px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:rgba(75,16,36,.12)}
+.auth-form{display:grid;gap:12px}
+.auth-form label{display:grid;gap:6px;color:#725d62;font-size:9px;font-weight:700}
+.auth-form input{width:100%;min-width:0;min-height:38px;padding:10px 13px;border:1px solid rgba(75,16,36,.2);border-radius:999px;background:#fff;color:#28151d;font-size:10px}
+.auth-form input:focus-visible{outline:2px solid #c5a477;outline-offset:2px}
+.auth-submit{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin-top:3px;border:0;border-radius:999px;background:#4b1024;color:#fff8ef;font-size:10px;font-weight:800}
+.auth-submit:disabled,.auth-google:disabled{opacity:.6;cursor:wait}
+.auth-foot-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;color:#8b7778;font-size:9px}
+.auth-foot-links a{color:#4b1024;font-weight:800}
+.auth-privacy-note{display:block;margin-top:18px;text-align:center;color:#a18f87;font-size:8px;line-height:1.5}
+.auth-bottom-note{position:absolute;bottom:18px;margin:0;color:#9b867c;font-size:7px;letter-spacing:1.8px;text-align:center}
+
+/* Mobile/tablet adjustments */
+@media(max-width:1050px){.desktop-nav{gap:9px!important}.desktop-nav a{font-size:9px!important}.site-header{gap:12px!important}}
+@media(max-width:760px){
+ .admissions-hero{grid-template-columns:1fr;padding:48px 20px 35px}
+ .admissions-hero-image{min-height:390px;max-height:500px;border-radius:130px 130px 14px 14px}
+ .admissions-section-heading{grid-template-columns:1fr;gap:8px}
+ .admissions-programme-grid{grid-template-columns:1fr;gap:14px}
+ .admissions-programme-card{display:grid;grid-template-columns:minmax(110px,.8fr) minmax(0,1.2fr)}
+ .admissions-programme-image{height:100%;min-height:210px;aspect-ratio:auto}
+ .admissions-programme-copy{padding:16px}
+ .admissions-programme-copy p{min-height:0}
+ .admissions-process{grid-template-columns:1fr;gap:25px;padding:52px 20px}
+ .admissions-enquiry{grid-template-columns:1fr;padding:54px 20px}
+ .mz-opportunities{left:12px;bottom:12px}
+ .mz-opportunities-launch{min-height:46px;padding:0 14px;font-size:9px}
+ .mz-opportunities-panel{bottom:56px}
+ .mz-assistant{right:12px;bottom:70px}
+ .mz-assistant-panel{right:0;bottom:62px}
+ .mezoria-whatsapp-float{right:12px!important;bottom:12px!important;min-height:44px;padding:10px 13px!important;font-size:10px}
+ .auth-screen{min-height:calc(100vh - 70px);padding:82px 14px 52px}
+ .auth-card{min-height:0;aspect-ratio:auto;border-radius:24px;padding:28px 22px}
+ .auth-brand{top:18px;left:20px}
+ .auth-bottom-note{bottom:12px;font-size:6px}
+ .admissions-form-split{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ .admissions-programme-card{grid-template-columns:1fr}
+ .admissions-programme-image{min-height:170px}
+ .admissions-hero h1{font-size:48px}
+ .auth-foot-links{justify-content:center}
+}
