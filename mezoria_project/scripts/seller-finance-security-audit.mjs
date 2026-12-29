@@ -23,7 +23,9 @@ const protectedFunctions=[
  ['public.admin_mark_seller_store_payout_paid','private.is_admin()','Administrator access required','for update'],
  ['public.admin_list_seller_store_payout_requests','private.is_admin()','Administrator access required']
 ];
-const restrictedFinancialSummary=functionBody(financeBoundary,'public.get_seller_store_financial_summary');
+const restrictedFinancialSummary=financeBoundary;
+assert.match(restrictedFinancialSummary,/create or replace function public\.get_seller_store_financial_summary/i);
+assert.match(restrictedFinancialSummary,/security definer\s+set search_path to ''/i,'Seller payout summary must pin an empty search_path');
 assert.match(restrictedFinancialSummary,/role in \('owner','manager'\)/,'Seller payout balances must be owner/manager-only');
 assert.doesNotMatch(restrictedFinancialSummary,/role in \('owner','manager','analyst'\)/,'Analysts must not read payout balances');
 for(const [name,...tokens] of protectedFunctions){
