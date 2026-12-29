@@ -43,7 +43,7 @@ export function CustomerNotifications() {
       setError('');
       setItems((data || []) as Notification[]);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not load notifications. Please try again.');
+      setError('Notifications could not be loaded or updated. Please refresh and try again.');
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ export function CustomerNotifications() {
       if (updateError) throw updateError;
       if (data?.length) setItems((current) => current.map((item) => item.id === id ? { ...item, read_at: timestamp } : item));
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not mark notification as read.');
+      setError('Notifications could not be loaded or updated. Please refresh and try again.');
     } finally {
       setBusy(false);
     }
@@ -115,7 +115,7 @@ export function CustomerNotifications() {
       if (updateError) throw updateError;
       setItems((current) => current.map((item) => item.read_at ? item : { ...item, read_at: timestamp }));
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not update notifications. Please try again.');
+      setError('Notifications could not be loaded or updated. Please refresh and try again.');
     } finally {
       setBusy(false);
     }
