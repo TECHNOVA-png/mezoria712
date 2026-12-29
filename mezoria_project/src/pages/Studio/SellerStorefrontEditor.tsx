@@ -105,16 +105,16 @@ export function SellerStorefrontEditor() {
           setConfig({...saved,brand:saved.brand&&typeof saved.brand==='object'?{logoUrl:String(saved.brand.logoUrl||''),tagline:String(saved.brand.tagline||'')}:{logoUrl:'',tagline:''},navigation:Array.isArray(saved.navigation)?saved.navigation:[],seo:saved.seo&&typeof saved.seo==='object'?{title:String(saved.seo.title||''),description:String(saved.seo.description||'')}:{title:'',description:''}});setSelected(saved.sections[0]?.id||'');
         }else throw new Error('The saved draft has an unsupported format. Contact MÉZORIA support before editing it.');
       }
-    }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
+    }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}
     finally{setLoading(false);}
   },[storeId]);
 
   useEffect(()=>{let active=true;void Promise.resolve().then(()=>{if(active)return load();});return()=>{active=false;};},[load]);
   const active=useMemo(()=>config.sections.find(section=>section.id===selected)||config.sections[0],[config.sections,selected]);
-  async function createCustomPage(){if(!supabase||!store||pageBusy)return;const title=newPageTitle.trim(),slug=newPageSlug.trim().toLowerCase(),body=newPageBody.trim();if(title.length<2||title.length>100||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||body.length<1||body.length>3000){setError('Enter a valid page title, URL slug and page content.');return;}setPageBusy(true);setError('');setNotice('');try{const {error}=await supabase.rpc('save_seller_storefront_page',{p_store_id:store.id,p_page_id:editingPageId,p_slug:slug,p_title:title,p_description:newPageDescription.trim(),p_content:{sections:[{id:'page-content',kind:'text',title,body}]},p_sort_order:customPages.length});if(error)throw error;setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');setEditingPageId(null);setNotice('Page saved as draft. Publish it when it is ready.');await load();}catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
+  async function createCustomPage(){if(!supabase||!store||pageBusy)return;const title=newPageTitle.trim(),slug=newPageSlug.trim().toLowerCase(),body=newPageBody.trim();if(title.length<2||title.length>100||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||body.length<1||body.length>3000){setError('Enter a valid page title, URL slug and page content.');return;}setPageBusy(true);setError('');setNotice('');try{const {error}=await supabase.rpc('save_seller_storefront_page',{p_store_id:store.id,p_page_id:editingPageId,p_slug:slug,p_title:title,p_description:newPageDescription.trim(),p_content:{sections:[{id:'page-content',kind:'text',title,body}]},p_sort_order:customPages.length});if(error)throw error;setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');setEditingPageId(null);setNotice('Page saved as draft. Publish it when it is ready.');await load();}catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
   function editCustomPage(page:StoreCustomPage){setEditingPageId(page.id);setNewPageTitle(page.title);setNewPageSlug(page.slug);setNewPageDescription(page.meta_description||'');setNewPageBody(page.content?.sections?.[0]?.body||'');setError('');setNotice('Editing '+page.title+'. Saving keeps the page in draft until you publish it again.');window.scrollTo({top:0,behavior:'smooth'});}
-  async function publishCustomPage(page:StoreCustomPage,publish:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('publish_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_publish:publish});if(error)throw error;setNotice(publish?'Custom page published.':'Custom page returned to draft.');await load();}catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
-  async function archiveCustomPage(page:StoreCustomPage,archive:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('archive_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_archive:archive});if(error)throw error;setNotice(archive?'Page archived and removed from public navigation.':'Page restored as a draft. Review and publish it when ready.');if(editingPageId===page.id){setEditingPageId(null);setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');}await load();}catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
+  async function publishCustomPage(page:StoreCustomPage,publish:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('publish_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_publish:publish});if(error)throw error;setNotice(publish?'Custom page published.':'Custom page returned to draft.');await load();}catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
+  async function archiveCustomPage(page:StoreCustomPage,archive:boolean){if(!supabase||!store||pageBusy)return;setPageBusy(true);setError('');try{const {error}=await supabase.rpc('archive_seller_storefront_page',{p_store_id:store.id,p_page_id:page.id,p_archive:archive});if(error)throw error;setNotice(archive?'Page archived and removed from public navigation.':'Page restored as a draft. Review and publish it when ready.');if(editingPageId===page.id){setEditingPageId(null);setNewPageTitle('');setNewPageSlug('');setNewPageDescription('');setNewPageBody('');}await load();}catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setPageBusy(false);}}
   async function uploadBrandLogo(file:File){
     if(!supabase||!store||logoUploadBusy)return;
     const allowed=new Set(['image/png','image/jpeg','image/webp']);
@@ -130,7 +130,7 @@ export function SellerStorefrontEditor() {
       if(!data?.publicUrl||!data.publicUrl.startsWith('https://'))throw new Error('Uploaded logo URL could not be generated.');
       setConfig(current=>({...current,brand:{...current.brand,logoUrl:data.publicUrl}}));
       setNotice('Logo uploaded. Save your storefront draft to publish the change.');
-    }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
+    }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}
     finally{setLogoUploadBusy(false);}
   }
   const canPublish=role==='owner' && store?.status==='published';
@@ -175,7 +175,7 @@ export function SellerStorefrontEditor() {
       if(data?.success===false)throw new Error(data.error||'Theme could not be installed.');
       setActiveTheme({theme_id:theme.id,theme_version_id:version.id,installed_at:new Date().toISOString()});
       setNotice(theme.title+' installed. Review your storefront draft before publishing.');
-    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be installed.');}
+    }catch{setThemeError('Theme could not be installed. Please try again.');}
     finally{setBusy(false);}
   }
   async function restoreThemeHistory(item:ThemeInstallHistory){
@@ -188,7 +188,7 @@ export function SellerStorefrontEditor() {
       if(data?.success===false)throw new Error(data.error||'Theme backup could not be restored.');
       setNotice('Theme installation restored. Review the storefront draft before applying or publishing any layout changes.');
       await load();
-    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme backup could not be restored.');}
+    }catch{setThemeError('Theme backup could not be restored. Please try again.');}
     finally{setBusy(false);}
   }
 
@@ -199,7 +199,7 @@ export function SellerStorefrontEditor() {
       const {error}=await supabase.rpc('submit_marketplace_theme_review',{p_theme_id:activeTheme.theme_id,p_store_id:store.id,p_rating:reviewRating,p_title:reviewTitle.trim(),p_body:reviewBody.trim()});
       if(error)throw error;
       setReviewTitle('');setReviewBody('');setReviewNotice('Review submitted for moderation. It will appear publicly only after approval.');
-    }catch(error){setReviewNotice(error instanceof Error?error.message:'Could not submit your review.');}
+    }catch{setReviewNotice('Could not submit your review. Please try again.');}
     finally{setReviewBusy(false);}
   }
 
@@ -237,7 +237,7 @@ export function SellerStorefrontEditor() {
       if(rpcError)throw rpcError;
       if(data?.success===false)throw new Error(data.error||'Theme could not be removed.');
       setActiveTheme(null);setNotice('Marketplace theme removed. Your storefront content remains intact.');
-    }catch(cause){setThemeError(cause instanceof Error?cause.message:'Theme could not be removed.');}
+    }catch{setThemeError('Theme could not be removed. Please try again.');}
     finally{setBusy(false);}
   }
 
@@ -262,7 +262,7 @@ export function SellerStorefrontEditor() {
       const {data,error:rpcError}=await supabase.rpc('save_seller_storefront_draft',{p_store_id:store.id,p_config:config});
       if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Draft was not saved.');
       setNotice('Draft saved securely to your MÉZORIA seller account.');
-    }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
+    }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}
     finally{setBusy(false);}
   }
   async function publish(){
@@ -273,7 +273,7 @@ export function SellerStorefrontEditor() {
       const {data,error:rpcError}=await supabase.rpc('publish_seller_storefront',{p_store_id:store.id});
       if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Storefront was not published.');
       setPublishedAt(data.published_at||new Date().toISOString());setNotice('Your saved storefront draft is now published.');
-    }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
+    }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}
     finally{setBusy(false);}
   }
 
@@ -287,7 +287,7 @@ export function SellerStorefrontEditor() {
       if(data?.success===false)throw new Error(data.error||'Version could not be restored.');
       setNotice('Version '+version.version_number+' restored as a draft. Review it, then publish when ready.');
       await load();
-    }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
+    }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}
     finally{setBusy(false);}
   }
 
