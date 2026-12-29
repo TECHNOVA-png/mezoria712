@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { supabase } from '../../config/supabase';
 
 const plans = [
-  { name: 'MÉZORIA Store', detail: 'One complete seller workspace for launching and growing your independent store.', price: '$29 / month' },
+  { name: 'MÉZORIA Store', detail: 'One complete seller workspace for launching and growing your independent store.', price: '$28 / month' },
 ];
 
 const cardStyle: CSSProperties = { background: '#fffaf4', border: '1px solid rgba(75,16,36,.12)', borderRadius: 18, padding: 20 };
@@ -23,13 +23,13 @@ export function SellerPricingPage() {
         <h2>MÉZORIA Store</h2>
         <p>Everything you need to run your independent storefront from one seller workspace.</p>
         <div className="seller-pricing-price"><strong>$6</strong><span>total for your first 2 months<br/>after the 4-day free trial</span></div>
-        <p className="seller-pricing-renewal">Then $29/month. The renewal price is shown before you start.</p>
+        <p className="seller-pricing-renewal">Then $28/month. The renewal price is shown before you start.</p>
         <Link className="pill-button" to="/seller-apply">Apply to become a seller ↗</Link>
       </div>
       <div className="seller-pricing-timeline">
         <article><span>01 / TRY</span><strong>4 days free</strong><p>Explore your approved seller workspace before the introductory offer begins.</p></article>
         <article><span>02 / INTRODUCTORY</span><strong>$6 total · 2 months</strong><p>One introductory payment for the first two months after your trial.</p></article>
-        <article><span>03 / STANDARD</span><strong>$29 / month</strong><p>Standard monthly price from the next billing period.</p></article>
+        <article><span>03 / STANDARD</span><strong>$28 / month</strong><p>Standard monthly price from the next billing period.</p></article>
       </div>
     </section>
     <section className="seller-pricing-includes">
