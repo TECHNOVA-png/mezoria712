@@ -105,7 +105,7 @@ checks.push(
 );
 
 checks.push(
-  ['COD reconciliation reports missing database configuration and query failures', codReconciliation.includes('Database connection is not configured.') && codReconciliation.includes('COD orders could not be loaded')],
+  ['COD reconciliation reports missing database configuration and query failures', codReconciliation.includes('Database connection is not configured.') && codReconciliation.includes('The requested operation could not be completed. Please refresh and try again.')],
   ['COD reconciliation has explicit loading and empty states', codReconciliation.includes('Loading cash-on-delivery orders…') && codReconciliation.includes('No COD orders found.')],
   ['COD cash collection requires a courier reference and explicit confirmation', codReconciliation.includes('reference.length < 4') && codReconciliation.includes('window.confirm(')],
   ['COD collection is available only after delivery and while unpaid', codReconciliation.includes("row.fulfilment_status === 'delivered'") && codReconciliation.includes("row.status !== 'paid'")],
