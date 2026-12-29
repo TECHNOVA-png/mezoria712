@@ -19,6 +19,7 @@ const links = [
   { label: 'Sell', to: '/seller-studio' },
   { label: 'Contact', to: '/contact' },
 ];
+const desktopLinks = links.filter(link => ['Home','Catalog','Stores','Academy','Admissions','Services','Journal'].includes(link.label));
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
@@ -78,7 +79,7 @@ export default function SiteShell({ children, user }: Props) {
         </Link>
 
         <nav className="desktop-nav" aria-label="Main navigation">
-          {links.map((link) => <NavLink key={link.to} to={link.to} end={link.to === '/'}>{link.label}</NavLink>)}
+          {desktopLinks.map((link) => <NavLink key={link.to} to={link.to} end={link.to === '/'}>{link.label}</NavLink>)}
         </nav>
 
         <div className="header-tools">
