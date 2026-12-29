@@ -7,7 +7,7 @@ type Theme={accent:string;background:string;text:string};
 type Section={id:string;kind:'hero'|'text'|'products'|'banner';layout?:'standard'|'about'|'faq'|'contact';title:string;body:string;imageUrl?:string};
 type Config={version:number;theme:Theme;sections:Section[];navigation?:{id:string;label:string;target:string}[];seo?:{title:string;description:string};brand?:{logoUrl?:string;tagline?:string}};
 type PublicCollection={id:string;published_title:string;published_slug:string;published_description:string;published_product_ids:string[]};
-type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string}};
+type Product={id:string;published_data:{title:string;slug:string;description:string;price:number;currency:string;product_type:string;image_paths?:string[]}};
 type CustomPage={id:string;slug:string;title:string;meta_description:string;content:{sections:{id?:string;kind:'text'|'hero'|'faq'|'banner';title:string;body:string;imageUrl?:string;layout?:'standard'|'about'|'faq'|'contact'}[]};status:string};
 
 export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSlug}:{domainSlug?:string;domainPage?:string;domainCollectionSlug?:string}={}){
@@ -134,6 +134,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
     {safeImage(section.imageUrl)&&<img src={safeImage(section.imageUrl)} alt={section.title||'Storefront section image'} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:980,maxHeight:560,objectFit:'cover',borderRadius:16,marginTop:22}}/>}
     {section.kind==='products'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:20}}>
      {products.length?products.map(product=><article id={'seller-product-'+product.id} key={product.id} style={{padding:18,border:'1px solid currentColor',borderRadius:14,scrollMarginTop:24}}>
+      {(product.published_data.image_paths||[]).slice(0,8).map((path,index)=>{const prefix=store.id+'/products/'+product.id+'/';const valid=path.startsWith(prefix)&&/^[0-9a-f-]{36}\\.(jpg|png|webp)$/.test(path.slice(prefix.length));const url=valid?supabase?.storage.from('seller-store-assets').getPublicUrl(path).data.publicUrl||'':'';return url?<img key={path} src={url} alt={product.published_data.title+' · image '+(index+1)} loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{width:'100%',maxHeight:index===0?260:110,objectFit:'cover',borderRadius:10,marginBottom:8}}/>:null;})}
       <strong>{product.published_data.title}</strong><p style={{lineHeight:1.6}}>{product.published_data.description}</p>
       <strong style={{color:theme.accent}}>{product.published_data.currency} {Number(product.published_data.price).toLocaleString()}</strong>
       <small style={{display:'block',marginTop:6,textTransform:'capitalize'}}>{product.published_data.product_type}</small>
