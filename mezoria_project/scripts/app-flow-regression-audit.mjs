@@ -70,7 +70,7 @@ const checks = [
   ['Admin page waits for auth restoration before role lookup', /if\(loading\)return/.test(admin)],
   ['Admin page denies unauthenticated access', /if\(!user\).*administrator account/.test(admin)],
   ['Admin page verifies the role from user_roles', /from\('user_roles'\)\.select\('role'\)\.eq\('user_id',user\.id\)/.test(admin)],
-  ['Admin data is loaded only after the admin role is confirmed', /if\(data\?\.role==='admin'\)supabase/.test(admin)],
+  ['Admin data is loaded only after the admin role is confirmed', /if\(data\?\.role==='admin'\)\{void \(async\(\)=>\{/.test(admin) && admin.indexOf("if(data?.role==='admin')") < admin.indexOf("from('orders')")],
   ['Admin orders listener is installed only for a verified admin', /if\(!supabase\|\|!user\|\|!ok\)return/.test(admin)],
   ['Auth forms expose email autocomplete and native validation', /type="email" autoComplete="email" required/.test(auth)],
   ['Password input has minimum length and suitable autocomplete', /minLength=\{8\} required/.test(auth) && /current-password/.test(auth)],
