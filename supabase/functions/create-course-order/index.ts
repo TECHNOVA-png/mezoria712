@@ -187,7 +187,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (/no longer available/i.test(message)) {
         return json({ error: "This course is no longer available for enrolment." }, 409);
       }
-      console.error("Atomic course checkout failed", checkoutError);
+      console.error("Atomic course checkout failed.");
       return json({ error: "Course checkout could not be completed. Please retry." }, 500);
     }
 
@@ -211,7 +211,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (error instanceof UnsupportedMediaType) {
       return json({ error: "Course checkout must use application/json." }, 415);
     }
-    console.error("Course checkout request failed", error);
+    console.error("Course checkout request failed.");
     return json({ error: "Course checkout could not be completed. Please retry." }, 400);
   }
 }));
