@@ -108,7 +108,7 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ error: error.message }, 415);
     }
     if (error instanceof TypeError) return json({ error: "Request body must be valid UTF-8." }, 400);
-    console.error("Affiliate payout request failed:", error);
+    console.error("Affiliate payout request failed.");
     return json({ error: "Payout request could not be completed." }, 500);
   }
 }));
