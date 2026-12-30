@@ -111,7 +111,7 @@ Deno.serve(withCors(async (req: Request) => {
   if(e instanceof PayloadTooLarge)return json({error:"Checkout request is too large."},413);
   if(e instanceof UnsupportedMediaType)return json({error:"Send checkout details as JSON."},415);
   if(e instanceof CheckoutValidationError)return json({error:e.message},400);
-  console.error("Order creation failed",e);
+  console.error("Order creation failed.");
   return json({error:"Could not create your order. Please try again or contact MÉZORIA support."},500);
  }
 }));
