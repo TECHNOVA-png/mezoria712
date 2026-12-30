@@ -86,7 +86,7 @@ export function AdminSellerSubscriptionReview() {
       });
       if (rpcError || data?.success !== true) throw new Error('Review was not confirmed.');
       await recordAdminActivity({
-        action: 'seller_subscription_payment_reviewed',
+        action: 'payment_reviewed',
         entityType: 'payment',
         entityId: proof.id,
         summary: decision === 'approve' ? 'Approved seller subscription payment' : 'Rejected seller subscription payment',
