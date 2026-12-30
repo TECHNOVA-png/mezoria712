@@ -117,7 +117,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413);
     if (error instanceof SyntaxError || error instanceof TypeError) return json({ error: "A valid JSON object is required." }, 400);
-    console.error("Certificate reapplication failed:", error);
+    console.error("Certificate reapplication failed.");
     return json({ error: "Certificate reapplication is temporarily unavailable." }, 500);
   }
 }));
