@@ -32,6 +32,7 @@ const checks=[
  ['academy checkout preserves paise precision for the exact payable amount',ui.includes('maximumFractionDigits: 2')],
  ['changing course routes clears stale order and proof state',ui.includes("setOrderId('');")&&ui.includes('setOrderTotal(null);')&&ui.includes("setInstructions('');")&&ui.includes('setFile(null);')&&ui.includes('setReference(\'\');')],
  ['academy checkout confirms proof receipt and directs customers to order tracking',ui.includes('setProofSubmitted(true)')&&ui.includes('proofSubmitted ? <div className="notice" role="status">')&&ui.includes('View order status')],
+ ['reused course orders return and display their actual payment method',edge.includes('payment_method: actualMethod')&&ui.includes('const actualMethod = typeof data.payment_method')&&ui.includes('setMethod(actualMethod)')],
  ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
  ['academy checkout does not log raw storage cleanup errors',!ui.includes('cleanupError')&&!ui.includes('console.warn(\'Could not clean up an unsubmitted academy payment proof upload.\',')],
 ];
