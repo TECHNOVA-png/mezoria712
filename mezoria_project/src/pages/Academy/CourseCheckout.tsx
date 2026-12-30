@@ -25,7 +25,7 @@ export default function CourseCheckout() {
     async function loadPaymentMethods() {
       if (!supabase) return;
       try {
-        const { data, error } = await supabase.rpc('get_public_checkout_payment_methods');
+        const { data } = await supabase.rpc('get_public_checkout_payment_methods');
         if (!active) return;
         const raw = Array.isArray(data?.pk) ? data.pk : [];
         const allowed = ['jazzcash', 'easypaisa', 'bank_transfer'];
