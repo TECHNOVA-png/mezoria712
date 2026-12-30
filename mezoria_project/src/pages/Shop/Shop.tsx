@@ -187,7 +187,7 @@ export default function Shop({ add }: Props) {
 
         {error && <div className="notice">{error}</div>}
         {loading ? <div className="shop-loading"><span className="shop-loader"/>Preparing the collection…</div> :
-          filtered.length ? <div className="shop-product-grid">{filtered.map((product) => {
+          filtered.length ? <><div className="shop-product-grid">{visibleProducts.map((product) => {
             const title = cleanTitle(product.title);
             const isPhysical = product.product_type === 'physical';
             const availableStock = product.has_variant_definitions ? Number(product.variant_stock_available ?? 0) : Number(product.stock_quantity ?? 0);
@@ -228,7 +228,7 @@ export default function Shop({ add }: Props) {
                 </div>
               </div>
             </article>;
-          })}</div>{pageCount > 1 && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1}>Previous</button><span>PAGE {safePage} OF {pageCount}</span><button type="button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={safePage === pageCount}>Next</button></nav>}</> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
+          })}</div>{pageCount > 1 && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1}>Previous</button><span>PAGE {safePage} OF {pageCount}</span><button type="button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={safePage === pageCount}>Next</button></nav>}</> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); setPage(1); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
       </section>
     </div>
   );
