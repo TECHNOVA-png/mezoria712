@@ -22,8 +22,8 @@ export async function recordAdminActivity(input: {
       summary: input.summary.slice(0, 240),
       details: input.details || {},
     });
-    if (error) console.warn('Admin action completed, but its audit entry could not be saved.', error);
-  } catch (error) {
-    console.warn('Admin action completed, but its audit entry could not be saved.', error);
+    if (error) console.warn('Admin action completed, but its audit entry could not be saved.');
+  } catch {
+    console.warn('Admin action completed, but its audit entry could not be saved.');
   }
 }
