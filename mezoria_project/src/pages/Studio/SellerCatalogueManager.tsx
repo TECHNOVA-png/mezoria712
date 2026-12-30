@@ -2,13 +2,14 @@ import { useCallback,useEffect,useMemo,useState,type FormEvent } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
-type ProductData={title:string;slug:string;sku:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null;image_paths:string[]};
+type ProductData={title:string;slug:string;sku:string;description:string;price:number|string;currency:'PKR'|'USD';product_type:'digital'|'physical';inventory:number|null;image_paths:string[];source_type:'own'|'resell'|'dropship';supplier_id:string;supplier_product_url:string;cost_price:number|string};
+type Supplier={id:string;name:string;status:string};
 type ProductRow={id:string;status:'draft'|'published'|'archived';draft_data:ProductData;published_data:ProductData|null;published_at:string|null;updated_at:string};
 type Store={id:string;name:string;status:string};
 type Collection={id:string;title:string;slug:string;description:string;product_ids:string[];status:'draft'|'published'|'archived'};
 type InventoryMovement={id:string;quantity_change:number;previous_quantity:number;new_quantity:number;reason:string;note:string|null;created_at:string};
 type ProductVariant={id:string;sku:string;option_values:Record<string,string>;price_override:number|null;inventory:number;status:'draft'|'published'|'archived'};
-const empty:ProductData={title:'',slug:'',sku:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null,image_paths:[]};
+const empty:ProductData={title:'',slug:'',sku:'',description:'',price:'',currency:'PKR',product_type:'digital',inventory:null,image_paths:[],source_type:'own',supplier_id:'',supplier_product_url:'',cost_price:''};
 const slugify=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
 const makeSellerSku=(title:string,options:Record<string,string>={})=>{const stem=[title,...Object.values(options)].filter(Boolean).join('-').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,42)||'ITEM';const suffix=typeof crypto!=='undefined'&&'randomUUID'in crypto?crypto.randomUUID().replace(/-/g,'').slice(0,6).toUpperCase():Math.random().toString(36).slice(2,8).toUpperCase();return (stem+'-'+suffix).slice(0,64);};
 
@@ -17,6 +18,7 @@ export function SellerCatalogueManager(){
  const [store,setStore]=useState<Store|null>(null);
  const [role,setRole]=useState('');
  const [products,setProducts]=useState<ProductRow[]>([]);
+  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [collections,setCollections]=useState<Collection[]>([]);
  const [collectionId,setCollectionId]=useState<string|null>(null);
  const [collectionTitle,setCollectionTitle]=useState('');
@@ -64,7 +66,7 @@ export function SellerCatalogueManager(){
    if(productsError)throw productsError;
    const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,title,slug,description,product_ids,status').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(100);
    if(collectionError)throw collectionError;
-   setStore(storeData as Store);setRole(membership.role);setProducts((data||[]) as ProductRow[]);setCollections((collectionData||[]) as Collection[]);
+   let supplierRows:Supplier[]=[];if(['owner','manager'].includes(membership.role)){const {data:supplierData}=await supabase.from('seller_store_suppliers').select('id,name,status').eq('store_id',storeId).eq('status','active').order('name').limit(100);supplierRows=(supplierData||[]) as Supplier[];}setStore(storeData as Store);setRole(membership.role);setProducts((data||[]) as ProductRow[]);setCollections((collectionData||[]) as Collection[]);setSuppliers(supplierRows);
   }catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}
   finally{setLoading(false);}
  },[storeId]);
@@ -91,7 +93,7 @@ export function SellerCatalogueManager(){
   catch(cause){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
  }
  function choose(product:ProductRow){
-  setSelected(product.id);setForm({...product.draft_data,image_paths:Array.isArray(product.draft_data.image_paths)?product.draft_data.image_paths:[],sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
+  setSelected(product.id);setForm({...product.draft_data,image_paths:Array.isArray(product.draft_data.image_paths)?product.draft_data.image_paths:[],source_type:product.draft_data.source_type||'own',supplier_id:product.draft_data.supplier_id||'',supplier_product_url:product.draft_data.supplier_product_url||'',cost_price:product.draft_data.cost_price??'',sku:product.draft_data.sku||makeSellerSku(product.draft_data.title),price:String(product.draft_data.price),inventory:product.draft_data.inventory??null});setError('');setNotice('');
  }
  function newProduct(){setSelected(null);setForm(empty);setError('');setNotice('Create a new product draft.');}
  async function save(event?:FormEvent){
@@ -102,9 +104,13 @@ export function SellerCatalogueManager(){
   if(form.description.length>5000){setError('Description is limited to 5,000 characters.');return;}
   if(form.inventory!==null&&(!Number.isInteger(form.inventory)||form.inventory<0)){setError('Inventory must be a whole number greater than or equal to zero.');return;}
   if(!['PKR','USD'].includes(form.currency)||!['digital','physical'].includes(form.product_type)){setError('Choose a supported product currency and type.');return;}
+  if(!['own','resell','dropship'].includes(form.source_type)){setError('Choose a supported product source.');return;}
+  if(form.source_type!=='own'&&(!['owner','manager'].includes(role)||!suppliers.some(item=>item.id===form.supplier_id))){setError('Choose an active supplier from this store. Only owners and managers can configure supplier sourcing.');return;}
+  if(form.supplier_product_url.trim()&&(form.supplier_product_url.trim().length>2048||!/^https:\\/\\//i.test(form.supplier_product_url.trim()))){setError('Supplier product links must use a valid HTTPS URL.');return;}
+  const costPrice=form.cost_price===''?null:Number(form.cost_price);if(costPrice!==null&&(!Number.isFinite(costPrice)||costPrice<0||costPrice>999999999.99)){setError('Cost price must be a valid non-negative amount.');return;}
   setBusy(true);setError('');setNotice('');
   try{
-   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,sku,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory),image_paths:form.image_paths}});
+   const {data,error:rpcError}=await supabase.rpc('save_seller_store_product',{p_store_id:store.id,p_product_id:selected,p_product:{...form,title,slug,sku,price:String(form.price),inventory:form.inventory===null?'':String(form.inventory),image_paths:form.image_paths,source_type:form.source_type,supplier_id:form.source_type==='own'?'':form.supplier_id,supplier_product_url:form.source_type==='own'?'':form.supplier_product_url.trim(),cost_price:costPrice===null?'':String(costPrice)}});
    if(rpcError)throw rpcError;if(data?.success===false)throw new Error(data.error||'Product draft was not saved.');
    setNotice('Product draft saved. The live product stays unchanged until a manager or owner publishes it.');
    const savedId=data?.product_id;if(savedId)setSelected(savedId);
