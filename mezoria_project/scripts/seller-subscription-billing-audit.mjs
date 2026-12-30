@@ -12,6 +12,7 @@ const recovery = read('../../supabase/migrations/20261230116000_seller_owner_bil
 const ownerRecovery = read('../../supabase/migrations/20261230116000_seller_owner_billing_recovery_access.sql');
 const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_pkr_payment_proofs.sql');
 const configuredMethods = read('../../supabase/migrations/20261230120000_enforce_configured_seller_subscription_payment_methods.sql');
+const walletCurrency = read('../../supabase/migrations/20261230123000_require_pkr_for_wallet_subscription_payments.sql');
 const decisionGuard = read('../../supabase/migrations/20261230118000_require_explicit_subscription_review_decision.sql');
 const storeCreationGuard = read('../../supabase/migrations/20261230117000_block_new_store_when_existing_subscription_locked.sql');
 const checks = [
@@ -34,6 +35,7 @@ const checks = [
   ['proof uploads are restricted to image and PDF files up to 10 MB', page.includes('10 * 1024 * 1024') && lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false,10485760")],
   ['payment proof RPC validates the invoice owner and exact invoice amount', pkr.includes('Only the store owner can submit subscription payment') && pkr.includes('round(p_amount / v_rate,2) <> v_invoice.amount')],
   ['payment proof RPC rejects null and disabled payment methods server-side', configuredMethods.includes('p_payment_method is null or not (') && configuredMethods.includes("p_payment_method = 'jazzcash'") && configuredMethods.includes("p_payment_method = 'easypaisa'") && configuredMethods.includes("p_payment_method = 'bank_transfer'") && configuredMethods.includes("p_payment_method = 'payoneer'")],
+  ['JazzCash and Easypaisa subscription payments are PKR-only in UI and database', walletCurrency.includes("p_payment_method in ('jazzcash','easypaisa') and v_currency <> 'PKR'") && walletCurrency.includes("check (payment_method not in ('jazzcash','easypaisa') or currency = 'PKR')") && page.includes("if (nextMethod === 'jazzcash' || nextMethod === 'easypaisa') setCurrency('PKR')") && page.includes("disabled={method === 'jazzcash' || method === 'easypaisa'}")],
   ['PKR conversion rate is validated and snapshotted by the server', pkr.includes('usd_to_pkr_rate_snapshot') && pkr.includes("where ss.key = 'currency_settings'") && pkr.includes('round(p_amount / v_rate,2)')],
   ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
   ['subscription payment review rejects null or unknown decisions', decisionGuard.includes("p_decision is null or p_decision not in ('approve','reject')")],
