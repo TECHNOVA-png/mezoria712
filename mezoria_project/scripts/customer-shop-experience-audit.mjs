@@ -26,6 +26,7 @@ const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
   ['shop catalogue loads bestseller, new and product label merchandising fields', /is_bestseller,is_new,label/.test(service)],
   ['shop hero uses the live featured hoodie image instead of a placeholder campaign asset', /const heroHoodie = useMemo/.test(shop) && /shop-hero-visual/.test(shop) && /ProductMedia src=\{heroHoodie\.image_url\}/.test(shop)],
+  ['shop catalogue uses accessible eight-product pagination and resets to page one when filters change', /const pageSize = 8/.test(shop) && /visibleProducts\.map/.test(shop) && /aria-label="Shop pages"/.test(shop) && /setPage\(1\); \}, \[search, type, category, availability, sort\]\)/.test(shop)],
   ['shop campaign remains responsive and mobile filters wrap instead of forcing horizontal scrolling', /Editorial shop campaign/.test(read('src/index.css')) && /\.shop-filter-group\{flex-wrap:wrap;overflow:visible/.test(read('src/index.css'))],
   ['shop and product pages do not expose raw backend error messages', !shop.includes('result.error ||') && !detail.includes('variantError.message') && !detail.includes('summaryError.message') && !detail.includes('refreshError.message') && detail.includes('Hoodie stock could not be verified. Please refresh before ordering.')],
   ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
