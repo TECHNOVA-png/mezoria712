@@ -198,7 +198,7 @@ Deno.serve(withCors(async (req: Request) => {
       message: "Verified paid service conversion recorded. Commission is pending admin review and the 14-day hold.",
     });
   } catch (error) {
-    console.error("Affiliate service payment review failed:", error);
+    console.error("Affiliate service payment review failed.");
     return json({ error: "Service payment review could not be completed." }, 500);
   }
 }));
