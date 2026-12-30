@@ -151,7 +151,7 @@ export function SellerSubscriptionBilling() {
     <div className="page-intro" style={{ textAlign: 'left' }}>
       <span className="eyebrow">MÉZORIA SELLER BILLING</span>
       <h1>Store subscription.</h1>
-      <p>4 days free, then $3 for the following 2 months, then $28 per month. Payments are manual and require admin verification.</p>
+      <p>4 days free, then $3 for the following 2 months, then $28 per month. Payments are manual and require manual verification by the MÉZORIA admin team.</p>
     </div>
     {message && <div className="notice" role="status" aria-live="polite">{message}</div>}
     {visibleLoading ? <p role="status">Loading secure billing details…</p> : !subscription ? <div className="glass-panel info-panel"><h2>Owner access required</h2><p>Subscription billing is available only to the store owner.</p><Link to="/seller-dashboard">Back to seller workspace</Link></div> : <>
