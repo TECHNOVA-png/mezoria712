@@ -201,6 +201,7 @@ Deno.serve(withCors(async (req: Request) => {
       total: Number(checkout.total),
       currency: checkout.currency || "PKR",
       payment_instructions: instructions,
+      payment_method: actualMethod,
       status: "pending",
       reused_pending: checkout.reused_pending === true || checkout.replayed === true,
     });
