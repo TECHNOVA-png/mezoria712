@@ -30,7 +30,7 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
-  if not (
+  if p_payment_method is null or not (
        (p_payment_method = 'jazzcash' and lower(coalesce(v_pay->>'jazzcash_enabled','false')) = 'true' and length(btrim(coalesce(v_pay->>'jazzcash',''))) > 0)
        or (p_payment_method = 'easypaisa' and lower(coalesce(v_pay->>'easypaisa_enabled','false')) = 'true' and length(btrim(coalesce(v_pay->>'easypaisa',''))) > 0)
        or (p_payment_method = 'bank_transfer' and lower(coalesce(v_pay->>'bank_enabled','false')) = 'true' and length(btrim(coalesce(v_pay->>'bank_instructions',''))) > 0)
