@@ -23,7 +23,7 @@ export default function CourseCheckout() {
   useEffect(() => {
     let active = true;
     async function loadPaymentMethods() {
-      if (!supabase) { setAvailableMethods([]); setMethod(''); return; }
+      if (!supabase) return;
       try {
         const { data, error } = await supabase.rpc('get_public_checkout_payment_methods');
         if (!active) return;
