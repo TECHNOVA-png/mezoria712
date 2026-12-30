@@ -165,7 +165,7 @@ export default function CourseCheckout() {
   if (!course) return <section className="content-section"><div className="glass-panel info-panel"><p role="alert">{message || 'This course is not currently available.'}</p><Link to="/academy">Back to Academy</Link></div></section>;
 
   return <>
-    <section className="page-intro"><span className="eyebrow">MÉZORIA ACADEMY · ENROLMENT</span><h1>Join {course.title}.</h1><p>Manual payment verification. Your course access is activated only after approval.</p></section>
+    <section className="page-intro"><span className="eyebrow">MÉZORIA ACADEMY · ENROLMENT</span><h1>Join {course.title}.</h1><p>Manual payment verification. Your course access is activated only after approval. Pakistan payment methods are currently supported; contact MÉZORIA for international enrolment.</p></section>
     <section className="content-section"><div className="glass-panel form-panel">
       <h2>{course.title}</h2><p>Course fee: <strong>{money(Number(course.price || 0), course.currency || 'PKR')}</strong></p>
       {!orderId ? <form onSubmit={createOrder}>
