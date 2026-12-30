@@ -14,6 +14,7 @@ const checks = [
   ['Mobile sticky controls can respect device bottom safe areas', css.includes('env(safe-area-inset-bottom,0px)')],
   ['Reduced-motion users receive non-animated page behavior', css.includes('prefers-reduced-motion:reduce') && css.includes('animation-duration:.01ms!important') && css.includes('transition-duration:.01ms!important')],
   ['Homepage hero image is served from the optimized WebP asset', app.includes("const heroImage = '/assets/mezoria-hoodie-hero.webp';")],
+  ['Admin workspace modules are split into on-demand chunks', !/^import .* from '\.\/pages\/Admin\//m.test(app) && (app.match(/const [A-Za-z0-9_$]+ = lazy\(\(\) => import\('\.\/pages\/Admin\//g) || []).length === 41 && app.includes('<Suspense fallback=' )],
   ['Homepage hero WebP is preloaded with high priority', indexHtml.includes('rel="preload" as="image" href="/assets/mezoria-hoodie-hero.webp" fetchpriority="high"')],
   ['WebP optimization runs for both development and production builds', packageJson.scripts.predev === 'node scripts/optimize-home-hero.mjs' && packageJson.scripts.prebuild === 'node scripts/optimize-home-hero.mjs'],
   ['Image optimizer uses a pinned MIT Sharp CLI release and preserves alpha', optimizer.includes('sharp-cli@6.1.2') && optimizer.includes("'--alphaQuality'") && optimizer.includes("'100'")],
