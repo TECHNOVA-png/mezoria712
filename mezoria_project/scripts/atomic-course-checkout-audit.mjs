@@ -31,7 +31,7 @@ const checks=[
  ['academy checkout displays only configured local payment methods',ui.includes("rpc('get_public_checkout_payment_methods'")&&ui.includes("const raw = Array.isArray(data?.pk) ? data.pk : []")&&ui.includes('disabled={availableMethods.length === 0}')],
  ['academy checkout displays the server-confirmed PKR amount and blocks proof without it',ui.includes('setOrderTotal(confirmedTotal)')&&ui.includes('Amount to pay:')&&ui.includes('orderTotal === null')],
  ['academy checkout preserves paise precision for the exact payable amount',ui.includes('maximumFractionDigits: 2')],
- ['changing course routes clears stale order and proof state',ui.includes("setOrderId('');")&&ui.includes('setOrderTotal(null);')&&ui.includes("setInstructions('');")&&ui.includes('setFile(null);')&&ui.includes('setReference(\'\');')],
+ ['changing course routes remounts a clean checkout state',ui.includes('return <CourseCheckoutContent key={slug} slug={slug} />')&&ui.includes('function CourseCheckoutContent({ slug }: { slug: string })')&&!ui.includes("setOrderId('');")],
  ['academy checkout confirms proof receipt and directs customers to order tracking',ui.includes('setProofSubmitted(true)')&&ui.includes('proofSubmitted ? <div className="notice" role="status">')&&ui.includes('View order status')],
  ['reused course orders return and display their actual payment method',edge.includes('payment_method: actualMethod')&&ui.includes('const actualMethod = typeof data.payment_method')&&ui.includes('setMethod(actualMethod)')],
  ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
