@@ -149,8 +149,8 @@ export default function CourseCheckout() {
         try {
           const cleanup = await client.storage.from('payment-proofs').remove([uploadedPath]);
           if (cleanup.error) console.warn('Could not clean up an unsubmitted academy payment proof upload.');
-        } catch (cleanupError) {
-          console.warn('Could not clean up an unsubmitted academy payment proof upload.', cleanupError);
+        } catch {
+          console.warn('Could not clean up an unsubmitted academy payment proof upload.');
         }
       } else if (uploadedPath && submissionRequestStarted) {
         console.warn('Academy payment proof submission outcome is uncertain; keeping the private file for safe admin reconciliation.');
