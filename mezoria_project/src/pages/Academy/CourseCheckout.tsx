@@ -12,12 +12,33 @@ export default function CourseCheckout() {
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [method, setMethod] = useState('jazzcash');
+  const [method, setMethod] = useState('');
+  const [availableMethods, setAvailableMethods] = useState<string[]>([]);
   const [orderId, setOrderId] = useState('');
   const [instructions, setInstructions] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState('');
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function loadPaymentMethods() {
+      if (!supabase) { setAvailableMethods([]); setMethod(''); return; }
+      try {
+        const { data, error } = await supabase.rpc('get_public_checkout_payment_methods');
+        if (!active) return;
+        const raw = Array.isArray(data?.pk) ? data.pk : [];
+        const allowed = ['jazzcash', 'easypaisa', 'bank_transfer'];
+        const methods = raw.filter((value: unknown): value is string => typeof value === 'string' && allowed.includes(value));
+        setAvailableMethods(methods);
+        setMethod(current => methods.includes(current) ? current : methods[0] || '');
+      } catch {
+        if (active) { setAvailableMethods([]); setMethod(''); }
+      }
+    }
+    void loadPaymentMethods();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +74,7 @@ export default function CourseCheckout() {
   async function createOrder(e: FormEvent) {
     e.preventDefault();
     if (!supabase || !course || busy) return;
+    if (!availableMethods.includes(method)) { setMessage('No payment method is currently configured. Please contact MÉZORIA support before enrolling.'); return; }
     setBusy(true);
     setMessage('');
     try {
@@ -147,8 +169,8 @@ export default function CourseCheckout() {
     <section className="content-section"><div className="glass-panel form-panel">
       <h2>{course.title}</h2><p>Course fee: <strong>{money(Number(course.price || 0), course.currency || 'PKR')}</strong></p>
       {!orderId ? <form onSubmit={createOrder}>
-        <label>Payment method<select value={method} onChange={e => setMethod(e.target.value)}><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option><option value="bank_transfer">Bank transfer</option></select></label>
-        <button className="pill-button" disabled={busy}>{busy ? 'Creating order…' : 'Create enrolment order'}</button>
+        <label>Payment method<select value={method} onChange={e => setMethod(e.target.value)} disabled={availableMethods.length === 0}>{availableMethods.map(value => <option key={value} value={value}>{value === "jazzcash" ? "JazzCash" : value === "easypaisa" ? "Easypaisa" : "Bank transfer"}</option>)}</select></label>{availableMethods.length === 0 && <p role="status">No payment method is currently configured for course enrolment. Please contact MÉZORIA support.</p>}
+        <button className="pill-button" disabled={busy || availableMethods.length === 0 || !availableMethods.includes(method)}>{busy ? 'Creating order…' : 'Create enrolment order'}</button>
       </form> : <form onSubmit={submitProof}>
         <div className="notice"><strong>Order:</strong> {orderId}<p>{instructions}</p></div>
         <label>Transaction/reference number<input required minLength={4} maxLength={120} autoComplete="off" value={reference} onChange={e => setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
