@@ -36,7 +36,7 @@ Deno.serve(withCors(async(req:Request)=>{
   const code=`MZ${crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase()}`;
   const record={user_id:auth.user.id,display_name:display,email:(auth.user.email||"").slice(0,254),phone:typeof body.phone==="string"?body.phone.trim().slice(0,40):null,status:"pending",referral_code:code,public_id:null,follower_count:Number(followers),primary_platform:primaryPlatform,follower_proof_url:proofUrl.toString().slice(0,1000),follower_verified:false,application_note:typeof body.application_note==="string"?body.application_note.trim().slice(0,1500):null,promotional_rules_accepted_at:new Date().toISOString(),preferred_contact:typeof body.preferred_contact==="string"?body.preferred_contact.slice(0,40):"email",payout_method:null,payout_details:null,...cleanUrls};
   const {data:application,error:insertError}=await admin.from("affiliates").insert(record).select("id,status,display_name,referral_code,public_id,follower_count,follower_verified,commission_rate,created_at").single();
-  if(insertError){if(insertError.code==="23505")return json({error:"An application already exists for this account."},409);console.error("Affiliate application insert failed:",insertError.message);return json({error:"Application could not be saved."},500);}
+  if(insertError){if(insertError.code==="23505")return json({error:"An application already exists for this account."},409);console.error("Affiliate application insert failed.");return json({error:"Application could not be saved."},500);}
   return json({success:true,application,message:"Application submitted for manual review."},201);
  }catch(error){console.error("Affiliate application failed:",error);return json({error:"Application could not be submitted."},500);}
 }));
