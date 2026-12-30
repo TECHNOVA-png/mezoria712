@@ -109,7 +109,7 @@ export function SellerStudioPreview() {
     <section className="content-section" style={{ ...cardStyle, marginTop: 18 }}>
       <h2 style={{ fontSize: 27 }}>Transparent fees before activation.</h2>
       <p style={muted}>The seller subscription is billed separately at the published trial, introductory and monthly rates. Any marketplace commission or withdrawal fee must be shown before acceptance, with the gross amount, each deduction and the seller's estimated net amount.</p>
-      <p><strong>Checkout and withdrawals remain gated:</strong> seller fees must be configured transparently and the isolated commerce backend must pass deployment reconciliation before transactions are enabled.</p>
+      <p><strong>Seller checkout and payouts:</strong> published stores can accept customer orders. Withdrawals follow seller payout eligibility, verification and admin review.</p>
       <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Open seller workspace</Link><Link className="small-button" to="/website-builder">Explore Website Studio</Link></div>
     </section>
   </main>;
