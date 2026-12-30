@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const page = read('../src/pages/Studio/SellerSubscriptionBilling.tsx');
+const pricing = read('../src/pages/Studio/StudioPreview.tsx');
 const app = read('../src/App.tsx');
 const dashboard = read('../src/pages/Studio/SellerDashboard.tsx');
 const gate = read('../src/pages/Studio/SellerAccessGate.tsx');
@@ -29,6 +30,7 @@ const checks = [
   ['overdue subscription blocks creating another store until payment is resolved', storeCreationGuard.includes('s.owner_user_id = v_user_id and s.billing_locked = true') && storeCreationGuard.includes('Resolve the overdue subscription on your existing store before creating another store') && dashboard.includes('stores.some(store=>store.billing_locked)')],
   ['admin has a dedicated private subscription payment review queue', admin.includes("from('seller_store_subscription_payment_proofs')") && admin.includes("rpc('admin_review_seller_store_subscription_payment'") && admin.includes('createSignedUrl') && admin.includes('Open private payment proof') && app.includes('<AdminSellerSubscriptionReview/>') && app.includes("['subscriptions','Subscription billing']")],
   ['pricing clearly states four free days, $3 for two months, then $28 monthly', page.includes('4 days free, then $3 for the following 2 months, then $28 per month') && lifecycle.includes("intro_price numeric(12,2) not null default 3") && lifecycle.includes('intro_months integer not null default 2') && lifecycle.includes('monthly_price numeric(12,2) not null default 28')],
+  ['public seller pricing page matches the live $3 introductory subscription and $28 monthly rate', pricing.includes('<strong>$3</strong>') && pricing.includes('<strong>$3 total · 2 months</strong>') && pricing.includes('Then $28/month') && !pricing.includes('<strong>$6</strong>') && pricing.includes('invoice appears in Subscription & billing')],
   ['trial starts only after store approval', lifecycle.includes('start_seller_store_trial_after_approval') && lifecycle.includes("new.status = 'published' and old.status <> 'published'")],
   ['payment requires private proof upload and manual review', page.includes("storage.from('seller-subscription-proofs').upload") && page.includes("rpc('submit_seller_store_subscription_proof'") && page.includes('manual verification')],
   ['payment proof submission selects the actual open or rejected invoice', page.includes("data?.invoices.find(item => item.status === 'open' || item.status === 'rejected')") && !page.includes('invoiceId')],
