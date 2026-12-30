@@ -16,6 +16,7 @@ if (malformedMigrationFiles.length) console.error('Malformed SQL migrations:', m
 
 const app = read('src/App.tsx');
 const enumInputGuards = read('../../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql');
+const workflowInputGuards = read('../../supabase/migrations/20261230128000_reject_null_seller_and_marketplace_decisions.sql');
 const retiredIntegrations = [
   '../supabase/functions/whop-webhook/index.ts',
   '../supabase/functions/whop-checkout/index.ts',
@@ -294,6 +295,7 @@ checks.push(
   ['Admin product and CSV operations do not surface raw database errors', app.includes('Products could not be loaded. Please refresh and try again.') && app.includes('Product loaded, but its variants could not be loaded. Please refresh and try again.') && app.includes('CSV import failed. No product drafts were confirmed. Please try again.') && !app.includes('setMsg(c.error?.message') && !app.includes('setMsg(error.message')],
   ['Retired Whop and Printify endpoints cannot call external integrations', retiredIntegrations.length === 6 && retiredIntegrations.every((source) => source.includes('This integration has been retired.') && source.includes('status: 410') && !/WHOP_API_KEY|PRINTIFY_API_KEY|printify\.com|whop\.com/i.test(source))],
   ['admin inventory adjustment rejects null movement type', enumInputGuards.includes('p_movement_type is null or p_movement_type not in')],
+  ['seller and marketplace workflows reject null enum inputs', workflowInputGuards.includes('p_currency is null or p_currency not in') && workflowInputGuards.includes("p_segment is null or p_segment not in('all','new','repeat','vip')") && workflowInputGuards.includes("p_decision is null or p_decision not in('approve','reject','hide')") && workflowInputGuards.includes("p_decision is null or p_decision not in('approve','reject')") && workflowInputGuards.includes("p_status is null or p_status not in('ordered','cancelled')")],
 );
 
 let passed=0;
