@@ -69,8 +69,8 @@ export function AdminSellerSubscriptionReview() {
     const client = supabase;
     if (!client || busy) return;
     const note = (notes[proof.id] || '').trim();
-    if (decision === 'reject' && !note) {
-      setError('Add a clear reason before rejecting this subscription payment.');
+    if (decision === 'reject' && note.length < 3) {
+      setError('Add a clear reason of at least 3 characters before rejecting this subscription payment.');
       return;
     }
     if (decision === 'approve' && !proof.signed_url) {
@@ -119,7 +119,7 @@ export function AdminSellerSubscriptionReview() {
         <p><small>Sender: {proof.sender_name} · Reference: {proof.transaction_reference} · Submitted: {new Date(proof.created_at).toLocaleString()}</small></p>
         {proof.currency === 'PKR' && <p><small>Submitted conversion: 1 USD = {Number(proof.usd_to_pkr_rate_snapshot).toFixed(2)} PKR</small></p>}
         {proof.signed_url ? <p><a href={proof.signed_url} target="_blank" rel="noreferrer">Open private payment proof (5-minute link) ↗</a></p> : <p><small>Private proof could not be opened. Verify storage access before approving.</small></p>}
-        <label>Review note<textarea rows={2} maxLength={1000} value={notes[proof.id] || ''} onChange={event => setNotes(old => ({ ...old, [proof.id]: event.target.value }))} placeholder="Required when rejecting"/></label>
+        <label>Review note<textarea rows={2} maxLength={1000} value={notes[proof.id] || ''} onChange={event => setNotes(old => ({ ...old, [proof.id]: event.target.value }))} placeholder="Required when rejecting" minLength={3}/></label>
         <div className="admin-actions">
           <button className="small-button" type="button" disabled={Boolean(busy) || !proof.signed_url} onClick={() => void review(proof, 'approve')}>{busy === proof.id ? 'Saving…' : 'Approve payment'}</button>
           <button className="small-button" type="button" disabled={Boolean(busy)} onClick={() => void review(proof, 'reject')}>Reject payment</button>
