@@ -89,9 +89,9 @@ export default function Shop({ add }: Props) {
           }
         }
         if (active) setVariantsReady(true);
-        setError((current) => current || result.error || '');
+        if (result.error) setError('The collection could not be fully refreshed. Please try again.');
         setLoading(false);
-      } catch (err) {
+      } catch {
         if (!active || requestSequence !== refreshSequence.current) return;
         setError('Products could not be loaded. Please refresh and try again.');
         setVariantsReady(true);
@@ -112,6 +112,8 @@ export default function Shop({ add }: Props) {
       if (variantChannel) void supabase?.removeChannel(variantChannel);
     };
   }, []);
+
+  const heroHoodie = useMemo(() => products.filter((product) => product.product_type === 'physical' && Boolean(product.image_url)).sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) || Number(Boolean(b.is_bestseller)) - Number(Boolean(a.is_bestseller)))[0] ?? null, [products]);
 
   const filtered = useMemo(() => {
     const list = products.filter((product) => {
@@ -141,6 +143,12 @@ export default function Shop({ add }: Props) {
           <p>Signature pieces and useful digital essentials for the way you live, learn and create.</p>
           <a href="#shop-products" className="shop-scroll-link">EXPLORE THE EDIT <ArrowRight size={14}/></a>
           <div className="shop-scroll-link" aria-label="Explore more of MÉZORIA" style={{display:"flex",gap:"18px",flexWrap:"wrap",marginTop:"14px"}}><Link to="/academy">EXPLORE ACADEMY <ArrowUpRight size={14}/></Link><Link to="/affiliate">BECOME A PARTNER <ArrowUpRight size={14}/></Link></div>
+        </div>
+        <div className="shop-hero-visual">
+          {heroHoodie ? <Link to={`/product/${encodeURIComponent(heroHoodie.slug || heroHoodie.id)}`} aria-label={`View ${cleanTitle(heroHoodie.title)}`}>
+            <ProductMedia src={heroHoodie.image_url} alt={cleanTitle(heroHoodie.title)} title={cleanTitle(heroHoodie.title)} productType="physical" fallbackClass="shop-hero-product-fallback" loading="eager"/>
+          </Link> : <div className="shop-hero-product-fallback"><span>MÉZORIA</span><strong>THE HOODIE EDIT</strong><small>STREETWEAR / 001</small></div>}
+          <span className="shop-hero-visual-caption">THE HOODIE EDIT <span>01 / MÉZORIA</span></span>
         </div>
         <div className="shop-hero-side">
           <span>THE COLLECTION</span>
