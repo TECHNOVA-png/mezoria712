@@ -81,9 +81,9 @@ export function SellerSubscriptionBilling() {
           jazzcash: typeof pay.jazzcash === 'string' ? pay.jazzcash.trim() : '',
           easypaisa_enabled: pay.easypaisa_enabled === true && typeof pay.easypaisa === 'string' && Boolean(pay.easypaisa.trim()),
           easypaisa: typeof pay.easypaisa === 'string' ? pay.easypaisa.trim() : '',
-          bank_enabled: pay.bank_enabled === true,
+          bank_enabled: pay.bank_enabled === true && typeof pay.bank_instructions === 'string' && Boolean(pay.bank_instructions.trim()),
           bank_instructions: typeof pay.bank_instructions === 'string' ? pay.bank_instructions.trim() : '',
-          payoneer_enabled: pay.payoneer_enabled === true,
+          payoneer_enabled: pay.payoneer_enabled === true && typeof pay.payoneer_instructions === 'string' && Boolean(pay.payoneer_instructions.trim()),
           payoneer_instructions: typeof pay.payoneer_instructions === 'string' ? pay.payoneer_instructions.trim() : '',
         };
         if (active) {
