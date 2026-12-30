@@ -30,7 +30,7 @@ begin
  return v_product;
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.admin_review_seller_payout_reconciliation(p_request_id uuid, p_review_status text, p_note text)
  RETURNS jsonb
@@ -56,7 +56,7 @@ begin
  on conflict(payout_request_id) do update set review_status=excluded.review_status,note=excluded.note,reviewed_by=excluded.reviewed_by,reviewed_at=excluded.reviewed_at;
  return jsonb_build_object('success',true,'payout_request_id',p_request_id,'review_status',p_review_status);
 end;$function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.create_course_order_atomic(p_checkout_request_id uuid, p_user_id uuid, p_customer_email text, p_customer_name text, p_course_id uuid, p_total numeric, p_exchange_rate numeric, p_payment_provider text, p_metadata jsonb, p_payment_event_type text)
  RETURNS jsonb
@@ -180,5 +180,4 @@ begin
     'payment_instructions', v_order.metadata->>'payment_instructions'
   );
 end;
-$function$
-
+$function$;
