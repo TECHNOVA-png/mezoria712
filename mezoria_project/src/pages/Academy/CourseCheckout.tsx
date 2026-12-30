@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../config/supabase';
 
 type Course = { id: string; title: string; price: number | null; currency: string; status: string };
-const money = (value: number, currency: string) => new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+const money = (value: number, currency: string) => new Intl.NumberFormat('en-PK', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
 const allowedProofTypes = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 const maxProofBytes = 10 * 1024 * 1024;
 
