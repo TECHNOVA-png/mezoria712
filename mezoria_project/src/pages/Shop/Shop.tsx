@@ -198,6 +198,7 @@ export default function Shop({ add }: Props) {
               <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className={`shop-product-image ${isPhysical ? 'is-hoodie' : 'is-digital'}`} aria-label={`View ${title}`}>
                 <ProductMedia src={product.image_url} alt={title} title={title} productType={product.product_type} fallbackClass="shop-digital-placeholder" loading="lazy"/>
 {outOfStock && <span className="shop-product-label">SOLD OUT</span>}
+                {product.video_object_path && <span className="shop-product-video-badge">PRODUCT FILM</span>}
               </Link>
               <div className="shop-product-meta">
                 <Link to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="shop-product-title">{title}</Link>
