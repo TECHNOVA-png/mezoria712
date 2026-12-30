@@ -125,7 +125,7 @@ export default function CourseCheckout() {
   async function submitProof(e: FormEvent) {
     e.preventDefault();
     const client = supabase;
-    if (!client || !orderId || !file || busy) return;
+    if (!client || !orderId || !file || orderTotal === null || busy) return;
     if (!allowedProofTypes.includes(file.type)) { setMessage('Upload a PNG, JPG, WEBP or PDF payment proof.'); return; }
     if (file.size <= 0 || file.size > maxProofBytes) { setMessage('Payment proof must be greater than 0 bytes and 10 MB or smaller.'); return; }
     if (reference.trim().length < 4 || reference.trim().length > 120) { setMessage('Enter a transaction reference between 4 and 120 characters.'); return; }
@@ -199,7 +199,7 @@ export default function CourseCheckout() {
           setFile(selected);
           setMessage('');
         }}/></label>
-        <button className="pill-button" disabled={busy || !file || reference.trim().length < 4 || reference.trim().length > 120}>{busy ? 'Submitting…' : 'Submit payment proof'}</button>
+        <button className="pill-button" disabled={busy || orderTotal === null || !file || reference.trim().length < 4 || reference.trim().length > 120}>{busy ? 'Submitting…' : 'Submit payment proof'}</button>
       </form>}
       {message && <div className="notice" role="status" aria-live="polite">{message}</div>}
       <p><Link to="/academy">Back to Academy</Link> · <Link to="/dashboard">My dashboard</Link></p>
