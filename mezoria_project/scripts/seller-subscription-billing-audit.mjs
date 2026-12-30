@@ -15,6 +15,7 @@ const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_p
 const configuredMethods = read('../../supabase/migrations/20261230120000_enforce_configured_seller_subscription_payment_methods.sql');
 const walletCurrency = read('../../supabase/migrations/20261230123000_require_pkr_for_wallet_subscription_payments.sql');
 const currencySettingsAccess = read('../../supabase/migrations/20261230124000_public_currency_settings_for_checkout.sql');
+const publicSettings = read('../../supabase/migrations/20261230125000_restrict_public_site_settings.sql');
 const decisionGuard = read('../../supabase/migrations/20261230118000_require_explicit_subscription_review_decision.sql');
 const latePayment = read('../../supabase/migrations/20261230121000_roll_subscription_period_forward_on_late_payment.sql');
 const rejectionReason = read('../../supabase/migrations/20261230125000_require_subscription_rejection_reason.sql');
@@ -44,6 +45,7 @@ const checks = [
   ['JazzCash and Easypaisa subscription payments are PKR-only in UI and database', walletCurrency.includes("p_payment_method in ('jazzcash','easypaisa') and v_currency <> 'PKR'") && walletCurrency.includes("check (payment_method not in ('jazzcash','easypaisa') or currency = 'PKR')") && page.includes("if (nextMethod === 'jazzcash' || nextMethod === 'easypaisa') setCurrency('PKR')") && page.includes("disabled={method === 'jazzcash' || method === 'easypaisa'}")],
   ['PKR conversion rate is validated and snapshotted by the server', pkr.includes('usd_to_pkr_rate_snapshot') && pkr.includes("where ss.key = 'currency_settings'") && pkr.includes('round(p_amount / v_rate,2)')],
   ['non-secret currency settings are readable by checkout and seller billing', currencySettingsAccess.includes('Public read currency settings') && currencySettingsAccess.includes("using (key = 'currency_settings')")],
+  ['platform payment destinations are private to seller owners and admins', publicSettings.includes('Seller owners and admins read platform payment settings') && publicSettings.includes("key = 'payment_settings'") && publicSettings.includes('sub.owner_user_id = (select auth.uid())') && publicSettings.includes("key = any (array['brand_settings','homepage_settings']::text[])")],
   ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
   ['subscription payment review rejects null or unknown decisions', decisionGuard.includes("p_decision is null or p_decision not in ('approve','reject')")],
   ['late payment approval grants the full paid period from approval time', latePayment.includes('v_paid_period_start := greatest(v_invoice.period_start,v_reviewed_at)') && latePayment.includes('v_paid_period_end := v_paid_period_start + case') && latePayment.includes('current_period_end = v_paid_period_end')],
