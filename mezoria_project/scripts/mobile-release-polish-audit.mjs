@@ -17,7 +17,7 @@ const checks = [
   ['Homepage hero WebP is preloaded with high priority', indexHtml.includes('rel="preload" as="image" href="/assets/mezoria-hoodie-hero.webp" fetchpriority="high"')],
   ['WebP optimization runs for both development and production builds', packageJson.scripts.predev === 'node scripts/optimize-home-hero.mjs' && packageJson.scripts.prebuild === 'node scripts/optimize-home-hero.mjs'],
   ['Image optimizer uses a pinned MIT Sharp CLI release and preserves alpha', optimizer.includes('sharp-cli@6.1.2') && optimizer.includes("'--alphaQuality'") && optimizer.includes("'100'")],
-  ['Hoodie microcopy contrast overrides use a darker accessible text colour', css.includes('section.hanger-showcase .hanger-piece-index') && css.includes('color: #6b555d !important')],
+  ['Hoodie product labels retain full contrast without inactive-card opacity', css.includes('section.hanger-showcase .hanger-piece-index') && css.includes('color: #6b555d !important') && css.includes('section.hanger-showcase .hanger-product-piece') && css.includes('opacity: 1 !important')],
 ];
 for (const [name, passed] of checks) {
   console.log(`${passed ? 'PASS' : 'FAIL'} ${name}`);
