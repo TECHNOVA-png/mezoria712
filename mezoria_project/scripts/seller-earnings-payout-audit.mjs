@@ -22,6 +22,7 @@ assert.ok(migration.includes('if v_order.platform_fee_amount > 0 then'), 'Zero p
 assert.ok(migration.includes("p_decision='reject' and char_length(btrim(coalesce(p_note,'')))<3"), 'Reject RPC must require a reason server-side');
 assert.ok(nullInputGuards.includes("p_decision is null or p_decision not in ('approve','reject')"), 'Payout review RPC must reject NULL decisions explicitly');
 assert.ok(enumInputGuards.includes("p_review_status is null or p_review_status not in('investigating','reconciled','exception')"), 'Payout reconciliation RPC must reject NULL statuses explicitly');
+assert.ok(enumInputGuards.includes("p_currency is null or p_currency not in ('PKR','USD')"), 'Seller payout requests must reject NULL currencies explicitly');
 const adminPayout = readFileSync(new URL('../src/pages/Admin/AdminSellerPayoutReview.tsx', import.meta.url), 'utf8');
 const sellerPayout = readFileSync(new URL('../src/pages/Studio/SellerPayoutRequest.tsx', import.meta.url), 'utf8');
 assert.ok(adminPayout.includes('admin_list_seller_store_payout_requests') && adminPayout.includes('admin_mark_seller_store_payout_paid'), 'Admin payout screen must use secured queue and paid RPCs');
