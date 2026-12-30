@@ -66,7 +66,7 @@ Deno.serve(withCors(async (req: Request) => {
       }
     }
     return json({ downloads });
-  } catch (error) {
+  } catch {
     console.error("Customer download request failed.");
     return json({ error: "Your downloads could not be loaded. Please try again." }, 500);
   }
