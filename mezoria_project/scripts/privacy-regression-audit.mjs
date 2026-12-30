@@ -11,9 +11,12 @@ const browserSmoke = read('scripts/browser-smoke.mjs');
 const outboxTable = outboxMigration.match(/create table if not exists public\.privacy_notification_outbox \(([\s\S]*?)\n\);/)?.[1] || '';
 const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
+const publicCurrencySettings = read('../supabase/migrations/20261230124000_public_currency_settings_for_checkout.sql');
+const privatePaymentSettings = read('../supabase/migrations/20261230125000_restrict_public_site_settings.sql');
 
 const checks = [
   ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'" + value + "'"))],
+  ['Only non-secret currency and brand settings are public; payment destinations are restricted to seller owners and admins', publicCurrencySettings.includes("key = 'currency_settings'") && privatePaymentSettings.includes("key = any (array['brand_settings','homepage_settings']::text[])") && privatePaymentSettings.includes("key = 'payment_settings'") && privatePaymentSettings.includes('to authenticated') && privatePaymentSettings.includes('seller_store_subscriptions') && !/create policy[\s\S]*?key = 'payment_settings'[\s\S]*?to anon/i.test(privatePaymentSettings)],
   ['Consent history is bounded to the latest 20 browser records', /slice\(0,20\)/.test(consent)],
   ['Consent dialog has an accessible name, description and modal semantics', /role="dialog"/.test(consent) && /aria-modal="true"/.test(consent) && /aria-labelledby/.test(consent) && /aria-describedby/.test(consent)],
   ['Consent dialog traps keyboard tab navigation and restores focus', /event\.key !== 'Tab'/.test(consent) && /triggerRef\.current\?\.focus/.test(consent)],
