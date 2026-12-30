@@ -2382,3 +2382,6 @@ section.hanger-showcase .hanger-piece-index,
 section.hanger-showcase .hanger-product-price {
   color: #6b555d !important;
 }
+section.hanger-showcase .hanger-product-piece {
+  opacity: 1 !important;
+}
