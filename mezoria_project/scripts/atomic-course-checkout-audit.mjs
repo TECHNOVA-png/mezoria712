@@ -4,6 +4,7 @@ const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225050000_atom
 const edge=fs.readFileSync(new URL('../../supabase/functions/create-course-order/index.ts',import.meta.url),'utf8');
 const ui=fs.readFileSync(new URL('../src/pages/Academy/CourseCheckout.tsx',import.meta.url),'utf8');
 const publicMethods=fs.readFileSync(new URL('../../supabase/migrations/20261230126000_public_checkout_payment_method_flags.sql',import.meta.url),'utf8');
+const enumInputGuards=fs.readFileSync(new URL('../../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql',import.meta.url),'utf8');
 const checks=[
  ['course checkout adds a unique idempotency key',sql.includes('orders_checkout_request_id_uidx')],
  ['RPC requires server-side service-role invocation',sql.includes("coalesce(auth.role(), '') <> 'service_role'")],
@@ -35,6 +36,7 @@ const checks=[
  ['reused course orders return and display their actual payment method',edge.includes('payment_method: actualMethod')&&ui.includes('const actualMethod = typeof data.payment_method')&&ui.includes('setMethod(actualMethod)')],
  ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
  ['academy checkout does not log raw storage cleanup errors',!ui.includes('cleanupError')&&!ui.includes('console.warn(\'Could not clean up an unsubmitted academy payment proof upload.\',')],
+ ['course order RPC rejects null payment provider',enumInputGuards.includes('p_payment_provider is null or p_payment_provider not in')],
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Atomic course checkout audit passed: ${checks.length} checks.`);
