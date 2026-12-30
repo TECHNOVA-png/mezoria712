@@ -69,7 +69,7 @@ Deno.serve(withCors(async (req: Request) => {
         : "This certificate has been revoked.",
     });
   } catch (error) {
-    console.error("Certificate verification failed:", error);
+    console.error("Certificate verification failed.");
     return reply({ error: "Certificate verification is temporarily unavailable." }, 500);
   }
 }));
