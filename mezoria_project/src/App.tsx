@@ -6,7 +6,7 @@ import { recordAdminActivity } from './lib/adminActivity';
 const heroImage = '/assets/mezoria-hoodie-hero.webp';
 import SiteShell from './components/layout/SiteShell';
 import HomePage from './pages/Home/HomePage';
-import { MezoriaAssistant } from './pages/Affiliate/Affiliate';
+
 import type { Product } from './types';
 import { applyPageMetadata } from './config/routeMetadata';
 import { useAuth } from './hooks/useAuth';
@@ -64,6 +64,7 @@ const CourseCheckout = lazy(() => import('./pages/Academy/CourseCheckout'));
 const CourseDetail = lazy(() => import('./pages/Academy/CourseDetail'));
 const ServicesPage = lazy(() => import('./pages/Services/Services'));
 const AffiliatePartnerPage = lazy(() => import('./pages/Affiliate/Affiliate'));
+const MezoriaAssistant = lazy(() => import('./pages/Affiliate/Affiliate').then(module => ({ default: module.MezoriaAssistant })));
 const TalentApplicationPage = lazy(() => import('./pages/Talent/TalentApplicationPage').then(module => ({ default: module.TalentApplicationPage })));
 const CertificateVerification = lazy(() => import('./pages/Certificate/CertificateVerification'));
 const LegalPolicyPage = lazy(() => import('./pages/Legal/LegalPolicies'));
@@ -113,7 +114,8 @@ const AdminThemeReview = lazy(() => import('./pages/Studio/ThemeMarketplaceManag
 
 const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));
 function ScrollToTop(){const {pathname}=useLocation();useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});},[pathname]);return null;}
-function Shell({children}:{children:React.ReactNode}){const {user}=useAuth();return <SiteShell user={user}>{children}<MezoriaAssistant/></SiteShell>}
+function AssistantGate(){const [loaded,setLoaded]=useState(false);return loaded?<Suspense fallback={<div className="mz-assistant"><button className="mz-assistant-launch" type="button" aria-label="Loading MÉZORIA assistant" disabled>✦</button></div>}><MezoriaAssistant initialOpen/></Suspense>:<div className="mz-assistant"><button className="mz-assistant-launch" type="button" aria-label="Open MÉZORIA assistant" aria-expanded={false} onClick={()=>setLoaded(true)}>✦</button></div>}
+function Shell({children}:{children:React.ReactNode}){const {user}=useAuth();return <SiteShell user={user}>{children}<AssistantGate/></SiteShell>}
 function Intro({eyebrow,title,description}:{eyebrow:string;title:React.ReactNode;description:string}){return <section className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></section>}
 function Home(){return <HomePage heroImage={heroImage}/>}
 function Notice({children}:{children:React.ReactNode}){return <div className="notice" role="status" aria-live="polite">{children}</div>}
