@@ -15,9 +15,9 @@ const malformedMigrationFiles = migrationFiles.filter((name) => {
 if (malformedMigrationFiles.length) console.error('Malformed SQL migrations:', malformedMigrationFiles.join(', '));
 
 const app = read('src/App.tsx');
-const enumInputGuards = read('../../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql');
-const workflowInputGuards = read('../../supabase/migrations/20261230128000_reject_null_seller_and_marketplace_decisions.sql');
-const sellerSettingGuards = read('../../supabase/migrations/20261230129000_reject_null_seller_settings_and_marketplace_inputs.sql');
+const enumInputGuards = read('../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql');
+const workflowInputGuards = read('../supabase/migrations/20261230128000_reject_null_seller_and_marketplace_decisions.sql');
+const sellerSettingGuards = read('../supabase/migrations/20261230129000_reject_null_seller_settings_and_marketplace_inputs.sql');
 const retiredIntegrations = [
   '../supabase/functions/whop-webhook/index.ts',
   '../supabase/functions/whop-checkout/index.ts',
