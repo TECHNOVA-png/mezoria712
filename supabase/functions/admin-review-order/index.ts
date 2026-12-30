@@ -401,7 +401,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
     if (error instanceof UnsupportedMediaType) return json({ error: "Send the order review details as JSON." }, 415);
-    console.error("Admin order review request failed", error);
+    console.error("Admin order review request failed.");
     return json({ error: "Order review could not be completed. Please try again." }, 500);
   }
 }));
