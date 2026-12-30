@@ -23,7 +23,8 @@ type Subscription = {
   intro_months: number;
   monthly_price: number;
 };
-type BillingData = { subscription: Subscription; invoices: Invoice[] };
+type SubscriptionProof = { id: string; invoice_id: string; status: 'pending' | 'approved' | 'rejected'; review_note: string | null; created_at: string };
+type BillingData = { subscription: Subscription; invoices: Invoice[]; proofs: SubscriptionProof[] };
 type PlatformPaymentSettings = {
   jazzcash_enabled: boolean; jazzcash: string;
   easypaisa_enabled: boolean; easypaisa: string;
@@ -86,7 +87,7 @@ export function SellerSubscriptionBilling() {
           payoneer_instructions: typeof pay.payoneer_instructions === 'string' ? pay.payoneer_instructions.trim() : '',
         };
         if (active) {
-          setData({ subscription: result.subscription as Subscription, invoices: (result.invoices || []) as Invoice[] });
+          setData({ subscription: result.subscription as Subscription, invoices: (result.invoices || []) as Invoice[], proofs: (result.proofs || []) as SubscriptionProof[] });
           setRate(Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : null);
           setPaymentSettings(nextPaymentSettings);
           const firstMethod = nextPaymentSettings.jazzcash_enabled ? 'jazzcash' : nextPaymentSettings.easypaisa_enabled ? 'easypaisa' : nextPaymentSettings.bank_enabled ? 'bank_transfer' : nextPaymentSettings.payoneer_enabled ? 'payoneer' : '';
@@ -115,7 +116,7 @@ export function SellerSubscriptionBilling() {
       setMessage('Billing details could not be refreshed. Please try again.');
       return;
     }
-    setData({ subscription: result.subscription as Subscription, invoices: (result.invoices || []) as Invoice[] });
+    setData({ subscription: result.subscription as Subscription, invoices: (result.invoices || []) as Invoice[], proofs: (result.proofs || []) as SubscriptionProof[] });
   }
 
   async function submitProof(event: FormEvent) {
@@ -210,6 +211,7 @@ export function SellerSubscriptionBilling() {
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div><strong>{invoice.invoice_number}</strong><p>{invoice.billing_phase === 'intro' ? '2-month introductory period' : 'Monthly subscription'} · {date(invoice.period_start)} – {date(invoice.period_end)}</p><strong>{money(Number(invoice.amount), invoice.currency)}</strong></div>
               <span>{invoice.status.replaceAll('_', ' ')}</span>
+            {invoice.status === 'rejected' && data.proofs.find(proof => proof.invoice_id === invoice.id && proof.status === 'rejected')?.review_note && <p role="alert">Payment proof rejected: {data.proofs.find(proof => proof.invoice_id === invoice.id && proof.status === 'rejected')?.review_note}</p>}
             </div>
             {invoice.status === 'proof_submitted' && <p>Payment is awaiting manual verification.</p>}
             {invoice.status === 'paid' && <p>Payment verified.</p>}
