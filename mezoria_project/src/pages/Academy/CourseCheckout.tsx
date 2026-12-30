@@ -17,6 +17,7 @@ export default function CourseCheckout() {
   const [orderId, setOrderId] = useState('');
   const [orderTotal, setOrderTotal] = useState<number | null>(null);
   const [orderCurrency, setOrderCurrency] = useState('PKR');
+  const [proofSubmitted, setProofSubmitted] = useState(false);
   const [instructions, setInstructions] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState('');
@@ -50,6 +51,7 @@ export default function CourseCheckout() {
       setOrderId('');
       setOrderTotal(null);
       setOrderCurrency('PKR');
+      setProofSubmitted(false);
       setInstructions('');
       setFile(null);
       setReference('');
@@ -160,6 +162,7 @@ export default function CourseCheckout() {
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not submit payment proof.');
       uploadedPath = null;
       setMessage('Payment proof submitted. Course access will appear in My Learning only after admin verifies your payment.');
+      setProofSubmitted(true);
       setFile(null);
       setReference('');
     } catch {
@@ -189,7 +192,7 @@ export default function CourseCheckout() {
       {!orderId ? <form onSubmit={createOrder}>
         <label>Payment method<select value={method} onChange={e => setMethod(e.target.value)} disabled={availableMethods.length === 0}>{availableMethods.map(value => <option key={value} value={value}>{value === "jazzcash" ? "JazzCash" : value === "easypaisa" ? "Easypaisa" : "Bank transfer"}</option>)}</select></label>{availableMethods.length === 0 && <p role="status">No payment method is currently configured for course enrolment. Please contact MÉZORIA support.</p>}
         <button className="pill-button" disabled={busy || availableMethods.length === 0 || !availableMethods.includes(method)}>{busy ? 'Creating order…' : 'Create enrolment order'}</button>
-      </form> : <form onSubmit={submitProof}>
+      </form> : proofSubmitted ? <div className="notice" role="status"><strong>Payment proof received.</strong><p>Your course access will appear in My Learning after admin verification.</p><Link to="/orders">View order status</Link></div> : <form onSubmit={submitProof}>
         <div className="notice"><strong>Order:</strong> {orderId}<p><strong>Amount to pay:</strong> {orderTotal === null ? "Awaiting confirmation" : money(orderTotal, orderCurrency)}</p><p>{instructions}</p></div>
         <label>Transaction/reference number<input required minLength={4} maxLength={120} autoComplete="off" value={reference} onChange={e => setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
         <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e => {
