@@ -6,6 +6,7 @@ const start = app.indexOf('function Admin()');
 const end = app.indexOf('function ProductGalleryManager', start);
 assert.ok(start >= 0 && end > start, 'Admin workspace component must exist.');
 const admin = app.slice(start, end);
+const adminActivity = readFileSync(new URL('../src/lib/adminActivity.ts', import.meta.url), 'utf8');
 const privacySources = Object.fromEntries([
   'AcademyAttendanceReports','AcademyGradeHistory','AdminActivityFeed','AdminCertificates','AdminContentSettings',
   'AdminDashboard','AdminEnrollments','AdminOverview','AdminPrivacyRequests','AdminSellerDisputeCases',
@@ -45,6 +46,7 @@ assert.ok(/activeTab==='activity'[^]*?<AdminActivityFeed\/>/.test(admin), 'Activ
 assert.ok(/activeTab==='settings'[^]*?<AdminContentSettings\/>/.test(admin), 'Website content settings must have one dedicated page.');
 const privacyChecks = [
   ['Admin workspace does not render raw backend errors', !admin.includes('setError(error.message)') && !admin.includes('cause instanceof Error?cause.message')],
+  ['Admin activity audit failures do not log raw backend error details', adminActivity.includes("console.warn('Admin action completed, but its audit entry could not be saved.')") && !adminActivity.includes("could not be saved.', error)")],
   ['Admin payment audit log does not retain raw transaction references', admin.includes('transaction_reference_verified:decision===\'approve\'') && !admin.includes('transaction_reference:decision===\'approve\'?transaction_reference:null')],
   ['Admin order details do not expose raw customer account identifiers', admin.includes("o.user_id?'Registered account':'Guest / legacy'") && !admin.includes("o.user_id||'Guest / legacy'")],
   ['Admin fulfilment network failures are caught and shown as safe messages', admin.includes("catch{setError('Fulfilment update failed. Please refresh and try again.')")],
