@@ -23,6 +23,10 @@ const adminEdgeFunctions = [
   '../supabase/functions/admin-review-payout/index.ts',
   '../supabase/functions/admin-update-fulfilment-status/index.ts',
   '../supabase/functions/admin-review-affiliate/index.ts',
+  '../supabase/functions/affiliate-request-payout/index.ts',
+  '../supabase/functions/affiliate-update-payout-details/index.ts',
+  '../supabase/functions/affiliate-apply/index.ts',
+  '../supabase/functions/admin-record-affiliate-service-payment/index.ts',
 ].map((path) => read(path));
 const retiredIntegrations = [
   '../supabase/functions/whop-webhook/index.ts',
@@ -301,7 +305,7 @@ checks.push(
   ['Customer dashboard order, refund, notification and download failures use safe messages', app.includes('Dashboard information could not be loaded or updated. Please refresh and try again.') && app.includes('This order action could not be completed. Please refresh and try again.') && !app.includes('setErr(error.message)')],
   ['Admin product and CSV operations do not surface raw database errors', app.includes('Products could not be loaded. Please refresh and try again.') && app.includes('Product loaded, but its variants could not be loaded. Please refresh and try again.') && app.includes('CSV import failed. No product drafts were confirmed. Please try again.') && !app.includes('setMsg(c.error?.message') && !app.includes('setMsg(error.message')],
   ['Retired Whop and Printify endpoints cannot call external integrations', retiredIntegrations.length === 6 && retiredIntegrations.every((source) => source.includes('This integration has been retired.') && source.includes('status: 410') && !/WHOP_API_KEY|PRINTIFY_API_KEY|printify\.com|whop\.com/i.test(source))],
-  ['admin Edge Functions do not log raw exception objects', adminEdgeFunctions.length === 4 && adminEdgeFunctions.every((source) => !/console\.(error|warn)\([^;\n]*,\s*(?:error|e|cause)\s*\)/.test(source))],
+  ['Admin and affiliate Edge Functions do not log raw exception objects', adminEdgeFunctions.length === 8 && adminEdgeFunctions.every((source) => !/console\.(error|warn)\([^;\n]*,\s*(?:error|e|cause)\s*\)/.test(source) && !source.includes('insertError.message'))],
   ['admin inventory adjustment rejects null movement type', enumInputGuards.includes('p_movement_type is null or p_movement_type not in')],
   ['seller and marketplace workflows reject null enum inputs', workflowInputGuards.includes('p_currency is null or p_currency not in') && workflowInputGuards.includes("p_segment is null or p_segment not in('all','new','repeat','vip')") && workflowInputGuards.includes("p_decision is null or p_decision not in('approve','reject','hide')") && workflowInputGuards.includes("p_decision is null or p_decision not in('approve','reject')") && workflowInputGuards.includes("p_status is null or p_status not in('ordered','cancelled')")],
   ['seller settings and marketplace licence inputs reject null enums', sellerSettingGuards.includes('p_category is null or p_category not in') && sellerSettingGuards.includes('p_business_type is null or p_business_type not in') && sellerSettingGuards.includes("p_discount_type is null or p_discount_type not in('percent','fixed')") && sellerSettingGuards.includes("p_currency is null or p_currency not in('PKR','USD')") && sellerSettingGuards.includes('p_wallet_provider is null or p_wallet_provider not in') && sellerSettingGuards.includes('p_fee_currency is null or p_fee_currency not in') && sellerSettingGuards.includes('p_licence_type is null or p_licence_type not in')],
