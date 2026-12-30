@@ -3,7 +3,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 're
 import { ArrowUpRight } from 'lucide-react';
 import { supabase, supabaseProjectUrl } from './config/supabase';
 import { recordAdminActivity } from './lib/adminActivity';
-import heroImage from './assets/mezoria-hoodie-hero.png';
+const heroImage = '/assets/mezoria-hoodie-hero.webp';
 import Shop from './pages/Shop/Shop';
 import SiteShell from './components/layout/SiteShell';
 import HomePage from './pages/Home/HomePage';
