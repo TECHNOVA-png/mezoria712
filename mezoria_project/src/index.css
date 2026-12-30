@@ -2349,3 +2349,32 @@ img,video,canvas,svg{max-width:100%}
 @media(max-width:620px){.product-video-panel{margin-top:14px;padding:9px}.product-video-panel video{max-height:340px}}
 
 .shop-product-video-badge{position:absolute;left:12px;bottom:12px;padding:8px 10px;border:1px solid rgba(255,255,255,.58);background:rgba(251,249,244,.82);backdrop-filter:blur(10px);color:var(--mz-burgundy);font-size:7px;font-weight:800;letter-spacing:1.2px}
+
+/* WCAG AA contrast corrections for editorial microcopy and muted labels */
+.brand-subline,
+.norden-hero .hero-kicker span,
+.norden-overline,
+.hero-index span,
+.hero-image-caption span,
+.hero-bottomline span,
+.hanger-showcase-top > span,
+.hanger-showcase-heading > p,
+.hanger-piece-index,
+.hanger-product-price,
+.hanger-selection > div > span,
+.hanger-selection > div > p,
+.hanger-showcase-foot,
+.section-eyebrow,
+.section-intro > p,
+.virtualfit-corner-note,
+.virtualfit-details > p,
+.look-selector .look-dot,
+.look-selector .look-dot > span,
+.virtualfit-note > span,
+.virtualfit-disclaimer,
+.faq-heading > p,
+.faq-number,
+.faq-answer > p,
+.cookie-consent-heading .eyebrow {
+  color: #6b555d;
+}
