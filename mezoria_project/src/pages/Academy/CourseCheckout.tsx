@@ -47,6 +47,12 @@ export default function CourseCheckout() {
     async function load() {
       setLoading(true);
       setCourse(null);
+      setOrderId('');
+      setOrderTotal(null);
+      setOrderCurrency('PKR');
+      setInstructions('');
+      setFile(null);
+      setReference('');
       setMessage('');
       if (!supabase) {
         setMessage('Supabase is not configured.');
