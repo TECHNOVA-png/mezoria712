@@ -20,6 +20,7 @@ export type Product = {
   sale_price: number | null;
   currency: string;
   image_url: string | null;
+  video_object_path?: string | null;
   status: string;
   product_type: string;
   download_object_path: string | null;
