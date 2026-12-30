@@ -18,5 +18,5 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data:store,error:storeError}=await admin.from("seller_stores").select("slug").eq("id",domain.store_id).eq("status","published").maybeSingle();
   if(storeError||!store?.slug)return json({matched:false},200);
   return json({matched:true,slug:store.slug},200);
- }catch(error){console.error("Seller storefront host resolution failed:",error);return json({matched:false},200);}
+ }catch{console.error("Seller storefront host resolution failed.");return json({matched:false},200);}
 }));
