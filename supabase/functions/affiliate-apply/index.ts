@@ -38,5 +38,5 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data:application,error:insertError}=await admin.from("affiliates").insert(record).select("id,status,display_name,referral_code,public_id,follower_count,follower_verified,commission_rate,created_at").single();
   if(insertError){if(insertError.code==="23505")return json({error:"An application already exists for this account."},409);console.error("Affiliate application insert failed.");return json({error:"Application could not be saved."},500);}
   return json({success:true,application,message:"Application submitted for manual review."},201);
- }catch(error){console.error("Affiliate application failed:",error);return json({error:"Application could not be submitted."},500);}
+ }catch{console.error("Affiliate application failed.");return json({error:"Application could not be submitted."},500);}
 }));
