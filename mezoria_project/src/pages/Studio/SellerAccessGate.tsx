@@ -54,6 +54,6 @@ export function SellerAccessGate({ children, allowedRoles }: { children: React.R
   }, [user, loading, storeId, allowedRoleKey]);
 
   if (loading || checking) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Checking seller access…</h1><p>We’re verifying your approved store permissions.</p></section>;
-  if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
+  if (!allowed) return <section className="seller-access-state"><span className="eyebrow">MÉZORIA SELLER STUDIO</span><h1>Seller workspace access is approval-only.</h1><p>{message}</p><div className="seller-access-actions">{user ? <Link className="pill-button" to="/seller-apply">Apply to become a seller</Link> : <Link className="pill-button" to="/login">Sign in</Link>}{storeId&&<Link className="small-button" to={`/seller-dashboard/${storeId}/billing`}>Open subscription billing</Link>}<Link className="small-button" to="/stores">Explore independent stores</Link></div></section>;
   return <>{children}</>;
 }
