@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const sql=fs.readFileSync(new URL('../../supabase/migrations/20261225050000_atomic_course_checkout.sql',import.meta.url),'utf8');
 const edge=fs.readFileSync(new URL('../../supabase/functions/create-course-order/index.ts',import.meta.url),'utf8');
+const ui=fs.readFileSync(new URL('../src/pages/Academy/CourseCheckout.tsx',import.meta.url),'utf8');
+const publicMethods=fs.readFileSync(new URL('../../supabase/migrations/20261230126000_public_checkout_payment_method_flags.sql',import.meta.url),'utf8');
 const checks=[
  ['course checkout adds a unique idempotency key',sql.includes('orders_checkout_request_id_uidx')],
  ['RPC requires server-side service-role invocation',sql.includes("coalesce(auth.role(), '') <> 'service_role'")],
@@ -24,7 +26,10 @@ const checks=[
  ['course checkout restricts country to its configured Pakistan payment flow',edge.includes('if (country !== "PK")') && edge.includes('Course checkout is currently configured for Pakistan')],
  ['course checkout accepts only enabled payment methods with complete instructions',edge.includes('const allowed = [') && edge.includes('if (!allowed.includes(method))') && edge.includes('payment instructions are incomplete')],
  ['course checkout validates supported currency and a positive server-calculated total',edge.includes('else if (base !== "PKR")') && edge.includes('!Number.isFinite(total) || total <= 0')],
- ['course checkout does not mark payment paid or grant access on order creation',edge.includes('p_payment_event_type: "manual_course_payment"') && sql.includes("'pending', v_expected_total") && !/status:\s*[\"']paid[\"']/.test(edge)]
+ ['course checkout does not mark payment paid or grant access on order creation',edge.includes('p_payment_event_type: "manual_course_payment"') && sql.includes("'pending', v_expected_total") && !/status:\s*[\"']paid[\"']/.test(edge),
+ ['academy checkout displays only configured local payment methods',ui.includes("rpc('get_public_checkout_payment_methods'")&&ui.includes("const raw = Array.isArray(data?.pk) ? data.pk : []")&&ui.includes('disabled={availableMethods.length === 0}')],
+ ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
+ ['academy checkout does not log raw storage cleanup errors',!ui.includes('cleanupError')&&!ui.includes('console.warn(\'Could not clean up an unsubmitted academy payment proof upload.\',')]],
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('PASS',label);}
 console.log(`Atomic course checkout audit passed: ${checks.length} checks.`);
