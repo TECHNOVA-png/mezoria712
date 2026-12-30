@@ -116,8 +116,8 @@ Deno.serve(withCors(async (req: Request) => {
       notification_created: !notificationError,
       ...(notificationError ? { warning: "Order updated, but the customer notification could not be saved. Contact the customer manually until notification recovery is available." } : {}),
     });
-  } catch (error) {
-    console.error("Admin fulfilment update failed", error);
+  } catch {
+    console.error("Admin fulfilment update failed.");
     return json({ error: "Order fulfilment could not be updated. Please try again." }, 500);
   }
 }));
