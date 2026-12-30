@@ -2338,3 +2338,9 @@ img,video,canvas,svg{max-width:100%}
   .shop-toolbar{grid-template-columns:minmax(0,1fr);gap:10px}
   .shop-sort{justify-self:start}
 }
+
+.shop-pagination{display:flex;align-items:center;justify-content:center;gap:18px;margin:42px auto 0;color:#90796d;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.shop-pagination button{min-width:92px;min-height:42px;padding:10px 16px;border:1px solid rgba(75,16,36,.2);border-radius:999px;background:transparent;color:var(--mz-burgundy);font:inherit;letter-spacing:.5px;cursor:pointer}
+.shop-pagination button:hover:not(:disabled){background:var(--mz-burgundy);color:#fff}
+.shop-pagination button:disabled{opacity:.38;cursor:not-allowed}
+@media(max-width:620px){.shop-pagination{gap:12px;margin-top:30px}.shop-pagination button{min-width:78px;min-height:40px;padding:8px 12px}}
