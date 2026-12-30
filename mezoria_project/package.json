@@ -146,7 +146,9 @@
     "audit:affiliate-unique-application": "node scripts/affiliate-unique-application-audit.mjs",
     "audit:shop-variants": "node scripts/shop-variant-checkout-audit.mjs",
     "audit:admin-workspaces": "node scripts/admin-workspace-navigation-audit.mjs",
-    "audit:home-hoodies": "node scripts/home-hoodie-product-links-audit.mjs"
+    "audit:home-hoodies": "node scripts/home-hoodie-product-links-audit.mjs",
+    "predev": "node scripts/optimize-home-hero.mjs",
+    "prebuild": "node scripts/optimize-home-hero.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
