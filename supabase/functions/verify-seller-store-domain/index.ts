@@ -33,5 +33,5 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data:verified,error:verifyError}=await admin.rpc("mark_seller_store_domain_verified",{p_domain_id:domain.id});
   if(verifyError||!verified?.success)return json({error:"Domain verification could not be saved. Refresh and try again."},409);
   return json({success:true,verified:true,status:"verified",message:"DNS ownership verified. MÉZORIA still needs to provision host routing and SSL before this domain can go live."});
- }catch(error){console.error("Seller domain verification failed:",error);return json({error:"Domain verification could not be completed."},500);}
+ }catch{console.error("Seller domain verification failed.");return json({error:"Domain verification could not be completed."},500);}
 }));
