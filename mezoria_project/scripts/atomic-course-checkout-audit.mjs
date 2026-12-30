@@ -26,7 +26,7 @@ const checks=[
  ['course checkout restricts country to its configured Pakistan payment flow',edge.includes('if (country !== "PK")') && edge.includes('Course checkout is currently configured for Pakistan')],
  ['course checkout accepts only enabled payment methods with complete instructions',edge.includes('const allowed = [') && edge.includes('if (!allowed.includes(method))') && edge.includes('payment instructions are incomplete')],
  ['course checkout validates supported currency and a positive server-calculated total',edge.includes('else if (base !== "PKR")') && edge.includes('!Number.isFinite(total) || total <= 0')],
- ['course checkout does not mark payment paid or grant access on order creation',edge.includes('p_payment_event_type: "manual_course_payment"') && sql.includes("'pending', v_expected_total") && !/status:\s*[\"']paid[\"']/.test(edge),
+ ['course checkout does not mark payment paid or grant access on order creation',edge.includes('p_payment_event_type: "manual_course_payment"') && sql.includes("'pending', v_expected_total") && !/status:\s*[\"']paid[\"']/.test(edge)],
  ['academy checkout displays only configured local payment methods',ui.includes("rpc('get_public_checkout_payment_methods'")&&ui.includes("const raw = Array.isArray(data?.pk) ? data.pk : []")&&ui.includes('disabled={availableMethods.length === 0}')],
  ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
  ['academy checkout does not log raw storage cleanup errors',!ui.includes('cleanupError')&&!ui.includes('console.warn(\'Could not clean up an unsubmitted academy payment proof upload.\',')]],
