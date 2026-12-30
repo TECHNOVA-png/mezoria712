@@ -78,7 +78,7 @@ export default function HomePage({ heroImage }: Props) {
           <span className="hanger-rail-line" aria-hidden="true"/>
           {hoodiesLoading ? <p className="hanger-empty-state">Loading the hoodie collection…</p> : hoodies.length ? hoodies.map((product, i) => {
             const title = product.title.replace(/\s*[—-]?\s*mockups?/gi, '').trim();
-            return <Link key={product.id} to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="hanger-piece hanger-product-piece" aria-label={`Open ${title} product page`}>
+            return <Link key={product.id} to={`/product/${encodeURIComponent(product.slug || product.id)}`} className="hanger-piece hanger-product-piece">
               <span className="hanger-hook" aria-hidden="true"/><span className="hanger-shoulder" aria-hidden="true"/>
               {product.image_url ? <img src={product.image_url} alt={title} loading="lazy"/> : <span className="hanger-image-fallback">MÉZORIA</span>}
               <span className="hanger-piece-index">{(i + 1).toString().padStart(2, '0')}</span>
