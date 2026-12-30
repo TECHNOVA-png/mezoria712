@@ -11,6 +11,7 @@ const ownerAccess = read('../../supabase/migrations/20261230113100_seller_subscr
 const recovery = read('../../supabase/migrations/20261230116000_seller_owner_billing_recovery_access.sql');
 const ownerRecovery = read('../../supabase/migrations/20261230116000_seller_owner_billing_recovery_access.sql');
 const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_pkr_payment_proofs.sql');
+const decisionGuard = read('../../supabase/migrations/20261230118000_require_explicit_subscription_review_decision.sql');
 const storeCreationGuard = read('../../supabase/migrations/20261230117000_block_new_store_when_existing_subscription_locked.sql');
 const checks = [
   ['subscription billing route is registered', app.includes('path="/seller-dashboard/:storeId/billing"') && app.includes('<SellerSubscriptionBilling/>')],
@@ -32,6 +33,7 @@ const checks = [
   ['payment proof RPC validates the invoice owner and exact invoice amount', pkr.includes('Only the store owner can submit subscription payment') && pkr.includes('round(p_amount / v_rate,2) <> v_invoice.amount')],
   ['PKR conversion rate is validated and snapshotted by the server', pkr.includes('usd_to_pkr_rate_snapshot') && pkr.includes("where ss.key = 'currency_settings'") && pkr.includes('round(p_amount / v_rate,2)')],
   ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
+  ['subscription payment review rejects null or unknown decisions', decisionGuard.includes("p_decision is null or p_decision not in ('approve','reject')")],
   ['no automatic charge is claimed or initiated', page.includes('No automatic charge will be made.') && lifecycle.includes('Payments are manual and require admin verification')],
   ['subscription billing proof is never made public', lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false") && lifecycle.includes('Admins manage seller subscription proofs')],
 ];
