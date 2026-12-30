@@ -51,7 +51,6 @@ export function SellerSubscriptionBilling() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [invoiceId, setInvoiceId] = useState('');
   const [method, setMethod] = useState('jazzcash');
   const [currency, setCurrency] = useState('PKR');
   const [sender, setSender] = useState('');
@@ -122,7 +121,7 @@ export function SellerSubscriptionBilling() {
   async function submitProof(event: FormEvent) {
     event.preventDefault();
     const client = supabase;
-    const invoice = data?.invoices.find(item => item.id === invoiceId);
+    const invoice = data?.invoices.find(item => item.status === 'open' || item.status === 'rejected');
     if (!client || !invoice || busy || !file) return;
     if (!['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
       setMessage('Choose a PNG, JPG, WEBP or PDF proof file up to 10 MB.');
@@ -157,7 +156,6 @@ export function SellerSubscriptionBilling() {
       });
       if (error || result?.success !== true) throw new Error('Payment proof could not be submitted.');
       setMessage('Payment proof submitted. Your store will be restored only after MÉZORIA verifies the payment.');
-      setInvoiceId('');
       setSender('');
       setReference('');
       setFile(null);
