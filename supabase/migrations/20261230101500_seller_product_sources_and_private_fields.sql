@@ -52,6 +52,10 @@ begin
     v_cost_price := (p_product ->> 'cost_price')::numeric;
     if v_cost_price < 0 or v_cost_price > 999999999.99 then raise exception 'Cost price is outside the allowed range' using errcode = '22023'; end if;
   end if;
+  if v_source_type <> 'own' and not exists (
+    select 1 from public.seller_store_memberships m
+    where m.store_id = p_store_id and m.user_id = v_actor and m.is_active = true and m.role in ('owner','manager')
+  ) then raise exception 'Only the active owner or manager can configure supplier sourcing' using errcode = '42501'; end if;
   if v_source_type = 'own' then
     v_supplier_id := null;
     v_supplier_product_url := null;
