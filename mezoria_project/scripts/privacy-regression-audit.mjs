@@ -11,8 +11,8 @@ const browserSmoke = read('scripts/browser-smoke.mjs');
 const outboxTable = outboxMigration.match(/create table if not exists public\.privacy_notification_outbox \(([\s\S]*?)\n\);/)?.[1] || '';
 const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
-const publicCurrencySettings = read('../supabase/migrations/20261230124000_public_currency_settings_for_checkout.sql');
-const privatePaymentSettings = read('../supabase/migrations/20261230125000_restrict_public_site_settings.sql');
+const publicCurrencySettings = read('../supabase/migrations/20261230105605_public_currency_settings_for_checkout.sql');
+const privatePaymentSettings = read('../supabase/migrations/20261230105720_restrict_public_site_settings.sql');
 
 const checks = [
   ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'" + value + "'"))],
