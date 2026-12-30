@@ -173,7 +173,7 @@ Deno.serve(withCors(async (req: Request) => {
         const { error: cleanupError } = await admin.storage
           .from("course-certificates")
           .remove([storagePath]);
-        if (cleanupError) console.error("Certificate archive rollback failed:", cleanupError);
+        if (cleanupError) console.error("Certificate archive rollback failed.");
         throw archiveError;
       }
     }
@@ -207,7 +207,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof RangeError) return reply({ error: "The archive request is too large." }, 413);
     if (error instanceof SyntaxError) return reply({ error: "The download request is malformed." }, 400);
-    console.error("Certificate archive request failed:", error);
+    console.error("Certificate archive request failed.");
     return reply({ error: "The certificate archive is temporarily unavailable. Please try again." }, 500);
   }
 }));
