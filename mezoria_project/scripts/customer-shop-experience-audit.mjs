@@ -22,7 +22,7 @@ const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
 const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const hoodiePromotion = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
-const productVideoMigration = read('../supabase/migrations/20261230110000_product_video_media.sql');
+const productVideoMigration = read('../supabase/migrations/20261230100754_product_video_media.sql');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
