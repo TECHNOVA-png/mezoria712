@@ -15,6 +15,14 @@ const malformedMigrationFiles = migrationFiles.filter((name) => {
 if (malformedMigrationFiles.length) console.error('Malformed SQL migrations:', malformedMigrationFiles.join(', '));
 
 const app = read('src/App.tsx');
+const retiredIntegrations = [
+  '../supabase/functions/whop-webhook/index.ts',
+  '../supabase/functions/whop-checkout/index.ts',
+  '../supabase/functions/whop-catalog-sync/index.ts',
+  '../supabase/functions/whop-product-sync/index.ts',
+  '../supabase/functions/printify-admin/index.ts',
+  '../supabase/functions/printify-connection-test/index.ts',
+].map((path) => read(path));
 const shell = read('src/components/layout/SiteShell.tsx');
 const authStart = app.indexOf('function AuthPage(');
 const authEnd = app.indexOf('\nfunction Cart(', authStart);
@@ -283,6 +291,7 @@ checks.push(
   ['Product gallery load, reorder, alt-text and removal failures are sanitized', app.includes('Gallery images could not be loaded. Please refresh and try again.') && app.includes('Gallery order could not be saved. Please try again.') && app.includes('Image description could not be saved. Please try again.') && app.includes('Gallery image could not be removed. Please try again.') && !app.includes('setMessage(error.message)')],
   ['Customer dashboard order, refund, notification and download failures use safe messages', app.includes('Dashboard information could not be loaded or updated. Please refresh and try again.') && app.includes('This order action could not be completed. Please refresh and try again.') && !app.includes('setErr(error.message)')],
   ['Admin product and CSV operations do not surface raw database errors', app.includes('Products could not be loaded. Please refresh and try again.') && app.includes('Product loaded, but its variants could not be loaded. Please refresh and try again.') && app.includes('CSV import failed. No product drafts were confirmed. Please try again.') && !app.includes('setMsg(c.error?.message') && !app.includes('setMsg(error.message')],
+  ['Retired Whop and Printify endpoints cannot call external integrations', retiredIntegrations.length === 6 && retiredIntegrations.every((source) => source.includes('This integration has been retired.') && source.includes('status: 410') && !/WHOP_API_KEY|PRINTIFY_API_KEY|printify\.com|whop\.com/i.test(source))],
 );
 
 let passed=0;
