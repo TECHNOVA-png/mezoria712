@@ -33,5 +33,5 @@ Deno.serve(withCors(async(req:Request)=>{
   const {data:updated,error:updateError}=await admin.from("affiliates").update(patch).eq("id",id).eq("status","pending").select("id,status,follower_count,follower_verified,referral_code,public_id,approved_at,commission_rate").maybeSingle();
   if(updateError)return json({error:"Application status could not be updated."},500);if(!updated)return json({error:"Application was already reviewed. Refresh the list."},409);
   return json({success:true,application:updated});
- }catch(error){console.error("Affiliate review failed:",error);return json({error:"Affiliate review could not be completed."},500);}
+ }catch{console.error("Affiliate review failed.");return json({error:"Affiliate review could not be completed."},500);}
 }));
