@@ -9,14 +9,16 @@ const checks=[
 ['submission uses review RPC',/rpc\('submit_seller_store_for_review'/.test(page)],
 ['profile update uses owner RPC',/rpc\('update_seller_store_profile'/.test(page)],
 ['seller store status is displayed',/statusLabel\[store\.status\]/.test(page)],
-['submission action appears only for draft owners',/store\.status==='draft'&&roles\[store\.id\]==='owner'/.test(page)],
+['submission action appears only for unlocked draft owners',/store\.status==='draft'&&!store\.billing_locked&&roles\[store\.id\]==='owner'/.test(page)],
 ['edit action excludes suspended and archived stores',/store\.status!=='suspended'&&store\.status!=='archived'/.test(page)],
 ['store name input is bounded',/maxLength=\{80\}/.test(page)],
 ['slug is canonicalized and validated',/slugify\(editSlug\)/.test(page)&&/pattern="\[a-z0-9\]/.test(page)],
 ['loading and empty states are present',/Loading your stores/.test(page)&&/You do not have a seller store yet/.test(page)],
 ['status feedback is announced accessibly',/aria-live="polite"/.test(page)],
 ['seller dashboard route is registered',/path="\/seller-dashboard" element=\{<SellerDashboard\/>\}/.test(app)],
-['seller dashboard page imported',/import \{ SellerDashboard \}/.test(app)]
+['seller dashboard page imported',/import \{ SellerDashboard \}/.test(app)],
+['locked owners can still discover their own stores for billing recovery',page.includes("select('store_id,role,is_active,billing_paused')")&&page.includes(".or('is_active.eq.true,billing_paused.eq.true')")&&page.includes("billing_locked")&&page.includes('Subscription & billing')],
+['locked store operations stay hidden while owner billing remains visible',page.includes('!store.billing_locked')&&page.includes("roles[store.id]==='owner'&&<p><Link className=\"small-button\" to={`/seller-dashboard/${store.id}/billing`}")],
 ];
 for(const [name,ok] of checks) assert.equal(ok,true,'Seller dashboard audit failed: '+name);
 const extraChecks = [
