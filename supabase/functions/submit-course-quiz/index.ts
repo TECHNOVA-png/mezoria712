@@ -111,7 +111,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
     if (error instanceof UnsupportedMediaType) return json({ error: "Send the quiz submission as JSON." }, 415);
-    console.error("Quiz submission request failed", error);
+    console.error("Quiz submission request failed.");
     return json({ error: "Invalid quiz submission request." }, 400);
   }
 }));
