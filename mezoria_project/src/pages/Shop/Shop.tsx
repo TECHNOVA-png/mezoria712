@@ -24,6 +24,7 @@ export default function Shop({ add }: Props) {
   const [category, setCategory] = useState(params.get('category') ?? 'all');
   const [availability, setAvailability] = useState(['all', 'in-stock', 'sold-out'].includes(params.get('availability') ?? '') ? (params.get('availability') ?? 'all') : 'all');
   const [sort, setSort] = useState(['featured', 'newest', 'price-low', 'price-high'].includes(params.get('sort') ?? '') ? (params.get('sort') ?? 'featured') : 'featured');
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [variantsReady, setVariantsReady] = useState(false);
   const [error, setError] = useState('');
@@ -134,6 +135,13 @@ export default function Shop({ add }: Props) {
     return list;
   }, [products, search, type, category, availability, sort, exchangeRate]);
 
+  const pageSize = 8;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const visibleProducts = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  useEffect(() => { setPage(1); }, [search, type, category, availability, sort]);
+
   return (
     <div className="shop-page">
       <section className="shop-hero">
@@ -222,7 +230,7 @@ export default function Shop({ add }: Props) {
                 </div>
               </div>
             </article>;
-          })}</div> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
+          })}</div>{pageCount > 1 && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1}>Previous</button><span>PAGE {safePage} OF {pageCount}</span><button type="button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={safePage === pageCount}>Next</button></nav>}</> : <div className="shop-empty"><span>THE COLLECTION</span><h3>Nothing here just yet.</h3><p>Try another search or explore a different category.</p><button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear filters <ArrowUpRight size={14}/></button></div>}
       </section>
     </div>
   );
