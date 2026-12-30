@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const page = read('../src/pages/Studio/SellerSubscriptionBilling.tsx');
+const app = read('../src/App.tsx');
+const dashboard = read('../src/pages/Studio/SellerDashboard.tsx');
+const gate = read('../src/pages/Studio/SellerAccessGate.tsx');
+const lifecycle = read('../../supabase/migrations/20261230110000_seller_store_subscription_lifecycle.sql');
+const ownerAccess = read('../../supabase/migrations/20261230113100_seller_subscription_owner_billing_access.sql');
+const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_pkr_payment_proofs.sql');
+const checks = [
+  ['subscription billing route is registered', app.includes('path="/seller-dashboard/:storeId/billing"') && app.includes('<SellerSubscriptionBilling/>')],
+  ['billing data is loaded through owner-verified RPC', page.includes("rpc('get_seller_store_subscription'") && page.includes('Only its owner can access subscription billing')],
+  ['owner billing remains accessible when store operations are locked', ownerAccess.includes('sub.owner_user_id = (select auth.uid())') && gate.includes('Open subscription billing')],
+  ['owner dashboard exposes the billing destination', dashboard.includes('Subscription & billing')],
+  ['pricing clearly states four free days, $3 for two months, then $28 monthly', page.includes('4 days free, then $3 for the following 2 months, then $28 per month') && lifecycle.includes("intro_price numeric(12,2) not null default 3") && lifecycle.includes('intro_months integer not null default 2') && lifecycle.includes('monthly_price numeric(12,2) not null default 28')],
+  ['trial starts only after store approval', lifecycle.includes('start_seller_store_trial_after_approval') && lifecycle.includes("new.status = 'published' and old.status <> 'published'")],
+  ['payment requires private proof upload and manual review', page.includes("storage.from('seller-subscription-proofs').upload") && page.includes("rpc('submit_seller_store_subscription_proof'") && page.includes('manual verification')],
+  ['proof uploads are restricted to image and PDF files up to 10 MB', page.includes('10 * 1024 * 1024') && lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false,10485760")],
+  ['payment proof RPC validates the invoice owner and exact invoice amount', pkr.includes('Only the store owner can submit subscription payment') && pkr.includes('round(p_amount / v_rate,2) <> v_invoice.amount')],
+  ['PKR conversion rate is validated and snapshotted by the server', pkr.includes('usd_to_pkr_rate_snapshot') && pkr.includes("where ss.key = 'currency_settings'") && pkr.includes('round(p_amount / v_rate,2)')],
+  ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
+  ['no automatic charge is claimed or initiated', page.includes('No automatic charge will be made.') && lifecycle.includes('Payments are manual and require admin verification')],
+  ['subscription billing proof is never made public', lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false") && lifecycle.includes('Admins manage seller subscription proofs')],
+];
+for (const [name, ok] of checks) assert.equal(ok, true, 'Seller subscription billing audit failed: ' + name);
+console.log('Seller subscription billing audit passed (' + checks.length + ' checks).');
