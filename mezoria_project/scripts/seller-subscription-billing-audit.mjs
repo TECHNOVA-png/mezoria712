@@ -5,6 +5,7 @@ const page = read('../src/pages/Studio/SellerSubscriptionBilling.tsx');
 const app = read('../src/App.tsx');
 const dashboard = read('../src/pages/Studio/SellerDashboard.tsx');
 const gate = read('../src/pages/Studio/SellerAccessGate.tsx');
+const admin = read('../src/pages/Admin/AdminSellerSubscriptionReview.tsx');
 const lifecycle = read('../../supabase/migrations/20261230110000_seller_store_subscription_lifecycle.sql');
 const ownerAccess = read('../../supabase/migrations/20261230113100_seller_subscription_owner_billing_access.sql');
 const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_pkr_payment_proofs.sql');
@@ -13,6 +14,7 @@ const checks = [
   ['billing data is loaded through owner-verified RPC', page.includes("rpc('get_seller_store_subscription'") && page.includes('Only its owner can access subscription billing')],
   ['owner billing remains accessible when store operations are locked', ownerAccess.includes('sub.owner_user_id = (select auth.uid())') && gate.includes('Open subscription billing')],
   ['owner dashboard exposes the billing destination', dashboard.includes('Subscription & billing')],
+  ['admin has a dedicated private subscription payment review queue', admin.includes("from('seller_store_subscription_payment_proofs')") && admin.includes("rpc('admin_review_seller_store_subscription_payment'") && admin.includes('createSignedUrl') && admin.includes('Open private payment proof') && app.includes('<AdminSellerSubscriptionReview/>') && app.includes("['subscriptions','Subscription billing']")],
   ['pricing clearly states four free days, $3 for two months, then $28 monthly', page.includes('4 days free, then $3 for the following 2 months, then $28 per month') && lifecycle.includes("intro_price numeric(12,2) not null default 3") && lifecycle.includes('intro_months integer not null default 2') && lifecycle.includes('monthly_price numeric(12,2) not null default 28')],
   ['trial starts only after store approval', lifecycle.includes('start_seller_store_trial_after_approval') && lifecycle.includes("new.status = 'published' and old.status <> 'published'")],
   ['payment requires private proof upload and manual review', page.includes("storage.from('seller-subscription-proofs').upload") && page.includes("rpc('submit_seller_store_subscription_proof'") && page.includes('manual verification')],
