@@ -17,6 +17,7 @@ const walletCurrency = read('../../supabase/migrations/20261230123000_require_pk
 const currencySettingsAccess = read('../../supabase/migrations/20261230124000_public_currency_settings_for_checkout.sql');
 const decisionGuard = read('../../supabase/migrations/20261230118000_require_explicit_subscription_review_decision.sql');
 const latePayment = read('../../supabase/migrations/20261230121000_roll_subscription_period_forward_on_late_payment.sql');
+const rejectionReason = read('../../supabase/migrations/20261230125000_require_subscription_rejection_reason.sql');
 const storeCreationGuard = read('../../supabase/migrations/20261230117000_block_new_store_when_existing_subscription_locked.sql');
 const checks = [
   ['subscription billing route is registered', app.includes('path="/seller-dashboard/:storeId/billing"') && app.includes('<SellerSubscriptionBilling/>')],
@@ -46,6 +47,7 @@ const checks = [
   ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
   ['subscription payment review rejects null or unknown decisions', decisionGuard.includes("p_decision is null or p_decision not in ('approve','reject')")],
   ['late payment approval grants the full paid period from approval time', latePayment.includes('v_paid_period_start := greatest(v_invoice.period_start,v_reviewed_at)') && latePayment.includes('v_paid_period_end := v_paid_period_start + case') && latePayment.includes('current_period_end = v_paid_period_end')],
+  ['subscription payment rejection requires a seller-facing reason', rejectionReason.includes("p_decision = 'reject' and char_length(btrim(coalesce(p_note,''))) < 3")],
   ['no automatic charge is claimed or initiated', page.includes('No automatic charge will be made.') && lifecycle.includes('Payments are manual and require admin verification')],
   ['subscription billing proof is never made public', lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false") && lifecycle.includes('Admins manage seller subscription proofs')],
 ];
