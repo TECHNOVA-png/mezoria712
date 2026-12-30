@@ -68,7 +68,7 @@ Deno.serve(withCors(async (req: Request) => {
         ? "This certificate is valid and was issued by MÉZORIA."
         : "This certificate has been revoked.",
     });
-  } catch (error) {
+  } catch {
     console.error("Certificate verification failed.");
     return reply({ error: "Certificate verification is temporarily unavailable." }, 500);
   }
