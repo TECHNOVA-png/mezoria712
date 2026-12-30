@@ -22,6 +22,7 @@ const paymentReview = read('src/pages/Admin/AdminSellerPaymentReview.tsx');
 const refundAdmin = read('src/pages/Admin/RefundRequestsAdmin.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
 const hoodiePromotion = read('../supabase/migrations/20261227110000_hoodie_delivery_promotion.sql');
+const productVideoMigration = read('../supabase/migrations/20261230110000_product_video_media.sql');
 
 const checks = [
   ['published products only', /getPublishedProducts/.test(shop) && /status.*published/.test(service)],
@@ -45,6 +46,9 @@ const checks = [
   ['physical and digital image placeholders are labelled correctly', read('src/components/products/ProductMedia.tsx').includes("productType === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'") && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['broken product image URLs fall back to branded placeholders', /function ProductMedia/.test(read('src/components/products/ProductMedia.tsx')) && read('src/components/products/ProductMedia.tsx').includes('onError={() => setFailed(true)}') && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['product image gallery', /product_images/.test(detail) && /product-gallery-thumbs/.test(detail)],
+  ['product videos are admin-uploaded to a public marketing bucket with a strict size and MIME allowlist', app.includes("from('product-videos').upload(uploadedVideoPath,videoFile") && app.includes("videoFile.size>25*1024*1024") && app.includes("video_object_path:videoObjectPath") && productVideoMigration.includes("private.is_admin()") && productVideoMigration.includes("26214400") && productVideoMigration.includes("video/mp4")],
+  ['product detail renders a native accessible video player without autoplay', detail.includes('productVideoUrl') && detail.includes('<video src={productVideoUrl} controls playsInline preload="metadata"') && service.includes('video_object_path')],
+  ['product video storage is public-read but admin-write only', productVideoMigration.includes('to anon, authenticated') && productVideoMigration.includes('for select') && productVideoMigration.includes('for all') && productVideoMigration.includes("bucket_id = 'product-videos' and private.is_admin()")],
   ['persistent product favourites control', /mezoria_wishlist/.test(detail) && /aria-pressed=\{isFavourite\}/.test(detail) && /toggleFavourite/.test(detail)],
   ['wishlist recovers from malformed saved storage', /Array\.isArray\(stored\)/.test(detail) && /filter\(\(id\): id is string => typeof id === 'string'\)/.test(detail)],
   ['signed-in customer favourites sync to a private owner-scoped table', /user_product_favorites/.test(detail) && /upsert\(saved\.map/.test(detail) && /user_product_favorites_owner_select/.test(favoritesMigration) && /user_product_favorites_owner_insert/.test(favoritesMigration) && /user_product_favorites_owner_delete/.test(favoritesMigration) && /enable row level security/.test(favoritesMigration)],
