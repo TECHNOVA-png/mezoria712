@@ -15,6 +15,8 @@ export default function CourseCheckout() {
   const [method, setMethod] = useState('');
   const [availableMethods, setAvailableMethods] = useState<string[]>([]);
   const [orderId, setOrderId] = useState('');
+  const [orderTotal, setOrderTotal] = useState<number | null>(null);
+  const [orderCurrency, setOrderCurrency] = useState('PKR');
   const [instructions, setInstructions] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState('');
@@ -101,6 +103,16 @@ export default function CourseCheckout() {
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not create course order.');
       if (!data?.order_id) throw new Error('The order service returned no order ID. Please contact MÉZORIA support before retrying.');
       setOrderId(data.order_id);
+      const confirmedTotal = Number(data.total);
+      const confirmedCurrency = typeof data.currency === 'string' ? data.currency.toUpperCase() : 'PKR';
+      if (Number.isFinite(confirmedTotal) && confirmedTotal > 0 && confirmedCurrency === 'PKR') {
+        setOrderTotal(confirmedTotal);
+        setOrderCurrency(confirmedCurrency);
+      } else {
+        setOrderTotal(null);
+        setMessage('Your order was created, but the payment amount could not be confirmed. Check My Orders before paying or contact MÉZORIA support.');
+        return;
+      }
       setInstructions(data.payment_instructions || 'Follow the payment instructions from MÉZORIA support.');
       setMessage('Order created. Complete payment, then submit your proof below.');
     } catch {
@@ -172,7 +184,7 @@ export default function CourseCheckout() {
         <label>Payment method<select value={method} onChange={e => setMethod(e.target.value)} disabled={availableMethods.length === 0}>{availableMethods.map(value => <option key={value} value={value}>{value === "jazzcash" ? "JazzCash" : value === "easypaisa" ? "Easypaisa" : "Bank transfer"}</option>)}</select></label>{availableMethods.length === 0 && <p role="status">No payment method is currently configured for course enrolment. Please contact MÉZORIA support.</p>}
         <button className="pill-button" disabled={busy || availableMethods.length === 0 || !availableMethods.includes(method)}>{busy ? 'Creating order…' : 'Create enrolment order'}</button>
       </form> : <form onSubmit={submitProof}>
-        <div className="notice"><strong>Order:</strong> {orderId}<p>{instructions}</p></div>
+        <div className="notice"><strong>Order:</strong> {orderId}<p><strong>Amount to pay:</strong> {orderTotal === null ? "Awaiting confirmation" : money(orderTotal, orderCurrency)}</p><p>{instructions}</p></div>
         <label>Transaction/reference number<input required minLength={4} maxLength={120} autoComplete="off" value={reference} onChange={e => setReference(e.target.value)} placeholder="Payment transaction ID"/></label>
         <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e => {
           const selected = e.target.files?.[0] || null;
