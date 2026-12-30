@@ -144,7 +144,7 @@ export default function CourseCheckout() {
       setMessage('Payment proof submitted. Course access will appear in My Learning only after admin verifies your payment.');
       setFile(null);
       setReference('');
-    } catch (error) {
+    } catch {
       if (uploadedPath && !submissionRequestStarted) {
         try {
           const cleanup = await client.storage.from('payment-proofs').remove([uploadedPath]);
