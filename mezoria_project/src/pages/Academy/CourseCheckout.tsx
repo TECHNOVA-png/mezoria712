@@ -111,6 +111,8 @@ export default function CourseCheckout() {
       if (error || data?.error) throw new Error(error?.message || data.error || 'Could not create course order.');
       if (!data?.order_id) throw new Error('The order service returned no order ID. Please contact MÉZORIA support before retrying.');
       setOrderId(data.order_id);
+      const actualMethod = typeof data.payment_method === 'string' ? data.payment_method : method;
+      setMethod(actualMethod);
       const confirmedTotal = Number(data.total);
       const confirmedCurrency = typeof data.currency === 'string' ? data.currency.toUpperCase() : 'PKR';
       if (Number.isFinite(confirmedTotal) && confirmedTotal > 0 && confirmedCurrency === 'PKR') {
