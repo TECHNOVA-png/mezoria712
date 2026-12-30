@@ -9,17 +9,13 @@ type HomepageSettings = { announcement?: unknown; announcement_enabled?: unknown
 const defaultAnnouncement = 'A WORLD OF IDEAS, MADE TANGIBLE — WELCOME TO MÉZORIA';
 const links = [
   { label: 'Home', to: '/' },
-  { label: 'Catalog', to: '/shop' },
-  { label: 'Stores', to: '/stores' },
+  { label: 'Shop', to: '/shop' },
   { label: 'Academy', to: '/academy' },
-  { label: 'Admissions', to: '/admissions' },
-  { label: 'Services', to: '/services' },
-  { label: 'Journal', to: '/blog' },
   { label: 'Affiliate', to: '/affiliate' },
   { label: 'Sell', to: '/seller-studio' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Blog', to: '/blog' },
 ];
-const desktopLinks = links.filter(link => ['Home','Catalog','Stores','Academy','Admissions','Services','Journal'].includes(link.label));
+const desktopLinks = links;
 
 export default function SiteShell({ children, user }: Props) {
   const [open, setOpen] = useState(false);
@@ -137,6 +133,9 @@ export default function SiteShell({ children, user }: Props) {
           <Link to="/affiliate" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><Users size={17}/></span><span><b>Become a partner</b><small>Apply to the affiliate programme</small></span><ArrowUpRight size={15}/></Link>
           <Link to="/work-with-us" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><BriefcaseBusiness size={17}/></span><span><b>Work with MÉZORIA</b><small>Join the talent network</small></span><ArrowUpRight size={15}/></Link>
           <Link to="/seller-studio" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><Store size={17}/></span><span><b>Open your store</b><small>Apply to become a seller</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/stores" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><Store size={17}/></span><span><b>Browse seller stores</b><small>Discover independent storefronts</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/services" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><BriefcaseBusiness size={17}/></span><span><b>Our services</b><small>Creative and digital support</small></span><ArrowUpRight size={15}/></Link>
+          <Link to="/admissions" onClick={() => setOpportunitiesOpen(false)}><span className="mz-opportunity-icon"><GraduationCap size={17}/></span><span><b>Admissions</b><small>Explore learning pathways</small></span><ArrowUpRight size={15}/></Link>
           <p>Explore opportunities at your own pace. Applications are reviewed separately.</p>
         </section>}
       </div>
