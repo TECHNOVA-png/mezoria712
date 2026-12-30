@@ -209,6 +209,9 @@ jobs:
       - name: Seller team least-privilege and finance access audit
         working-directory: mezoria_project
         run: npm run audit:seller-access && npm run audit:seller-finance-security
+      - name: Seller subscription billing and admin payment review audit
+        working-directory: mezoria_project
+        run: npm run audit:seller-subscription
       - name: Production build
         working-directory: mezoria_project
         run: npm run build
