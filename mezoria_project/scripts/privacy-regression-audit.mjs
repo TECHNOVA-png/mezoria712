@@ -13,10 +13,18 @@ const sdkInventory = read('../docs/privacy-third-party-inventory.md');
 const retention = read('../docs/privacy-retention-operations.md');
 const publicCurrencySettings = read('../supabase/migrations/20261230105605_public_currency_settings_for_checkout.sql');
 const privatePaymentSettings = read('../supabase/migrations/20261230105720_restrict_public_site_settings.sql');
+const retiredIntegrations = [
+  read('../supabase/functions/whop-webhook/index.ts'),
+  read('../supabase/functions/whop-checkout/index.ts'),
+  read('../supabase/functions/whop-catalog-sync/index.ts'),
+  read('../supabase/functions/whop-product-sync/index.ts'),
+  read('../supabase/functions/printify-admin/index.ts'),
+];
 
 const checks = [
   ['Consent records accepted, rejected, customized and withdrawn choices', ['accepted','rejected','customized','withdrawn'].every(value => consent.includes("'" + value + "'"))],
   ['Only non-secret currency and brand settings are public; payment destinations are restricted to seller owners and admins', publicCurrencySettings.includes("key = 'currency_settings'") && privatePaymentSettings.includes("key = any (array['brand_settings','homepage_settings']::text[])") && privatePaymentSettings.includes("key = 'payment_settings'") && privatePaymentSettings.includes('to authenticated') && privatePaymentSettings.includes('seller_store_subscriptions') && !/create policy[\s\S]*?key = 'payment_settings'[\s\S]*?to anon/i.test(privatePaymentSettings)],
+  ['Unused Whop and Printify Edge Functions are retired 410 stubs with no secret or network access', retiredIntegrations.length === 5 && retiredIntegrations.every(source => source.includes('status: 410') && source.includes('integration has been retired') && !source.includes('Deno.env.get') && !source.includes('createClient') && !source.includes('fetch('))],
   ['Consent history is bounded to the latest 20 browser records', /slice\(0,20\)/.test(consent)],
   ['Consent dialog has an accessible name, description and modal semantics', /role="dialog"/.test(consent) && /aria-modal="true"/.test(consent) && /aria-labelledby/.test(consent) && /aria-describedby/.test(consent)],
   ['Consent dialog traps keyboard tab navigation and restores focus', /event\.key !== 'Tab'/.test(consent) && /triggerRef\.current\?\.focus/.test(consent)],
