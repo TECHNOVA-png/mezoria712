@@ -9,8 +9,12 @@ const maxProofBytes = 10 * 1024 * 1024;
 
 export default function CourseCheckout() {
   const { slug = '' } = useParams();
+  return <CourseCheckoutContent key={slug} slug={slug} />;
+}
+
+function CourseCheckoutContent({ slug }: { slug: string }) {
   const [course, setCourse] = useState<Course | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(supabase));
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState('');
   const [availableMethods, setAvailableMethods] = useState<string[]>([]);
@@ -21,7 +25,7 @@ export default function CourseCheckout() {
   const [instructions, setInstructions] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(supabase ? '' : 'Supabase is not configured.');
 
   useEffect(() => {
     let active = true;
@@ -46,21 +50,7 @@ export default function CourseCheckout() {
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true);
-      setCourse(null);
-      setOrderId('');
-      setOrderTotal(null);
-      setOrderCurrency('PKR');
-      setProofSubmitted(false);
-      setInstructions('');
-      setFile(null);
-      setReference('');
-      setMessage('');
-      if (!supabase) {
-        setMessage('Supabase is not configured.');
-        setLoading(false);
-        return;
-      }
+      if (!supabase) return;
       try {
         const { data, error } = await supabase
           .from('courses')
