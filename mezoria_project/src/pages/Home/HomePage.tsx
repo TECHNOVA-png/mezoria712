@@ -63,7 +63,7 @@ export default function HomePage({ heroImage }: Props) {
             <div className="hero-index"><span>01 / 04</span><span>LEARN · CREATE · GROW</span></div>
           </div>
           <motion.div className="norden-art" style={{ y: heroArtY, scale: heroArtScale, rotateX: heroArtRotateX }}>
-            <div className="hero-image-frame"><img src={heroImage} alt="MÉZORIA signature hoodie collection" /></div>
+            <div className="hero-image-frame"><img src={heroImage} alt="MÉZORIA signature hoodie collection" fetchPriority="high" decoding="async" /></div>
             <div className="hero-image-caption"><span>THE MÉZORIA EDIT</span><span>DESIGNED FOR YOUR EVERYDAY ↗</span></div>
             <div className="hero-seal"><span>MAKE</span><b>ROOM</b><span>FOR MORE</span></div>
           </motion.div>
