@@ -56,6 +56,7 @@ const checks=[
  ['checkout loads server-enabled payment method names',checkoutUi.includes("rpc('get_public_checkout_payment_methods'")&&checkoutUi.includes('paymentOptions.map')&&checkoutUi.includes('!paymentOptions.some(([value])=>value===method)')],
  ['public payment method RPC returns only enabled method names',publicPaymentMethods.includes("grant execute on function public.get_public_checkout_payment_methods() to anon,authenticated")&&publicPaymentMethods.includes('jsonb_agg(method order by method_order)')],
  ['disabled payment methods are not offered at checkout',checkoutUi.includes('Payment methods are temporarily unavailable. Please contact MÉZORIA before placing an order.')],
+ ['COD selection resets when cart eligibility changes',checkoutUi.includes("const codAvailable=country==='PK'&&items.length>0&&items.every(p=>p.product_type==='physical')")&&checkoutUi.includes('[country,availableMethods,codAvailable,method]')],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Store checkout release audit failed: '+name);
 console.log('Store checkout input, regional rules and manual-payment release audit passed ('+checks.length+' assertions).');
