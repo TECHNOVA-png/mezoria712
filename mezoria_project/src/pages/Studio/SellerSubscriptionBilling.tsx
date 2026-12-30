@@ -52,7 +52,7 @@ export function SellerSubscriptionBilling() {
     async function load() {
       const client = supabase;
       if (!client || !storeId) {
-        if (active) { setMessage('Billing is temporarily unavailable. Please refresh or contact MÉZORIA support.'); setLoading(false); }
+        if (active) { setMessage('Billing is temporarily unavailable. Please refresh or contact MÉZORIA support.'); setLoadedStoreId(storeId); setLoading(false); }
         return;
       }
       try {
