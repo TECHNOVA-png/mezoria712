@@ -15,6 +15,7 @@ const malformedMigrationFiles = migrationFiles.filter((name) => {
 if (malformedMigrationFiles.length) console.error('Malformed SQL migrations:', malformedMigrationFiles.join(', '));
 
 const app = read('src/App.tsx');
+const enumInputGuards = read('../../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql');
 const retiredIntegrations = [
   '../supabase/functions/whop-webhook/index.ts',
   '../supabase/functions/whop-checkout/index.ts',
@@ -292,6 +293,7 @@ checks.push(
   ['Customer dashboard order, refund, notification and download failures use safe messages', app.includes('Dashboard information could not be loaded or updated. Please refresh and try again.') && app.includes('This order action could not be completed. Please refresh and try again.') && !app.includes('setErr(error.message)')],
   ['Admin product and CSV operations do not surface raw database errors', app.includes('Products could not be loaded. Please refresh and try again.') && app.includes('Product loaded, but its variants could not be loaded. Please refresh and try again.') && app.includes('CSV import failed. No product drafts were confirmed. Please try again.') && !app.includes('setMsg(c.error?.message') && !app.includes('setMsg(error.message')],
   ['Retired Whop and Printify endpoints cannot call external integrations', retiredIntegrations.length === 6 && retiredIntegrations.every((source) => source.includes('This integration has been retired.') && source.includes('status: 410') && !/WHOP_API_KEY|PRINTIFY_API_KEY|printify\.com|whop\.com/i.test(source))],
+  ['admin inventory adjustment rejects null movement type', enumInputGuards.includes('p_movement_type is null or p_movement_type not in')],
 );
 
 let passed=0;
