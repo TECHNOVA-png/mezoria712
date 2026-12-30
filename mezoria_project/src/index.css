@@ -2378,3 +2378,7 @@ img,video,canvas,svg{max-width:100%}
 .cookie-consent-heading .eyebrow {
   color: #6b555d;
 }
+section.hanger-showcase .hanger-piece-index,
+section.hanger-showcase .hanger-product-price {
+  color: #6b555d !important;
+}
