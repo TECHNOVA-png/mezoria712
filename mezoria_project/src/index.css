@@ -2349,3 +2349,5 @@ img,video,canvas,svg{max-width:100%}
 .product-video-panel>span{display:block;margin-bottom:10px;color:#9b806e;font-size:8px;font-weight:800;letter-spacing:1.5px}
 .product-video-panel video{display:block;width:100%;max-height:560px;aspect-ratio:16/9;object-fit:contain;background:#10090D}
 @media(max-width:620px){.product-video-panel{margin-top:14px;padding:9px}.product-video-panel video{max-height:340px}}
+
+.shop-product-video-badge{position:absolute;left:12px;bottom:12px;padding:8px 10px;border:1px solid rgba(255,255,255,.58);background:rgba(251,249,244,.82);backdrop-filter:blur(10px);color:var(--mz-burgundy);font-size:7px;font-weight:800;letter-spacing:1.2px}
