@@ -140,8 +140,6 @@ export default function Shop({ add }: Props) {
   const safePage = Math.min(page, pageCount);
   const visibleProducts = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  useEffect(() => { setPage(1); }, [search, type, category, availability, sort]);
-
   return (
     <div className="shop-page">
       <section className="shop-hero">
@@ -172,19 +170,19 @@ export default function Shop({ add }: Props) {
         </div>
 
         <div className="shop-toolbar">
-          <div className="shop-search"><Search size={16}/><input aria-label="Search products" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the collection"/></div>
+          <div className="shop-search"><Search size={16}/><input aria-label="Search products" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search the collection"/></div>
           <div className="shop-filter-group" aria-label="Product type">
             {[['all', 'Everything'], ['physical', 'Hoodies'], ['digital', 'Digital']].map(([value, label]) =>
-              <button key={value} type="button" className={type === value ? 'shop-filter is-active' : 'shop-filter'} onClick={() => setType(value)}>{label}</button>
+              <button key={value} type="button" className={type === value ? 'shop-filter is-active' : 'shop-filter'} onClick={() => { setType(value); setPage(1); }}>{label}</button>
             )}
           </div>
-          <label className="shop-sort"><SlidersHorizontal size={14}/><select aria-label="Sort products" value={sort} onChange={(e) => setSort(e.target.value)}><option value="featured">Featured</option><option value="newest">Latest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+          <label className="shop-sort"><SlidersHorizontal size={14}/><select aria-label="Sort products" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}><option value="featured">Featured</option><option value="newest">Latest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
         </div>
         <div className="shop-subfilters">
           <span>SHOWING {filtered.length} ITEMS</span>
-          <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-          <select aria-label="Filter by availability" value={availability} onChange={(e) => setAvailability(e.target.value)}><option value="all">All availability</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select>
-          {(search || type !== 'all' || category !== 'all' || availability !== 'all' || sort !== 'featured') && <button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); }}>Clear all filters</button>}
+          <select aria-label="Filter by category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <select aria-label="Filter by availability" value={availability} onChange={(e) => { setAvailability(e.target.value); setPage(1); }}><option value="all">All availability</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select>
+          {(search || type !== 'all' || category !== 'all' || availability !== 'all' || sort !== 'featured') && <button type="button" onClick={() => { setSearch(''); setType('all'); setCategory('all'); setAvailability('all'); setSort('featured'); setPage(1); }}>Clear all filters</button>}
         </div>
 
         {error && <div className="notice">{error}</div>}
