@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const shell = read('src/components/layout/SiteShell.tsx');
+const home = read('src/pages/Home/HomePage.tsx');
 const css = read('src/index.css');
 const app = read('src/App.tsx');
 const customerOrders = read('src/pages/Dashboard/CustomerOrders.tsx');
@@ -18,6 +19,10 @@ const checks = [
   ['Mobile menu exposes its expanded state', /aria-expanded=\{open\}/.test(shell)],
   ['Mobile menu toggle has an accessible changing label', /aria-label=\{open \? 'Close menu' : 'Open menu'\}/.test(shell)],
   ['Desktop and mobile navigation have distinct accessible names', /aria-label="Main navigation"/.test(shell) && /aria-label="Mobile navigation"/.test(shell)],
+  ['Brand link accessible name includes its visible brand tagline', /aria-label="MÉZORIA LEARN · CREATE · GROW home"/.test(shell)],
+  ['Instagram link accessible name includes its visible IG label', /aria-label="IG Instagram">IG/.test(shell)],
+  ['WhatsApp floating link accessible name includes its visible text', /aria-label="Chat with us — MÉZORIA on WhatsApp"/.test(shell)],
+  ['Product-card links use their visible content as the accessible name', /className="hanger-piece hanger-product-piece"/.test(home) && !/className="hanger-piece hanger-product-piece" aria-label=/.test(home)],
   ['Close controls have accessible names', /aria-label="Close navigation"/.test(shell) && /aria-label="Close menu"/.test(shell)],
   ['Reduced-motion preference disables skip-link animation', /prefers-reduced-motion:reduce\)\{\.skip-link\{transition:none\}\}/.test(css)],
   ['Primary contact form uses native required and email validation', /type="email" maxLength=\{254\}/.test(app) && /Your message<textarea required/.test(app)],
