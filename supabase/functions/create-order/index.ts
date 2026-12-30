@@ -69,10 +69,10 @@ Deno.serve(withCors(async (req: Request) => {
    return json({order_id:existingOrder.id,total:Number(existingOrder.total),shipping_amount:Number(existingOrder.metadata?.shipping_amount||0),currency:existingOrder.currency,status:existingOrder.status,country_code:existingOrder.metadata?.country_code||country,payment_method:existingMethod,payment_instructions:paymentInstructions(existingMethod),exchange_rate:Number(existingOrder.metadata?.exchange_rate||rate),replayed:true});
   }
   const allowed=country==="PK"?[
-   ...(pay.jazzcash_enabled&&pay.jazzcash?["jazzcash"]:[]),
+   ...(pay.jazzcash_enabled&&String(pay.jazzcash||"").trim()?["jazzcash"]:[]),
    ...(pay.easypaisa_enabled&&String(pay.easypaisa||"").trim()?["easypaisa"]:[]),
-   ...(pay.bank_enabled?["bank_transfer"]:[]),"cod"
-  ]:(pay.payoneer_enabled?["payoneer"]:[]);
+   ...(pay.bank_enabled&&String(pay.bank_instructions||"").trim()?["bank_transfer"]:[]),"cod"
+  ]:(pay.payoneer_enabled&&String(pay.payoneer_instructions||"").trim()?["payoneer"]:[]);
   if(!allowed.includes(method))return json({error:"This payment method is not enabled for the selected country. Please choose another method or contact MÉZORIA."},400);
   const {data:products,error:pErr}=await admin.from("products").select("id,title,price,sale_price,currency,status,product_type,download_object_path,track_inventory,stock_quantity").in("id",ids);
   if(pErr||!products||products.length!==ids.length)return json({error:"One or more products are unavailable"},400);
