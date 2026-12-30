@@ -24,6 +24,16 @@ type Subscription = {
   monthly_price: number;
 };
 type BillingData = { subscription: Subscription; invoices: Invoice[] };
+type PlatformPaymentSettings = {
+  jazzcash_enabled: boolean; jazzcash: string;
+  easypaisa_enabled: boolean; easypaisa: string;
+  bank_enabled: boolean; bank_instructions: string;
+  payoneer_enabled: boolean; payoneer_instructions: string;
+};
+const emptyPaymentSettings: PlatformPaymentSettings = {
+  jazzcash_enabled: false, jazzcash: '', easypaisa_enabled: false, easypaisa: '',
+  bank_enabled: false, bank_instructions: '', payoneer_enabled: false, payoneer_instructions: '',
+};
 
 const money = (amount: number, currency: string) => new Intl.NumberFormat('en-PK', {
   style: 'currency', currency, maximumFractionDigits: 2,
@@ -36,6 +46,7 @@ export function SellerSubscriptionBilling() {
   const { storeId = '' } = useParams<{ storeId: string }>();
   const [data, setData] = useState<BillingData | null>(null);
   const [rate, setRate] = useState<number | null>(null);
+  const [paymentSettings, setPaymentSettings] = useState<PlatformPaymentSettings>(emptyPaymentSettings);
   const [loadedStoreId, setLoadedStoreId] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -56,16 +67,31 @@ export function SellerSubscriptionBilling() {
         return;
       }
       try {
-        const [{ data: result, error }, { data: settings }] = await Promise.all([
+        const [{ data: result, error }, { data: settings }, { data: paymentRow }] = await Promise.all([
           client.rpc('get_seller_store_subscription', { p_store_id: storeId }),
           client.from('site_settings').select('value').eq('key', 'currency_settings').maybeSingle(),
+          client.from('site_settings').select('value').eq('key', 'payment_settings').maybeSingle(),
         ]);
         if (error) throw error;
         if (result?.success !== true || !result.subscription) throw new Error('Billing access could not be verified.');
         const configuredRate = Number((settings?.value as Record<string, unknown> | null)?.usd_to_pkr_rate);
+        const pay = (paymentRow?.value && typeof paymentRow.value === 'object' ? paymentRow.value : {}) as Record<string, unknown>;
+        const nextPaymentSettings: PlatformPaymentSettings = {
+          jazzcash_enabled: pay.jazzcash_enabled === true && typeof pay.jazzcash === 'string' && Boolean(pay.jazzcash.trim()),
+          jazzcash: typeof pay.jazzcash === 'string' ? pay.jazzcash.trim() : '',
+          easypaisa_enabled: pay.easypaisa_enabled === true && typeof pay.easypaisa === 'string' && Boolean(pay.easypaisa.trim()),
+          easypaisa: typeof pay.easypaisa === 'string' ? pay.easypaisa.trim() : '',
+          bank_enabled: pay.bank_enabled === true,
+          bank_instructions: typeof pay.bank_instructions === 'string' ? pay.bank_instructions.trim() : '',
+          payoneer_enabled: pay.payoneer_enabled === true,
+          payoneer_instructions: typeof pay.payoneer_instructions === 'string' ? pay.payoneer_instructions.trim() : '',
+        };
         if (active) {
           setData({ subscription: result.subscription as Subscription, invoices: (result.invoices || []) as Invoice[] });
           setRate(Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : null);
+          setPaymentSettings(nextPaymentSettings);
+          const firstMethod = nextPaymentSettings.jazzcash_enabled ? 'jazzcash' : nextPaymentSettings.easypaisa_enabled ? 'easypaisa' : nextPaymentSettings.bank_enabled ? 'bank_transfer' : nextPaymentSettings.payoneer_enabled ? 'payoneer' : '';
+          if (firstMethod) setMethod(firstMethod);
           setLoadedStoreId(storeId);
           setMessage('');
         }
@@ -147,6 +173,18 @@ export function SellerSubscriptionBilling() {
   const subscription = data?.subscription;
   const invoices = data?.invoices ?? [];
   const pendingInvoice = invoices.find(invoice => invoice.status === 'open' || invoice.status === 'rejected');
+  const availableMethods = [
+    ...(paymentSettings.jazzcash_enabled ? [{ value: 'jazzcash', label: 'JazzCash' }] : []),
+    ...(paymentSettings.easypaisa_enabled ? [{ value: 'easypaisa', label: 'Easypaisa' }] : []),
+    ...(paymentSettings.bank_enabled ? [{ value: 'bank_transfer', label: 'Bank transfer' }] : []),
+    ...(paymentSettings.payoneer_enabled ? [{ value: 'payoneer', label: 'Payoneer' }] : []),
+  ];
+  const paymentInstructions = method === 'jazzcash'
+    ? paymentSettings.jazzcash ? `Send payment to ${paymentSettings.jazzcash}. Use the invoice number as your payment reference.` : ''
+    : method === 'easypaisa'
+      ? paymentSettings.easypaisa ? `Send payment to ${paymentSettings.easypaisa}. Use the invoice number as your payment reference.` : ''
+      : method === 'bank_transfer' ? paymentSettings.bank_instructions
+        : method === 'payoneer' ? paymentSettings.payoneer_instructions : '';
   const phaseLabel = subscription?.phase === 'trial' ? '4-day free trial' : subscription?.phase === 'intro' ? '$3 · 2-month introductory period' : '$28/month';
   return <main className="content-section" style={{ maxWidth: 1040, margin: '0 auto' }}>
     <div className="page-intro" style={{ textAlign: 'left' }}>
@@ -184,14 +222,15 @@ export function SellerSubscriptionBilling() {
         <h2>Pay invoice {pendingInvoice.invoice_number}</h2>
         <p>Invoice total: {money(Number(pendingInvoice.amount), 'USD')}. No automatic charge will be made.</p>
         <form className="form-panel" onSubmit={submitProof}>
-          <label>Payment method<select value={method} onChange={event => setMethod(event.target.value)}><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option><option value="bank_transfer">Bank transfer</option><option value="payoneer">Payoneer</option></select></label>
+          <label>Payment method<select value={method} onChange={event => setMethod(event.target.value)} disabled={availableMethods.length === 0}>{availableMethods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          {paymentInstructions ? <p className="notice" role="note">{paymentInstructions}</p> : <p className="notice" role="note">Payment instructions for this method are not configured. Please <Link to="/contact">contact MÉZORIA support</Link> before sending money.</p>}
           <label>Payment currency<select value={currency} onChange={event => setCurrency(event.target.value)}><option value="PKR">PKR</option><option value="USD">USD</option></select></label>
           <p><strong>Amount to send:</strong> {currency === 'PKR' ? rate ? money(Number(pendingInvoice.amount) * rate, 'PKR') : 'PKR rate unavailable' : money(Number(pendingInvoice.amount), 'USD')}</p>
           {currency === 'PKR' && rate && <small>Conversion rate: 1 USD = {rate.toFixed(2)} PKR. The rate is saved with your proof.</small>}
           <label>Sender name<input required minLength={2} maxLength={120} value={sender} onChange={event => setSender(event.target.value)} /></label>
           <label>Transaction reference<input required minLength={4} maxLength={160} value={reference} onChange={event => setReference(event.target.value)} /></label>
           <label>Payment proof<input required type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
-          <button className="pill-button" disabled={busy || !file || (currency === 'PKR' && !rate)}>{busy ? 'Submitting…' : 'Submit payment for review'}</button>
+          <button className="pill-button" disabled={busy || !file || availableMethods.length === 0 || !availableMethods.some(option => option.value === method) || (currency === 'PKR' && !rate)}>{busy ? 'Submitting…' : 'Submit payment for review'}</button>
         </form>
       </section>}
       <p style={{ marginTop: 20 }}><Link to="/seller-dashboard">Back to seller workspace</Link></p>
