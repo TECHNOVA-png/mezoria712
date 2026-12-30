@@ -5,6 +5,7 @@ const migration = readFileSync(new URL('../../supabase/migrations/20261225160000
 const checkout = readFileSync(new URL('../../supabase/migrations/20261225150000_seller_checkout_workflows.sql', import.meta.url), 'utf8');
 const dashboard = readFileSync(new URL('../src/pages/Studio/SellerDashboard.tsx', import.meta.url), 'utf8');
 const nullInputGuards = readFileSync(new URL('../../supabase/migrations/20261230124000_reject_null_course_and_payout_review_inputs.sql', import.meta.url), 'utf8');
+const enumInputGuards = readFileSync(new URL('../../supabase/migrations/20261230127000_reject_null_admin_and_course_checkout_inputs.sql', import.meta.url), 'utf8');
 
 for (const token of [
   'seller_order_verified_ledger_post','seller_net','platform_fee','on conflict(idempotency_key) do nothing',
@@ -20,6 +21,7 @@ assert.ok(migration.includes("entry_type in ('payout_reserve','payout_release')"
 assert.ok(migration.includes('if v_order.platform_fee_amount > 0 then'), 'Zero platform fees must not violate non-zero ledger constraint');
 assert.ok(migration.includes("p_decision='reject' and char_length(btrim(coalesce(p_note,'')))<3"), 'Reject RPC must require a reason server-side');
 assert.ok(nullInputGuards.includes("p_decision is null or p_decision not in ('approve','reject')"), 'Payout review RPC must reject NULL decisions explicitly');
+assert.ok(enumInputGuards.includes("p_review_status is null or p_review_status not in('investigating','reconciled','exception')"), 'Payout reconciliation RPC must reject NULL statuses explicitly');
 const adminPayout = readFileSync(new URL('../src/pages/Admin/AdminSellerPayoutReview.tsx', import.meta.url), 'utf8');
 const sellerPayout = readFileSync(new URL('../src/pages/Studio/SellerPayoutRequest.tsx', import.meta.url), 'utf8');
 assert.ok(adminPayout.includes('admin_list_seller_store_payout_requests') && adminPayout.includes('admin_mark_seller_store_payout_paid'), 'Admin payout screen must use secured queue and paid RPCs');
