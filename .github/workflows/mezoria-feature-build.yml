@@ -34,6 +34,9 @@ jobs:
       - name: TypeScript checks
         working-directory: mezoria_project
         run: npm run typecheck
+      - name: Validate unique Supabase migration versions
+        working-directory: mezoria_project
+        run: npm run audit:migration-versions
       - name: Customer shop and product experience regression audit
         working-directory: mezoria_project
         run: npm run audit:customer-shop && npm run audit:shop-variants
