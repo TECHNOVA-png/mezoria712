@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const shop = read('src/pages/Shop/Shop.tsx');
+const shell = read('src/components/layout/SiteShell.tsx');
 const detail = read('src/pages/Product/ProductDetails.tsx');
 const service = read('src/services/productService.ts');
 const inventoryManager = read('src/pages/Admin/InventoryManager.tsx');
@@ -27,6 +28,7 @@ const checks = [
   ['shop catalogue loads bestseller, new and product label merchandising fields', /is_bestseller,is_new,label/.test(service)],
   ['shop hero uses the live featured hoodie image instead of a placeholder campaign asset', /const heroHoodie = useMemo/.test(shop) && /shop-hero-visual/.test(shop) && /ProductMedia src=\{heroHoodie\.image_url\}/.test(shop)],
   ['shop catalogue uses accessible eight-product pagination and resets to page one when filters change', /const pageSize = 8/.test(shop) && /visibleProducts\.map/.test(shop) && /aria-label="Shop pages"/.test(shop) && /setSearch\(e\.target\.value\); setPage\(1\)/.test(shop) && /setCategory\(e\.target\.value\); setPage\(1\)/.test(shop) && /setAvailability\(e\.target\.value\); setPage\(1\)/.test(shop)],
+  ['primary navigation is limited to the six requested destinations with other pages in Opportunities', shell.includes("{ label: 'Home', to: '/' }") && shell.includes("{ label: 'Shop', to: '/shop' }") && shell.includes("{ label: 'Academy', to: '/academy' }") && shell.includes("{ label: 'Affiliate', to: '/affiliate' }") && shell.includes("{ label: 'Sell', to: '/seller-studio' }") && shell.includes("{ label: 'Blog', to: '/blog' }") && shell.includes('Browse seller stores') && shell.includes('Our services') && shell.includes('Admissions') && shell.includes('Contact MÉZORIA') && !shell.includes("label: 'Catalog'") && !shell.includes("label: 'Journal'")],
   ['shop campaign remains responsive and mobile filters wrap instead of forcing horizontal scrolling', /Editorial shop campaign/.test(read('src/index.css')) && /\.shop-filter-group\{flex-wrap:wrap;overflow:visible/.test(read('src/index.css'))],
   ['shop and product pages do not expose raw backend error messages', !shop.includes('result.error ||') && !detail.includes('variantError.message') && !detail.includes('summaryError.message') && !detail.includes('refreshError.message') && detail.includes('Hoodie stock could not be verified. Please refresh before ordering.')],
   ['search by title and description', /matchesSearch/.test(shop) && /short_description/.test(shop)],
