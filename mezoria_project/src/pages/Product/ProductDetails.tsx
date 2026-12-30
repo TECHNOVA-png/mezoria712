@@ -217,6 +217,7 @@ export default function ProductDetails({ add }: Props) {
   const price = product ? money(priceValue, product.currency) : '';
   const secondaryPrice = product ? (String(product.currency || 'USD').toUpperCase() === 'USD' ? money(priceValue * exchangeRate, 'PKR') : money(priceValue / exchangeRate, 'USD')) : '';
   const selectedImage = gallery[activeImage] ?? gallery[0];
+  const productVideoUrl = product?.video_object_path && supabase ? supabase.storage.from('product-videos').getPublicUrl(product.video_object_path).data.publicUrl : '';
   const detailCopy = useMemo(() => product?.description || product?.short_description || 'Thoughtfully selected for your everyday.', [product]);
 
   if (loading) return <section className="content-section"><div className="notice">Loading product…</div></section>;
@@ -233,6 +234,7 @@ export default function ProductDetails({ add }: Props) {
         {gallery.length > 1 && <div className="product-gallery-thumbs" aria-label="Product images">{gallery.map((image, index) =>
           <button key={image.src} type="button" className={activeImage === index ? 'is-active' : ''} onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`}><ProductMedia src={image.src} alt={image.alt} title={title} productType={product?.product_type || 'digital'} fallbackClass="product-gallery-thumb-fallback" loading="lazy"/></button>
         )}</div>}
+        {productVideoUrl && <section className="product-video-panel" aria-label="Product video"><span>THE PRODUCT FILM</span><video src={productVideoUrl} controls playsInline preload="metadata" poster={gallery[0]?.src} aria-label={`${title} product video`}/></section>}
       </div>
       <div className="product-detail-copy">
         <span className="product-detail-kicker">MÉZORIA / {isPhysical ? 'THE HOODIE EDIT' : 'DIGITAL LIBRARY'}</span>
