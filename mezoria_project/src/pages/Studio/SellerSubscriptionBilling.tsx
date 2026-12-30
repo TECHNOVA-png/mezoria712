@@ -220,9 +220,9 @@ export function SellerSubscriptionBilling() {
         <h2>Pay invoice {pendingInvoice.invoice_number}</h2>
         <p>Invoice total: {money(Number(pendingInvoice.amount), 'USD')}. No automatic charge will be made.</p>
         <form className="form-panel" onSubmit={submitProof}>
-          <label>Payment method<select value={method} onChange={event => setMethod(event.target.value)} disabled={availableMethods.length === 0}>{availableMethods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          <label>Payment method<select value={method} onChange={event => { const nextMethod = event.target.value; setMethod(nextMethod); if (nextMethod === 'jazzcash' || nextMethod === 'easypaisa') setCurrency('PKR'); }} disabled={availableMethods.length === 0}>{availableMethods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
           {paymentInstructions ? <p className="notice" role="note">{paymentInstructions}</p> : <p className="notice" role="note">Payment instructions for this method are not configured. Please <Link to="/contact">contact MÉZORIA support</Link> before sending money.</p>}
-          <label>Payment currency<select value={currency} onChange={event => setCurrency(event.target.value)}><option value="PKR">PKR</option><option value="USD">USD</option></select></label>
+          <label>Payment currency<select value={currency} onChange={event => setCurrency(event.target.value)}><option value="PKR">PKR</option><option value="USD" disabled={method === 'jazzcash' || method === 'easypaisa'}>USD</option></select></label>
           <p><strong>Amount to send:</strong> {currency === 'PKR' ? rate ? money(Number(pendingInvoice.amount) * rate, 'PKR') : 'PKR rate unavailable' : money(Number(pendingInvoice.amount), 'USD')}</p>
           {currency === 'PKR' && rate && <small>Conversion rate: 1 USD = {rate.toFixed(2)} PKR. The rate is saved with your proof.</small>}
           <label>Sender name<input required minLength={2} maxLength={120} value={sender} onChange={event => setSender(event.target.value)} /></label>
