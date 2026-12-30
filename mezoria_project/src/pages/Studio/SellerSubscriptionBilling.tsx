@@ -75,7 +75,7 @@ export function SellerSubscriptionBilling() {
           setMessage('We could not load this store’s billing details. Only its owner can access subscription billing.');
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) { setLoadedStoreId(storeId); setLoading(false); }
       }
     }
     void load();
