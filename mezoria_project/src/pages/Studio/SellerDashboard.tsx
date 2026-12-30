@@ -118,12 +118,12 @@ export function SellerDashboard() {
     </div>
     <section className="glass-panel info-panel" style={{marginBottom:24}}>
       <h2>Create a store</h2>
-      <form className="form-panel" onSubmit={createStore}>
+      {stores.some(store=>store.billing_locked)?<p role="status">Resolve the overdue subscription from the billing page before creating another store.</p>:<form className="form-panel" onSubmit={createStore}>
         <label>Store name<input required minLength={2} maxLength={80} value={name} onChange={event=>{setName(event.target.value);if(!slug)setSlug(slugify(event.target.value));}} placeholder="Your brand name"/></label>
         <label>Store URL slug<input required minLength={3} maxLength={48} pattern="[a-z0-9]([a-z0-9-]{1,46}[a-z0-9])?" value={slug} onChange={event=>setSlug(slugify(event.target.value))} placeholder="your-brand"/></label>
         <small>Use lowercase letters, numbers and hyphens. Your store starts as a private draft.</small>
         <button className="pill-button" disabled={busy}>{busy?'Please wait…':'Create draft store'}</button>
-      </form>
+      </form>}
     </section>
     <div className="admin-stats-grid" style={{marginBottom:20}}>
       <article className="admin-stat-card"><span>Total stores</span><strong>{storeCounts.total}</strong></article>
