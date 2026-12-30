@@ -145,7 +145,8 @@ export function SellerSubscriptionBilling() {
 
   const visibleLoading = loading || loadedStoreId !== storeId;
   const subscription = data?.subscription;
-  const pendingInvoice = data?.invoices.find(invoice => invoice.status === 'open' || invoice.status === 'rejected');
+  const invoices = data?.invoices ?? [];
+  const pendingInvoice = invoices.find(invoice => invoice.status === 'open' || invoice.status === 'rejected');
   const phaseLabel = subscription?.phase === 'trial' ? '4-day free trial' : subscription?.phase === 'intro' ? '$3 · 2-month introductory period' : '$28/month';
   return <main className="content-section" style={{ maxWidth: 1040, margin: '0 auto' }}>
     <div className="page-intro" style={{ textAlign: 'left' }}>
@@ -168,8 +169,8 @@ export function SellerSubscriptionBilling() {
       </section>
       <section className="glass-panel info-panel" style={{ marginTop: 18 }}>
         <h2>Invoices & payment</h2>
-        {data.invoices.length === 0 ? <p>No invoice is due right now. Your free trial begins when your store is approved.</p> : <div style={{ display: 'grid', gap: 12 }}>
-          {data.invoices.map(invoice => <article key={invoice.id} className="notice">
+        {invoices.length === 0 ? <p>No invoice is due right now. Your free trial begins when your store is approved.</p> : <div style={{ display: 'grid', gap: 12 }}>
+          {invoices.map(invoice => <article key={invoice.id} className="notice">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div><strong>{invoice.invoice_number}</strong><p>{invoice.billing_phase === 'intro' ? '2-month introductory period' : 'Monthly subscription'} · {date(invoice.period_start)} – {date(invoice.period_end)}</p><strong>{money(Number(invoice.amount), invoice.currency)}</strong></div>
               <span>{invoice.status.replaceAll('_', ' ')}</span>
