@@ -52,10 +52,10 @@ const checks=[
  ['payment proof submission requires an authenticated user and created order',/if\(!order\|\|!file\|\|!supabase\|\|!user\)return setMsg/.test(checkoutUi)],
  ['payment proof request sends the exact uploaded path and trimmed reference',/body:JSON\.stringify\(\{order_id:order,proof_path:path,reference:reference\.trim\(\)\}\)/.test(checkoutUi)],
  ['cart is cleared only after successful COD confirmation or proof submission',/if\(\(json\.payment_method\|\|method\)==='cod'\)[\s\S]*?clear\(\)/.test(checkoutUi)&&/Payment proof submitted\. Your order will unlock only after admin verifies the payment\.[\s\S]*?clear\(\)/.test(checkoutUi)],
- ['manual-payment order confirmation keeps cart until proof submission succeeds',/Order created\. Total:[\s\S]*?Upload your payment proof after payment\./.test(checkoutUi)&&/setMsg\('Payment proof submitted[\s\S]*?clear\(\)/.test(checkoutUi),
+ ['manual-payment order confirmation keeps cart until proof submission succeeds',/Order created\. Total:[\s\S]*?Upload your payment proof after payment\./.test(checkoutUi)&&/setMsg\('Payment proof submitted[\s\S]*?clear\(\)/.test(checkoutUi)],
  ['checkout loads server-enabled payment method names',checkoutUi.includes("rpc('get_public_checkout_payment_methods'")&&checkoutUi.includes('paymentOptions.map')&&checkoutUi.includes('!paymentOptions.some(([value])=>value===method)')],
  ['public payment method RPC returns only enabled method names',publicPaymentMethods.includes("grant execute on function public.get_public_checkout_payment_methods() to anon,authenticated")&&publicPaymentMethods.includes('jsonb_agg(method order by method_order)')],
- ['disabled payment methods are not offered at checkout',checkoutUi.includes('Payment methods are temporarily unavailable. Please contact MÉZORIA before placing an order.')]],
+ ['disabled payment methods are not offered at checkout',checkoutUi.includes('Payment methods are temporarily unavailable. Please contact MÉZORIA before placing an order.')],
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Store checkout release audit failed: '+name);
 console.log('Store checkout input, regional rules and manual-payment release audit passed ('+checks.length+' assertions).');
