@@ -62,7 +62,7 @@ export function SellerCatalogueManager(){
    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,status').eq('id',storeId).maybeSingle();
    if(storeError)throw storeError;if(!storeData)throw new Error('Store not found.');
    if(['suspended','archived'].includes(storeData.status))throw new Error('This store is not available.');
-   const {data,error:productsError}=await supabase.from('seller_store_products').select('id,status,draft_data,published_data,published_at,updated_at').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(250);
+   const {data,error:productsError}=await supabase.rpc('get_seller_store_catalogue',{p_store_id:storeId});
    if(productsError)throw productsError;
    const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,title,slug,description,product_ids,status').eq('store_id',storeId).order('updated_at',{ascending:false}).limit(100);
    if(collectionError)throw collectionError;
