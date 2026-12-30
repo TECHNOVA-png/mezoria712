@@ -55,7 +55,7 @@ export default function ProductDetails({ add }: Props) {
         void getPublishedProductBySlug(slug).then((result) => {
           if (!active) return;
           setProduct(result.product);
-          if (result.error) setError(result.error);
+          if (result.error) setError('Product availability could not be refreshed. Please try again.');
         }).catch(() => {
           if (active) setError('Product availability could not be refreshed. Please try again.');
         });
@@ -75,7 +75,7 @@ export default function ProductDetails({ add }: Props) {
           window.localStorage.setItem('mezoria_recently_viewed', JSON.stringify([current.id, ...ids.filter((id) => id !== current.id)].slice(0, 12)));
         } catch { setRecentlyViewed([]); }
       }
-      setError(result.error ?? all.error ?? '');
+      if (result.error || all.error) setError('Product details could not be fully loaded. Please refresh and try again.');
       if (current?.product_type === 'physical' && supabase) {
         const [{ data: variantRows, error: variantError }, { data: stockSummary, error: summaryError }] = await Promise.all([
           supabase.from('product_variants')
@@ -84,8 +84,8 @@ export default function ProductDetails({ add }: Props) {
           supabase.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
         ]);
         if (!active) return;
-        if (variantError) setError(variantError.message);
-        if (summaryError) setError(summaryError.message);
+        if (variantError) setError('Hoodie size and colour options could not be loaded. Please refresh before ordering.');
+        if (summaryError) setError('Hoodie stock could not be verified. Please refresh before ordering.');
         const available = (variantRows ?? []) as ProductVariant[];
         setVariants(available);
         // The public summary detects variant definitions even when every SKU is
@@ -104,8 +104,8 @@ export default function ProductDetails({ add }: Props) {
               supabase!.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
             ]).then(([{ data, error: refreshError }, { data: refreshedSummary, error: refreshedSummaryError }]) => {
               if (!active) return;
-              if (refreshError) { setError(refreshError.message); return; }
-              if (refreshedSummaryError) setError(refreshedSummaryError.message);
+              if (refreshError) { setError('Hoodie stock could not be refreshed. Please try again.'); return; }
+              if (refreshedSummaryError) setError('Hoodie stock could not be verified. Please refresh before ordering.');
               const refreshed = (data ?? []) as ProductVariant[];
               // Keep the shopper's current choice stable. Availability is derived from
               // the refreshed rows below, so a sold-out selection is disabled immediately
@@ -126,7 +126,7 @@ export default function ProductDetails({ add }: Props) {
         if (client) {
           const { data, error: galleryError } = await client.from('product_images')
             .select('image_url,object_path,alt_text,sort_order').eq('product_id', current.id).order('sort_order', { ascending: true });
-          if (galleryError) console.warn('Product gallery:', galleryError.message);
+          if (galleryError) setError('Some product images could not be loaded. Please refresh the page.');
           (data ?? []).forEach((image: any) => {
             const src = image.image_url || (image.object_path ? client.storage.from('product-images').getPublicUrl(image.object_path).data.publicUrl : '');
             if (src && !images.some((existing) => existing.src === src)) images.push({ src, alt: image.alt_text || cleanTitle(current.title) });
@@ -317,7 +317,7 @@ export function WishlistPage({ add }: Props) {
         }
         const result = await getPublishedProducts();
         if (!active) return;
-        if (result.error) setMessage(result.error);
+        if (result.error) setMessage('Your saved products could not be fully loaded. Please refresh and try again.');
         setProducts(ids.map((id) => result.products.find((product) => product.id === id)).filter((product): product is Product => Boolean(product)));
       } catch (error) {
         if (active) setMessage('Saved products could not be loaded. Please try again.');
