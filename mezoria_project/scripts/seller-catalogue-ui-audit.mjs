@@ -8,7 +8,7 @@ const gallerySql=readFileSync(new URL('../../supabase/migrations/20261229220000_
 const publicStore=readFileSync(new URL('../src/pages/Studio/SellerPublicStorefront.tsx',import.meta.url),'utf8');
 const checks=[
 ['seller catalogue route exists',/path="\/seller-dashboard\/:storeId\/products"/.test(app)],
-['catalogue data is loaded from seller-specific table',/from\('seller_store_products'\)/.test(ui)],
+['catalogue data is loaded through the tenant-scoped catalogue RPC',/rpc\('get_seller_store_catalogue',\{p_store_id:storeId\}\)/.test(ui)],
 ['draft saves use secured RPC',/rpc\('save_seller_store_product'/.test(ui)],
 ['publishing uses secured RPC',/rpc\('publish_seller_store_product'/.test(ui)],
 ['only owner manager and catalogue editor can edit UI',/\['owner','manager','catalog_editor'\]\.includes\(membership\.role\)/.test(ui)],
