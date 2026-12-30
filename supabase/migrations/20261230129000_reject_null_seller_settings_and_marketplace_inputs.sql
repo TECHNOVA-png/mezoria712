@@ -9,7 +9,7 @@ AS $function$
 declare v_actor uuid:=auth.uid();v_id uuid;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000';end if;
- if p_store_id is null or p_category is null or p_category not in ('rent,'utilities','salaries','marketing','packaging','shipping','supplies','software','maintenance','tax','other') or char_length(btrim(coalesce(p_description,''))) not between 2 and 240 or p_amount is null or p_amount<=0 or p_amount>999999999.99 or p_currency is null or p_currency not in ('PKR','USD') or p_expense_date is null or (p_reference is not null and char_length(p_reference)>120) then raise exception 'Expense details are invalid' using errcode='22023';end if;
+ if p_store_id is null or p_category is null or p_category not in ('rent','utilities','salaries','marketing','packaging','shipping','supplies','software','maintenance','tax','other') or char_length(btrim(coalesce(p_description,''))) not between 2 and 240 or p_amount is null or p_amount<=0 or p_amount>999999999.99 or p_currency is null or p_currency not in ('PKR','USD') or p_expense_date is null or (p_reference is not null and char_length(p_reference)>120) then raise exception 'Expense details are invalid' using errcode='22023';end if;
  if not exists(select 1 from public.seller_store_memberships m where m.store_id=p_store_id and m.user_id=v_actor and m.is_active and m.role in ('owner','manager')) then raise exception 'Expense manager access required' using errcode='42501';end if;
  insert into public.seller_store_expenses(store_id,category,description,amount,currency,expense_date,reference,created_by)
  values(p_store_id,p_category,btrim(p_description),p_amount,p_currency,p_expense_date,nullif(btrim(p_reference),''),v_actor) returning id into v_id;
