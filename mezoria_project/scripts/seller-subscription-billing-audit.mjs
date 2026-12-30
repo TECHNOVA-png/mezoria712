@@ -8,12 +8,15 @@ const gate = read('../src/pages/Studio/SellerAccessGate.tsx');
 const admin = read('../src/pages/Admin/AdminSellerSubscriptionReview.tsx');
 const lifecycle = read('../../supabase/migrations/20261230110000_seller_store_subscription_lifecycle.sql');
 const ownerAccess = read('../../supabase/migrations/20261230113100_seller_subscription_owner_billing_access.sql');
+const ownerRecovery = read('../../supabase/migrations/20261230116000_seller_owner_billing_recovery_access.sql');
 const pkr = read('../../supabase/migrations/20261230115000_seller_subscription_pkr_payment_proofs.sql');
 const checks = [
   ['subscription billing route is registered', app.includes('path="/seller-dashboard/:storeId/billing"') && app.includes('<SellerSubscriptionBilling/>')],
   ['billing data is loaded through owner-verified RPC', page.includes("rpc('get_seller_store_subscription'") && page.includes('Only its owner can access subscription billing')],
   ['owner billing remains accessible when store operations are locked', ownerAccess.includes('sub.owner_user_id = (select auth.uid())') && gate.includes('Open subscription billing')],
   ['owner dashboard exposes the billing destination', dashboard.includes('Subscription & billing')],
+  ['locked store owner can still discover billing without restoring store operations', dashboard.includes("select('store_id,role,is_active,billing_paused')") && dashboard.includes(".or('is_active.eq.true,billing_paused.eq.true')") && dashboard.includes("memberships.filter(row => row.is_active && ['owner','manager'].includes(row.role))") && dashboard.includes('billing_locked') && ownerRecovery.includes('billing_paused = true') && ownerRecovery.includes('sub.owner_user_id = (select auth.uid())') && ownerRecovery.includes('billing_locked = true') && ownerRecovery.includes('Owners read billing-locked stores')],
+  ['locked store staff do not gain owner billing visibility', ownerRecovery.includes('user_id = (select auth.uid())') && ownerRecovery.includes('sub.owner_user_id = (select auth.uid())') && dashboard.includes('!store.billing_locked') && dashboard.includes('Subscription & billing')],
   ['admin has a dedicated private subscription payment review queue', admin.includes("from('seller_store_subscription_payment_proofs')") && admin.includes("rpc('admin_review_seller_store_subscription_payment'") && admin.includes('createSignedUrl') && admin.includes('Open private payment proof') && app.includes('<AdminSellerSubscriptionReview/>') && app.includes("['subscriptions','Subscription billing']")],
   ['pricing clearly states four free days, $3 for two months, then $28 monthly', page.includes('4 days free, then $3 for the following 2 months, then $28 per month') && lifecycle.includes("intro_price numeric(12,2) not null default 3") && lifecycle.includes('intro_months integer not null default 2') && lifecycle.includes('monthly_price numeric(12,2) not null default 28')],
   ['trial starts only after store approval', lifecycle.includes('start_seller_store_trial_after_approval') && lifecycle.includes("new.status = 'published' and old.status <> 'published'")],
