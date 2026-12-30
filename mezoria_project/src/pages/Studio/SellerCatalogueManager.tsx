@@ -106,7 +106,7 @@ export function SellerCatalogueManager(){
   if(!['PKR','USD'].includes(form.currency)||!['digital','physical'].includes(form.product_type)){setError('Choose a supported product currency and type.');return;}
   if(!['own','resell','dropship'].includes(form.source_type)){setError('Choose a supported product source.');return;}
   if(form.source_type!=='own'&&(!['owner','manager'].includes(role)||!suppliers.some(item=>item.id===form.supplier_id))){setError('Choose an active supplier from this store. Only owners and managers can configure supplier sourcing.');return;}
-  if(form.supplier_product_url.trim()&&(form.supplier_product_url.trim().length>2048||!/^https:\\/\\//i.test(form.supplier_product_url.trim()))){setError('Supplier product links must use a valid HTTPS URL.');return;}
+  if(form.supplier_product_url.trim()&&(form.supplier_product_url.trim().length>2048||!form.supplier_product_url.trim().toLowerCase().startsWith('https://'))){setError('Supplier product links must use a valid HTTPS URL.');return;}
   const costPrice=form.cost_price===''?null:Number(form.cost_price);if(costPrice!==null&&(!Number.isFinite(costPrice)||costPrice<0||costPrice>999999999.99)){setError('Cost price must be a valid non-negative amount.');return;}
   setBusy(true);setError('');setNotice('');
   try{
