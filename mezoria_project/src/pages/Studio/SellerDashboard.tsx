@@ -163,6 +163,7 @@ export function SellerDashboard() {
         {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/payments`}>Payment instructions ↗</Link></p>}
         {roles[store.id]==='owner'&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS ↗</Link></p>}
         {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery ↗</Link></p>}
+        {roles[store.id]==='owner'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/billing`}>Subscription & billing ↗</Link></p>}
         {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/business`}>Business Manager · Sales & Profit ↗</Link></p>}
         {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders ↗</Link></p>}
         {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/analytics`}>Store analytics ↗</Link></p>}
