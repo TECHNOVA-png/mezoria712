@@ -2310,3 +2310,31 @@ img,video,canvas,svg{max-width:100%}
 .service-invite-card-mark{margin-top:22px}
 @media(max-width:760px){.service-invite-card-image{height:170px}.service-invite-card{padding-bottom:18px}}
 @media(prefers-reduced-motion:reduce){.service-invite-card-image img{transition:none}}
+
+
+/* Editorial shop campaign — live product imagery, restrained type and no sideways filter rail. */
+.shop-hero{grid-template-columns:minmax(0,1.05fr) minmax(230px,.72fr) minmax(145px,.38fr);min-height:430px;align-items:center}
+.shop-hero-visual{min-width:0;max-width:430px;width:100%;justify-self:center}
+.shop-hero-visual>a{display:block;aspect-ratio:4/4.8;overflow:hidden;background:linear-gradient(145deg,#e9e0d5,#d8c9bb)}
+.shop-hero-visual>a img{width:100%;height:100%;object-fit:contain;padding:6%;mix-blend-mode:multiply;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.shop-hero-visual>a:hover img{transform:scale(1.035)}
+.shop-hero-product-fallback{aspect-ratio:4/4.8;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:24px;background:linear-gradient(145deg,#e9e0d5,#d8c9bb);color:var(--mz-burgundy);text-align:center}
+.shop-hero-product-fallback span,.shop-hero-product-fallback small{font-size:8px;font-weight:800;letter-spacing:2px}
+.shop-hero-product-fallback strong{font:500 clamp(24px,3vw,38px)/1 var(--mz-serif);letter-spacing:.4px}
+.shop-hero-visual-caption{display:flex;justify-content:space-between;gap:10px;margin-top:10px;color:#90796d;font-size:7px;font-weight:800;letter-spacing:1.2px}
+.shop-hero h1 em,.shop-catalogue-heading h2 em,.related-heading h2 em{font-style:normal}
+.product-detail-copy h1{font-style:normal}
+@media(max-width:1050px){
+  .shop-hero{grid-template-columns:minmax(0,1.05fr) minmax(220px,.85fr);gap:26px}
+  .shop-hero-side{display:none}
+}
+@media(max-width:620px){
+  .shop-hero{grid-template-columns:minmax(0,1fr);min-height:0;padding:42px 18px 30px;gap:24px}
+  .shop-hero h1{font-size:clamp(44px,12vw,60px);letter-spacing:-1.3px}
+  .shop-hero-visual{width:min(100%,390px);max-width:390px}
+  .shop-hero-visual>a,.shop-hero-product-fallback{aspect-ratio:1/1.08}
+  .shop-hero-visual-caption{font-size:6px}
+  .shop-filter-group{flex-wrap:wrap;overflow:visible;max-width:none}
+  .shop-toolbar{grid-template-columns:minmax(0,1fr);gap:10px}
+  .shop-sort{justify-self:start}
+}
