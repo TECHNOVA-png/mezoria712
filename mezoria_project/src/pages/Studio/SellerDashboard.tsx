@@ -4,8 +4,8 @@ import { supabase } from '../../config/supabase';
 import { SellerPayoutRequest } from './SellerPayoutRequest';
 
 type StoreStatus = 'draft' | 'in_review' | 'published' | 'suspended' | 'archived';
-type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string };
-type MembershipRow = { store_id: string; role: string; is_active: boolean };
+type StoreRow = { id: string; name: string; slug: string; status: StoreStatus; created_at: string; billing_locked: boolean };
+type MembershipRow = { store_id: string; role: string; is_active: boolean; billing_paused: boolean };
 type SellerBalance = { currency: string; earned: number; reserved: number; paid: number; available: number };
 
 const statusLabel: Record<StoreStatus,string> = {
@@ -44,12 +44,12 @@ export function SellerDashboard() {
     setLoading(true);
     try {
       const { data: membershipRows, error: membershipError } = await client
-        .from('seller_store_memberships').select('store_id,role,is_active').eq('is_active',true);
+        .from('seller_store_memberships').select('store_id,role,is_active,billing_paused').or('is_active.eq.true,billing_paused.eq.true');
       if (membershipError) throw membershipError;
       const memberships = (membershipRows || []) as MembershipRow[];
       const ids = memberships.map(row => row.store_id);
       setRoles(Object.fromEntries(memberships.map(row => [row.store_id,row.role])));
-      const financeRows = await Promise.all(memberships.filter(row => ['owner','manager'].includes(row.role)).map(async row => {
+      const financeRows = await Promise.all(memberships.filter(row => row.is_active && ['owner','manager'].includes(row.role)).map(async row => {
         const { data, error } = await client.rpc('get_seller_store_financial_summary',{p_store_id:row.store_id});
         if (error) return [row.store_id, []] as const;
         return [row.store_id, (data?.balances || []) as SellerBalance[]] as const;
@@ -57,7 +57,7 @@ export function SellerDashboard() {
       setBalances(Object.fromEntries(financeRows));
       if (!ids.length) { setStores([]); return; }
       const { data, error } = await client.from('seller_stores')
-        .select('id,name,slug,status,created_at').in('id',ids).order('created_at',{ascending:false});
+         .select('id,name,slug,status,created_at,billing_locked').in('id',ids).order('created_at',{ascending:false});
       if (error) throw error;
       setStores((data || []) as StoreRow[]);
     } catch (error) {
@@ -144,29 +144,30 @@ export function SellerDashboard() {
     <div style={{display:'grid',gap:16}}>
       {visibleStores.map(store=><article className="glass-panel info-panel" key={store.id}>
         <div style={{display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap',alignItems:'flex-start'}}>
-          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
+          <div><span className="eyebrow">{statusLabel[store.status]}</span><h3>{store.name}</h3><p>mezoria.store/{store.slug}</p><small>Access: {roles[store.id] || 'member'}</small>{(balances[store.id] || []).length>0&&<><div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:12}}>{(balances[store.id] || []).map(balance=><div key={balance.currency}><small>{balance.currency} available</small><strong style={{display:'block'}}>{new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(balance.available)}</strong><small>Earned {balance.earned.toFixed(2)} · Reserved {balance.reserved.toFixed(2)} · Paid {balance.paid.toFixed(2)}</small></div>)}</div>{!store.billing_locked&&roles[store.id]==='owner'&&store.status==='published'&&<SellerPayoutRequest storeId={store.id} balances={balances[store.id]} onSubmitted={()=>void refresh()}/>}</>}</div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-            {store.status==='draft'&&roles[store.id]==='owner'&&<button className="pill-button" disabled={busy} onClick={()=>void submitForReview(store.id)}>Submit for review</button>}
-            {roles[store.id]==='owner'&&store.status!=='suspended'&&store.status!=='archived'&&<button className="small-button" disabled={busy} onClick={()=>{setEditing(editing===store.id?null:store.id);setEditName(store.name);setEditSlug(store.slug);}}>Edit profile</button>}
+            {store.status==='draft'&&!store.billing_locked&&roles[store.id]==='owner'&&<button className="pill-button" disabled={busy} onClick={()=>void submitForReview(store.id)}>Submit for review</button>}
+            {roles[store.id]==='owner'&&!store.billing_locked&&store.status!=='suspended'&&store.status!=='archived'&&<button className="small-button" disabled={busy} onClick={()=>{setEditing(editing===store.id?null:store.id);setEditName(store.name);setEditSlug(store.slug);}}>Edit profile</button>}
           </div>
         </div>
         {store.status==='in_review'&&<p>Your store is awaiting review. You will be able to publish after approval.</p>}
-        {store.status==='published'&&<p><Link className="small-button" to={`/s/${store.slug}`} target="_blank" rel="noreferrer">Open public storefront ↗</Link></p>}
-        {store.status==='published'&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
-        {roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
-        {roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/products`}>Manage products ↗</Link></p>}
-        {roles[store.id] && ['owner','manager'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing ↗</Link></p>}
-        {roles[store.id] && ['owner','manager','support_readonly'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/orders`}>View seller orders ↗</Link></p>}
+        {store.status==='published'&&!store.billing_locked&&<p><Link className="small-button" to={`/s/${store.slug}`} target="_blank" rel="noreferrer">Open public storefront ↗</Link></p>}
+        {store.status==='published'&&!store.billing_locked&&<p>Your store has been approved. Continue designing your storefront and prepare its published version.</p>}
+         {store.billing_locked&&<p role="status">Subscription payment is due. Your storefront and management tools are paused; open Subscription & billing to submit payment proof. Access returns after MÉZORIA verifies payment.</p>}
+        {!store.billing_locked&&roles[store.id] && ['owner','manager','designer'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/editor`}>Open storefront editor ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id] && ['owner','manager','catalog_editor'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/products`}>Manage products ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id] && ['owner','manager'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/purchasing`}>Suppliers & purchasing ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id] && ['owner','manager','support_readonly'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/orders`}>View seller orders ↗</Link></p>}
         {roles[store.id] && ['owner','manager','support_readonly'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/notifications`}>Order notifications ↗</Link></p>}
         {roles[store.id] && ['owner','manager'].includes(roles[store.id]) && !['suspended','archived'].includes(store.status) && <p><Link className="small-button" to={`/seller-dashboard/${store.id}/customers`}>Customer CRM ↗</Link></p>}
-        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts ↗</Link></p>}
-        {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/payments`}>Payment instructions ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/coupons`}>Coupons & discounts ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/payments`}>Payment instructions ↗</Link></p>}
         {roles[store.id]==='owner'&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/domains`}>Custom domain & DNS ↗</Link></p>}
         {roles[store.id]==='owner'&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/shipping`}>Shipping & delivery ↗</Link></p>}
         {roles[store.id]==='owner'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/billing`}>Subscription & billing ↗</Link></p>}
-        {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/business`}>Business Manager · Sales & Profit ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/business`}>Business Manager · Sales & Profit ↗</Link></p>}
         {roles[store.id]&&['owner','manager'].includes(roles[store.id])&&!['suspended','archived'].includes(store.status)&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/work-orders`}>Custom work orders ↗</Link></p>}
-        {roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/analytics`}>Store analytics ↗</Link></p>}
+        {!store.billing_locked&&roles[store.id]&&['owner','manager','analyst'].includes(roles[store.id])&&store.status==='published'&&<p><Link className="small-button" to={`/seller-dashboard/${store.id}/analytics`}>Store analytics ↗</Link></p>}
         {store.status==='suspended'&&<p>This store is currently suspended. Contact MÉZORIA support for assistance.</p>}
         {editing===store.id&&<form className="form-panel" onSubmit={event=>void saveProfile(event,store.id)}>
           <label>Store name<input required minLength={2} maxLength={80} value={editName} onChange={event=>setEditName(event.target.value)}/></label>
