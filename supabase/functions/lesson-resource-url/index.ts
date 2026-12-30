@@ -131,7 +131,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413);
     if (error instanceof SyntaxError || error instanceof TypeError) return json({ error: "A valid JSON object is required." }, 400);
-    console.error("Lesson resource request failed:", error);
+    console.error("Lesson resource request failed.");
     return json({ error: "The lesson resource is temporarily unavailable." }, 500);
   }
 }));
