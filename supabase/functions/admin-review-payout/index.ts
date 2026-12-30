@@ -61,5 +61,5 @@ Deno.serve(withCors(async(req:Request)=>{
     updated=data;
   }
   return json({success:true,payout:updated,message:action==="mark_paid"?"Payout recorded as paid. No transfer was initiated by MÉZORIA.":"Payout request "+(action==="approve"?"approved":"rejected")+". No money was transferred."});
- }catch(error){console.error("Affiliate payout review failed:",error);return json({error:"Payout review could not be completed."},500);}
+ }catch{console.error("Affiliate payout review failed.");return json({error:"Payout review could not be completed."},500);}
 }));
