@@ -140,8 +140,8 @@ Deno.serve(withCors(async (req: Request) => {
         ? "Commission approved. It remains on the 14-day hold and becomes payout-eligible only after its availability date."
         : "Pending commission reversed. No money was transferred.",
     });
-  } catch (error) {
-    console.error("Affiliate commission review failed:", error);
+  } catch {
+    console.error("Affiliate commission review failed.");
     return json({ error: "Commission review could not be completed." }, 500);
   }
 }));
