@@ -22,13 +22,13 @@ export function SellerPricingPage() {
         <span className="seller-pricing-kicker">INTRODUCTORY LAUNCH OFFER</span>
         <h2>MÉZORIA Store</h2>
         <p>Everything you need to run your independent storefront from one seller workspace.</p>
-        <div className="seller-pricing-price"><strong>$6</strong><span>total for your first 2 months<br/>after the 4-day free trial</span></div>
+        <div className="seller-pricing-price"><strong>$3</strong><span>total for your first 2 months<br/>after the 4-day free trial</span></div>
         <p className="seller-pricing-renewal">Then $28/month. The renewal price is shown before you start.</p>
         <Link className="pill-button" to="/seller-apply">Apply to become a seller ↗</Link>
       </div>
       <div className="seller-pricing-timeline">
         <article><span>01 / TRY</span><strong>4 days free</strong><p>Explore your approved seller workspace before the introductory offer begins.</p></article>
-        <article><span>02 / INTRODUCTORY</span><strong>$6 total · 2 months</strong><p>One introductory payment for the first two months after your trial.</p></article>
+        <article><span>02 / INTRODUCTORY</span><strong>$3 total · 2 months</strong><p>One introductory payment for the first two months after your trial.</p></article>
         <article><span>03 / STANDARD</span><strong>$28 / month</strong><p>Standard monthly price from the next billing period.</p></article>
       </div>
     </section>
@@ -43,7 +43,7 @@ export function SellerPricingPage() {
         <li>Access to reviewed storefront themes</li>
       </ul>
     </section>
-    <p className="seller-pricing-note">The free trial starts only after MÉZORIA approves and activates your seller store—not when someone creates a regular customer account or submits an application. Pricing is displayed for transparency; paid billing and renewal collection will be enabled after the seller subscription payment workflow is connected. No automatic charge is taken by this page.</p>
+    <p className="seller-pricing-note">The free trial starts only after MÉZORIA approves and activates your seller store—not when someone creates a regular customer account or submits an application. When a billing period ends, an invoice appears in Subscription & billing. Pay using a configured method and submit proof for manual MÉZORIA verification. Store access resumes after approval; no automatic charge is made.</p>
     <div className="seller-pricing-footer-actions"><Link to="/website-builder">Back to Website Studio</Link><Link to="/terms">Read terms</Link><Link to="/contact">Ask a pricing question</Link></div>
   </main>;
 }
@@ -108,7 +108,7 @@ export function SellerStudioPreview() {
     </section>
     <section className="content-section" style={{ ...cardStyle, marginTop: 18 }}>
       <h2 style={{ fontSize: 27 }}>Transparent fees before activation.</h2>
-      <p style={muted}>Any future commission, subscription or withdrawal fee must be shown before acceptance, with a clear gross amount, each deduction and the seller's estimated net amount. No fee is being charged in this preview.</p>
+      <p style={muted}>The seller subscription is billed separately at the published trial, introductory and monthly rates. Any marketplace commission or withdrawal fee must be shown before acceptance, with the gross amount, each deduction and the seller's estimated net amount.</p>
       <p><strong>Checkout and withdrawals remain gated:</strong> seller fees must be configured transparently and the isolated commerce backend must pass deployment reconciliation before transactions are enabled.</p>
       <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Link className="pill-button" to="/seller-apply">Open seller workspace</Link><Link className="small-button" to="/website-builder">Explore Website Studio</Link></div>
     </section>
