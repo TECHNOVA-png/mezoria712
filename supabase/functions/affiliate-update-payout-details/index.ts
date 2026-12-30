@@ -64,7 +64,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (!affiliate) return json({ error: "An approved affiliate account is required to set a payout destination." }, 403);
     return json({ success: true, affiliate, message: "Payout destination saved. A payout request will still require the 14-day hold and admin review." });
   } catch (error) {
-    console.error("Affiliate payout destination update failed:", error);
+    console.error("Affiliate payout destination update failed.");
     return json({ error: "Payout destination could not be updated." }, 500);
   }
 }));
