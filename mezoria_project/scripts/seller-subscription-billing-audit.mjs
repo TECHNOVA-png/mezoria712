@@ -49,7 +49,7 @@ const checks = [
   ['store access is restored only after admin approval', lifecycle.includes("if v_actor is null or not (select private.is_admin())") && lifecycle.includes("set billing_locked = false") && lifecycle.includes("set is_active = true,billing_paused = false")],
   ['subscription payment review rejects null or unknown decisions', decisionGuard.includes("p_decision is null or p_decision not in ('approve','reject')")],
   ['late payment approval grants the full paid period from approval time', latePayment.includes('v_paid_period_start := greatest(v_invoice.period_start,v_reviewed_at)') && latePayment.includes('v_paid_period_end := v_paid_period_start + case') && latePayment.includes('current_period_end = v_paid_period_end')],
-  ['subscription payment rejection requires a seller-facing reason', rejectionReason.includes("p_decision = 'reject' and char_length(btrim(coalesce(p_note,''))) < 3")],
+  ['subscription payment rejection requires a seller-facing reason in UI and database', rejectionReason.includes("p_decision = 'reject' and char_length(btrim(coalesce(p_note,''))) < 3") && admin.includes("decision === 'reject' && note.length < 3") && admin.includes('minLength={3}')],
   ['no automatic charge is claimed or initiated', page.includes('No automatic charge will be made.') && lifecycle.includes('Payments are manual and require admin verification')],
   ['subscription billing proof is never made public', lifecycle.includes("'seller-subscription-proofs','seller-subscription-proofs',false") && lifecycle.includes('Admins manage seller subscription proofs')],
 ];
