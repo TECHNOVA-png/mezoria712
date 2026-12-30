@@ -126,7 +126,7 @@ export default function CourseCheckout() {
       if (uploadedPath && !submissionRequestStarted) {
         try {
           const cleanup = await client.storage.from('payment-proofs').remove([uploadedPath]);
-          if (cleanup.error) console.warn('Could not clean up an unsubmitted academy payment proof upload.', cleanup.error);
+          if (cleanup.error) console.warn('Could not clean up an unsubmitted academy payment proof upload.');
         } catch (cleanupError) {
           console.warn('Could not clean up an unsubmitted academy payment proof upload.', cleanupError);
         }
