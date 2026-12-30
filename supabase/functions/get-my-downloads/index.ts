@@ -27,7 +27,7 @@ Deno.serve(withCors(async (req: Request) => {
       .eq("user_id", user.id)
       .eq("order_items.orders.status", "paid")
       .order("created_at", { ascending: false });
-    if (queryError) { console.error("Customer download lookup failed."); return json({ error: "Your downloads could not be loaded. Please try again." }, 500); }
+    if (queryError) { console.error("Customer download lookup failed"); return json({ error: "Your downloads could not be loaded. Please try again." }, 500); }
     const downloads = [];
     const now = Date.now();
     for (const row of rows || []) {
@@ -67,7 +67,7 @@ Deno.serve(withCors(async (req: Request) => {
     }
     return json({ downloads });
   } catch {
-    console.error("Customer download request failed.");
+    console.error("Customer download request failed");
     return json({ error: "Your downloads could not be loaded. Please try again." }, 500);
   }
 }));
