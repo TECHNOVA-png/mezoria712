@@ -30,6 +30,7 @@ const checks=[
  ['academy checkout displays only configured local payment methods',ui.includes("rpc('get_public_checkout_payment_methods'")&&ui.includes("const raw = Array.isArray(data?.pk) ? data.pk : []")&&ui.includes('disabled={availableMethods.length === 0}')],
  ['academy checkout displays the server-confirmed PKR amount and blocks proof without it',ui.includes('setOrderTotal(confirmedTotal)')&&ui.includes('Amount to pay:')&&ui.includes('orderTotal === null')],
  ['academy checkout preserves paise precision for the exact payable amount',ui.includes('maximumFractionDigits: 2')],
+ ['changing course routes clears stale order and proof state',ui.includes("setOrderId('');")&&ui.includes('setOrderTotal(null);')&&ui.includes("setInstructions('');")&&ui.includes('setFile(null);')&&ui.includes('setReference(\'\');')],
  ['public checkout method RPC exposes names but not payment destinations',publicMethods.includes('jsonb_agg(method order by method_order)')&&publicMethods.includes('to anon,authenticated')],
  ['academy checkout does not log raw storage cleanup errors',!ui.includes('cleanupError')&&!ui.includes('console.warn(\'Could not clean up an unsubmitted academy payment proof upload.\',')],
 ];
