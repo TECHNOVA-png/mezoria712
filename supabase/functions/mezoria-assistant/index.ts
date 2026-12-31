@@ -23,6 +23,34 @@ function limited(key: string) {
   }
   return (hits.get(key)?.count ?? 0) > 12;
 }
+async function readBoundedBody(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(body);
+}
+
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -33,19 +61,16 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   try {
-    const declaredLength = Number(req.headers.get("content-length") || 0);
-    if (declaredLength > 24_000) return reply({ error: "Message payload is too large." }, 413);
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",").map((v) => v.trim()).filter(Boolean);
+    const raw = await readBoundedBody(req, 24_000);
+    if (raw === null) return reply({ error: "Message payload is too large." }, 413);
+    const body = JSON.parse(raw);
     const ip = req.headers.get("cf-connecting-ip")?.trim() ||
       req.headers.get("x-real-ip")?.trim() ||
-      forwarded?.at(-1) || "anonymous";
+      "anonymous";
     if (limited(ip)) return reply({ error: "You’re sending messages too quickly. Please wait a minute and try again." }, 429);
 
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiKey) return reply({ error: "The MÉZORIA AI Guide is not configured yet." }, 503);
-    const raw = await req.text();
-    if (raw.length > 24_000) return reply({ error: "Message payload is too large." }, 413);
-    const body = JSON.parse(raw);
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 2_000) : "";
     if (!message) return reply({ error: "Enter a message first." }, 400);
     // Persistent daily quota. Use a dedicated server-only secret so service-role
