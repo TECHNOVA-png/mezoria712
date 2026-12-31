@@ -76,7 +76,7 @@ export default function Shop({ add }: Props) {
         setVariantsReady(false);
         const variantProductIds = result.products.filter((product) => product.product_type === 'physical' && product.has_variant_definitions).map((product) => product.id);
         if (variantProductIds.length && supabase) {
-          const { data: variantRows, error: variantError } = await supabase.from('product_variants')
+          const { data: variantRows, error: variantError } = await supabase.from('public_product_variants')
             .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
             .in('product_id', variantProductIds).eq('is_active', true)
             .order('sort_order', { ascending: true }).order('size', { ascending: true });
@@ -99,17 +99,11 @@ export default function Shop({ add }: Props) {
       }
     };
     void refresh();
-    const productChannel = supabase?.channel('shop-products-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void refresh(); })
-      .subscribe() ?? null;
-    const variantChannel = supabase?.channel('shop-variants-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants' }, () => { void refresh(); })
-      .subscribe() ?? null;
+    // Public catalogue data is read from safe database views; no client-side
+    // subscription to the private base tables is required.
     return () => {
       active = false;
       refreshSequence.current += 1;
-      if (productChannel) void supabase?.removeChannel(productChannel);
-      if (variantChannel) void supabase?.removeChannel(variantChannel);
     };
   }, []);
 
