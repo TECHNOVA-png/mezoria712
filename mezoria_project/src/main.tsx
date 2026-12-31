@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import './styles/workspaces.css'
 import { registerServiceWorker } from './config/registerServiceWorker'
 
 class AppErrorBoundary extends React.Component<React.PropsWithChildren, { error: Error | null }> {
