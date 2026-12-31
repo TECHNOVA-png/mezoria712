@@ -58,7 +58,7 @@ Do not drop the legacy signature until the new Edge Function has passed authenti
 
 ## Current verified database posture
 
-- 133 public/private tables inspected; RLS is enabled on all 133.
+- 133 public/private tables inspected; RLS is enabled on all 133. Four RLS-enabled tables have no client policies (`private.seller_store_product_private_data`, `public.affiliate_click_rate_limits`, `public.affiliate_referral_sessions`, `public.ai_tutor_usage`); catalog grants show only `postgres` and/or `service_role`, with no `anon` or `authenticated` table grants. These are intentionally service-managed, not accidentally inaccessible client tables.
 - 10 storage buckets exist:
   - Private: `course-certificates`, `course-files`, `payment-proofs`, `product-files`, `seller-payment-proofs`, `seller-subscription-proofs`.
   - Public: `product-images`, `product-videos`, `seller-store-assets`, `site-media`.
