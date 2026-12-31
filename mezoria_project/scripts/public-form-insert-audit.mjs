@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 const root = process.cwd();
 const sql = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231102402_restrict_public_form_insert_columns.sql'), 'utf8');
+const workflowLockdown = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231102435_revoke_public_contact_workflow_fields.sql'), 'utf8');
 const serviceForm = fs.readFileSync(path.join(root, 'src', 'pages', 'Services', 'Services.tsx'), 'utf8');
 const talentForm = fs.readFileSync(path.join(root, 'src', 'pages', 'Talent', 'TalentApplicationPage.tsx'), 'utf8');
 
