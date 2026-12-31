@@ -21,7 +21,7 @@ Branch: `feature/mezoria-shop-completion-20261227`
 - MÉZORIA may use AI to accelerate implementation, but AI output is only a draft until reviewed, typed, tested, security-checked and validated against real user workflows.
 
 ### 2026-12-20 website development and design prompt pack
-The prompt pack emphasizes sitemap and user journeys, mobile-first UX, accessible controls, reusable design systems, responsive behaviour, secure implementation, SEO, performance, maintenance and testing. Use these as engineering acceptance criteria rather than copying generated code blindly.
+The 100-prompt pack covers sitemap and user journeys, mobile-first UX, accessibility, design systems, Shopify structure, maintainable code, security, SEO, performance, maintenance and deployment. Its quality-check pages explicitly say AI output is a starting point, not a guarantee; verify facts, originality, brand fit, privacy, platform rules and technical claims. It also warns against entering passwords, private customer information, payment details or confidential business data into tools without understanding their data controls. Use this as the project’s engineering checklist, not as code to copy blindly.
 
 ## Design direction to apply
 
