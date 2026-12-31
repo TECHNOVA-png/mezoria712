@@ -56,6 +56,10 @@ The 100-prompt pack covers sitemap and user journeys, mobile-first UX, accessibi
 
 The public payment-method RPC currently reports JazzCash and Easypaisa enabled for Pakistan. No international payment method is enabled at the time of this review, so international checkout must remain unavailable until Payoneer instructions are configured in the admin payment settings. The public RPC returns method names only, never account destinations or payment instructions.
 
+## Remaining technical debt
+
+The app still has a legacy-heavy `App.tsx` route shell and overlapping historical CSS rules. Route-level lazy loading and active admin-module mounting are improved, but this is not yet a fully separated domain architecture. Next engineering pass should extract the remaining checkout, product-management and dashboard shells into focused modules, consolidate duplicate CSS, reduce legacy `any` usage and review the non-blocking ESLint baseline. Do not describe the platform as fully production-ready until this cleanup and the manual release checklist are complete.
+
 ## Content handling
 
 Email product videos, product artwork and course PDFs are reference/catalogue assets. Do not publish or upload them into the live catalogue until the final consolidated content pass and explicit product selection.
