@@ -30,18 +30,18 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
    if(!supabase){setError('Storefront is temporarily unavailable.');setLoading(false);return;}
    setLoading(true);setError('');
    try{
-    const {data:storeData,error:storeError}=await supabase.from('seller_stores').select('id,name,slug').eq('slug',slug).eq('status','published').maybeSingle();
+    const {data:storeData,error:storeError}=await supabase.from('public_seller_stores').select('id,name,slug').eq('slug',slug).eq('status','published').maybeSingle();
     if(storeError)throw storeError;if(!storeData)throw new Error('This storefront is not available.');
-    const {data:configData,error:configError}=await supabase.from('seller_storefront_configs').select('published_config').eq('store_id',storeData.id).maybeSingle();
+    const {data:configData,error:configError}=await supabase.from('public_seller_storefront_configs').select('published_config').eq('store_id',storeData.id).maybeSingle();
     if(configError)throw configError;if(!configData?.published_config)throw new Error('This storefront has not been published yet.');
-    const {data:collectionData,error:collectionError}=await supabase.from('seller_store_collections').select('id,published_title,published_slug,published_description,published_product_ids').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    const {data:collectionData,error:collectionError}=await supabase.from('public_seller_store_collections').select('id,published_title,published_slug,published_description,published_product_ids').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(collectionError)throw collectionError;
     const collectionList=(collectionData||[]) as PublicCollection[];
-    const {data:publicPageData,error:publicPageError}=await supabase.from('seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('status','published').order('sort_order',{ascending:true}).limit(30);if(publicPageError)throw publicPageError;
-    const builtInPages=['about','faq','contact'];let loadedCustomPage:CustomPage|null=null;if(page&&!builtInPages.includes(page.toLowerCase())){const {data:pageData,error:pageError}=await supabase.from('seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('slug',page).eq('status','published').maybeSingle();if(pageError)throw pageError;if(!pageData)throw new Error('This store page is not available.');loadedCustomPage=pageData as CustomPage;}
+    const {data:publicPageData,error:publicPageError}=await supabase.from('public_seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('status','published').order('sort_order',{ascending:true}).limit(30);if(publicPageError)throw publicPageError;
+    const builtInPages=['about','faq','contact'];let loadedCustomPage:CustomPage|null=null;if(page&&!builtInPages.includes(page.toLowerCase())){const {data:pageData,error:pageError}=await supabase.from('public_seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('slug',page).eq('status','published').maybeSingle();if(pageError)throw pageError;if(!pageData)throw new Error('This store page is not available.');loadedCustomPage=pageData as CustomPage;}
     const chosenCollection=collectionSlug?collectionList.find(item=>item.published_slug===collectionSlug):null;
     if(collectionSlug&&!chosenCollection)throw new Error('This collection is not available.');
-    let productQuery=supabase.from('seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    let productQuery=supabase.from('public_seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(chosenCollection)productQuery=productQuery.in('id',chosenCollection.published_product_ids.length?chosenCollection.published_product_ids:['00000000-0000-0000-0000-000000000000']);
     const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
