@@ -1,0 +1,70 @@
+# MÉZORIA — live Supabase security audit (2026-12-31)
+
+## Scope and environment
+
+- Project: `fwnhmhxwraxaitsiehtf` (MÉZORIA), status `ACTIVE_HEALTHY`, PostgreSQL 17.
+- This review used live catalog, migration ledger, storage, Edge Function, and Supabase Advisor reads.
+- Two reviewed, non-data-destructive migrations were applied on 2026-12-31:
+  - `20261231101027_lock_down_legacy_payment_proof_after_edge_deploy`
+  - `20261231101050_optimize_affiliate_rls_and_remove_duplicate_user_index`
+- No orders, payments, profiles, memberships, products, courses, or other application rows were edited by these migrations.
+
+## Completed live changes
+
+### Payment-proof RPC lockdown
+
+The deployed `submit-payment-proof` Edge Function is active at version 10. Its source:
+- authenticates the caller and derives the user ID from the validated session;
+- validates the order UUID and user/order-scoped storage path;
+- checks stored MIME, file size, and file signature;
+- invokes the four-argument `submit_payment_proof_atomic(uuid,text,text,uuid)` through the service-role client.
+
+The old three-argument RPC is now denied to `PUBLIC`, `anon`, and `authenticated`, while `service_role` remains allowed for rollback compatibility. Live ACL verification returned:
+
+| RPC | anon | authenticated | service_role |
+|---|---:|---:|---:|
+| Legacy three-argument | denied | denied | allowed |
+| Hardened four-argument | denied | denied | allowed |
+
+Do not drop the legacy signature until the new Edge Function has passed authenticated end-to-end tests and the rollback window is closed.
+
+### Affiliate policy and index cleanup
+
+- Updated three affiliate RLS policies to wrap stable auth/helper calls in scalar subqueries, preserving their original authorization conditions.
+- Removed the redundant `affiliates_user_id_unique_idx`; the constraint-backed `affiliates_user_id_key` remains and still enforces unique affiliate ownership.
+- Supabase Advisor no longer reports the three `auth_rls_initplan` findings or the duplicate index finding.
+
+## Current verified database posture
+
+- 133 public/private tables inspected; RLS is enabled on all 133.
+- 10 storage buckets exist:
+  - Private: `course-certificates`, `course-files`, `payment-proofs`, `product-files`, `seller-payment-proofs`, `seller-subscription-proofs`.
+  - Public: `product-images`, `product-videos`, `seller-store-assets`, `site-media`.
+- Latest Advisor run: zero critical findings.
+- Remaining warning groups:
+  - 3 public-executable SECURITY DEFINER functions;
+  - 100 authenticated-executable SECURITY DEFINER functions;
+  - leaked-password protection disabled;
+  - 43 multiple-permissive-policy findings.
+
+The three public SECURITY DEFINER RPCs are currently used as public read surfaces: payment-method availability flags, a published-product variant-presence summary, and reserved-stock-adjusted availability for published seller-store variants. Their responses and underlying RLS/public storefront use still need periodic review; the Advisor warning is not proof that they are unsafe, but the public execution is intentional and should stay narrowly scoped.
+
+The 100 authenticated SECURITY DEFINER warnings require per-function authorization regression coverage. Static inspection found that the application RPCs generally use authenticated-user, admin, store-membership, or ownership checks. Do not revoke these grants in bulk: many are required by the browser application. A warning count alone is not a substitute for negative tests against non-owners, non-admins, inactive members, and cross-store IDs.
+
+## Outstanding release gates
+
+1. **Auth setting:** leaked-password protection is disabled. Enable it in Supabase Dashboard → Authentication → Sign In / Providers (Password security). Supabase documents this as available on Pro plan and above. This setting cannot be safely toggled through SQL.
+2. **Seller asset upload:** `seller-store-assets` uploads currently originate in the browser. The UI checks image signatures, and storage RLS restricts paths and store roles, but client-side signature checks are bypassable. Add a JWT-authenticated server-side upload/validation path, switch the frontend to it, then remove direct member INSERT access only after an authenticated end-to-end upload test.
+3. **Policy review:** inspect the 43 multiple-permissive-policy findings. PostgreSQL ORs permissive policies; preserve intentional admin/owner/learner access and test that no policy broadens access to another user's or store's rows.
+4. **SECURITY DEFINER coverage:** add negative tests for every exposed RPC group, especially admin finance, seller store membership, payment, payout, course progress, certificate, and refund operations.
+5. **Migration reconciliation:** at the audit snapshot, the live ledger had 210 versions while the repository root `supabase/migrations` directory had 144 files, with only one exact version overlap before the two new migration files were added. After recording the two applied versions above, the repository still does not represent the full live migration history. There are also repository-only migrations not recorded live. Do not run `supabase db push`, replay all migrations, or repair the ledger by marking versions applied without a schema-by-schema reconciliation.
+6. **Legacy integrations:** Whop and Printify Edge Functions are still active in the live project. Verify frontend references, webhook traffic, stored secrets, and data dependencies before disabling or removing them.
+7. **Payment proof E2E:** test valid owned proof, wrong-owner order, missing object, MIME/signature mismatch, oversized file, duplicate/concurrent submission, rejected-proof resubmission, and paid/closed order rejection using disposable accounts and orders only.
+8. **Storage and course delivery:** verify private bucket policies and signed URL ownership for course files, certificates, and all proof buckets. Do not move private course content into public media buckets.
+
+## Operational safety
+
+- Production database changes must be forward-only and narrowly scoped.
+- Never bulk-apply repository migrations to this project while migration history is divergent.
+- Keep payment approval, seller payout, refund, and subscription decisions manual; do not auto-approve or claim a transfer occurred without a verified external payment.
+- Keep production deployment, frontend release, Edge Function rollout, and any billing activation as separate release gates.
