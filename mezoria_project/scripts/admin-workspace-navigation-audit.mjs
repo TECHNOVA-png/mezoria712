@@ -66,7 +66,7 @@ const privacyChecks = [
 for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
 
 const workspaceChecks = [
-  ['Admin dashboard exposes only the selected workspace and avoids hidden mounted modules', [...admin.matchAll(/\\{activeTab==='([a-z-]+)'&&<section id="admin-/g)].length === 25 && !admin.includes("display:activeTab==='")],
+  ['Admin dashboard exposes only the selected workspace and avoids hidden mounted modules', [...admin.matchAll(/\{activeTab==='([a-z-]+)'&&<section id="admin-/g)].length === 25 && !admin.includes("display:activeTab==='")],
   ['Customer dashboard navigation has a named landmark and compact mobile scrolling', app.includes('aria-label="Customer account navigation"') && workspaceStyles.includes('overflow-x: auto;') && workspaceStyles.includes('.customer-dashboard-sidebar > a')],
   ['Admin dashboard navigation has a named landmark and visible keyboard focus', app.includes('aria-label="Admin workspace navigation"') && workspaceStyles.includes('.admin-sidebar a:focus-visible')],
   ['Customer quick actions use responsive layout rules', workspaceStyles.includes('.customer-quick-actions') && workspaceStyles.includes('grid-template-columns: repeat(2, minmax(0, 1fr))') && workspaceStyles.includes('grid-template-columns: minmax(0, 1fr)')],
