@@ -121,6 +121,8 @@ export function SellerCatalogueManager(){
   const allowed=new Map([['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']]);
   if(files.some(file=>!allowed.has(file.type)||file.size===0||file.size>2*1024*1024)){setError('Use JPG, PNG or WebP images up to 2 MB each.');return;}
   try{
+   // Client-side checks provide quick feedback only. The Edge Function repeats
+   // the signature, size, store-membership and product-scope checks server-side.
    for(const file of files){
     const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
     const jpeg=file.type==='image/jpeg'&&header[0]===0xff&&header[1]===0xd8&&header[2]===0xff;
@@ -133,14 +135,18 @@ export function SellerCatalogueManager(){
   const uploaded:string[]=[];
   try{
    for(const file of files){
-    const extension=allowed.get(file.type)!;
-    const path=store.id+'/products/'+selectedProduct.id+'/'+crypto.randomUUID()+'.'+extension;
-    const {error:uploadError}=await supabase.storage.from('seller-store-assets').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
-    if(uploadError)throw uploadError;
-    uploaded.push(path);
+    const formData=new FormData();
+    formData.set('store_id',store.id);
+    formData.set('product_id',selectedProduct.id);
+    formData.set('file',file,file.name);
+    const {data,error:uploadError}=await supabase.functions.invoke('seller-upload-store-asset',{body:formData});
+    if(uploadError||!data?.success||typeof data.path!=='string')throw uploadError||new Error('Secure image upload failed.');
+    const expectedPrefix=store.id+'/products/'+selectedProduct.id+'/';
+    if(!data.path.startsWith(expectedPrefix)||data.path.split('/').length!==4||data.path.includes('..'))throw new Error('Upload returned an invalid product asset path.');
+    uploaded.push(data.path);
    }
    setForm(current=>({...current,image_paths:[...(current.image_paths||[]),...uploaded]}));
-   setNotice('Images uploaded to this store product. Save the product draft to keep the gallery changes; the public gallery changes only after a manager or owner publishes.');
+   setNotice('Images uploaded securely to this store product. Save the product draft to keep the gallery changes; the public gallery changes only after a manager or owner publishes.');
   }catch{
    if(uploaded.length)setForm(current=>({...current,image_paths:[...(current.image_paths||[]),...uploaded]}));
    setError('Some images could not be uploaded. Any successful uploads are kept in the draft gallery; save the draft before retrying.');
