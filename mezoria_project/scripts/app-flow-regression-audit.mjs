@@ -213,14 +213,14 @@ checks.push(
   ['Public shop uses variant-definition summary to prevent inactive-variant stock fallback', shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)')],
   ['Public shop refreshes safe hoodie stock projections on initial load and tab return', shop.includes("from('public_product_variants')") && shop.includes("window.addEventListener('focus', refresh)") && shop.includes("document.addEventListener('visibilitychange', refreshWhenVisible)") && shop.includes("window.removeEventListener('focus', refresh)") && shop.includes("document.removeEventListener('visibilitychange', refreshWhenVisible)") && shop.includes('refreshSequence.current += 1')],
   ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
-  ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
-  ['Public shop removes both realtime channels on unmount', shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public catalogue product data uses the safe published product projection', productService.includes("from('public_products')") && !shop.includes("shop-products-live")],
+  ['Public shop avoids direct realtime subscriptions to base product tables', !shop.includes("shop-products-live") && !shop.includes("shop-variants-live")],
   ['Public shop ignores stale overlapping catalogue refresh responses and invalidates pending work on unmount', shop.includes('const refreshSequence = useRef(0)') && shop.includes('requestSequence !== refreshSequence.current') && shop.includes('refreshSequence.current += 1;')],
 );
 
 checks.push(
-  ['Product detail page refreshes availability after a matching product update', productDetails.includes("product-stock-live-' + slug") && productDetails.includes("filter: 'slug=eq.' + slug") && productDetails.includes('setProduct(result.product)')],
-  ['Product detail realtime subscription is cleaned up on route change', productDetails.includes('removeChannel(channel)')],
+  ['Product detail loads products and variants through safe public views', productService.includes("from('public_products')") && productDetails.includes("from('public_product_variants')") && !productDetails.includes('product-stock-live-') && !productDetails.includes('product-variants-live-')],
+  ['Product detail invalidates pending public catalogue requests on route change', productDetails.includes('return () => { active = false; }')],
 );
 
 
@@ -263,7 +263,7 @@ checks.push(
   ['Customer order details preserve the hoodie SKU snapshot', customerOrders.includes('variant_sku') && customerOrders.includes("SKU '+i.variant_sku")],
   ['Hoodie variants with inventory or any historical order reference cannot be deleted and must be deactivated', variantHistoryMigration.includes('before delete on public.product_variants') && variantHistoryMigration.includes('movement.variant_id = old.id') && completedVariantHistoryMigration.includes('where item.variant_id = old.id') && !completedVariantHistoryMigration.includes('ord.status') && app.includes('update({is_active:false})')],
   ['Variant reservation release processes SKU movements in deterministic product and variant order', hoodieVariantMigration.includes('order by product_id, variant_id')],
-  ['Variant stock changes are published for realtime storefront and admin refresh', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'")],
+  ['Admin inventory keeps realtime variant refresh while public shop uses safe projections', hoodieVariantMigration.includes('alter publication supabase_realtime add table public.product_variants') && inventoryManager.includes("table: 'product_variants'") && productDetails.includes("from('public_product_variants')")],
   ['Hoodie variants migration uses balanced PostgreSQL dollar-quoted blocks', (hoodieVariantMigration.match(/\$\$/g) || []).length > 0 && (hoodieVariantMigration.match(/\$\$/g) || []).length % 2 === 0 && !/^\$;$/m.test(hoodieVariantMigration) && !/^(?:do|as) \$(?!\$)/m.test(hoodieVariantMigration)],
 );
 
