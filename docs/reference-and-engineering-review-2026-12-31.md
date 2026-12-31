@@ -50,6 +50,7 @@ The 100-prompt pack covers sitemap and user journeys, mobile-first UX, accessibi
 - Added responsive workspace navigation styles and regression coverage.
 - Homepage hero now references the optimized WebP asset.
 - MÉZORIA assistant code is deferred until the user opens its launcher.
+- Seller subscription billing has a dedicated owner-verified route; the owner dashboard remains reachable for overdue billing recovery while store-operation routes stay gated. Admin has a separate subscription payment review workspace.
 
 ## Checkout configuration observed during review
 
