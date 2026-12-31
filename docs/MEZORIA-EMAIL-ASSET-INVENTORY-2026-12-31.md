@@ -24,6 +24,11 @@ This is a preparation manifest only. No catalogue files have been uploaded to Su
 | After Hours — Vol. I / Night Edition | 10-page A3 visual booklet | Brand/collection lookbook reference; not a standalone product until user confirms |
 | 50 E-commerce & Brand Leads | 26-page PDF with public business contacts and outreach angles | Internal prospecting resource only until source and privacy review; do not publish as a public download yet |
 
+## Spreadsheet products
+
+- **Personal Budget & Debt Payoff Planner** — seven-sheet Excel template (Start Here, Dashboard, Monthly Budget, Bills Tracker, Savings Goals, Debt Payoff, Transactions). It is a blank reusable template, not a filled personal budget; candidate digital product after currency and formula QA.
+- **Digital Product Seller OS** — seven-sheet Excel template (Start Here, Dashboard, Sales Log, Expenses, Product Planner, Marketing Tracker, Monthly Goals). Candidate digital product after formula, currency and example-data QA.
+
 ## Course and prompt catalogue
 
 ### 10-course ZIP bundle
@@ -75,7 +80,7 @@ The separate 91-page `AI_Tools_Complete_Course.pdf` visibly carries third-party 
 
 ## Exclude from website publishing
 
-Personal documents, personal backup spreadsheets, resume files, unreviewed prospect-contact lists, third-party branded courses, and design-reference images/videos must not be uploaded as public products or storefront media.
+Personal documents, personal backup spreadsheets, resume files, unreviewed prospect-contact lists, third-party branded courses, and design-reference images/videos must not be uploaded as public products or storefront media. The résumé and the dated MÉZORIA backup workbook are explicitly excluded; the two blank Excel templates above are separate candidate products.
 
 ## Final content pass
 
