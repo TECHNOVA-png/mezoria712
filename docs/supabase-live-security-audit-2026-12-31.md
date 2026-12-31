@@ -4,12 +4,13 @@
 
 - Project: `fwnhmhxwraxaitsiehtf` (MÉZORIA), status `ACTIVE_HEALTHY`, PostgreSQL 17.
 - This review used live catalog, migration ledger, storage, Edge Function, and Supabase Advisor reads.
-- Five reviewed, non-data-destructive migrations were applied on 2026-12-31:
+- Six reviewed, non-data-destructive migrations were applied on 2026-12-31:
   - `20261231101027_lock_down_legacy_payment_proof_after_edge_deploy`
   - `20261231101050_optimize_affiliate_rls_and_remove_duplicate_user_index`
   - `20261231101232_deduplicate_public_media_storage_policies`
   - `20261231101610_restrict_media_library_public_read_to_public_urls`
   - `20261231101633_add_safe_public_product_views`
+  - `20261231102028_add_safe_public_seller_store_views`
 - The live ledger also contained `20261231101108_product_video_media`; its verified live effect is the nullable `public.products.video_object_path text` column. An idempotent repository migration now records that observed schema.
 - No orders, payments, profiles, memberships, products, courses, or other application rows were edited by these migrations.
 
@@ -39,6 +40,7 @@ Do not drop the legacy signature until the new Edge Function has passed authenti
 - Removed four redundant public-media storage policies. The single admin `ALL` policy still covers `product-images` and `site-media`, and public read remains unchanged.
 - Restricted `media_library` public SELECT to rows with a non-null `public_url`, while retaining admin visibility. The table had zero rows at the time of review.
 - Added and verified `public_products` and `public_product_variants` security-barrier views. They expose only published product/active variant data; private download paths, template URLs, checkout URLs, and internal fulfilment metadata are omitted. The public product view returns `download_object_path` as NULL. Both views are granted to `anon` and `authenticated`; the live views currently return 6 products and 16 variants.
+- Added eight security-barrier seller storefront views: published store identity, published theme snapshot, sanitized published product JSON, published variants, published collections, published custom pages, payment instructions with disabled methods masked, and enabled shipping settings. The public storefront and buyer checkout code on the working branch now query these views instead of the underlying seller tables.
 - Supabase Advisor no longer reports the three `auth_rls_initplan` findings or the duplicate index finding. The 43 remaining multiple-permissive-policy findings relate to other policy combinations and remain under review.
 
 ## Current verified database posture
@@ -64,10 +66,10 @@ The 100 authenticated SECURITY DEFINER warnings require per-function authorizati
 2. **Seller asset upload:** a JWT-authenticated `seller-upload-store-asset` Edge Function and frontend integration are now implemented on the working branch. The function enforces bounded multipart input, a 2 MiB cap, JPG/PNG/WebP magic-byte checks, active owner/manager/catalog-editor membership, store/product scoping, and server-generated object paths. It has **not** been deployed to production. The live direct member INSERT policy remains until the Edge Function is deployed and an authenticated end-to-end upload test passes; only then should direct INSERT access be revoked.
 3. **Policy review:** inspect the 43 multiple-permissive-policy findings. PostgreSQL ORs permissive policies; preserve intentional admin/owner/learner access and test that no policy broadens access to another user's or store's rows.
 4. **SECURITY DEFINER coverage:** add negative tests for every exposed RPC group, especially admin finance, seller store membership, payment, payout, course progress, certificate, and refund operations.
-5. **Migration reconciliation:** after recording the changes above, the live ledger has 213 versions and the repository root `supabase/migrations` directory has 150 files. Only 7 version strings overlap exactly; 206 live versions have no matching root migration file and 143 repository files are not recorded live. The `product_video_media` file is an idempotent representation of the verified live column, not a recovered copy of the original migration SQL. Do not run `supabase db push`, replay all migrations, or repair the ledger by marking versions applied without a schema-by-schema reconciliation.
+5. **Migration reconciliation:** after recording the changes above, the live ledger has 214 versions and the repository root `supabase/migrations` directory has 151 files. Only 8 version strings overlap exactly; 206 live versions have no matching root migration file and 143 repository files are not recorded live. The `product_video_media` file is an idempotent representation of the verified live column, not a recovered copy of the original migration SQL. Do not run `supabase db push`, replay all migrations, or repair the ledger by marking versions applied without a schema-by-schema reconciliation.
 6. **Legacy integrations:** Whop and Printify Edge Functions are still active in the live project. Verify frontend references, webhook traffic, stored secrets, and data dependencies before disabling or removing them.
 7. **Payment proof E2E:** test valid owned proof, wrong-owner order, missing object, MIME/signature mismatch, oversized file, duplicate/concurrent submission, rejected-proof resubmission, and paid/closed order rejection using disposable accounts and orders only.
-8. **Public product base-table access:** the existing base-table SELECT policies still allow public reads of all `products` and `product_variants` columns for backwards compatibility. The new frontend branch uses the safe views, but the base-table policies must be tightened to admin-only and anonymous base-table SELECT revoked only after the new frontend is deployed and smoke-tested. The public variant view still exposes exact stock counts because the current storefront uses them for quantity limits and stock labels.
+8. **Public base-table access:** the existing base-table SELECT policies still allow public reads of all `products` and `product_variants` columns for backwards compatibility. The new frontend branch uses the safe views, but the base-table policies must be tightened to admin-only and anonymous base-table SELECT revoked only after the new frontend is deployed and smoke-tested. The public variant view still exposes exact stock counts because the current storefront uses them for quantity limits and stock labels. Most seller public tables already use column-level grants that hide draft data; however, the base `seller_store_payment_settings` still exposes disabled wallet/bank account fields to `anon`, and `seller_storefront_pages.created_by` is public. The new seller views mask these fields, but direct base-table access should be revoked or narrowed after the updated storefront/checkout frontend is deployed.
 9. **Storage and course delivery:** verify private bucket policies and signed URL ownership for course files, certificates, and all proof buckets. Do not move private course content into public media buckets.
 
 ## Operational safety
