@@ -300,6 +300,17 @@ export function SellerStorefrontEditor() {
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="notice" role="status" aria-live="polite">{notice}</p>}
+    <nav aria-label="Storefront editor actions" style={{position:'sticky',top:10,zIndex:20,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',padding:'10px 12px',marginTop:16,border:'1px solid rgba(75,16,36,.16)',borderRadius:14,background:'rgba(255,250,244,.96)',backdropFilter:'blur(12px)',boxShadow:'0 8px 24px rgba(16,9,13,.08)'}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',minWidth:0}}>
+        <span style={{fontSize:12,fontWeight:750,color:'#4B1024'}}>EDITOR</span>
+        <span style={{fontSize:12,color:'#786970'}}>Draft changes stay private until published.</span>
+      </div>
+      <div style={{display:'flex',gap:7,alignItems:'center',flexWrap:'wrap'}}>
+        <Link className="small-button" to={'/s/'+store.slug} target="_blank" rel="noreferrer">Open storefront ↗</Link>
+        <button type="button" className="small-button" onClick={()=>void saveDraft()} disabled={busy}>{busy?'Saving…':'Save draft'}</button>
+        <button type="button" className="pill-button" onClick={()=>void publish()} disabled={busy||!canPublish}>Publish</button>
+      </div>
+    </nav>
     <section style={{marginTop:22,padding:20,border:'1px solid #eadfda',borderRadius:16,background:'#fffaf4'}}>
       <h2 style={{marginTop:0}}>Custom storefront pages</h2><p style={{color:'#786970'}}>Create independent pages such as FAQ, size guide, policies or brand story. Each page has its own public URL and publication status.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
