@@ -63,6 +63,8 @@ jobs:
         run: deno check supabase/functions/submit-course-quiz/index.ts
       - name: Type-check payment proof Edge Function
         run: deno check supabase/functions/submit-payment-proof/index.ts
+      - name: Type-check secure seller asset upload Edge Function
+        run: deno check supabase/functions/seller-upload-store-asset/index.ts
       - name: Type-check seller domain verification Edge Function
         run: deno check supabase/functions/verify-seller-store-domain/index.ts
       - name: Type-check seller domain resolver Edge Function
