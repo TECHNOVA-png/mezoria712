@@ -27,7 +27,7 @@ const checks=[
 ['seller product type and currency are allowlisted',ui.includes("['PKR','USD'].includes(form.currency)")&&ui.includes("['digital','physical'].includes(form.product_type)")],
 ['seller product URL slugs must be canonical',ui.includes('^[a-z0-9]+(?:-[a-z0-9]+)*')],
 ['product gallery supports at most eight images and validates MIME/size',ui.includes('>8')&&ui.includes('image/jpeg')&&ui.includes('image/png')&&ui.includes('image/webp')&&ui.includes('2*1024*1024')&&ui.includes('arrayBuffer()')&&ui.includes("'RIFF'")&&ui.includes("'WEBP'")],
-['product image uploads are scoped to store and product IDs',ui.includes("store.id+'/products/'+selectedProduct.id+'/" )&&ui.includes("from('seller-store-assets').upload(path")],
+['product image uploads are scoped to store and product IDs through the authenticated Edge Function',ui.includes("formData.set('store_id',store.id)")&&ui.includes("formData.set('product_id',selectedProduct.id)")&&ui.includes("functions.invoke('seller-upload-store-asset'")],
 ['gallery reorder and draft removal do not delete published assets',ui.includes('moveProductImage')&&ui.includes('removeProductImage')&&ui.includes('Existing published snapshots keep their image files')],
 ['draft gallery is persisted through the secure product RPC',ui.includes('image_paths:form.image_paths')&&ui.includes("rpc('save_seller_store_product'")],
 ['database validates a maximum of eight product image paths',gallerySql.includes("jsonb_array_length(v_image_paths) > 8")],
