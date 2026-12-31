@@ -15,6 +15,11 @@ Branch: `feature/mezoria-shop-completion-20261227`
 - The short design-tool recordings show poster/product-art composition and image layout work. They are useful for visual asset preparation, not direct evidence of an admin-dashboard layout.
 - No inspected attachment in these email threads provides a complete admin or customer dashboard walkthrough. Do not invent dashboard requirements from these clips.
 
+### Vibe-coding and AI-builder emails
+- The 2026-07-15 Lovable email describes prompt-driven product building as “vibe coding.” It is a marketing explanation of the workflow, not a software quality or security standard.
+- The 2026-10-15 Google AI Studio email promotes AI-assisted full-stack app generation. Treat its “production-ready” positioning as a product claim, not proof that generated code is secure, correct or maintainable.
+- MÉZORIA may use AI to accelerate implementation, but AI output is only a draft until reviewed, typed, tested, security-checked and validated against real user workflows.
+
 ### 2026-12-20 website development and design prompt pack
 The prompt pack emphasizes sitemap and user journeys, mobile-first UX, accessible controls, reusable design systems, responsive behaviour, secure implementation, SEO, performance, maintenance and testing. Use these as engineering acceptance criteria rather than copying generated code blindly.
 
