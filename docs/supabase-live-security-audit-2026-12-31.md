@@ -70,6 +70,42 @@ The 100 authenticated SECURITY DEFINER warnings require per-function authorizati
 6. **Legacy integrations:** Whop and Printify Edge Functions are still active in the live project. Verify frontend references, webhook traffic, stored secrets, and data dependencies before disabling or removing them.
 7. **Payment proof E2E:** test valid owned proof, wrong-owner order, missing object, MIME/signature mismatch, oversized file, duplicate/concurrent submission, rejected-proof resubmission, and paid/closed order rejection using disposable accounts and orders only.
 8. **Public base-table access:** the existing base-table SELECT policies still allow public reads of all `products` and `product_variants` columns for backwards compatibility. The new frontend branch uses the safe views, but the base-table policies must be tightened to admin-only and anonymous base-table SELECT revoked only after the new frontend is deployed and smoke-tested. The public variant view still exposes exact stock counts because the current storefront uses them for quantity limits and stock labels. Most seller public tables already use column-level grants that hide draft data; however, the base `seller_store_payment_settings` still exposes disabled wallet/bank account fields to `anon`, and `seller_storefront_pages.created_by` is public. The new seller views mask these fields, but direct base-table access should be revoked or narrowed after the updated storefront/checkout frontend is deployed.
+
+After the updated frontend is deployed and verified, apply the following policy tightening as a separate forward-only migration (do not run before the new frontend is live):
+
+```sql
+drop policy if exists "public read published products" on public.products;
+create policy "Admins read all products"
+  on public.products for select to authenticated
+  using ((select private.is_admin()));
+revoke select on public.products from anon;
+
+drop policy if exists "public read active variants for published products" on public.product_variants;
+create policy "Admins read all product variants"
+  on public.product_variants for select to authenticated
+  using ((select private.is_admin()));
+revoke select on public.product_variants from anon;
+
+drop policy if exists "Visitors read published seller collections" on public.seller_store_collections;
+drop policy if exists "Published storefront payment instructions are public" on public.seller_store_payment_settings;
+drop policy if exists "Visitors read published product variants" on public.seller_store_product_variants;
+drop policy if exists "Visitors read published seller products" on public.seller_store_products;
+drop policy if exists "Published store shipping settings are public" on public.seller_store_shipping_settings;
+drop policy if exists "Visitors read published storefront snapshots" on public.seller_storefront_configs;
+drop policy if exists "Public can read published seller pages" on public.seller_storefront_pages;
+drop policy if exists "Visitors read published seller store identity" on public.seller_stores;
+
+revoke select on public.seller_store_collections from anon;
+revoke select on public.seller_store_payment_settings from anon;
+revoke select on public.seller_store_product_variants from anon;
+revoke select on public.seller_store_products from anon;
+revoke select on public.seller_store_shipping_settings from anon;
+revoke select on public.seller_storefront_configs from anon;
+revoke select on public.seller_storefront_pages from anon;
+revoke select on public.seller_stores from anon;
+```
+
+Authenticated seller-team and admin policies remain in place; the public views are the replacement read surfaces for visitors.
 9. **Storage and course delivery:** verify private bucket policies and signed URL ownership for course files, certificates, and all proof buckets. Do not move private course content into public media buckets.
 
 ## Operational safety
