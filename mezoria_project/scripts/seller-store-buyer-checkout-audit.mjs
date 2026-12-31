@@ -9,6 +9,10 @@ const sellerOrders=readFileSync(new URL('../src/pages/Studio/SellerOrdersManager
 assert.ok(app.includes('SellerStoreBuyerCheckout') && app.includes('<Route path="/store/:slug"'));
 assert.ok(app.includes('BuyerSellerOrders') && app.includes('/my-store-orders'));
 assert.ok(buyerOrders.includes("eq('buyer_user_id',user.id)") && buyerOrders.includes('payment_status') && buyerOrders.includes('shipping_snapshot'));
+assert.ok(page.includes("from('public_seller_stores')") && page.includes("from('public_seller_storefront_configs')"));
+assert.ok(page.includes("from('public_seller_store_products')") && page.includes("from('public_seller_store_product_variants')"));
+assert.ok(page.includes("from('public_seller_store_payment_settings')") && page.includes("from('public_seller_store_shipping_settings')"));
+assert.ok(!page.includes("from('seller_store_payment_settings')") && !page.includes("from('seller_store_products')"));
 assert.ok(page.includes("rpc('create_seller_store_order'"));
 assert.ok(page.includes("rpc('submit_seller_store_payment_proof'"));
 assert.ok(page.includes("storage.from('seller-payment-proofs').upload"));
