@@ -167,6 +167,9 @@ jobs:
       - name: Customer dashboard regression audit
         working-directory: mezoria_project
         run: npm run audit:dashboard
+      - name: Admin workspace navigation and privacy regression audit
+        working-directory: mezoria_project
+        run: npm run audit:admin-workspaces
       - name: Launch readiness and accessibility baseline audit
         working-directory: mezoria_project
         run: npm run audit:launch
