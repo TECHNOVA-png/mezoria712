@@ -51,6 +51,10 @@ The prompt pack emphasizes sitemap and user journeys, mobile-first UX, accessibl
 - Homepage hero now references the optimized WebP asset.
 - MÉZORIA assistant code is deferred until the user opens its launcher.
 
+## Checkout configuration observed during review
+
+The public payment-method RPC currently reports JazzCash and Easypaisa enabled for Pakistan. No international payment method is enabled at the time of this review, so international checkout must remain unavailable until Payoneer instructions are configured in the admin payment settings. The public RPC returns method names only, never account destinations or payment instructions.
+
 ## Content handling
 
 Email product videos, product artwork and course PDFs are reference/catalogue assets. Do not publish or upload them into the live catalogue until the final consolidated content pass and explicit product selection.
