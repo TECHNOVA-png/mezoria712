@@ -46,7 +46,7 @@ const checks = [
   ['recently viewed products persist and render', /mezoria_recently_viewed/.test(detail) && /recently-viewed-products/.test(detail)],
   ['variant size and colour selection', /selectedSize/.test(detail) && /selectedColor/.test(detail)],
   ['sold-out variant cannot be added', /!selectedVariant/.test(detail) && /disabled=\{outOfStock/.test(detail)],
-  ['live variant availability updates', /product-variants-live-/.test(detail)],
+  ['variant availability uses the safe public view and is revalidated by checkout', /from\('public_product_variants'\)/.test(detail) && /create-order/.test(app)],
   ['related products', /related-products-editorial/.test(detail)],
   ['variant inventory administration', /Adjust hoodie size \/ colour stock/.test(inventory) && /Movement history/.test(inventory)],
   ['cart persistence and line identity', /function useCart/.test(app) && /mezoria_cart/.test(app) && /cartLineKey/.test(app)],
