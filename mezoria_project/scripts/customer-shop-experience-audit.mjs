@@ -34,7 +34,7 @@ const checks = [
   ['featured, newest and price sorting', /price-low/.test(shop) && /price-high/.test(shop) && /newest/.test(shop)],
   ['mixed-currency price sorting converts USD into PKR using the configured store rate', /exchangeRate/.test(shop) && /usd_to_pkr_rate/.test(shop) && /value \* exchangeRate/.test(shop) && /comparablePrice\(a\) - comparablePrice\(b\)/.test(shop) && /comparablePrice\(b\) - comparablePrice\(a\)/.test(shop)],
   ['empty search recovery and full filter/sort reset', /Clear filters/.test(shop) && /setSort\('featured'\)/.test(shop) && /sort !== 'featured'/.test(shop)],
-  ['live product and variant refresh', /shop-products-live/.test(shop) && /shop-variants-live/.test(shop)],
+  ['public product and variant reads use safe projections instead of base-table subscriptions', /from\('public_products'\)/.test(service) && /from\('public_product_variants'\)/.test(shop) && !/shop-products-live/.test(shop) && !/shop-variants-live/.test(shop)],
   ['stock-aware product cards', /outOfStock/.test(shop) && /SOLD OUT/.test(shop)],
   ['physical and digital image placeholders are labelled correctly', read('src/components/products/ProductMedia.tsx').includes("productType === 'physical' ? 'HOODIE EDITION' : 'DIGITAL EDITION'") && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
   ['broken product image URLs fall back to branded placeholders', /function ProductMedia/.test(read('src/components/products/ProductMedia.tsx')) && read('src/components/products/ProductMedia.tsx').includes('onError={() => setFailed(true)}') && /ProductMedia/.test(shop) && /ProductMedia/.test(detail)],
