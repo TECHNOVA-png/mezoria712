@@ -99,11 +99,19 @@ export default function Shop({ add }: Props) {
       }
     };
     void refresh();
-    // Public catalogue data is read from safe database views; no client-side
-    // subscription to the private base tables is required.
+    // Refresh published stock projections when the buyer returns to the tab.
+    // Public catalogue data stays on safe views; no private base-table realtime
+    // subscription or broad public SELECT grant is needed.
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
       refreshSequence.current += 1;
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 
