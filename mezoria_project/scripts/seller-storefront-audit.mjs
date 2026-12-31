@@ -25,7 +25,8 @@ const editorChecks = [
   ['desktop tablet and mobile preview modes are available',editor.includes('previewMode') && editor.includes("'mobile'?'min(100%,390px)'")],
   ['sections can be duplicated',editor.includes('function duplicateSection') && editor.includes('Duplicate selected')],
   ['section images can be removed',editor.includes('Remove section image')],
-  ['section images are validated as HTTPS before saving',editor.includes("parsed.protocol!=='https:'") && editor.includes('embedded credentials')]
+  ['section images are validated as HTTPS before saving',editor.includes("parsed.protocol!=='https:'") && editor.includes('embedded credentials')],
+  ['responsive sticky editor action bar offers preview, save and publish actions',editor.includes('aria-label="Storefront editor actions"') && editor.includes("position:'sticky'") && editor.includes('Open storefront ↗') && editor.includes("'Save draft'") && editor.includes('>Publish</button>')]
 ];
 for (const [name,ok] of editorChecks) assert.equal(ok,true,'Seller storefront editor audit failed: '+name);
 console.log('Seller storefront database and editor audit passed ('+(checks.length+editorChecks.length)+' assertions).');
