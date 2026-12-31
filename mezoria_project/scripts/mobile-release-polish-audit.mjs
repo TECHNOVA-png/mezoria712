@@ -14,7 +14,7 @@ const checks = [
   ['Mobile sticky controls can respect device bottom safe areas', css.includes('env(safe-area-inset-bottom,0px)')],
   ['Reduced-motion users receive non-animated page behavior', css.includes('prefers-reduced-motion:reduce') && css.includes('animation-duration:.01ms!important') && css.includes('transition-duration:.01ms!important')],
   ['Homepage hero image is served from the optimized WebP asset', app.includes("const heroImage = '/assets/mezoria-hoodie-hero.webp';")],
-  ['Admin workspace modules are split into on-demand chunks', !/^import .* from '\.\/pages\/Admin\//m.test(app) && (app.match(/const [A-Za-z0-9_$]+ = lazy\(\(\) => import\('\.\/pages\/Admin\//g) || []).length === 41 && app.includes('<Suspense fallback=' )],
+  ['Admin workspace modules are split into on-demand chunks', !/^import .* from '\.\/pages\/Admin\//m.test(app) && (app.match(/const [A-Za-z0-9_$]+ = lazy\(\(\) => import\('\.\/pages\/Admin\//g) || []).length === 42 && app.includes('<Suspense fallback=' )],
   ['Seller, customer and instructor workspaces load on demand', app.includes('const SellerDashboard = lazy(') && app.includes('const MyLearning = lazy(') && app.includes('const InstructorWorkspace = lazy(') && app.includes('<Suspense fallback=')],
   ['Shop, Academy, Services and Affiliate pages load on navigation', app.includes('const Shop = lazy(') && app.includes('const AcademyPage = lazy(') && app.includes('const ServicesPage = lazy(') && app.includes('const AffiliatePartnerPage = lazy(')],
   ['MÉZORIA assistant code loads only after the launcher is opened', app.includes('const MezoriaAssistant = lazy(') && app.includes('<AssistantGate/>') && !/^import \{ MezoriaAssistant \}/m.test(app)],
