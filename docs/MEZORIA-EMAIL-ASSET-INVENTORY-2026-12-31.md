@@ -19,8 +19,8 @@ This is a preparation manifest only. No catalogue files have been uploaded to Su
 | CEO Command Center 2027 | 26-page PDF; dashboard, priorities, execution, growth and operations trackers | Candidate digital product |
 | Productivity Planner 2027 | 25-page A4 PDF; annual goals, monthly/weekly planning, business and habit trackers | Candidate digital product |
 | The Ultimate Student Life OS 2027 | 30-page PDF; student dashboard, study, habits and planning | Candidate digital product |
-| Toon Universe — Series 001 | 6-page PDF; 50 original character concepts for streetwear, including front/back print directions | Candidate hoodie/POD collection; confirm the separate production-ready PNG exports are available |
-| Line Culture 001 | 11-page PDF; 50 original monochrome line-art concepts for oversized hoodies and streetwear | Candidate hoodie/POD collection; confirm the separate production-ready artwork exports are available |
+| Toon Universe — Series 001 | 6-page PDF; 50 original character concepts for streetwear, including front/back print directions | Candidate hoodie/POD collection; the attached PDF contains character briefs and palette notes, but separate production-ready PNG exports were not present |
+| Line Culture 001 | 11-page PDF; 50 original monochrome line-art concepts for oversized hoodies and streetwear | Candidate hoodie/POD collection; the attached PDF contains 50 embedded line-art concepts, but separate transparent production exports were not present |
 | After Hours — Vol. I / Night Edition | 10-page A3 visual booklet | Brand/collection lookbook reference; not a standalone product until user confirms |
 | 50 E-commerce & Brand Leads | 26-page PDF with public business contacts and outreach angles | Internal prospecting resource only until source and privacy review; do not publish as a public download yet |
 
@@ -68,13 +68,13 @@ The separate 91-page `AI_Tools_Complete_Course.pdf` visibly carries third-party 
 
 - The 17–18 December email set contains 39 unique image files after removing 11 duplicates across the two messages.
 - The set includes hoodie mockups, front/back garment shots, lifestyle photos and collection imagery.
-- Some images visibly include recognizable third-party anime/franchise or brand marks. Keep those in a review-only folder and do not publish them as MÉZORIA products without rights confirmation.
+- Some images visibly include recognizable third-party anime/franchise or brand marks (including anime references and major sportswear branding). Keep those in a review-only folder and do not publish them as MÉZORIA products without rights confirmation.
 - Prioritize clearly original MÉZORIA artwork and the Line Culture / Toon Universe collections for the first clean catalogue batch.
 
 ## Video and visual references
 
 - 26 September “Vedio clip” email: 5 attached MP4s and 13 attached JPGs. Two clips are screen recordings of a premium “NOIR” storefront; these are visual references, not MÉZORIA-owned footage. Other attached clips/images include mixed personal, clothing, beauty and garden material; do not publish without explicit selection.
-- 28 September email: 2 attached MP4s showing Canva editing workflows. Useful as workflow/Academy reference material, not ready-made product videos.
+- 28 September email: 2 attached MP4s showing Canva editing workflows (a design canvas and a food-poster edit). Useful as workflow/Academy reference material, not ready-made product videos.
 - 30 September email: one Canva screen recording is linked from Google Drive rather than attached.
 - The 26 September email also links additional Drive-hosted videos. The current Google Drive connector is unavailable in this workspace, so Drive-only files cannot be fetched from the links here. Ask the user to upload the chosen video files or provide an accessible direct file share.
 
