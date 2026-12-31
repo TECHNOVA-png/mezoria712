@@ -104,7 +104,8 @@ import { ThemeCreatorPortal, AdminThemeReview } from './pages/Studio/ThemeMarket
 
 const money=(n:number|null|undefined,c='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));
 function ScrollToTop(){const {pathname}=useLocation();useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});},[pathname]);return null;}
-function Shell({children}:{children:React.ReactNode}){const {user}=useAuth();return <SiteShell user={user}>{children}<MezoriaAssistant/></SiteShell>}
+function AssistantGate(){const [launched,setLaunched]=useState(false);return launched?<MezoriaAssistant initialOpen/>:<button type="button" className="mz-assistant-launch" aria-label="Open MÉZORIA assistant" onClick={()=>setLaunched(true)}>✦</button>}
+function Shell({children}:{children:React.ReactNode}){const {user}=useAuth();return <SiteShell user={user}>{children}<AssistantGate/></SiteShell>}
 function Intro({eyebrow,title,description}:{eyebrow:string;title:React.ReactNode;description:string}){return <section className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></section>}
 function Home(){return <HomePage heroImage={heroImage}/>}
 function Notice({children}:{children:React.ReactNode}){return <div className="notice" role="status" aria-live="polite">{children}</div>}
