@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const root = process.cwd();
 const migration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231101633_add_safe_public_product_views.sql'), 'utf8');
 const securityMigration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231102542_make_public_views_security_invoker.sql'), 'utf8');
-const stockLookupMigration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231103210_bound_public_variant_stock_lookup.sql'), 'utf8');
+const stockLookupMigration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261231102832_bound_public_variant_stock_lookup.sql'), 'utf8');
 const service = fs.readFileSync(path.join(root, 'src', 'services', 'productService.ts'), 'utf8');
 const shop = fs.readFileSync(path.join(root, 'src', 'pages', 'Shop', 'Shop.tsx'), 'utf8');
 const details = fs.readFileSync(path.join(root, 'src', 'pages', 'Product', 'ProductDetails.tsx'), 'utf8');
