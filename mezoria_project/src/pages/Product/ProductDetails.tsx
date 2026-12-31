@@ -78,7 +78,7 @@ export default function ProductDetails({ add }: Props) {
       setError(result.error ?? all.error ?? '');
       if (current?.product_type === 'physical' && supabase) {
         const [{ data: variantRows, error: variantError }, { data: stockSummary, error: summaryError }] = await Promise.all([
-          supabase.from('product_variants')
+          supabase.from('public_product_variants')
             .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
             .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size'),
           supabase.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
@@ -98,7 +98,7 @@ export default function ProductDetails({ add }: Props) {
         variantChannel = supabase.channel('product-variants-live-' + current.id)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants', filter: 'product_id=eq.' + current.id }, () => {
             void Promise.all([
-              supabase!.from('product_variants')
+              supabase!.from('public_product_variants')
                 .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
                 .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size'),
               supabase!.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
