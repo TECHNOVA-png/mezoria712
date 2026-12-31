@@ -1,0 +1,51 @@
+# MÉZORIA reference and engineering review
+
+Date: 2026-12-31
+Branch: `feature/mezoria-shop-completion-20261227`
+
+## Email material reviewed
+
+### 2026-12-26 product and brand material
+- Two vertical hoodie product films show front/back garment presentation, worn-product views, close-up branding and cinematic streetwear scenes.
+- The attached MÉZORIA After Hours PDF is an editorial brand direction: restrained typography, strong negative space, dark premium art direction and a consistent collection identity.
+- The Toons Culture PDF contains five product concepts and front/back print guidance. Treat it as product content, not as a dashboard design reference.
+
+### 2026-09-26 and 2026-09-28 video material
+- The laptop screen recording shows a storefront/product-catalogue style interface with product tiles and a side editing area. It is useful as a reference for store editing and catalogue workflows.
+- The short design-tool recordings show poster/product-art composition and image layout work. They are useful for visual asset preparation, not direct evidence of an admin-dashboard layout.
+- No inspected attachment in these email threads provides a complete admin or customer dashboard walkthrough. Do not invent dashboard requirements from these clips.
+
+### 2026-12-20 website development and design prompt pack
+The prompt pack emphasizes sitemap and user journeys, mobile-first UX, accessible controls, reusable design systems, responsive behaviour, secure implementation, SEO, performance, maintenance and testing. Use these as engineering acceptance criteria rather than copying generated code blindly.
+
+## Design direction to apply
+
+- Keep the MÉZORIA palette: burgundy `#4B1024`, near-black `#10090D`, champagne gold `#C5A477`, and cream `#F5EBDD`.
+- Use editorial product photography and real product films with deliberate cropping, readable typography and restrained motion.
+- Product films belong on product detail pages with native controls, no autoplay, and a clear poster image.
+- Storefront/catalogue pages should prioritize product imagery, price, variant clarity and a simple purchase path.
+- Dashboard references must be based on actual workflows and usability, not decorative AI-generated panels or fabricated metrics.
+
+## Engineering quality requirements
+
+- Keep privileged actions behind server-side authorization and Supabase RLS; browser role checks are only navigation gates.
+- Do not expose backend exception messages, credentials, payment references or private customer identifiers in user-facing UI or logs.
+- Mount only the selected admin workspace; load large dashboard modules on demand.
+- Keep mobile navigation scrollable and keyboard accessible; respect reduced-motion preferences.
+- Validate upload MIME types and size limits, use admin-only write policies, and clean up failed uploads.
+- Keep checkout totals and payment state server-authoritative, preserve idempotency on uncertain retries, and never unlock digital content before payment approval.
+- Run TypeScript, dependency, route, accessibility, privacy, checkout, seller, academy and release regression checks before deployment.
+
+## Changes implemented from this review
+
+- Product video upload, replacement and removal controls added to the Admin Product Manager.
+- Public-read/admin-write product video bucket configured with MP4, WEBM and MOV allowlist and 25 MB limit.
+- Admin workspace sections now mount only when selected.
+- Admin modules, seller dashboard, learner workspace, instructor workspace, shop, academy, services and affiliate pages are being split into on-demand chunks.
+- Added responsive workspace navigation styles and regression coverage.
+- Homepage hero now references the optimized WebP asset.
+- MÉZORIA assistant code is deferred until the user opens its launcher.
+
+## Content handling
+
+Email product videos, product artwork and course PDFs are reference/catalogue assets. Do not publish or upload them into the live catalogue until the final consolidated content pass and explicit product selection.
