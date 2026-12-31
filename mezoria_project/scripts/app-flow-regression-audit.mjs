@@ -211,7 +211,7 @@ checks.push(
 
 checks.push(
   ['Public shop uses variant-definition summary to prevent inactive-variant stock fallback', shop.includes('product.has_variant_definitions ? Number(product.variant_stock_available ?? 0)')],
-  ['Public shop refreshes stock when hoodie variants change and cleans up both realtime channels', shop.includes("supabase?.channel('shop-variants-live')") && shop.includes("table: 'product_variants'") && shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
+  ['Public shop refreshes safe hoodie stock projections on initial load and tab return', shop.includes("from('public_product_variants')") && shop.includes("window.addEventListener('focus', refresh)") && shop.includes("document.addEventListener('visibilitychange', refreshWhenVisible)") && shop.includes("window.removeEventListener('focus', refresh)") && shop.includes("document.removeEventListener('visibilitychange', refreshWhenVisible)") && shop.includes('refreshSequence.current += 1')],
   ['Public variant stock summary batches catalogues above the 100-product RPC limit and fails closed on missing rows', productService.includes('physicalIds.slice(offset,offset+100)') && productService.includes('for(const id of batch)if(!returned.has(id))variantSummaries.set(id,{hasVariants:true,availableStock:0})')],
   ['Public shop refreshes product stock and catalogue on realtime product changes', shop.includes("supabase?.channel('shop-products-live')") && shop.includes("table: 'products'") && shop.includes('void refresh()')],
   ['Public shop removes both realtime channels on unmount', shop.includes('removeChannel(productChannel)') && shop.includes('removeChannel(variantChannel)')],
