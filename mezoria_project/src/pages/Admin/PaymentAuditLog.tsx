@@ -30,7 +30,7 @@ export function PaymentAuditLog(){
    if(orderResult.error||auditResult.error)setError('Financial records could not be loaded. Please refresh and try again.');
    setOrders((orderResult.data||[]) as unknown as Order[]);
    setRows((auditResult.data||[]) as Audit[]);
-  }catch(e){setError(e instanceof Error?e.message:'Could not load financial records.');}
+  }catch{setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  },[]);
 
@@ -52,7 +52,7 @@ export function PaymentAuditLog(){
    const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(path,300);
    if(error){setError('Financial records could not be loaded. Please refresh and try again.');return;}
    if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer');
-  }catch(e){setError(e instanceof Error?e.message:'Could not open the private payment proof.');}
+  }catch{setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setProofBusy('');}
  }
 
