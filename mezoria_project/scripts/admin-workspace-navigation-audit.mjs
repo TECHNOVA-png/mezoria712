@@ -60,7 +60,7 @@ const privacyChecks = [
   ['Admin initial order queue and signed-proof loading catch thrown network failures', admin.includes("catch{if(active)setError('Could not load the order queue. Please refresh and try again.')}") && admin.includes("const signedEntries=await Promise.all(list.map(async order=>")],
   ['Admin signed-proof failures do not log raw storage error details', !admin.includes('signedError.message') && !admin.includes("console.warn('Could not create temporary payment proof link.',cause)")],
   ['Customer and admin application shell does not expose raw Supabase error messages', !app.includes('setErr(error.message)') && !app.includes('setMessage(result.error.message)') && !app.includes('setError(error.message)')],
-  ['Seller review, payment, payout, refund, dispute, affiliate, COD and contact screens use sanitized errors', Object.values(privacySources).every(source => !/cause\\.message|error\\.message|error\\?\\.message/.test(source))],
+  ['Seller review, payment, payout, refund, dispute, affiliate, COD and contact screens use sanitized errors', Object.values(privacySources).every(source => !/(?:cause|error|err|e)\??\.message/)],
   ['Inventory and financial audit screens do not surface database error text', !privacySources.InventoryManager.includes('cause.message') && !privacySources.PaymentAuditLog.includes('error.message') && !privacySources.RefundRequestsAdmin.includes('error.message')],
 ];
 for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
