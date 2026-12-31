@@ -45,7 +45,7 @@ assert.ok(/activeTab==='refunds'[^]*?<RefundRequestsAdmin\/>/.test(admin), 'Refu
 assert.ok(/activeTab==='activity'[^]*?<AdminActivityFeed\/>/.test(admin), 'Activity feed must not be bundled into overview.');
 assert.ok(/activeTab==='settings'[^]*?<AdminContentSettings\/>/.test(admin), 'Website content settings must have one dedicated page.');
 
-const workspaceSections = [...admin.matchAll(/\\{activeTab==='([a-z-]+)'&&<section id="admin-/g)].map((match) => match[1]);
+const workspaceSections = [...admin.matchAll(/\{activeTab==='([a-z-]+)'&&<section id="admin-/g)].map((match) => match[1]);
 assert.equal(workspaceSections.length, 25, 'Each admin workspace must have a dedicated conditional page section.');
 assert.equal(new Set(workspaceSections).size, workspaceSections.length, 'Admin workspace section keys must be unique.');
 assert.ok(!admin.includes("display:activeTab==='"), 'Inactive admin pages must not stay mounted behind display:none.');
