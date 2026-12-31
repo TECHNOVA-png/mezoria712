@@ -4,7 +4,7 @@
 
 - Project: `fwnhmhxwraxaitsiehtf` (MÉZORIA), status `ACTIVE_HEALTHY`, PostgreSQL 17.
 - This review used live catalog, migration ledger, storage, Edge Function, and Supabase Advisor reads.
-- Ten reviewed, non-data-destructive migrations were applied on 2026-12-31:
+- Fourteen reviewed, non-data-destructive migrations were applied on 2026-12-31:
   - `20261231101027_lock_down_legacy_payment_proof_after_edge_deploy`
   - `20261231101050_optimize_affiliate_rls_and_remove_duplicate_user_index`
   - `20261231101232_deduplicate_public_media_storage_policies`
@@ -15,6 +15,10 @@
   - `20261231102435_revoke_public_contact_workflow_fields`
   - `20261231102542_make_public_views_security_invoker`
   - `20261231102832_bound_public_variant_stock_lookup`
+  - `20261231103137_add_first_batch_foreign_key_indexes`
+  - `20261231103150_add_second_batch_foreign_key_indexes`
+  - `20261231103202_add_third_batch_foreign_key_indexes`
+  - `20261231103214_add_fourth_batch_foreign_key_indexes`
 - The live ledger also contained `20261231101108_product_video_media`; its verified live effect is the nullable `public.products.video_object_path text` column. An idempotent repository migration now records that observed schema.
 - No orders, payments, profiles, memberships, products, courses, or other application rows were edited by these migrations.
 
@@ -49,6 +53,7 @@ Do not drop the legacy signature until the new Edge Function has passed authenti
 - Bounded `get_public_product_variant_stock` to 1–100 product UUIDs and limited its response to published products, returning only the `has_variants` flag rather than raw inventory counts.
 - Bound the anonymous public product-variant stock RPC to 1–100 product IDs per request; null and oversized arrays return no rows.
 - Restricted public form INSERT privileges on contact messages, newsletter subscribers, and talent applications to visitor-controlled fields only. Contact status, project stage, target delivery date, internal notes, assignment, quote/payment/refund fields, and talent review fields are not client-insertable. The contact-message trigger still validates affiliate referral/campaign attribution and derives the authenticated user ID.
+- Added all 119 missing foreign-key covering indexes identified by the Advisor in four idempotent batches, including seller commerce, fulfilment, affiliate, academy, marketplace, privacy, and admin audit relationships. Re-ran Advisor: the `unindexed_foreign_keys` finding is now absent. The 241 `unused_index` findings include the newly created indexes, which have not yet accumulated production query usage; do not remove them based on this immediate snapshot.
 - Supabase Advisor no longer reports the three `auth_rls_initplan` findings or the duplicate index finding. The 43 remaining multiple-permissive-policy findings relate to other policy combinations and remain under review.
 
 ## Current verified database posture
@@ -62,7 +67,8 @@ Do not drop the legacy signature until the new Edge Function has passed authenti
   - 3 public-executable SECURITY DEFINER functions;
   - 100 authenticated-executable SECURITY DEFINER functions;
   - leaked-password protection disabled;
-  - 43 multiple-permissive-policy findings.
+  - 43 multiple-permissive-policy findings
+  - 241 unused-index findings (includes newly created indexes; usage needs a later observation window).
 
 The three public SECURITY DEFINER RPCs are currently used as public read surfaces: payment-method availability flags, a published-product variant-presence summary, and reserved-stock-adjusted availability for published seller-store variants. Their responses and underlying RLS/public storefront use still need periodic review; the Advisor warning is not proof that they are unsafe, but the public execution is intentional and should stay narrowly scoped.
 
