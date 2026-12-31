@@ -41,7 +41,7 @@ export function SellerPublicStorefront({domainSlug,domainPage,domainCollectionSl
     const builtInPages=['about','faq','contact'];let loadedCustomPage:CustomPage|null=null;if(page&&!builtInPages.includes(page.toLowerCase())){const {data:pageData,error:pageError}=await supabase.from('public_seller_storefront_pages').select('id,slug,title,meta_description,content,status').eq('store_id',storeData.id).eq('slug',page).eq('status','published').maybeSingle();if(pageError)throw pageError;if(!pageData)throw new Error('This store page is not available.');loadedCustomPage=pageData as CustomPage;}
     const chosenCollection=collectionSlug?collectionList.find(item=>item.published_slug===collectionSlug):null;
     if(collectionSlug&&!chosenCollection)throw new Error('This collection is not available.');
-    let productQuery=supabase.from('public_seller_store_products').select('id,published_data').eq('store_id',storeData.id).eq('status','published').order('published_at',{ascending:false}).limit(100);
+    let productQuery=supabase.from('public_seller_store_products').select('id,published_data').eq('store_id',storeData.id).order('published_at',{ascending:false}).limit(100);
     if(chosenCollection)productQuery=productQuery.in('id',chosenCollection.published_product_ids.length?chosenCollection.published_product_ids:['00000000-0000-0000-0000-000000000000']);
     const {data:productData,error:productError}=await productQuery;
     if(productError)throw productError;
