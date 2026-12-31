@@ -4,7 +4,7 @@
 
 - Project: `fwnhmhxwraxaitsiehtf` (MÉZORIA), status `ACTIVE_HEALTHY`, PostgreSQL 17.
 - This review used live catalog, migration ledger, storage, Edge Function, and Supabase Advisor reads.
-- Four reviewed, non-data-destructive migrations were applied on 2026-12-31:
+- Five reviewed, non-data-destructive migrations were applied on 2026-12-31:
   - `20261231101027_lock_down_legacy_payment_proof_after_edge_deploy`
   - `20261231101050_optimize_affiliate_rls_and_remove_duplicate_user_index`
   - `20261231101232_deduplicate_public_media_storage_policies`
