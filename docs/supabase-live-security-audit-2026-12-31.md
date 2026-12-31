@@ -14,7 +14,7 @@
   - `20261231102402_restrict_public_form_insert_columns`
   - `20261231102435_revoke_public_contact_workflow_fields`
   - `20261231102542_make_public_views_security_invoker`
-  - `20261231103210_bound_public_variant_stock_lookup`
+  - `20261231102832_bound_public_variant_stock_lookup`
 - The live ledger also contained `20261231101108_product_video_media`; its verified live effect is the nullable `public.products.video_object_path text` column. An idempotent repository migration now records that observed schema.
 - No orders, payments, profiles, memberships, products, courses, or other application rows were edited by these migrations.
 
