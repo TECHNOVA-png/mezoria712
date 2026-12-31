@@ -96,6 +96,7 @@ const AdminSellerDomainReview = lazy(() => import('./pages/Admin/AdminSellerDoma
 const AdminSellerPaymentReview = lazy(() => import('./pages/Admin/AdminSellerPaymentReview').then(module => ({ default: module.AdminSellerPaymentReview })));
 const AdminSellerPayoutReview = lazy(() => import('./pages/Admin/AdminSellerPayoutReview').then(module => ({ default: module.AdminSellerPayoutReview })));
 const AdminSellerPayoutReconciliation = lazy(() => import('./pages/Admin/AdminSellerPayoutReconciliation').then(module => ({ default: module.AdminSellerPayoutReconciliation })));
+const AdminSellerSubscriptionReview = lazy(() => import('./pages/Admin/AdminSellerSubscriptionReview').then(module => ({ default: module.AdminSellerSubscriptionReview })));
 const InstructorWorkspace = lazy(() => import('./pages/Instructor/InstructorWorkspace').then(module => ({ default: module.InstructorWorkspace })));
 import { InstructorActions } from './pages/Instructor/InstructorActions';
 import { InstructorPerformance } from './pages/Instructor/InstructorPerformance';
