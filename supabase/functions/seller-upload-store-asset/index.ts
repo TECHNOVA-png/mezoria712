@@ -100,10 +100,13 @@ Deno.serve(withCors(async (req: Request) => {
     if (authError || !user) return json({ error: "Invalid session." }, 401);
 
     const body = await readBoundedBody(req);
+    const formHeaders = new Headers(req.headers);
+    formHeaders.delete("Content-Length");
+    const formBody = new Blob([body.buffer as ArrayBuffer], { type: contentType });
     const form = await new Request(req.url, {
       method: "POST",
-      headers: req.headers,
-      body,
+      headers: formHeaders,
+      body: formBody,
     }).formData();
 
     const storeId = String(form.get("store_id") || "");
