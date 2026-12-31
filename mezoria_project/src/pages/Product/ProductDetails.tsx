@@ -143,6 +143,8 @@ export default function ProductDetails({ add }: Props) {
         // a sold-out or newly unavailable choice without silently switching SKUs.
         setVariants(refreshed);
         setHasVariantDefinitions(Boolean(summary[0]?.has_variants) || refreshed.length > 0);
+      } catch {
+        // Keep the last verified availability snapshot; checkout revalidates stock server-side.
       } finally {
         inFlight = false;
       }
