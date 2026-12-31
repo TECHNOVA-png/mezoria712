@@ -123,6 +123,43 @@ export default function ProductDetails({ add }: Props) {
   }, [slug]);
 
   useEffect(() => {
+    if (!product?.id || product.product_type !== 'physical' || !supabase) return;
+    let active = true;
+    let inFlight = false;
+    const refreshAvailability = async () => {
+      if (!active || document.visibilityState === 'hidden' || inFlight) return;
+      inFlight = true;
+      try {
+        const [{ data: rows, error: rowsError }, { data: summary, error: summaryError }] = await Promise.all([
+          supabase.from('public_product_variants')
+            .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
+            .eq('product_id', product.id).order('sort_order', { ascending: true }).order('size'),
+          supabase.rpc('get_public_product_variant_stock', { p_product_ids: [product.id] }),
+        ]);
+        if (!active || rowsError || summaryError || !summary?.length) return;
+        const refreshed = (rows ?? []) as ProductVariant[];
+        // Keep the shopper's current choice stable; only refresh the underlying
+        // availability rows. Derived selectedStock and outOfStock then reflect
+        // a sold-out or newly unavailable choice without silently switching SKUs.
+        setVariants(refreshed);
+        setHasVariantDefinitions(Boolean(summary[0]?.has_variants) || refreshed.length > 0);
+      } finally {
+        inFlight = false;
+      }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refreshAvailability(); };
+    const interval = window.setInterval(() => { void refreshAvailability(); }, 30_000);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refreshAvailability);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refreshAvailability);
+    };
+  }, [product?.id, product?.product_type]);
+
+  useEffect(() => {
     if (!product?.id) return;
     let active = true;
     const loadFavourite = async () => {
