@@ -7,6 +7,7 @@ const end = app.indexOf('function ProductGalleryManager', start);
 assert.ok(start >= 0 && end > start, 'Admin workspace component must exist.');
 const admin = app.slice(start, end);
 const adminActivity = readFileSync(new URL('../src/lib/adminActivity.ts', import.meta.url), 'utf8');
+const workspaceStyles = readFileSync(new URL('../src/styles/workspaces.css', import.meta.url), 'utf8');
 const privacySources = Object.fromEntries([
   'AcademyAttendanceReports','AcademyGradeHistory','AdminActivityFeed','AdminCertificates','AdminContentSettings',
   'AdminDashboard','AdminEnrollments','AdminOverview','AdminPrivacyRequests','AdminSellerDisputeCases',
@@ -63,4 +64,14 @@ const privacyChecks = [
   ['Inventory and financial audit screens do not surface database error text', !privacySources.InventoryManager.includes('cause.message') && !privacySources.PaymentAuditLog.includes('error.message') && !privacySources.RefundRequestsAdmin.includes('error.message')],
 ];
 for (const [name, ok] of privacyChecks) assert.equal(ok, true, 'Admin workspace privacy audit failed: ' + name);
+
+const workspaceChecks = [
+  ['Admin dashboard exposes only the selected workspace and avoids hidden mounted modules', [...admin.matchAll(/\\{activeTab==='([a-z-]+)'&&<section id="admin-/g)].length === 25 && !admin.includes("display:activeTab==='")],
+  ['Customer dashboard navigation has a named landmark and compact mobile scrolling', app.includes('aria-label="Customer account navigation"') && workspaceStyles.includes('overflow-x: auto;') && workspaceStyles.includes('.customer-dashboard-sidebar > a')],
+  ['Admin dashboard navigation has a named landmark and visible keyboard focus', app.includes('aria-label="Admin workspace navigation"') && workspaceStyles.includes('.admin-sidebar a:focus-visible')],
+  ['Customer quick actions use responsive layout rules', workspaceStyles.includes('.customer-quick-actions') && workspaceStyles.includes('grid-template-columns: repeat(2, minmax(0, 1fr))') && workspaceStyles.includes('grid-template-columns: minmax(0, 1fr)')],
+  ['Dashboard sidebars do not display placeholder AI Studio promotion panels', !admin.includes('MÉZORIA AI Studio') && !app.slice(app.indexOf('function Dashboard('), app.indexOf('function Admin(')).includes('MÉZORIA AI Studio')],
+];
+for (const [name, ok] of workspaceChecks) assert.equal(ok, true, 'Workspace UX audit failed: ' + name);
+
 console.log('Admin workspace navigation and privacy audit passed (' + (pages.length * 3 + 7 + privacyChecks.length) + ' assertions).');
