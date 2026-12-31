@@ -159,7 +159,7 @@ checks.push(
 
 checks.push(
   ['COD checkout confirms the order without requesting advance payment proof', checkout.includes("orderMethod==='cod'") && checkout.includes('No advance payment or payment screenshot is required')],
-  ['COD checkout clears the cart after successful order creation', checkout.includes("if((json.payment_method||method)==='cod')") && checkout.includes('clear();setFile(null);setReference(\'\')')],
+  ['COD checkout clears the cart after successful order creation', checkout.includes("if((json.payment_method||selectedMethod)==='cod')") && checkout.includes('clear();setFile(null);setReference(\'\')')],
   ['COD orders show a tracking link and bypass manual payment-proof submission', checkout.includes('to="/orders"') && checkout.includes("orderMethod==='cod'") && checkout.includes('if(busy||orderMethod===\'cod\')return')],
   ['Checkout prevents duplicate order creation and duplicate proof submissions', checkout.includes('if(busy||order)return') && checkout.includes('if(busy||orderMethod===\'cod\')return')],
   ['Payment proof upload is removed before submission or after a definitive server rejection', checkout.includes('uploadedPath&&(!requestStarted||definitiveRejection)') && checkout.includes(".remove([uploadedPath])" )],
