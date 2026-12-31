@@ -9,7 +9,7 @@ import SiteShell from './components/layout/SiteShell';
 import HomePage from './pages/Home/HomePage';
 import ProductDetails, { WishlistPage } from './pages/Product/ProductDetails';
 import { BlogPage, ArticlePage } from './pages/Blog/Blog';
-import { MezoriaAssistant } from './pages/Affiliate/Affiliate';
+const MezoriaAssistant = lazy(() => import('./pages/Affiliate/Affiliate').then(module => ({ default: module.MezoriaAssistant })));
 const AcademyPage = lazy(() => import('./pages/Academy/Academy'));
 import AdmissionsPage from './pages/Academy/Admissions';
 import CourseCheckout from './pages/Academy/CourseCheckout';
