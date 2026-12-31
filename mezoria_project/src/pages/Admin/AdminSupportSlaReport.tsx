@@ -5,7 +5,7 @@ export function AdminSupportSlaReport(){
  const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[filter,setFilter]=useState('all');
  const load=useCallback(async()=>{if(!supabase){setError('Support service is not configured.');setLoading(false);return;}setLoading(true);setError('');
   try{const {data,error}=await supabase.rpc('admin_get_support_sla_report');if(error)throw error;setRows((Array.isArray(data)?data:[]) as Row[]);}
-  catch(e){setError(e instanceof Error?e.message:'Could not load SLA report.');}finally{setLoading(false);}
+  catch{setError('The support SLA report could not be loaded. Please refresh and try again.');}finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
  const overdue=rows.filter(r=>r.sla_breached).length,response=rows.filter(r=>r.response_overdue).length;
