@@ -49,18 +49,6 @@ export default function ProductDetails({ add }: Props) {
     setLoading(true); setProduct(null); setGallery([]); setActiveImage(0); setError('');
     setVariants([]); setHasVariantDefinitions(false); setSelectedSize(''); setSelectedColor(''); setQuantity(1);
     if (!slug) { setError('Product link is invalid.'); setLoading(false); return; }
-    let variantChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
-    const channel = supabase?.channel('product-stock-live-' + slug)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'slug=eq.' + slug }, () => {
-        void getPublishedProductBySlug(slug).then((result) => {
-          if (!active) return;
-          setProduct(result.product);
-          if (result.error) setError(result.error);
-        }).catch(() => {
-          if (active) setError('Product availability could not be refreshed. Please try again.');
-        });
-      }).subscribe() ?? null;
-
     Promise.all([getPublishedProductBySlug(slug), getPublishedProducts()]).then(async ([result, all]) => {
       if (!active) return;
       const current = result.product;
@@ -95,25 +83,6 @@ export default function ProductDetails({ add }: Props) {
         const firstAvailable = available.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? available.find((variant) => variant.is_active) ?? available[0];
         setSelectedSize(firstAvailable?.size ?? '');
         setSelectedColor(firstAvailable?.color ?? '');
-        variantChannel = supabase.channel('product-variants-live-' + current.id)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants', filter: 'product_id=eq.' + current.id }, () => {
-            void Promise.all([
-              supabase!.from('public_product_variants')
-                .select('id,product_id,size,color,sku,price,stock_quantity,low_stock_threshold,is_active,sort_order')
-                .eq('product_id', current.id).order('sort_order', { ascending: true }).order('size'),
-              supabase!.rpc('get_public_product_variant_stock', { p_product_ids: [current.id] }),
-            ]).then(([{ data, error: refreshError }, { data: refreshedSummary, error: refreshedSummaryError }]) => {
-              if (!active) return;
-              if (refreshError) { setError(refreshError.message); return; }
-              if (refreshedSummaryError) setError(refreshedSummaryError.message);
-              const refreshed = (data ?? []) as ProductVariant[];
-              // Keep the shopper's current choice stable. Availability is derived from
-              // the refreshed rows below, so a sold-out selection is disabled immediately
-              // without silently switching the size/colour they intended to buy.
-              setVariants(refreshed);
-              setHasVariantDefinitions(Boolean(refreshedSummaryError) || !refreshedSummary?.length || Boolean(refreshedSummary[0]?.has_variants) || refreshed.length > 0);
-            });
-          }).subscribe();
       } else {
         setVariants([]);
         setHasVariantDefinitions(false);
@@ -149,7 +118,8 @@ export default function ProductDetails({ add }: Props) {
       setError('Product details could not be loaded. Please refresh and try again.');
       setLoading(false);
     });
-    return () => { active = false; if (channel) void supabase?.removeChannel(channel); if (variantChannel) void supabase?.removeChannel(variantChannel); };
+    // Public catalogue availability is loaded from RLS-safe projections and revalidated at checkout.
+    return () => { active = false; };
   }, [slug]);
 
   useEffect(() => {
