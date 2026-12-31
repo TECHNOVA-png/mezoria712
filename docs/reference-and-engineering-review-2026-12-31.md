@@ -11,8 +11,8 @@ Branch: `feature/mezoria-shop-completion-20261227`
 - The Toons Culture PDF contains five product concepts and front/back print guidance. Treat it as product content, not as a dashboard design reference.
 
 ### 2026-09-26 and 2026-09-28 video material
-- The laptop screen recording shows a storefront/product-catalogue style interface with product tiles and a side editing area. It is useful as a reference for store editing and catalogue workflows.
-- The short design-tool recordings show poster/product-art composition and image layout work. They are useful for visual asset preparation, not direct evidence of an admin-dashboard layout.
+- The laptop screen recordings show a Canva brand-identity board for NOIR Coffee: logo variations, color palette, typography, packaging, product photography and social creative. Use the *brand-system presentation* approach as a reference, not the coffee brand itself.
+- The short design-tool recordings show poster/product-art composition and image layout work. They are useful for visual asset preparation and editorial consistency, not direct evidence of an admin-dashboard layout.
 - No inspected attachment in these email threads provides a complete admin or customer dashboard walkthrough. Do not invent dashboard requirements from these clips.
 
 ### Vibe-coding and AI-builder emails
