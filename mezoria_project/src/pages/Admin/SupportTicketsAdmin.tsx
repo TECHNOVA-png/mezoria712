@@ -33,7 +33,7 @@ export function SupportTicketsAdmin(){
    const {data,error}=await supabase.from('support_tickets').select('id,user_id,subject,category,status,priority,order_id,created_at,updated_at,last_message_at,sla_due_at,first_admin_response_at,resolved_at').order('last_message_at',{ascending:false});
    if(error)throw error;
    setTickets((data||[]) as Ticket[]);
-  }catch(e){setError(e instanceof Error?e.message:'Could not load support tickets.');}
+  }catch{setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setLoadingTickets(false);}
  },[]);
  const loadMessages=useCallback(async(id:string)=>{
@@ -43,7 +43,7 @@ export function SupportTicketsAdmin(){
    const {data,error}=await supabase.from('support_messages').select('id,ticket_id,sender_id,sender_role,message,created_at').eq('ticket_id',id).order('created_at',{ascending:true});
    if(error)throw error;
    setMessages((data||[]) as Message[]);
-  }catch(e){setError(e instanceof Error?e.message:'Could not load this conversation.');}
+  }catch{setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setLoadingMessages(false);}
  },[]);
 
@@ -78,7 +78,7 @@ export function SupportTicketsAdmin(){
    await load();
   }catch(e){
    if(field==='status')setStatus(previous);else setPriority(previous);
-   setError(e instanceof Error?e.message:'Could not update this ticket.');
+   setError('The requested operation could not be completed. Please refresh and try again.');
   }finally{setUpdating(false);}
  }
  async function reply(){
@@ -92,7 +92,7 @@ export function SupportTicketsAdmin(){
    if(error)throw error;
    setDraft('');setNotice('Reply sent to the ticket conversation.');
    await Promise.all([loadMessages(selected),load()]);
-  }catch(e){setError(e instanceof Error?e.message:'Could not send the support reply.');}
+  }catch{setError('The requested operation could not be completed. Please refresh and try again.');}
   finally{setBusy(false);}
  }
  const filtered=useMemo(()=>{
