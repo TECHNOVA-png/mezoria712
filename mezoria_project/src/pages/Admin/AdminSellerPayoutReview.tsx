@@ -14,7 +14,7 @@ export function AdminSellerPayoutReview(){
   catch(cause){setError('The requested operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
  },[]);
  useEffect(()=>{void refresh();},[refresh]);
- async function loadHistory(id:string){if(!supabase)return;setHistoryBusy(id);setError('');try{const {data,error}=await supabase.rpc('admin_list_seller_payout_history',{p_request_id:id});if(error)throw error;setHistory(old=>({...old,[id]:(Array.isArray(data)?data:[]) as PayoutEvent[]}));}catch(e){setError(e instanceof Error?e.message:'Could not load payout history.');}finally{setHistoryBusy('');}}
+ async function loadHistory(id:string){if(!supabase)return;setHistoryBusy(id);setError('');try{const {data,error}=await supabase.rpc('admin_list_seller_payout_history',{p_request_id:id});if(error)throw error;setHistory(old=>({...old,[id]:(Array.isArray(data)?data:[]) as PayoutEvent[]}));}catch{setError('Payout history could not be loaded. Please refresh and try again.');}finally{setHistoryBusy('');}}
  async function decide(id:string,decision:'approve'|'reject'){
   if(!supabase||busy)return;const note=notes[id]?.trim()||null;if(decision==='reject'&&!note){setError('A reason is required to reject a payout.');return;}
   setBusy(id);setError('');setNotice('');
