@@ -4,9 +4,11 @@
 
 - Project: `fwnhmhxwraxaitsiehtf` (MÉZORIA), status `ACTIVE_HEALTHY`, PostgreSQL 17.
 - This review used live catalog, migration ledger, storage, Edge Function, and Supabase Advisor reads.
-- Two reviewed, non-data-destructive migrations were applied on 2026-12-31:
+- Three reviewed, non-data-destructive migrations were applied on 2026-12-31:
   - `20261231101027_lock_down_legacy_payment_proof_after_edge_deploy`
   - `20261231101050_optimize_affiliate_rls_and_remove_duplicate_user_index`
+  - `20261231101232_deduplicate_public_media_storage_policies`
+- The live ledger also contained `20261231101108_product_video_media`; its verified live effect is the nullable `public.products.video_object_path text` column. An idempotent repository migration now records that observed schema.
 - No orders, payments, profiles, memberships, products, courses, or other application rows were edited by these migrations.
 
 ## Completed live changes
@@ -32,7 +34,8 @@ Do not drop the legacy signature until the new Edge Function has passed authenti
 
 - Updated three affiliate RLS policies to wrap stable auth/helper calls in scalar subqueries, preserving their original authorization conditions.
 - Removed the redundant `affiliates_user_id_unique_idx`; the constraint-backed `affiliates_user_id_key` remains and still enforces unique affiliate ownership.
-- Supabase Advisor no longer reports the three `auth_rls_initplan` findings or the duplicate index finding.
+- Removed four redundant public-media storage policies. The single admin `ALL` policy still covers `product-images` and `site-media`, and public read remains unchanged.
+- Supabase Advisor no longer reports the three `auth_rls_initplan` findings or the duplicate index finding. The 43 remaining multiple-permissive-policy findings relate to other policy combinations and remain under review.
 
 ## Current verified database posture
 
@@ -57,7 +60,7 @@ The 100 authenticated SECURITY DEFINER warnings require per-function authorizati
 2. **Seller asset upload:** `seller-store-assets` uploads currently originate in the browser. The UI checks image signatures, and storage RLS restricts paths and store roles, but client-side signature checks are bypassable. Add a JWT-authenticated server-side upload/validation path, switch the frontend to it, then remove direct member INSERT access only after an authenticated end-to-end upload test.
 3. **Policy review:** inspect the 43 multiple-permissive-policy findings. PostgreSQL ORs permissive policies; preserve intentional admin/owner/learner access and test that no policy broadens access to another user's or store's rows.
 4. **SECURITY DEFINER coverage:** add negative tests for every exposed RPC group, especially admin finance, seller store membership, payment, payout, course progress, certificate, and refund operations.
-5. **Migration reconciliation:** at the audit snapshot, the live ledger had 210 versions while the repository root `supabase/migrations` directory had 144 files, with only one exact version overlap before the two new migration files were added. After recording the two applied versions above, the repository still does not represent the full live migration history. There are also repository-only migrations not recorded live. Do not run `supabase db push`, replay all migrations, or repair the ledger by marking versions applied without a schema-by-schema reconciliation.
+5. **Migration reconciliation:** after recording the changes above, the live ledger has 211 versions and the repository root `supabase/migrations` directory has 148 files. Only 5 version strings overlap exactly; 206 live versions have no matching root migration file and 143 repository files are not recorded live. The `product_video_media` file is an idempotent representation of the verified live column, not a recovered copy of the original migration SQL. Do not run `supabase db push`, replay all migrations, or repair the ledger by marking versions applied without a schema-by-schema reconciliation.
 6. **Legacy integrations:** Whop and Printify Edge Functions are still active in the live project. Verify frontend references, webhook traffic, stored secrets, and data dependencies before disabling or removing them.
 7. **Payment proof E2E:** test valid owned proof, wrong-owner order, missing object, MIME/signature mismatch, oversized file, duplicate/concurrent submission, rejected-proof resubmission, and paid/closed order rejection using disposable accounts and orders only.
 8. **Storage and course delivery:** verify private bucket policies and signed URL ownership for course files, certificates, and all proof buckets. Do not move private course content into public media buckets.
