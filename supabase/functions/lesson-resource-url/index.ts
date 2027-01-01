@@ -4,7 +4,10 @@ import { withCors } from "../_shared/cors.ts";
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
@@ -122,12 +125,12 @@ Deno.serve(withCors(async (req: Request) => {
 
     const { data: signed, error: signError } = await admin.storage
       .from("course-files")
-      .createSignedUrl(objectPath, 600);
+      .createSignedUrl(objectPath, 300);
     if (signError || !signed?.signedUrl) {
       return json({ error: "Could not create a secure resource link. Check the stored object path." }, 404);
     }
 
-    return json({ url: signed.signedUrl, expires_in: 600, kind });
+    return json({ url: signed.signedUrl, expires_in: 300, kind });
   } catch (error) {
     if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413);
     if (error instanceof SyntaxError || error instanceof TypeError) return json({ error: "A valid JSON object is required." }, 400);
