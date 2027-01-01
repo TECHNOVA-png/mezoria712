@@ -1,0 +1,30 @@
+name: MÉZORIA build verification
+
+on:
+  push:
+    branches:
+      - diagnostics/mezoria-build-check-20261221
+  pull_request:
+    paths:
+      - "mezoria_project/**"
+      - ".github/workflows/mezoria-build-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mezoria_project/package-lock.json
+      - name: Install dependencies
+        working-directory: mezoria_project
+        run: npm ci
+      - name: Production build
+        working-directory: mezoria_project
+        run: npm run build
