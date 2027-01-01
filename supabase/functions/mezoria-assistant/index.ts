@@ -8,7 +8,9 @@ const cors = {
 };
 function allowedOrigin(origin: string | null) {
   if (!origin) return true;
-  return (Deno.env.get("ALLOWED_ORIGINS") || "").split(/[\\n,]/).map(v => v.trim()).filter(Boolean).includes(origin);
+  const configured = (Deno.env.get("ALLOWED_ORIGINS") || "").split(/[\\n,]/).map(v => v.trim()).filter(Boolean);
+  const allowed = new Set([...configured, "https://mezoria712.netlify.app", "http://localhost:5173", "http://127.0.0.1:5173"]);
+  return allowed.has(origin);
 }
 async function consumeRateLimit(rateKey: string) {
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
