@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const migration = fs.readFileSync(path.join(process.cwd(), '..', 'supabase', 'migrations', '20270101111500_consolidate_public_site_settings_read_policy.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(process.cwd(), '..', 'supabase', 'migrations', '20270101120731_consolidate_public_site_settings_read_policy.sql'), 'utf8');
 assert.match(migration, /drop policy if exists "Public read brand and homepage settings"/i);
 assert.match(migration, /drop policy if exists "Public read currency settings"/i);
 assert.match(migration, /create policy "Public read approved site settings"/i);
