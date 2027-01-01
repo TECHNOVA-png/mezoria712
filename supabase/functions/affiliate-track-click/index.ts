@@ -1,5 +1,40 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { withCors } from "../_shared/cors.ts";
+function parseAllowedOrigins(raw: string | undefined): Set<string> {
+  const origins = new Set<string>();
+  for (const entry of (raw || "").split(/[\n,]/).map((value) => value.trim()).filter(Boolean)) {
+    try {
+      const parsed = new URL(entry);
+      const localHttp = parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname);
+      if ((parsed.protocol !== "https:" && !localHttp) || parsed.origin !== entry || parsed.username || parsed.password) continue;
+      origins.add(parsed.origin);
+    } catch { /* Ignore malformed configuration; never widen access. */ }
+  }
+  return origins;
+}
+function appendVary(headers: Headers, value: string) {
+  const values = (headers.get("Vary") || "").split(",").map((item) => item.trim()).filter(Boolean);
+  if (!values.some((item) => item.toLowerCase() === value.toLowerCase())) values.push(value);
+  headers.set("Vary", values.join(", "));
+}
+export function withCors(handler: (request: Request) => Response | Promise<Response>) {
+  return async (request: Request): Promise<Response> => {
+    const origin = request.headers.get("Origin");
+    const allowedOrigins = parseAllowedOrigins(Deno.env.get("ALLOWED_ORIGINS"));
+    if (origin && !allowedOrigins.has(origin)) {
+      return new Response(JSON.stringify({ error: "This website origin is not allowed." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" },
+      });
+    }
+    const response = await handler(request);
+    const headers = new Headers(response.headers);
+    headers.delete("Access-Control-Allow-Origin");
+    appendVary(headers, "Origin");
+    if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  };
+}
+
 
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -51,6 +86,14 @@ Deno.serve(withCors(async (req: Request) => {
     const admin = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+    const sourceIp = req.headers.get("cf-connecting-ip")?.trim() || "unknown";
+    const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceIp));
+    const ipKey = "affiliate-click:" + Array.from(new Uint8Array(ipDigest), b => b.toString(16).padStart(2, "0")).join("");
+    const { data: allowed, error: limitError } = await admin.schema("private").rpc("consume_edge_rate_limit", {
+      p_rate_key: ipKey, p_limit: 40, p_window_seconds: 60,
+    });
+    if (limitError) return json({ error: "Referral tracking is temporarily unavailable." }, 503);
+    if (allowed !== true) return json({ error: "Too many referral requests. Please try again shortly." }, 429);
     const { data: partner, error: partnerError } = await admin
       .from("affiliates")
       .select("id")
