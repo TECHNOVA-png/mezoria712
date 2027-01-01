@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await db.from("affiliate_payouts").update({
       status: "paid", payout_reference: reference, paid_at: now,
       reviewed_by: user.id, reviewed_at: now, admin_note: note || null,
-    }).eq("id", payoutId).in("status", ["requested", "approved"])
+    }).eq("id", payoutId).eq("status", "approved")
       .select("*").maybeSingle();
 
     if (error) return json({ error: error.message }, 409, origin);
