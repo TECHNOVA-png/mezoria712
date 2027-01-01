@@ -228,3 +228,115 @@ $function$;
 
 revoke all on function public.cancel_unpaid_customer_order(uuid, text) from public, anon;
 grant execute on function public.cancel_unpaid_customer_order(uuid, text) to authenticated;
+
+
+-- Do not approve a payment after its checkout stock reservation was released
+-- or its reservation window elapsed. This prevents selling stock that has
+-- already been returned to the available inventory pool.
+create or replace function public.finalize_order_payment(
+  p_order_id uuid,
+  p_expected_order_status text,
+  p_expected_payment_status text,
+  p_reference text,
+  p_verified_by uuid,
+  p_metadata jsonb,
+  p_payment_event jsonb,
+  p_is_cod boolean default false
+)
+returns jsonb
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  v_order_id uuid;
+  v_payment_id uuid;
+  v_now timestamptz := pg_catalog.now();
+  v_count integer;
+  v_order public.orders%rowtype;
+begin
+  if p_reference is null or length(btrim(p_reference)) < 4 or length(btrim(p_reference)) > 120 then
+    raise exception 'A valid payment collection reference is required';
+  end if;
+  if p_is_cod and p_expected_payment_status <> 'pending' then
+    raise exception 'COD payment must still be pending';
+  end if;
+  if not p_is_cod and p_expected_payment_status <> 'proof_submitted' then
+    raise exception 'A submitted payment proof is required';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and status = p_expected_order_status
+  for update;
+  if not found then
+    raise exception 'Order status changed. Refresh and review the order again';
+  end if;
+  if p_expected_order_status not in ('pending', 'awaiting_payment') then
+    raise exception 'Order is not in a payable state';
+  end if;
+
+  if v_order.inventory_reservation_released_at is not null then
+    raise exception 'This order reservation has already been released; payment cannot be approved';
+  end if;
+  if v_order.inventory_reserved_until is not null and v_order.inventory_reserved_until <= v_now then
+    raise exception 'This order reservation has expired; payment cannot be approved';
+  end if;
+
+  if p_is_cod and p_expected_payment_status <> 'pending' then
+    raise exception 'COD payment must still be pending';
+  end if;
+  if p_is_cod then
+    if coalesce(v_order.metadata->>'payment_method', '') <> 'cod'
+       or coalesce(v_order.metadata->>'country_code', '') <> 'PK' then
+      raise exception 'COD is only valid for Pakistan orders marked for cash on delivery';
+    end if;
+    if v_order.fulfilment_status <> 'delivered' then
+      raise exception 'COD can only be reconciled after the order is marked delivered';
+    end if;
+    if not exists (
+      select 1 from public.order_items oi
+      join public.products pr on pr.id = oi.product_id
+      where oi.order_id = p_order_id
+    ) then
+      raise exception 'COD order must contain physical products';
+    end if;
+    if exists (
+      select 1 from public.order_items oi
+      left join public.products pr on pr.id = oi.product_id
+      where oi.order_id = p_order_id and (pr.id is null or pr.product_type <> 'physical')
+    ) then
+      raise exception 'COD is only valid for physical-product-only orders';
+    end if;
+  end if;
+
+  update public.orders
+  set status = 'paid',
+      paid_at = v_now,
+      metadata = coalesce(metadata, '{}'::jsonb) || coalesce(p_metadata, '{}'::jsonb)
+  where id = p_order_id and status = p_expected_order_status
+  returning id into v_order_id;
+  if v_order_id is null then
+    raise exception 'Order status changed. Refresh and review the order again';
+  end if;
+
+  update public.payments
+  set status = 'approved',
+      provider_payment_id = btrim(p_reference),
+      raw_event = coalesce(p_payment_event, '{}'::jsonb)
+        || jsonb_build_object('verified_by', p_verified_by, 'verified_at', v_now)
+  where order_id = p_order_id and status = p_expected_payment_status
+  returning id into v_payment_id;
+  get diagnostics v_count = row_count;
+  if v_count <> 1 or v_payment_id is null then
+    raise exception 'Payment status changed or payment record is missing; order approval rolled back';
+  end if;
+
+  return jsonb_build_object(
+    'success', true,
+    'order_id', v_order_id,
+    'payment_id', v_payment_id,
+    'status', 'paid',
+    'paid_at', v_now
+  );
+end;
+$function$;
