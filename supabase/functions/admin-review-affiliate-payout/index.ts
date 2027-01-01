@@ -5,13 +5,10 @@ const fallbackOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
-
 const configuredOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
-  .split(",")
-  .map((value) => value.trim())
-  .filter(Boolean);
-
+  .split(",").map((value) => value.trim()).filter(Boolean);
 const allowedOrigins = new Set([...fallbackOrigins, ...configuredOrigins]);
+
 const corsHeaders = (origin: string | null) => {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -37,9 +34,8 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
 
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "Login required" }, 401, origin);
-
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -49,11 +45,8 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await auth.auth.getUser(token);
     if (authError || !user) return json({ error: "Invalid session" }, 401, origin);
 
-    const { data: role, error: roleError } = await auth
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const { data: role, error: roleError } = await auth.from("user_roles")
+      .select("role").eq("user_id", user.id).maybeSingle();
     if (roleError || role?.role !== "admin") return json({ error: "Admin access required" }, 403, origin);
 
     const body = await req.json();
@@ -68,9 +61,7 @@ Deno.serve(async (req: Request) => {
     const db = createClient(url, service);
     if (decision === "rejected") {
       const { data, error } = await db.rpc("reject_affiliate_payout", {
-        p_payout_id: payoutId,
-        p_admin_user_id: user.id,
-        p_admin_note: note,
+        p_payout_id: payoutId, p_admin_user_id: user.id, p_admin_note: note,
       });
       if (error) {
         const status = /not rejectable|not found/i.test(error.message) ? 409 : 400;
@@ -83,22 +74,12 @@ Deno.serve(async (req: Request) => {
     if (reference.length < 4 || reference.length > 160) {
       return json({ error: "A valid payout transaction reference (4–160 characters) is required." }, 400, origin);
     }
-
     const now = new Date().toISOString();
-    const { data, error } = await db
-      .from("affiliate_payouts")
-      .update({
-        status: "paid",
-        payout_reference: reference,
-        paid_at: now,
-        reviewed_by: user.id,
-        reviewed_at: now,
-        admin_note: note || null,
-      })
-      .eq("id", payoutId)
-      .in("status", ["requested", "approved"])
-      .select("*")
-      .maybeSingle();
+    const { data, error } = await db.from("affiliate_payouts").update({
+      status: "paid", payout_reference: reference, paid_at: now,
+      reviewed_by: user.id, reviewed_at: now, admin_note: note || null,
+    }).eq("id", payoutId).in("status", ["requested", "approved"])
+      .select("*").maybeSingle();
 
     if (error) return json({ error: error.message }, 409, origin);
     if (!data) return json({ error: "Payout was already reviewed or does not exist." }, 409, origin);
