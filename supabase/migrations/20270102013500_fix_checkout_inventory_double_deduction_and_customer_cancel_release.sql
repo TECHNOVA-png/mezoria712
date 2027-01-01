@@ -278,7 +278,7 @@ begin
   if v_order.inventory_reservation_released_at is not null then
     raise exception 'This order reservation has already been released; payment cannot be approved';
   end if;
-  if v_order.inventory_reserved_until is not null and v_order.inventory_reserved_until <= v_now then
+  if v_order.inventory_reserved_until is not null and v_order.inventory_reserved_until <= v_now and p_expected_payment_status <> 'proof_submitted' then
     raise exception 'This order reservation has expired; payment cannot be approved';
   end if;
 
