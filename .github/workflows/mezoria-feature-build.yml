@@ -38,6 +38,9 @@ jobs:
       - name: Customer shop and product experience regression audit
         working-directory: mezoria_project
         run: npm run audit:customer-shop && npm run audit:shop-variants
+      - name: Public site settings policy regression audit
+        working-directory: mezoria_project
+        run: npm run audit:public-site-settings
       - name: Customer checkout journey regression audit
         working-directory: mezoria_project
         run: npm run audit:customer-checkout
