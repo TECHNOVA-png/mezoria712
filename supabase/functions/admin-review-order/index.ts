@@ -3,12 +3,26 @@ import { withCors } from "../_shared/cors.ts";
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json"
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer"
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 const MAX_BODY_BYTES = 8 * 1024;
 class PayloadTooLarge extends Error {}
 class UnsupportedMediaType extends Error {}
+
+async function matchesProofSignature(blob: Blob, mime: string): Promise<boolean> {
+  const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  if (mime === "image/png") return bytes.length >= 8 &&
+    [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v);
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff;
+  if (mime === "image/webp") return bytes.length >= 12 &&
+    String.fromCharCode(...bytes.slice(0,4))==="RIFF" && String.fromCharCode(...bytes.slice(8,12))==="WEBP";
+  if (mime === "application/pdf") return new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+  return false;
+}
 
 async function insertDownloadGrantsSafely(admin: any, rows: Array<{
   user_id: string;
@@ -321,11 +335,26 @@ Deno.serve(withCors(async (req: Request) => {
     if (!order.user_id || !proofPath || !proofPath.startsWith(order.user_id + "/" + orderId + "/")) {
       return json({ error: "Payment proof is missing or invalid." }, 409);
     }
+    const proofFolder = order.user_id + "/" + orderId;
+    const proofName = proofPath.slice(proofFolder.length + 1);
+    if (!proofName || proofName.includes("/") || proofName.includes("\\\\") ||
+        !/^[A-Za-z0-9._-]{1,160}\\.(png|jpe?g|webp|pdf)$/i.test(proofName)) {
+      return json({ error: "Payment proof path or file extension is invalid." }, 409);
+    }
     const { data: proofFiles, error: proofError } = await admin.storage.from("payment-proofs")
-      .list(order.user_id + "/" + orderId, { limit: 100 });
-    const proofName = proofPath.split("/").pop();
-    if (proofError || !proofFiles?.some((file: any) => file.name === proofName)) {
-      return json({ error: "Uploaded payment proof could not be verified in private storage." }, 409);
+      .list(proofFolder, { limit: 100, search: proofName });
+    const proofFile = proofFiles?.find((file: any) => file.id !== null && file.name === proofName);
+    const proofMime = String(proofFile?.metadata?.mimetype || "").toLowerCase();
+    const proofSize = Number(proofFile?.metadata?.size);
+    const allowedProofMimes = new Set(["image/png","image/jpeg","image/webp","application/pdf"]);
+    if (proofError || !proofFile || !allowedProofMimes.has(proofMime) ||
+        !Number.isFinite(proofSize) || proofSize <= 0 || proofSize > 10 * 1024 * 1024) {
+      return json({ error: "Payment proof is missing or has an unsupported file type or size." }, 409);
+    }
+    const { data: proofBlob, error: proofDownloadError } = await admin.storage.from("payment-proofs").download(proofPath);
+    if (proofDownloadError || !proofBlob || proofBlob.size !== proofSize ||
+        !await matchesProofSignature(proofBlob, proofMime)) {
+      return json({ error: "Payment proof file content failed signature verification." }, 409);
     }
 
     const { data: payment, error: paymentLookupError } = await admin.from("payments")
@@ -401,7 +430,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
     if (error instanceof UnsupportedMediaType) return json({ error: "Send the order review details as JSON." }, 415);
-    console.error("Admin order review request failed", error);
+    console.error("Admin order review request failed.");
     return json({ error: "Order review could not be completed. Please try again." }, 500);
   }
 }));
