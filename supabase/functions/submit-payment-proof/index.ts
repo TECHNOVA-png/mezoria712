@@ -4,7 +4,10 @@ import { withCors } from "../_shared/cors.ts";
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
@@ -147,7 +150,7 @@ Deno.serve(withCors(async (req: Request) => {
         if (savedOrder?.status === "pending" && savedPayment?.status === "proof_submitted" && savedProofPath) {
           if (savedProofPath !== proofPath) {
             const { error: cleanupError } = await admin.storage.from("payment-proofs").remove([proofPath]);
-            if (cleanupError) console.warn("Could not remove duplicate retry proof upload.", cleanupError);
+            if (cleanupError) console.warn("Could not remove duplicate retry proof upload.");
           }
           return json({ success: true, already_submitted: true, order_id: orderId, status: "proof_submitted" });
         }
@@ -164,7 +167,7 @@ Deno.serve(withCors(async (req: Request) => {
   } catch (error) {
     if (error instanceof PayloadTooLarge) return json({ error: "Request body is too large." }, 413);
     if (error instanceof UnsupportedMediaType) return json({ error: "Send the payment proof details as JSON." }, 415);
-    console.error("Payment proof request failed", error);
+    console.error("Payment proof request failed.");
     return json({ error: "Invalid payment proof submission." }, 400);
   }
 }));
