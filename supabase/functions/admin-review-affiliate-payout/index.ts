@@ -51,10 +51,11 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const payoutId = String(body.payout_id ?? "");
-    const decision = String(body.decision ?? "");
+    const rawDecision = String(body.decision ?? "");
+    const decision = rawDecision === "approve" ? "approved" : rawDecision === "reject" ? "rejected" : rawDecision;
     const note = String(body.admin_note ?? "").slice(0, 1000);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payoutId) ||
-        !["paid", "rejected"].includes(decision)) {
+        !["approved", "paid", "rejected"].includes(decision)) {
       return json({ error: "Invalid payout decision" }, 400, origin);
     }
 
@@ -67,6 +68,16 @@ Deno.serve(async (req: Request) => {
         const status = /not rejectable|not found/i.test(error.message) ? 409 : 400;
         return json({ error: error.message }, status, origin);
       }
+      return json({ success: true, payout: data }, 200, origin);
+    }
+
+    if (decision === "approved") {
+      const now = new Date().toISOString();
+      const { data, error } = await db.from("affiliate_payouts").update({
+        status: "approved", reviewed_by: user.id, reviewed_at: now, admin_note: note || null,
+      }).eq("id", payoutId).eq("status", "requested").select("*").maybeSingle();
+      if (error) return json({ error: error.message }, 409, origin);
+      if (!data) return json({ error: "Payout is not awaiting approval or was already reviewed." }, 409, origin);
       return json({ success: true, payout: data }, 200, origin);
     }
 
