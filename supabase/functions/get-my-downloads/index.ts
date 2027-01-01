@@ -16,7 +16,7 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const token = req.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return json({ error: "Authentication required. Please sign in again." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -24,7 +24,7 @@ Deno.serve(withCors(async (req: Request) => {
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anon || !service) return json({ error: "Server configuration is incomplete." }, 503);
 
-    const userClient = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } } });
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + token } } });
     const { data: { user }, error: authError } = await userClient.auth.getUser(token);
     if (authError || !user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
 
@@ -56,8 +56,16 @@ Deno.serve(withCors(async (req: Request) => {
         canonicalPath.length > 0 &&
         row.object_path === canonicalPath &&
         segments.length >= 2 &&
-        segments.every((segment: string) => segment.length > 0 && segment !== "." && segment !== ".." && !/[\\\\\\u0000-\\\\\\u001f]/.test(segment)) &&
-        !row.object_path.includes("\\\\") &&
+        segments.every((segment: string) =>
+          segment.length > 0 &&
+          segment !== "." &&
+          segment !== ".." &&
+          !segment.includes("\\") &&
+          !Array.from(segment).some((character) => {
+            const code = character.charCodeAt(0);
+            return code < 32 || code === 127;
+          })
+        ) &&
         row.object_path.toLowerCase().endsWith(".pdf");
 
       if (!matchingPaidItem || !row.product_id || !safePath) continue;
