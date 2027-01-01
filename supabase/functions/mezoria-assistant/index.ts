@@ -1,124 +1,58 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { withCors } from "../_shared/cors.ts";
 
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
 };
-const hits = new Map<string, { count: number; reset: number }>();
-function limited(key: string) {
-  const now = Date.now();
-  const current = hits.get(key);
-  if (!current || current.reset <= now) {
-    hits.set(key, { count: 1, reset: now + 60_000 });
-  } else {
-    current.count += 1;
-    if (current.count > 12) return true;
-  }
-  if (hits.size > 5_000) {
-    for (const [entry, value] of hits) {
-      if (value.reset <= now) hits.delete(entry);
-      if (hits.size <= 4_000) break;
-    }
-  }
-  return (hits.get(key)?.count ?? 0) > 12;
+function allowedOrigin(origin: string | null) {
+  if (!origin) return true;
+  return (Deno.env.get("ALLOWED_ORIGINS") || "").split(/[\\n,]/).map(v => v.trim()).filter(Boolean).includes(origin);
 }
-async function readBoundedBody(req: Request, maxBytes: number): Promise<string | null> {
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const body = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(body);
+async function consumeRateLimit(rateKey: string) {
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) throw new Error("Rate limiter is not configured");
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await db.schema("private").rpc("consume_edge_rate_limit", {
+    p_rate_key: rateKey, p_limit: 12, p_window_seconds: 60,
+  });
+  if (error) throw error;
+  return data === true;
 }
-
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
 }
-Deno.serve(withCors(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (!allowedOrigin(origin)) return new Response(JSON.stringify({ error: "This website origin is not allowed." }), {
+    status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" },
+  });
+  if (req.method === "OPTIONS") {
+    const preflight = new Headers(cors);
+    if (origin) preflight.set("Access-Control-Allow-Origin", origin);
+    return new Response("ok", { headers: preflight });
+  }
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   try {
-    const raw = await readBoundedBody(req, 24_000);
-    if (raw === null) return reply({ error: "Message payload is too large." }, 413);
-    const body = JSON.parse(raw);
-    const ip = req.headers.get("cf-connecting-ip")?.trim() ||
-      req.headers.get("x-real-ip")?.trim() ||
-      "anonymous";
-    if (limited(ip)) return reply({ error: "You’re sending messages too quickly. Please wait a minute and try again." }, 429);
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (declaredLength > 24_000) return reply({ error: "Message payload is too large." }, 413);
+    const ip = req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim() || "anonymous";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+    const rateKey = "mezoria-guide:" + Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    if (!await consumeRateLimit(rateKey)) return reply({ error: "You’re sending messages too quickly. Please wait a minute and try again." }, 429);
 
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiKey) return reply({ error: "The MÉZORIA AI Guide is not configured yet." }, 503);
+    const raw = await req.text();
+    if (raw.length > 24_000) return reply({ error: "Message payload is too large." }, 413);
+    const body = JSON.parse(raw);
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 2_000) : "";
     if (!message) return reply({ error: "Enter a message first." }, 400);
-    // Persistent daily quota. Use a dedicated server-only secret so service-role
-    // key rotation does not reset every visitor's daily quota identity.
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const quotaHmacSecret = Deno.env.get("AI_TUTOR_QUOTA_HMAC_SECRET");
-    if (!supabaseUrl || !serviceRoleKey || !quotaHmacSecret || quotaHmacSecret.length < 32) {
-      return reply({ error: "The AI tutor quota service is not configured yet." }, 503);
-    }
-    const encoder = new TextEncoder();
-    const hmacKey = await crypto.subtle.importKey(
-      "raw",
-      encoder.encode(quotaHmacSecret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-    const digest = await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(ip));
-    const subjectHash = Array.from(new Uint8Array(digest))
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
-    const quotaResponse = await fetch(
-      `${new URL(supabaseUrl).origin}/rest/v1/rpc/consume_ai_tutor_quota`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-        },
-        body: JSON.stringify({
-          p_subject_hash: subjectHash,
-          p_daily_limit: 40,
-        }),
-      },
-    );
-    if (!quotaResponse.ok) {
-      return reply({ error: "The AI tutor quota service is temporarily unavailable." }, 503);
-    }
-    const quota = await quotaResponse.json();
-    if (quota?.allowed !== true) {
-      return reply({
-        error: "You’ve reached today’s AI tutor limit. Please try again after the daily reset.",
-        quota: { used: quota?.used, limit: quota?.limit, resets_at: quota?.resets_at },
-      }, 429);
-    }
-
     const learningContext = typeof body?.context === "string" ? body.context.trim().slice(0, 5_000) : "";
     const history = Array.isArray(body?.history)
       ? body.history.slice(-6)
@@ -133,15 +67,10 @@ Deno.serve(withCors(async (req: Request) => {
         learningContext + "\n</lesson_reference>\n\nStudent question:\n" + message
       : message;
 
-    const providerController = new AbortController();
-    const providerTimeout = setTimeout(() => providerController.abort(), 20_000);
-    let response: Response;
-    try {
-      response = await fetch(
+    const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
-        signal: providerController.signal,
         headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
         body: JSON.stringify({
           system_instruction: {
@@ -173,33 +102,16 @@ Never request passwords, card numbers, OTPs, API keys or private payment credent
         }),
       },
     );
-    } finally {
-      clearTimeout(providerTimeout);
-    }
-    const providerText = await response.text();
-    let result: any = {};
-    try {
-      result = providerText ? JSON.parse(providerText) : {};
-    } catch {
-      console.error("[mezoria-assistant] Gemini returned a non-JSON response", { status: response.status });
-      return reply({ error: "The AI provider returned an unreadable response. Please try again shortly." }, 502);
-    }
-    if (!response.ok) {
-      const providerCode = typeof result?.error?.status === "string" ? result.error.status.slice(0, 80) : "UNKNOWN";
-      const providerMessage = typeof result?.error?.message === "string" ? result.error.message.replace(/[\r\n]+/g, " ").slice(0, 180) : "No provider message";
-      console.error("[mezoria-assistant] Gemini request failed", { status: response.status, code: providerCode, message: providerMessage });
-      return reply({ error: "The AI provider is temporarily unavailable. Please try again shortly." }, 502);
-    }
+    const result = await response.json();
+    if (!response.ok) return reply({ error: "The AI provider is temporarily unavailable. Please try again shortly." }, 502);
     const answer = result?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("").trim();
-    if (!answer) {
-      console.error("[mezoria-assistant] Gemini returned no answer text", { finishReason: result?.candidates?.[0]?.finishReason || "unknown" });
-      return reply({ error: "The assistant returned an empty response. Please try again." }, 502);
-    }
-    return reply({ reply: answer });
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "UnknownError";
-    const message = error instanceof Error ? error.message.replace(/[\r\n]+/g, " ").slice(0, 180) : "Unknown failure";
-    console.error("[mezoria-assistant] Request failed", { name, message });
+    if (!answer) return reply({ error: "The assistant returned an empty response. Please try again." }, 502);
+    const resultOut = reply({ reply: answer });
+    const outHeaders = new Headers(resultOut.headers);
+    if (origin) outHeaders.set("Access-Control-Allow-Origin", origin);
+    outHeaders.set("Vary", "Origin");
+    return new Response(resultOut.body, { status: resultOut.status, headers: outHeaders });
+  } catch {
     return reply({ error: "The MÉZORIA AI Guide is temporarily unavailable. Please try again." }, 500);
   }
-}));
+});
