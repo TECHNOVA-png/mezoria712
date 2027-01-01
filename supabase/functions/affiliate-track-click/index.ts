@@ -89,7 +89,7 @@ Deno.serve(withCors(async (req: Request) => {
     const sourceIp = req.headers.get("cf-connecting-ip")?.trim() || "unknown";
     const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceIp));
     const ipKey = "affiliate-click:" + Array.from(new Uint8Array(ipDigest), b => b.toString(16).padStart(2, "0")).join("");
-    const { data: allowed, error: limitError } = await admin.schema("private").rpc("consume_edge_rate_limit", {
+    const { data: allowed, error: limitError } = await admin.rpc("consume_edge_rate_limit", {
       p_rate_key: ipKey, p_limit: 40, p_window_seconds: 60,
     });
     if (limitError) return json({ error: "Referral tracking is temporarily unavailable." }, 503);
