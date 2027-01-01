@@ -17,7 +17,7 @@ async function consumeRateLimit(rateKey: string) {
   if (!url || !key) throw new Error("Rate limiter is not configured");
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await db.schema("private").rpc("consume_edge_rate_limit", {
+  const { data, error } = await db.rpc("consume_edge_rate_limit", {
     p_rate_key: rateKey, p_limit: 12, p_window_seconds: 60,
   });
   if (error) throw error;
