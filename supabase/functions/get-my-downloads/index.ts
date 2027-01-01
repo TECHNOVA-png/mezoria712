@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { withCors } from "../_shared/cors.ts";
 
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -11,7 +10,38 @@ const cors = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 
-Deno.serve(withCors(async (req: Request) => {
+function withStrictCors(handler: (request: Request) => Promise<Response>) {
+  return async (request: Request): Promise<Response> => {
+    const origin = request.headers.get("Origin");
+    const values = [
+      "https://mezoria712.netlify.app",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      ...(Deno.env.get("ALLOWED_ORIGINS") || "").split(/[\n,]/),
+    ];
+    const allowed = new Set<string>();
+    for (const value of values.map((entry) => entry.trim()).filter(Boolean)) {
+      try {
+        const parsed = new URL(value);
+        const local = parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname);
+        if ((parsed.protocol === "https:" || local) && parsed.origin === value) allowed.add(parsed.origin);
+      } catch { /* Ignore invalid origin configuration. */ }
+    }
+    if (origin && !allowed.has(origin)) {
+      return new Response(JSON.stringify({ error: "This website origin is not allowed." }), {
+        status: 403,
+        headers: { ...cors, "Vary": "Origin" },
+      });
+    }
+    const response = await handler(request);
+    const headers = new Headers(response.headers);
+    headers.set("Vary", "Origin");
+    if (origin && allowed.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  };
+}
+
+Deno.serve(withStrictCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
