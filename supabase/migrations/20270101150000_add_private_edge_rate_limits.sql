@@ -39,3 +39,18 @@ end;
 $$;
 revoke all on function private.consume_edge_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function private.consume_edge_rate_limit(text, integer, integer) to service_role;
+
+-- Public API wrapper is callable only by service_role; the private table remains inaccessible.
+create or replace function public.consume_edge_rate_limit(
+  p_rate_key text,
+  p_limit integer default 12,
+  p_window_seconds integer default 60
+) returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select private.consume_edge_rate_limit(p_rate_key, p_limit, p_window_seconds);
+$$;
+revoke all on function public.consume_edge_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_edge_rate_limit(text, integer, integer) to service_role;
