@@ -36,7 +36,7 @@ const checks = [
   ['customer download endpoint chooses private course or product bucket from verified product type', /product\?\.product_type === "course" \? "course-files" : "product-files"/.test(downloads)],
   ['customer download query is scoped to the authenticated buyer and paid orders', downloads.includes('.eq("user_id", user.id)') && downloads.includes('.eq("order_items.orders.status", "paid")')],
   ['expired download grants are excluded', downloads.includes('new Date(row.expires_at).getTime() <= now')],
-  ['customer download grants must match the purchased product ID and canonical private file path', downloads.includes('row.product_id !== linkedProductId') && downloads.includes('row.object_path === canonicalObjectPath')],
+  ['customer download grants must match the purchased product ID and canonical private file path', downloads.includes('item?.product_id === row.product_id') && downloads.includes('row.object_path === canonicalPath')],
   ['customer download object paths reject empty and traversal segments', downloads.includes('segment !== "." && segment !== ".."') && downloads.includes('segment.length > 0')],
   ['private downloads use short-lived signed URLs', downloads.includes('createSignedUrl(row.object_path, 300)')],
   ['customer cancellation locks the buyer-owned order before state changes', cancellation.includes('where id = p_order_id and user_id = v_user') && cancellation.includes('for update;')],
