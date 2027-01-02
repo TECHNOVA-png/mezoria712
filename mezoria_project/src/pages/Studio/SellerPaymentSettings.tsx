@@ -12,9 +12,9 @@ export function SellerPaymentSettings(){
    const {data:m,error:me}=await client.from('seller_store_memberships').select('role,is_active').eq('store_id',storeId).eq('user_id',user.id).eq('is_active',true).maybeSingle();if(me)throw me;if(m?.role!=='owner')throw new Error('Only the active store owner can edit payment settings.');
    const {data,error:se}=await client.from('seller_store_payment_settings').select('wallet_enabled,wallet_provider,wallet_account_title,wallet_account_reference,bank_enabled,bank_name,bank_account_title,bank_account_reference,payment_note').eq('store_id',storeId).maybeSingle();if(se)throw se;
    if(data)setSettings({...blank,...data});
-  }catch(e){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
+  }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
  },[storeId]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void Promise.resolve().then(()=>load());},[load]);
  const change=(key:keyof Settings,value:string|boolean)=>setSettings(s=>({...s,[key]:value}));
  async function save(e:FormEvent){e.preventDefault();const client=supabase;if(!client||busy)return;setBusy(true);setError('');setNotice('');
   try{const {data,error:rpc}=await client.rpc('save_seller_store_payment_settings',{
@@ -23,7 +23,7 @@ export function SellerPaymentSettings(){
    p_bank_enabled:settings.bank_enabled,p_bank_name:settings.bank_name,p_bank_account_title:settings.bank_account_title,
    p_bank_account_reference:settings.bank_account_reference,p_payment_note:settings.payment_note
   });if(rpc)throw rpc;if(!data?.success)throw new Error('Settings were not saved.');setNotice('Payment instructions saved. Buyers can see these details on your published store.');await load();
-  }catch(e){setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
+  }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
  }
  if(loading)return <main className="content-section"><p>Loading payment settings…</p></main>;
  return <main className="content-section" style={{maxWidth:800,margin:'0 auto'}}><span className="eyebrow">MÉZORIA SELLER SPACE</span><h1>Payment instructions.</h1><p>Set the account details customers should use when paying for orders from your published store.</p><section aria-label="Payment setup guidance" style={{margin:'16px 0',padding:15,borderRadius:14,background:'#fff5e6',border:'1px solid #ecd9b8'}}><strong style={{color:'#704819'}}>Before enabling a payment method</strong><ol style={{margin:'8px 0 0',paddingLeft:20}}><li>Use an account you are authorised to receive business payments into.</li><li>Check the account title and reference carefully before saving.</li><li>Buyers will see enabled account details on your public storefront; never enter a PIN, OTP or login password.</li></ol><small>Payment verification and seller payouts remain controlled by MÉZORIA. Saving these details does not automatically verify or release an order.</small></section>
