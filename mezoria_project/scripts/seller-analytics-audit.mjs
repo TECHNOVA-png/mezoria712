@@ -17,7 +17,7 @@ const checks=[
  ['seller analytics UI calls the secured analytics RPC',/get_seller_store_analytics/.test(ui)],
  ['seller analytics UI keeps currency totals separate',/item\.currency/.test(ui)&&/row\.currency/.test(ui)],
  ['seller analytics UI limits date range to 93 days',/93\*86400000/.test(ui)],
- ['analytics route is registered',/seller-dashboard\/:storeId\/analytics/.test(app)],
+ ['date inputs use local calendar dates rather than UTC date slicing',/date.getFullYear\\(\\)/.test(ui)&&!/date\\.toISOString\\(\\)\\.slice\\(0,10\\)/.test(ui)],\n ['analytics route is registered',/seller-dashboard\/:storeId\/analytics/.test(app)],
  ['published seller dashboard links analytics for finance roles',/Store analytics/.test(dashboard)&&/owner','manager','analyst/.test(dashboard)]
 ];
 for(const [name,ok] of checks)assert.equal(ok,true,'Seller analytics audit failed: '+name);
