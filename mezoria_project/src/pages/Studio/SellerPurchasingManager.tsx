@@ -46,7 +46,7 @@ export function SellerPurchasingManager(){
    setSuppliers((supplierResult.data||[]) as Supplier[]);setProducts(((productResult.data||[]) as Product[]).filter(p=>p.draft_data?.product_type==='physical'));setVariants((variantResult.data||[]) as Variant[]);setOrders(orderRows);setItems(itemRows);if(!selectedSupplier&&supplierResult.data?.[0])setSelectedSupplier(supplierResult.data[0].id);
   }catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setLoading(false);}
  },[storeId,selectedSupplier]);
- useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{void Promise.resolve().then(()=>refresh());},[refresh]);
  async function createSupplier(event:FormEvent){event.preventDefault();if(!supabase||busy)return;setBusy(true);setError('');setNotice('');
   try{const {data,error}=await supabase.rpc('save_seller_store_supplier',{p_store_id:storeId,p_supplier_id:null,p_name:supplierName.trim(),p_contact_name:supplierContact.trim()||null,p_email:supplierEmail.trim()||null,p_phone:supplierPhone.trim()||null,p_notes:supplierNotes.trim()||null});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Supplier could not be saved.');setSupplierName('');setSupplierContact('');setSupplierEmail('');setSupplierPhone('');setSupplierNotes('');setSelectedSupplier(data.supplier_id);setNotice('Supplier saved.');await refresh();}
   catch{setError('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}}
