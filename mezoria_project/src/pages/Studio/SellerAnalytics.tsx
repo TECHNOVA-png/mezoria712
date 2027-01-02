@@ -7,7 +7,7 @@ type Daily={day:string;currency:string;orders:number;sales:number};
 type Product={title:string;quantity:number;sales:number;currency:string};
 type Promotion={code:string;currency:string;redemptions:number;discount_total:number};
 type Analytics={summary:Summary[];daily:Daily[];top_products:Product[];order_statuses:Record<string,number>;promotions:Promotion[];from:string;to:string};
-const dateInput=(date:Date)=>date.toISOString().slice(0,10);
+const dateInput=(date:Date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const money=(value:number,currency:string)=>new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:2}).format(Number(value||0));
 
 export function SellerAnalytics(){
