@@ -243,10 +243,11 @@ export function SellerStorefrontEditor() {
 
   async function saveDraft(){
     if(!supabase||!store||busy)return;
-    if(config.sections.some(section=>!section.title.trim()||section.title.length>100||section.body.length>500)){setError('Each section needs a heading and must stay within the text limits.');return;}
+    const sectionIds=config.sections.map(section=>section.id);
+    if(config.sections.length<1||config.sections.length>40||new Set(sectionIds).size!==sectionIds.length||config.sections.some(section=>!section.id||section.id.length>80||!kinds.includes(section.kind)||!section.title.trim()||section.title.length>100||section.body.length>500||(section.layout!==undefined&&!['standard','about','faq','contact'].includes(section.layout)))){setError('Keep 1–40 uniquely identified sections. Each section needs a valid type, heading and text within the limits.');return;}
     if(!colour(config.theme.accent)||!colour(config.theme.background)||!colour(config.theme.text)){setError('Use valid six-digit hex colours.');return;}
     const nav=config.navigation||[];
-    if(nav.length>8||nav.some(item=>!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 links. Each label must be 1–24 characters and point to an existing section.');return;}
+    if(nav.length>8||new Set(nav.map(item=>item.id)).size!==nav.length||nav.some(item=>!item.id||item.id.length>80||!item.label.trim()||item.label.length>24||!config.sections.some(section=>section.id===item.target))){setError('Navigation supports up to 8 uniquely identified links. Each label must be 1–24 characters and point to an existing section.');return;}
     if((config.seo?.title||'').length>60||(config.seo?.description||'').length>160){setError('SEO title is limited to 60 characters and description to 160 characters.');return;}
     if((config.brand?.tagline||'').length>120){setError('Brand tagline is limited to 120 characters.');return;}
     const logoUrl=(config.brand?.logoUrl||'').trim();if(logoUrl){try{const parsed=new URL(logoUrl);if(parsed.protocol!=='https:'||parsed.username||parsed.password){setError('Brand logo must use a valid HTTPS URL without embedded credentials.');return;}}catch{setError('Enter a valid HTTPS logo URL or leave it blank.');return;}}
