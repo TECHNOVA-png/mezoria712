@@ -12,7 +12,7 @@ export function SellerPayoutRequest({storeId,balances,onSubmitted}:Props){
    const {data,error}=await supabase.rpc('create_seller_store_payout_request',{p_store_id:storeId,p_amount:value,p_currency:currency,p_destination:{method,account_title:title.trim(),account_reference:reference.trim(),provider_label:provider.trim()}});
    if(error)throw error;if(data?.success===false)throw new Error('Payout request could not be submitted.');
    setMessage('Withdrawal request submitted for admin review. No money has been transferred yet.');setAmount('');onSubmitted();
-  }catch(cause){setMessage('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
+  }catch{setMessage('The requested seller operation could not be completed. Please refresh and try again.');}finally{setBusy(false);}
  }
  return <details style={{marginTop:12}}><summary style={{cursor:'pointer',fontWeight:600}}>Request a withdrawal</summary><div style={{marginTop:10,padding:12,borderRadius:12,background:'#fff5e6',border:'1px solid #ecd9b8'}}><strong>Before submitting</strong><p style={{margin:'6px 0'}}>Choose the currency with an available balance, enter the exact account-holder details and request no more than the available amount. Requests are reviewed manually; submission is not a transfer or guarantee of approval.</p><small>Never provide a PIN, OTP, password or banking login.</small></div><form className="form-panel" onSubmit={submit} style={{marginTop:12}}>
   <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}>{balances.map(b=><option key={b.currency} value={b.currency}>{b.currency} · Available {b.available.toFixed(2)}</option>)}</select></label>
